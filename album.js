@@ -363,7 +363,7 @@ function albGo(to) {
   if (albBusy || to < 0 || to >= albPages() || to === albPg) return;
   const bk = $("#bk"), cur = $("#bk-cur"); if (!bk || !cur) return;
   const fwd = to > albPg;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { cur.innerHTML = albPageHTML(to); albPg = to; albNav(); return }
+  if (reduceMotion()) { cur.innerHTML = albPageHTML(to); albPg = to; albNav(); return }
   albBusy = true;
   const fl = document.createElement("div"); fl.className = "bk-fl " + (fwd ? "fwd" : "bwd");
   fl.innerHTML = `<div class="bk-f front">${albPageHTML(fwd ? albPg : to)}</div><div class="bk-f back"></div><div class="bk-sh" aria-hidden="true"></div>`;

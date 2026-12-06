@@ -4,8 +4,8 @@
 const CFG = window.APP_CONFIG || {};
 const VERSION = "3.4";
 const STATUS = ["Finalizado", "Jogando", "Não iniciado", "Não comprado"];
-const EXPS = ["Perfeito", "Ótimo", "Muito bom", "Bom", "Ok", "Meh", "Chumbos"];
-const EXPCOL = { "Perfeito": "#2E8B6A", "Ótimo": "#4C9F7A", "Muito bom": "#6FA8DC", "Bom": "#4B6B9E", "Ok": "#C9A227", "Meh": "#D98A3D", "Chumbos": "#B14A47" };
+const EXPS = ["Obra-Prima", "Perfeito", "Ótimo", "Muito bom", "Bom", "Ok", "Meh", "Chumbos", "Outros"];
+const EXPCOL = { "Obra-Prima": "#9B59D0", "Perfeito": "#2E8B6A", "Ótimo": "#4C9F7A", "Muito bom": "#6FA8DC", "Bom": "#4B6B9E", "Ok": "#C9A227", "Meh": "#D98A3D", "Chumbos": "#B14A47", "Outros": "#8A8F98" };
 const tierNm = (t, names) => { const n = ((names || (profile && profile.settings && profile.settings.tierNames)) || {})[t]; return (typeof n === "string" && n.trim()) ? n.trim().slice(0, 14) : t };
 const labCls = n => n.length > 8 ? " xl" : n.length > 5 ? " md" : n.length > 3 ? " lg" : "";
 const TIERS = [["S", "#F28B82"], ["A", "#F6B26B"], ["B", "#F5DC78"], ["C", "#A8D5A2"], ["D", "#9CC0F5"]];
@@ -263,7 +263,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && us
 /* ---------- comemoração ao zerar ---------- */
 function celebrate(name) {
   toast(`🏆 Você zerou ${name}!`);
-  if (!setting("confetti", true) || document.documentElement.classList.contains("calm") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!setting("confetti", true) || reduceMotion()) return;
   const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
   const cols = ["#6C93FF", "#A88BFA", "#F2C14E", "#4ADE9B", "#FF8A80", "#fff"];
   for (let i = 0; i < 70; i++) {

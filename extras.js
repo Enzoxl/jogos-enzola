@@ -3,10 +3,22 @@
 /* ---------- preferências do aparelho (tema, animações) ---------- */
 const themePref = () => { try { return localStorage.getItem("theme") || "dark" } catch (e) { return "dark" } };
 const sysLight = () => matchMedia("(prefers-color-scheme: light)").matches;
+/* O aparelho (Windows/Android/iOS) pode estar com "reduzir movimento" ligado e isso apagava as animações do site só ali.
+   Por padrão o site ignora isso: quem controla é a opção "Reduzir animações" daqui. Quem quiser pode ligar "Seguir o sistema". */
+const osMotion = () => lsGet("pref-os-motion") === true;
+const reduceMotion = () => document.documentElement.classList.contains("calm") || (osMotion() && matchMedia("(prefers-reduced-motion: reduce)").matches);
+function motionRules() {
+  const follow = osMotion();
+  for (const sh of document.styleSheets) {
+    let rules; try { rules = sh.cssRules } catch (e) { continue }
+    for (const r of rules) if (r.type === 4 && /prefers-reduced-motion/.test(r.media.mediaText + (r.conditionText || ""))) { try { r.media.mediaText = follow ? "(prefers-reduced-motion: reduce)" : "not all" } catch (e) { } }
+  }
+}
 function applyLocalPrefs() {
   const t = themePref(), light = t === "light" || (t === "auto" && sysLight());
   if (light) document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
   document.documentElement.classList.toggle("calm", !!lsGet("pref-calm"));
+  motionRules();
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? "#EDF0F8" : "#0B1129";
   const b = $("#theme-btn"); if (b) b.innerHTML = `${ic(light ? "moon" : "sun")}<span>${light ? "Usar tema escuro" : "Usar tema claro"}</span>`;
 }
@@ -54,6 +66,7 @@ function renderConfig() {
     <section class="panel cfg-sec" id="cfg-aparencia"><h3>${ic("sun")}Aparência</h3>
       ${row("Tema", "“Automático” segue o tema do seu celular ou computador.", `<div class="seg sm" role="radiogroup">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]].map(([v, l]) => `<button role="radio" aria-checked="${t === v}" data-cfg-theme="${v}">${l}</button>`).join("")}</div>`)}
       ${row("Música de fundo", "Músicas do Silvio Santos tocando baixinho, em ordem aleatória. Ligada, aparece um botão discreto no canto da tela com anterior, pausa e próxima.", `<input type="range" id="music-vol" min="5" max="80" step="5" value="${Math.round(musicVol() * 100)}" aria-label="Volume da música"${musicOn() ? "" : " disabled"}>` + sw(`data-cfg-local="pref-music" data-default="1"`, musicOn(), "Música de fundo"))}
+      ${row("Seguir o sistema nas animações", "Se o seu aparelho estiver com \"reduzir movimento\" ligado, o site também reduz. Desligado (padrão), as animações aparecem em qualquer aparelho.", sw(`data-cfg-local="pref-os-motion"`, osMotion(), "Seguir o sistema nas animações"))}
       ${row("Reduzir animações", "Desliga brilhos, flutuações e transições. Bom para aparelhos mais simples.", sw(`data-cfg-local="pref-calm"`, !!lsGet("pref-calm"), "Reduzir animações"))}
       ${row("Confete ao zerar um jogo", "", sw(`data-cfg="confetti"`, setting("confetti", true), "Confete ao zerar um jogo"))}
     </section>
@@ -764,7 +777,7 @@ function showSplash() {
 }
 // fogos de artifício leves num canvas (param sozinhos ao fechar; desligados em "Reduzir animações")
 function fireworks(cv) {
-  if (!cv || matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("calm")) return () => { };
+  if (!cv || reduceMotion()) return () => { };
   const g = cv.getContext("2d"); let W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1), parts = [], raf = 0, last = 0, next = 600, alive = true;
   const size = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0) };
   size(); window.addEventListener("resize", size);
