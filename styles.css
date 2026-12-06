@@ -1923,3 +1923,4 @@ body:has(.install-bar:not([hidden])) #sl-pill{bottom:calc(150px + env(safe-area-
   body:has(.install-bar:not([hidden])){padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   html.on-salas body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 }
+.exo{width:100%;min-width:0;margin-top:4px;font-size:13px}

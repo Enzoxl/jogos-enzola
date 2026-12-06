@@ -5,6 +5,7 @@ const CFG = window.APP_CONFIG || {};
 const VERSION = "3.4";
 const STATUS = ["Finalizado", "Jogando", "Não iniciado", "Não comprado"];
 const EXPS = ["Obra-Prima", "Perfeito", "Ótimo", "Muito bom", "Bom", "Ok", "Meh", "Chumbos", "Outros"];
+const expSel = e => !e ? "" : EXPS.includes(e) ? e : "Outros";   // experiência personalizada (texto livre) conta como "Outros"
 const EXPCOL = { "Obra-Prima": "#9B59D0", "Perfeito": "#2E8B6A", "Ótimo": "#4C9F7A", "Muito bom": "#6FA8DC", "Bom": "#4B6B9E", "Ok": "#C9A227", "Meh": "#D98A3D", "Chumbos": "#B14A47", "Outros": "#8A8F98" };
 const tierNm = (t, names) => { const n = ((names || (profile && profile.settings && profile.settings.tierNames)) || {})[t]; return (typeof n === "string" && n.trim()) ? n.trim().slice(0, 14) : t };
 const labCls = n => n.length > 8 ? " xl" : n.length > 5 ? " md" : n.length > 3 ? " lg" : "";
@@ -404,7 +405,7 @@ function renderCatalog() {
       <div class="nmbox" style="min-width:0"><div class="nm">${gameHref(g) ? `<a class="glink" href="#${gameHref(g)}" title="Ver ficha do jogo">${esc(g.name)}</a>` : esc(g.name)}${favs.includes(g.id) ? ic("heart", "fill") : ""}${g.wishlist ? ic("bookmark", "w") : ""}</div>
         <div class="meta">${meta.join(" · ")}</div></div>
       <div class="stbox"><select class="stsel ${stClass(g.status)}" data-f="status" aria-label="Status de ${esc(g.name)}">${STATUS.map(s => `<option${s === g.status ? " selected" : ""}>${s}</option>`).join("")}</select></div>
-      <div class="exbox"><select data-f="exp" aria-label="Experiência de ${esc(g.name)}"><option value="">—</option>${EXPS.map(s => `<option${s === g.exp ? " selected" : ""}>${s}</option>`).join("")}</select></div>
+      <div class="exbox"><select data-f="exp" aria-label="Experiência de ${esc(g.name)}"><option value="">—</option>${EXPS.map(s => `<option${s === expSel(g.exp) ? " selected" : ""}>${s}</option>`).join("")}</select>${expSel(g.exp) === "Outros" ? `<input class="exo" maxlength="24" value="${g.exp === "Outros" ? "" : esc(g.exp)}" placeholder="Qual?" aria-label="Experiência personalizada de ${esc(g.name)}">` : ""}</div>
       <span class="rate">${rateTxt(g)}</span>
       <button class="iconbtn" data-open="${g.id}" aria-label="Editar ${esc(g.name)}">${ic("pencil")}</button></div>`;
     }).join("");
@@ -588,7 +589,7 @@ function renderSummary() {
   const hrs = games.reduce((a, g) => a + (+g.hours || 0), 0);
   const colors = { "Finalizado": "var(--fin)", "Jogando": "var(--play)", "Não iniciado": "var(--todo)", "Não comprado": "var(--nobuy)" };
   let acc = 0; const segs = STATUS.map(s => { const p = cnt(s) / games.length * 100; const r = `${colors[s]} ${acc}% ${acc + p}%`; acc += p; return r }).join(",");
-  const ec = EXPS.map(e => [e, games.filter(g => g.exp === e).length, EXPCOL[e]]);
+  const ec = EXPS.map(e => [e, games.filter(g => expSel(g.exp) === e).length, EXPCOL[e]]);
   const top = sorted(rated, "rating").slice(0, 6);
   const plats = [...new Set(games.map(g => g.platform).filter(Boolean))].map(p => [p, games.filter(g => g.platform === p).length, PLATCOL[p] || "var(--accent)"]).sort((a, b) => b[1] - a[1]);
   const years = {}; for (const g of games) if (g.status === "Finalizado" && g.finished_at) { const y = new Date(g.finished_at).getFullYear(); years[y] = (years[y] || 0) + 1 }
@@ -654,7 +655,7 @@ function openForm(id, draft = {}) {
         <input type="text" id="m-cover" value="${esc(g.cover_url)}" placeholder="ou cole o link de uma imagem" aria-label="Link da capa"><span class="hint" id="m-cmsg">A capa é recortada em formato pôster.</span></div></div>
     <label>Nome<input type="text" id="m-name" value="${esc(g.name)}"></label>
     <div class="f2"><label>Status<select id="m-status">${STATUS.map(s => `<option${s === g.status ? " selected" : ""}>${s}</option>`).join("")}</select></label>
-      <label>Experiência<select id="m-exp"><option value="">—</option>${EXPS.map(s => `<option${s === g.exp ? " selected" : ""}>${s}</option>`).join("")}</select></label></div>
+      <label>Experiência<select id="m-exp"><option value="">—</option>${EXPS.map(s => `<option${s === expSel(g.exp) ? " selected" : ""}>${s}</option>`).join("")}</select><input id="m-exp-o" class="exo" maxlength="24" placeholder="Qual experiência? (ex.: Nostálgico)" value="${g.exp && !EXPS.includes(g.exp) ? esc(g.exp) : ""}"${expSel(g.exp) === "Outros" ? "" : " hidden"}></label></div>
     <div class="f2"><label>Nota (0 a 10)<input type="number" id="m-rating" min="0" max="10" step="0.5" value="${g.rating ?? ""}" inputmode="decimal"></label>
       <label>Plataforma<select id="m-plat"><option value="">—</option>${PLATS.map(s => `<option${s === g.platform ? " selected" : ""}>${s}</option>`).join("")}</select></label></div>
     <div class="f2"><label>Gênero<input type="text" id="m-genre" value="${esc(g.genre)}"></label><label>Ano<input type="text" id="m-year" value="${esc(g.year)}" inputmode="numeric"></label></div>
@@ -675,7 +676,7 @@ function refreshPrev() { const g = { name: $("#m-name").value, cover_url: $("#m-
 async function doSave() {
   if (busy) return;
   const box = $("#modal .f"), id = box.dataset.id, r = $("#m-rating").value, fin = $("#m-fin").value;
-  const data = { name: $("#m-name").value.trim(), status: $("#m-status").value, exp: $("#m-exp").value, rating: r === "" ? null : Math.min(10, Math.max(0, Number(r))), platform: $("#m-plat").value, genre: $("#m-genre").value.trim(), year: $("#m-year").value.trim(), notes: $("#m-notes").value.trim(), review: $("#m-review").value.trim() || null, cover_url: $("#m-cover").value.trim() || null, wishlist: $("#m-wish").checked, hours: num($("#m-hours").value) };
+  const data = { name: $("#m-name").value.trim(), status: $("#m-status").value, exp: $("#m-exp").value === "Outros" ? ($("#m-exp-o").value.trim().slice(0, 24) || "Outros") : $("#m-exp").value, rating: r === "" ? null : Math.min(10, Math.max(0, Number(r))), platform: $("#m-plat").value, genre: $("#m-genre").value.trim(), year: $("#m-year").value.trim(), notes: $("#m-notes").value.trim(), review: $("#m-review").value.trim() || null, cover_url: $("#m-cover").value.trim() || null, wishlist: $("#m-wish").checked, hours: num($("#m-hours").value) };
   if (fin) data.finished_at = new Date(fin + "T12:00:00").toISOString(); else if (data.status !== "Finalizado") data.finished_at = null;
   if (!id && modalShell.draft) { for (const [k, v] of Object.entries(modalShell.draft)) if (v != null) data[k] = v }
   if (!data.name) { toast("Informe o nome do jogo."); $("#m-name").focus(); return }
@@ -1041,6 +1042,8 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("change", e => {
   const s = e.target;
+  if (s.id === "m-exp") { const o = $("#m-exp-o"); if (o) { o.hidden = s.value !== "Outros"; if (!o.hidden) o.focus() } return }
+  if (s.matches(".row input.exo")) { save(s.closest(".row").dataset.id, { exp: s.value.trim().slice(0, 24) || "Outros" }); return }
   if (s.matches(".row select[data-f]")) save(s.closest(".row").dataset.id, { [s.dataset.f]: s.value });
   else if (s.id === "sort" || s.id === "plat") render();
   else if (s.id === "wl-sort") { wlSort = s.value; render() }
