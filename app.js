@@ -574,6 +574,99 @@ async function exportTier() {
   finally { b.disabled = false; b.innerHTML = old }
 }
 
+/* ---------- imagem personalizada da galeria ---------- */
+const GALSTY = {
+  escuro: { n: "Escuro", a: "#0B1129", b: "#172A66", t: "#FFFFFF", s: "#AEBBDD", c: "#DCE4FA", f: "#7F8DB5" },
+  roxo:   { n: "Roxo", a: "#1A0F33", b: "#5B2A9E", t: "#FFFFFF", s: "#CDB8F5", c: "#EBDFFF", f: "#9C86C9" },
+  verde:  { n: "Verde", a: "#06241B", b: "#0F6B4F", t: "#FFFFFF", s: "#A5DCC6", c: "#D9F3E8", f: "#6FAE96" },
+  claro:  { n: "Claro", a: "#F4F7FD", b: "#D6E2F7", t: "#14213D", s: "#51607A", c: "#1F2937", f: "#64748B" },
+};
+let galO = { title: "", status: "", cols: 6, sort: "n", names: true, rates: true, style: "escuro" }, galPrev = 0;
+const galImgs = {};
+function galList(o) { return sorted(games.filter(g => !o.status || g.status === o.status), o.sort) }
+async function galCanvas(o, preview) {
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  const st = GALSTY[o.style] || GALSTY.escuro, list = galList(o);
+  const W = 1200, PAD = 40, GAP = 14, cols = o.cols, CW = (W - PAD * 2 - GAP * (cols - 1)) / cols, CH = Math.round(CW * 1.5), NAMEH = o.names ? 34 : 0, HEAD = 150, FOOT = 64;
+  const rows = Math.max(1, Math.ceil(list.length / cols)), H = Math.round(HEAD + rows * (CH + NAMEH + GAP) + FOOT);
+  let S = preview ? 0.5 : 2; S = Math.min(S, Math.sqrt(16e6 / (W * H)), 15000 / H);
+  const cv = document.createElement("canvas"); cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+  const x = cv.getContext("2d"); x.scale(S, S);
+  const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, st.a); bg.addColorStop(1, st.b); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const logo = await loadImg("logo.png");
+  if (logo) { if (o.style === "claro") { x.fillStyle = "#14213D"; rr(x, PAD - 8, 22, 297 * 90 / 388 + 16, 106, 14); x.fill() } x.drawImage(logo, PAD, 30, 297 * 90 / 388, 90) }
+  const tx = PAD + (logo ? 297 * 90 / 388 + 22 : 0), ttl = (o.title || "").trim() || `Galeria de ${nick()}`;
+  x.fillStyle = st.t; x.font = "700 40px 'Chakra Petch', system-ui, sans-serif"; x.textBaseline = "alphabetic";
+  let fs = 40; while (fs > 22 && x.measureText(ttl).width > W - tx - PAD) { fs -= 2; x.font = `700 ${fs}px 'Chakra Petch', system-ui, sans-serif` }
+  x.fillText(ttl, tx, 78);
+  x.fillStyle = st.s; x.font = "500 20px Figtree, system-ui, sans-serif";
+  x.fillText(`@${uname()}${myTag() ? " " + myTag() : ""} · ${list.length} ${list.length === 1 ? "jogo" : "jogos"}${o.status ? " · " + o.status : ""}`, tx, 110);
+  await Promise.all(list.filter(g => !(g.id in galImgs)).map(g => loadImg(g.cover_url, true).then(im => { galImgs[g.id] = im })));
+  list.forEach((g, k) => {
+    const cx = PAD + (k % cols) * (CW + GAP), cy = HEAD + Math.floor(k / cols) * (CH + NAMEH + GAP);
+    x.save(); rr(x, cx, cy, CW, CH, 10); x.clip(); drawCover(x, galImgs[g.id], g, cx, cy, CW, CH, Math.max(11, CW / 9)); x.restore();
+    if (o.rates && g.rating != null && g.rating !== "") {
+      const t = rateTxt(g); x.font = "700 14px Figtree, system-ui, sans-serif"; const w = x.measureText(t).width + 14;
+      x.fillStyle = "rgba(8,12,28,.78)"; rr(x, cx + CW - w - 6, cy + 6, w, 22, 11); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.fillText(t, cx + CW - w / 2 - 6, cy + 22); x.textAlign = "left";
+    }
+    if (o.names) {
+      x.fillStyle = st.c; x.font = "600 12px Figtree, system-ui, sans-serif"; x.textAlign = "center";
+      const ln = []; let cur = "";
+      for (const w of String(g.name).split(" ")) { const t = cur ? cur + " " + w : w; if (x.measureText(t).width > CW && cur) { ln.push(cur); cur = w } else cur = t }
+      ln.push(cur); const l2 = ln.slice(0, 2);
+      if (ln.length > 2) { let t = l2[1]; while (t.length > 1 && x.measureText(t + "…").width > CW) t = t.slice(0, -1); l2[1] = t + "…" }
+      l2.forEach((t, j) => x.fillText(t, cx + CW / 2, cy + CH + 15 + j * 14)); x.textAlign = "left";
+    }
+  });
+  x.fillStyle = st.f; x.font = "500 16px Figtree, system-ui, sans-serif"; x.fillText("Feito no Jogos Enzola · Movimento Enzola", PAD, H - 28);
+  return cv;
+}
+function galOpen() {
+  if (!games.length) { toast("Adicione jogos para gerar a imagem da galeria."); return }
+  galO = { ...galO, title: galO.title || "", status: gStatus || galO.status };
+  const o = galO, chip = (k, v, l, cur) => `<button type="button" class="chip" data-gk="${k}:${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`;
+  modalShell(`<h2>Imagem da galeria</h2><p class="sub">Monte do seu jeito e baixe. O que você mudar aparece na prévia.</p>
+    <div class="gal-opts">
+      <label class="gal-f">Título<input type="text" id="gal-title" maxlength="50" value="${esc(o.title)}" placeholder="Galeria de ${esc(nick())}"></label>
+      <div class="gal-f"><span>Quais jogos</span><div class="chips">${chip("status", "", "Todos", o.status)}${STATUS.map(s => chip("status", s, esc(s), o.status)).join("")}</div></div>
+      <div class="gal-f"><span>Capas por linha</span><div class="chips">${[3, 4, 5, 6, 8].map(n => chip("cols", n, n, o.cols)).join("")}</div></div>
+      <div class="gal-f"><span>Ordem</span><div class="chips">${chip("sort", "n", "Da lista", o.sort)}${chip("sort", "rating", "Maior nota", o.sort)}${chip("sort", "name", "A–Z", o.sort)}</div></div>
+      <div class="gal-f"><span>Estilo</span><div class="chips">${Object.entries(GALSTY).map(([k, v]) => chip("style", k, v.n, o.style)).join("")}</div></div>
+      <div class="gal-f"><span>Detalhes</span><div class="chips"><button type="button" class="chip" data-gk="names:t" aria-pressed="${o.names}">Nomes dos jogos</button><button type="button" class="chip" data-gk="rates:t" aria-pressed="${o.rates}">Notas</button></div></div>
+    </div>
+    <div class="gal-prev" id="gal-prev"><span class="muted">Gerando prévia…</span></div>
+    <div class="acts"><button class="btn ghost" data-close>Fechar</button><button class="btn" id="gal-go">${ic("image")}Baixar imagem</button></div>`, true);
+  galPreview();
+}
+function galPreview() {
+  clearTimeout(galPrev); galPrev = setTimeout(async () => {
+    const box = $("#gal-prev"); if (!box) return;
+    try {
+      const cv = await galCanvas(galO, true); if (!$("#gal-prev")) return;
+      const im = new Image(); im.alt = "Prévia da imagem da galeria"; im.src = cv.toDataURL("image/jpeg", .8); box.innerHTML = ""; box.append(im);
+    } catch (e) { box.innerHTML = `<span class="muted">Não foi possível gerar a prévia.</span>` }
+  }, 250);
+}
+async function galDownload() {
+  const b = $("#gal-go"); if (!b) return; b.disabled = true; const old = b.innerHTML; b.innerHTML = "Gerando…";
+  try {
+    const cv = await galCanvas(galO, false), blob = await new Promise(r => cv.toBlob(r, "image/png"));
+    if (!blob) throw 0;
+    if (!(await shareOrDownload(blob, `galeria-${uname() || "enzola"}.png`, "Minha galeria"))) toast("Imagem da galeria salva.");
+  } catch (e) { toast("Não foi possível gerar a imagem.") }
+  finally { b.disabled = false; b.innerHTML = old }
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("#gal-img"); if (g) { galOpen(); return }
+  if (e.target.closest("#gal-go")) { galDownload(); return }
+  const k = e.target.closest("[data-gk]"); if (!k || !$("#gal-prev")) return;
+  const [key, v] = k.dataset.gk.split(":");
+  if (key === "names" || key === "rates") { galO[key] = !galO[key]; k.setAttribute("aria-pressed", galO[key]) }
+  else { galO[key] = key === "cols" ? +v : v; k.parentElement.querySelectorAll("[data-gk]").forEach(c => c.setAttribute("aria-pressed", c === k)) }
+  galPreview();
+});
+document.addEventListener("input", e => { if (e.target.id === "gal-title") { galO.title = e.target.value; galPreview() } });
+
 /* ---------- resumo ---------- */
 function bars(rows, color) {
   const mx = Math.max(1, ...rows.map(r => r[1]));
