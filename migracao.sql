@@ -986,3 +986,6 @@ grant execute on function public.set_group_mod(uuid, uuid, boolean) to authentic
 -- Aplicado no Supabase como migração "hate_filter_admin_moderation": funções hate_text(), is_site_admin(), block_hate(),
 -- gatilhos posts_hate / pc_hate / gm_hate e políticas posts_admin_sel/posts_admin_del/pc_admin_del/gmsg_admin_del.
 -- A mesma lista de palavras está em HATE_RE (home.js); mantenha as duas iguais.
+
+-- Liderança de grupo: passar a liderança / sair do grupo sendo dono (aplicado como migração "group_leadership_transfer")
+-- Funções transfer_group(g, u) e leave_group(g, new_owner); ver o Supabase para o corpo completo.

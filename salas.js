@@ -38,6 +38,7 @@ async function slOpen() {
   if (!sl.open) return;
   if (!fr.groups.find(g => g.id === sl.gid)) sl.gid = (fr.groups[0] || {}).id || null;
   slRender(); if (sl.gid) slEnter(sl.gid);
+  fr.groups.forEach(g => { try { slChan(g.id) } catch (e) { } });   // presença de todos os grupos, para mostrar quem está em chamada
 }
 function slEnter(gid) {
   sl.gid = gid; slChan(gid); slTextSub(gid);
@@ -74,6 +75,13 @@ window.addEventListener("resize", () => { if (sl.open) slFit() });
 if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { if (sl.open) slFit() });
 
 /* ---------- renderização ---------- */
+/* prévia: quantas pessoas estão em chamada em cada grupo, antes de entrar */
+function slRailHTML() {
+  return fr.groups.map(g => {
+    const ro = slRoster(g.id), n = Object.values(ro).reduce((a, l) => a + l.length, 0), who = Object.values(ro).flat().slice(0, 4).map(m => slName(slP(m.uid))).join(", ");
+    return `<button class="sl-srv${g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>`;
+  }).join("") + `<button class="sl-srv add" data-sl="newgroup" title="Novo grupo" aria-label="Novo grupo">+</button>`;
+}
 function slRender() {
   const el = $("#salas"); if (!el || !sl.open) return;
   if (!fr.groups.length) {
@@ -83,7 +91,7 @@ function slRender() {
   }
   const keep = $("#sl-in") ? $("#sl-in").value : sl.draft; sl.draft = keep || "";
   el.innerHTML = `<div class="sl" data-pane="${sl.pane}">
-    <aside class="sl-rail" aria-label="Grupos">${fr.groups.map(g => `<button class="sl-srv${g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}" aria-label="${esc(g.name)}" aria-pressed="${g.id === sl.gid}">${esc([...g.name.trim()][0] || "?").toUpperCase()}</button>`).join("")}<button class="sl-srv add" data-sl="newgroup" title="Novo grupo" aria-label="Novo grupo">+</button></aside>
+    <aside class="sl-rail" aria-label="Grupos">${slRailHTML()}</aside>
     <nav class="sl-chs" aria-label="Canais"><div class="sl-chl" id="sl-chs"></div><div id="sl-barbox"></div></nav>
     <section class="sl-main" id="sl-main"></section></div>`;
   slRenderList(); slRenderMain(); slFit();
@@ -103,7 +111,7 @@ function slRenderBar() {
 function slRenderList() {
   const box = $("#sl-chs"); if (!box) return; const g = slGroup(); if (!g) return;
   const ro = slRoster(g.id);
-  box.innerHTML = `<div class="sl-gh"><b>${esc(g.name)}</b><button class="iconbtn" data-sl="manage" aria-label="Membros e configurações do grupo">${ic("users")}</button></div>
+  box.innerHTML = `<div class="sl-gh"><b>${esc(g.name)}</b><button class="iconbtn" data-sl="cfg" aria-label="Configurações de voz" title="Configurações de voz">⚙</button><button class="iconbtn" data-sl="manage" aria-label="Membros e configurações do grupo">${ic("users")}</button></div>
     <div class="sl-cat">Canal de texto</div>
     <button class="sl-c${sl.ch === "geral" ? " on" : ""}" data-sl="ch:geral"><span class="sl-hash">#</span> geral</button>
     <div class="sl-cat">Salas de voz</div>
@@ -180,7 +188,8 @@ function slChan(gid) {
     .on("broadcast", { event: "bye" }, ({ payload }) => slBye(gid, payload))
     .on("broadcast", { event: "kick" }, ({ payload }) => slKicked(gid, payload))
     .on("broadcast", { event: "adm" }, ({ payload }) => slAdm(gid, payload))
-    .on("broadcast", { event: "bot" }, ({ payload }) => slBotEv(gid, payload));
+    .on("broadcast", { event: "bot" }, ({ payload }) => slBotEv(gid, payload))
+    .on("broadcast", { event: "rx" }, ({ payload }) => slRxEv(gid, payload));
   ch.subscribe(st => {
     sl.chst[gid] = st;
     // a cada (re)conexão o servidor esquece a presença: anuncia de novo quem está na chamada
@@ -206,11 +215,16 @@ function slSync(gid) {
     (ro[m.room] = ro[m.room] || []).push({ uid, ...m });
   }
   if (c) (ro[c.room] = ro[c.room] || []).push(slMine());
+  if (c && c.gid === gid) {   // som quando alguém entra ou sai da sua sala
+    const cur = new Set((ro[c.room] || []).map(m => m.uid));
+    if (c.seen && Date.now() - c.t > 3000) { for (const u of cur) if (!c.seen.has(u)) slSfx("in"); for (const u of c.seen) if (!cur.has(u)) slSfx("out") }
+    c.seen = cur;
+  }
   for (const k in ro) ro[k].sort((a, b) => (a.t || 0) - (b.t || 0));
   sl.roster[gid] = ro;
   if (gid === sl.gid || (c && c.gid === gid)) sl.elsewhere = elsewhere && !c ? { gid, ...elsewhere } : null;
   if (c) slReconcile();
-  if (sl.open) { slRenderList(); if (sl.gid === gid && sl.ch !== "geral") slRenderVoice() }
+  if (sl.open) { slRenderList(); const rl = $(".sl-rail"); if (rl) rl.innerHTML = slRailHTML(); if (sl.gid === gid && sl.ch !== "geral") slRenderVoice() }
 }
 function slMine() { const c = sl.call; return { uid: user.id, room: c.room, mic: !c.muted && !c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", t: c.t, v: c.v, dev: SL_DEV, bot: slBotMine() } }
 function slTrack() {
@@ -263,7 +277,7 @@ async function slJoin(room, gidArg) {
   // o áudio do navegador precisa ser criado no próprio toque (Safari/iPhone), antes de esperar o microfone
   let ac = null; try { ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.resume) ac.resume().catch(() => { }) } catch (e) { }
   let mic;
-  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }) }
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: slAudioCons(), video: false }).catch(e => e && e.name === "OverconstrainedError" ? navigator.mediaDevices.getUserMedia({ audio: slAudioCons(true), video: false }) : Promise.reject(e)) }
   catch (e) { sl.joining = false; slClearSaved(); try { ac && ac.close() } catch (er) { } toast(e && e.name === "NotAllowedError" ? "Permita o uso do microfone no navegador para entrar na sala." : "Não encontrei um microfone."); return }
   await slLoadTurn();
   sl.joining = false;
@@ -277,7 +291,7 @@ async function slJoin(room, gidArg) {
   if (!sl.recT) sl.recT = setInterval(slReconcile, 2000);
   if (typeof musicPause === "function") musicPause();   // música de fundo para enquanto estiver na chamada
   slSave(); slSync(gid); slRender(); slPill();
-  slAdmInit();
+  slAdmInit(); slPttApply(); slSfx("join");
 }
 /* moderação: o dono do grupo, quem ele nomeou moderador e os administradores do site podem tirar alguém da chamada
    ou silenciar o microfone da pessoa para todos. Níveis: 3 admin do site, 2 dono, 1 moderador, 0 membro.
@@ -319,7 +333,7 @@ function slResume() {
 }
 function slLeave(silent, keep) {
   const c = sl.call; if (!c) return;
-  if (keep) slSave(); else slClearSaved();
+  if (keep) slSave(); else { slClearSaved(); slSfx("leave") }
   const um = $("#sl-um"); if (um) um.remove();
   sl.call = null;
   const ch = sl.chans[c.gid];
@@ -433,7 +447,7 @@ function slPaintMedia(uid) {
     if (sl.vel[key] && sl.vel[key].tagName !== want) { sl.vel[key].srcObject = null; sl.vel[key].remove(); delete sl.vel[key] }   // trilha de vídeo saiu ou entrou
     if (!sl.vel[key]) {
       const el = document.createElement(want === "VIDEO" ? "video" : "audio");
-      el.autoplay = true; el.setAttribute("playsinline", ""); el.srcObject = s; { const o = slVolOf(uid); el.volume = o.v; el.muted = c.deaf || o.m } el.dataset.uid = uid; el.dataset.at = Date.now();
+      el.autoplay = true; el.setAttribute("playsinline", ""); el.srcObject = s; { const o = slVolOf(uid); el.volume = o.v; el.muted = c.deaf || o.m } el.dataset.uid = uid; el.dataset.at = Date.now(); slSink(el);
       if (want === "AUDIO") { slAudioBox().appendChild(el); slWatch(uid, s) }
       sl.vel[key] = el; slPlay(el);
     }
@@ -512,7 +526,9 @@ function slRenderVoice() {
       <button class="sl-b${cam ? " on" : ""}" data-sl="cam" aria-pressed="${cam}" title="${cam ? "Desligar câmera" : "Ligar câmera"}">📷<span>${cam ? "Parar" : "Câmera"}</span></button>
       ${cam && slMobile() ? `<button class="sl-b" data-sl="flip" title="Trocar câmera (frente/trás)">🔄<span>Virar</span></button>` : ""}
       <button class="sl-b${scr ? " on" : ""}${slCanScreen() ? "" : " na"}" data-sl="share" aria-pressed="${scr}" title="${scr ? "Parar transmissão" : "Transmitir tela"}">🖥<span>${scr ? "Parar" : "Tela"}</span></button>
-      <button class="sl-b end" data-sl="leave" title="Sair da chamada">${SL_HANG}<span>Sair</span></button>`;
+      <button class="sl-b" data-sl="cfg" title="Configurações de voz">⚙<span>Ajustes</span></button>
+      <button class="sl-b end" data-sl="leave" title="Sair da chamada">${SL_HANG}<span>Sair</span></button>
+      <div class="sl-rxbar" role="group" aria-label="Reações">${SL_RX.map(e => `<button class="sl-rxb" data-sl="rx:${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</div>`;
 }
 function slTile(m, p, act) {
   const pr = slP(m.uid), st = p ? p.pc.connectionState : "";
@@ -563,6 +579,108 @@ function slUserMenu(uid) {
   document.body.appendChild(d); const f = d.querySelector("input"); if (f) f.focus();
 }
 
+/* ---------- ajustes de voz, sons, reações e atalhos (como no Discord) ---------- */
+const SL_RX = ["👍", "😂", "❤️", "🔥", "👏", "😮"];
+const slCfgDef = { mic: "", spk: "", cam: "", ns: true, ec: true, agc: true, ptt: false, key: "KeyV", sfx: true };
+function slCfg() { if (!sl.cfg) { let o = {}; try { o = JSON.parse(localStorage.getItem("sl-cfg") || "{}") } catch (e) { } sl.cfg = { ...slCfgDef, ...o } } return sl.cfg }
+function slCfgSet(p) { sl.cfg = { ...slCfg(), ...p }; try { localStorage.setItem("sl-cfg", JSON.stringify(sl.cfg)) } catch (e) { } }
+function slAudioCons(plain) { const f = slCfg(); return { echoCancellation: f.ec, noiseSuppression: f.ns, autoGainControl: f.agc, ...(f.mic && !plain ? { deviceId: { ideal: f.mic } } : {}) } }
+function slSink(el) { const f = slCfg(); if (f.spk && el && el.setSinkId) el.setSinkId(f.spk).catch(() => { }) }
+function slSinkAll() { Object.values(sl.vel).forEach(slSink); slSink(sl.botEl) }
+function slPttApply() { const c = sl.call; if (!c) return; const on = !c.muted && !c.deaf && (!slCfg().ptt || !!sl.ptt); c.local.getAudioTracks().forEach(t => t.enabled = on) }
+async function slSwapMic() {
+  const c = sl.call; if (!c) return;
+  let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: slAudioCons(), video: false }) } catch (e) { toast("Não consegui usar esse microfone."); return }
+  if (sl.call !== c) { s.getTracks().forEach(t => t.stop()); return }
+  const nt = s.getAudioTracks()[0], old = c.local.getAudioTracks()[0];
+  for (const p of Object.values(c.pcs)) for (const sd of p.pc.getSenders()) if (old && sd.track === old) sd.replaceTrack(nt).catch(() => { });
+  c.local.getTracks().forEach(t => t.stop()); c.local = s; slWatch(user.id, s); slPttApply();
+}
+/* efeitos sonoros simples (sons gerados no próprio navegador) */
+const SL_SFX = { join: [[523, 0], [784, .11]], leave: [[784, 0], [523, .11]], in: [[660, 0]], out: [[440, 0]], mute: [[330, 0]], unmute: [[587, 0]], deaf: [[392, 0], [294, .09]], undeaf: [[294, 0], [392, .09]] };
+function slSfx(kind, force) {
+  try {
+    if (!force && !slCfg().sfx) return;
+    const c = sl.call; if ((kind === "in" || kind === "out") && c && c.deaf) return;
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    const x = sl.sfxCtx || (sl.sfxCtx = new A()); if (x.state === "suspended") x.resume().catch(() => { });
+    const soft = kind === "in" || kind === "out" ? .05 : .11, t0 = x.currentTime + .01;
+    for (const [f, d] of SL_SFX[kind] || []) {
+      const o = x.createOscillator(), g = x.createGain(); o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, t0 + d); g.gain.exponentialRampToValueAtTime(soft, t0 + d + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + d + .16);
+      o.connect(g); g.connect(x.destination); o.start(t0 + d); o.stop(t0 + d + .18);
+    }
+  } catch (e) { }
+}
+/* reações: aparecem para todos da sala */
+function slRxShow(uid, emoji) {
+  let box = $("#sl-rxl"); if (!box) { box = document.createElement("div"); box.id = "sl-rxl"; box.setAttribute("aria-hidden", "true"); document.body.appendChild(box) }
+  if (box.children.length > 8) box.firstChild.remove();
+  const b = document.createElement("span"); b.className = "sl-rx"; b.style.setProperty("--dx", (Math.random() * 40 - 20).toFixed(0) + "px");
+  b.innerHTML = `${emoji}<small>${esc(uid === user.id ? "você" : slName(slP(uid)))}</small>`; box.appendChild(b); setTimeout(() => b.remove(), 2600);
+}
+function slReact(e) {
+  const c = sl.call, ch = c && sl.chans[c.gid]; if (!c || !SL_RX.includes(e) || Date.now() - (sl.rxAt || 0) < 500) return; sl.rxAt = Date.now();
+  slRxShow(user.id, e);
+  try { ch.send({ type: "broadcast", event: "rx", payload: { from: user.id, room: c.room, e } }) } catch (er) { }
+}
+function slRxEv(gid, d) { const c = sl.call; if (c && d && d.from !== user.id && c.gid === gid && d.room === c.room && SL_RX.includes(d.e)) slRxShow(d.from, d.e) }
+/* atalhos: Alt+Shift+M mutar, Alt+Shift+D ensurdecer, e a tecla de apertar-para-falar */
+document.addEventListener("keydown", e => {
+  if (!sl.call) return;
+  if (e.altKey && e.shiftKey && e.code === "KeyM") { e.preventDefault(); slMute(); return }
+  if (e.altKey && e.shiftKey && e.code === "KeyD") { e.preventDefault(); slDeaf(); return }
+  const f = slCfg();
+  if (f.ptt && e.code === f.key && !e.repeat && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) { sl.ptt = true; slPttApply() }
+});
+document.addEventListener("keyup", e => { if (sl.ptt && e.code === slCfg().key) { sl.ptt = false; slPttApply() } });
+window.addEventListener("blur", () => { if (sl.ptt) { sl.ptt = false; slPttApply() } });
+async function slCfgMenu() {
+  const old = $("#sl-cfgm"); if (old) { old.remove(); return }
+  const d = document.createElement("div"); d.id = "sl-cfgm"; d.className = "sl-ask-bg";
+  let devs = []; try { devs = await navigator.mediaDevices.enumerateDevices() } catch (e) { }
+  const opt = (kind, cur) => { const l = devs.filter(x => x.kind === kind); return `<option value="">Padrão do aparelho</option>` + l.map((x, i) => `<option value="${esc(x.deviceId)}"${x.deviceId === cur ? " selected" : ""}>${esc(x.label || (kind === "audioinput" ? "Microfone " : kind === "audiooutput" ? "Saída de áudio " : "Câmera ") + (i + 1))}</option>`).join("") };
+  const draw = () => {
+    const f = slCfg(), sink = "setSinkId" in HTMLMediaElement.prototype, kn = f.key.replace(/^Key/, "").replace(/^Digit/, "");
+    d.innerHTML = `<div class="sl-ask sl-cfg" role="dialog" aria-modal="true" aria-label="Configurações de voz"><h3>⚙ Configurações de voz</h3>
+      <label>Microfone<select data-cf="mic">${opt("audioinput", f.mic)}</select></label>
+      ${sink ? `<label>Saída de áudio<select data-cf="spk">${opt("audiooutput", f.spk)}</select></label>` : ""}
+      ${slMobile() ? "" : `<label>Câmera<select data-cf="cam">${opt("videoinput", f.cam)}</select></label>`}
+      <label class="sl-cf-c"><input type="checkbox" data-cf="ns"${f.ns ? " checked" : ""}> Supressão de ruído</label>
+      <label class="sl-cf-c"><input type="checkbox" data-cf="ec"${f.ec ? " checked" : ""}> Cancelamento de eco</label>
+      <label class="sl-cf-c"><input type="checkbox" data-cf="agc"${f.agc ? " checked" : ""}> Controle automático de volume</label>
+      <label class="sl-cf-c"><input type="checkbox" data-cf="ptt"${f.ptt ? " checked" : ""}> Apertar para falar</label>
+      ${f.ptt ? `<button class="btn ghost" data-cf="key">Tecla: <b>${esc(kn)}</b> (clique para trocar)</button><small class="muted">Funciona com o site em primeiro plano.</small>` : ""}
+      <label class="sl-cf-c"><input type="checkbox" data-cf="sfx"${f.sfx ? " checked" : ""}> Sons de entrar, sair e mutar</label>
+      <small class="muted">Atalhos na chamada: <b>Alt+Shift+M</b> muta · <b>Alt+Shift+D</b> ensurdece.</small>
+      <div class="acts"><button class="btn ghost" data-cf="test">Testar som</button><button class="btn" data-cf="close">Pronto</button></div></div>`;
+  };
+  draw();
+  d.addEventListener("change", e => {
+    const k = e.target.dataset.cf; if (!k) return;
+    const v = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+    slCfgSet({ [k]: v });
+    const c = sl.call;
+    if (k === "mic") slSwapMic();
+    else if (k === "spk") slSinkAll();
+    else if ((k === "ns" || k === "ec" || k === "agc") && c) { const t = c.local.getAudioTracks()[0]; if (t && t.applyConstraints) t.applyConstraints({ noiseSuppression: slCfg().ns, echoCancellation: slCfg().ec, autoGainControl: slCfg().agc }).catch(() => { }) }
+    else if (k === "ptt") { sl.ptt = false; slPttApply(); draw() }
+    else if (k === "sfx" && v) slSfx("join", true);
+  });
+  d.addEventListener("click", e => {
+    if (e.target === d) { d.remove(); return }
+    const b = e.target.closest("button[data-cf]"); if (!b) return; const k = b.dataset.cf;
+    if (k === "close") d.remove();
+    else if (k === "test") slSfx("join", true);
+    else if (k === "key") {
+      b.textContent = "Aperte uma tecla…";
+      const on = ev => { ev.preventDefault(); ev.stopPropagation(); document.removeEventListener("keydown", on, true); if (ev.code !== "Escape") slCfgSet({ key: ev.code }); draw() };
+      document.addEventListener("keydown", on, true);
+    }
+  });
+  document.body.appendChild(d);
+}
+
 /* ---------- bot de música ----------
    Não existe servidor de áudio: quando alguém da chamada digita /tocar, todo mundo da sala recebe o aviso e cada aparelho
    toca a música sozinho (volume e mudo do bot são só seus). /sair (ou /parar) manda o bot embora para todos.
@@ -583,7 +701,7 @@ function slBotStart(b, late) {
   slBotStop(true);
   const bot = { id: String(b.id || "").slice(0, 40), url: b.url, title: String(b.title || "música").slice(0, 120), by: b.by, byName: String(b.byName || "alguém").slice(0, 40), at: b.at || Date.now(), since: Date.now() };
   c.bot = bot; c.botEnded = null;
-  const el = document.createElement("audio"); el.preload = "auto"; el.src = bot.url; sl.botEl = el; slAudioBox().appendChild(el); slBotApplyVol();
+  const el = document.createElement("audio"); el.preload = "auto"; el.src = bot.url; sl.botEl = el; slSink(el); slAudioBox().appendChild(el); slBotApplyVol();
   if (late) el.addEventListener("loadedmetadata", () => { const off = (Date.now() - bot.at) / 1000; if (off > 2 && isFinite(el.duration)) { if (off >= el.duration) { slBotEnded(bot.id); return } try { el.currentTime = off } catch (e) { } } }, { once: true });
   el.addEventListener("ended", () => slBotEnded(bot.id));
   el.addEventListener("error", () => { if (sl.call && sl.call.bot && sl.call.bot.id === bot.id) { if (bot.by === user.id) toast("Não consegui tocar essa música."); slBotEnded(bot.id) } });
@@ -657,13 +775,15 @@ function slBotEv(gid, d) {
 function slMute() {
   const c = sl.call; if (!c) return;
   // surdo + tocar no microfone = voltar a ouvir E falar (como no Discord)
+  const wasDeaf = c.deaf;
   if (c.deaf) { c.deaf = false; c.muted = false } else c.muted = !c.muted;
+  slSfx(wasDeaf ? "undeaf" : c.muted ? "mute" : "unmute");
   slApply()
 }
-function slDeaf() { const c = sl.call; if (!c) return; c.deaf = !c.deaf; slApply() }
+function slDeaf() { const c = sl.call; if (!c) return; c.deaf = !c.deaf; slSfx(c.deaf ? "deaf" : "undeaf"); slApply() }
 function slApply() {
   const c = sl.call;
-  c.local.getAudioTracks().forEach(t => t.enabled = !c.muted && !c.deaf);
+  slPttApply();
   Object.entries(sl.vel).forEach(([k, e]) => { if (k !== "me:vid") e.muted = c.deaf || slVolOf(k.split(":")[0]).m });
   slBotApplyVol(); slPill(); slTrack(); slSync(c.gid); if (sl.open) { slRenderVoice(); slRenderBar() }
 }
@@ -678,7 +798,7 @@ async function slShare() {
 async function slCam() {
   const c = sl.call; if (!c) return;
   if (c.vidKind === "cam") return slVidStop();
-  let s; try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: c.facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }) }
+  let s; try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: c.facing, width: { ideal: 1280 }, height: { ideal: 720 }, ...(slCfg().cam && !slMobile() ? { deviceId: { ideal: slCfg().cam } } : {}) }, audio: false }) }
   catch (e) { toast(e && e.name === "NotAllowedError" ? "Permita o uso da câmera no navegador." : "Não encontrei uma câmera."); return }
   slVidStart(s, "cam");
 }
@@ -736,6 +856,8 @@ document.addEventListener("click", e => {
   else if (a === "flip") slFlip();
   else if (a === "sound") slUnblock();
   else if (a === "user") slUserMenu(v);
+  else if (a === "cfg") slCfgMenu();
+  else if (a === "rx") slReact(v);
   else if (a === "botmute") { const pf = slBotPref(); slBotSavePref({ ...pf, m: !pf.m }); slBotRender(true) }
   else if (a === "botstop") slBotCmd("stop")
   else if (a === "nowatch" || a === "watch") { const c = sl.call; if (c) { c.nowatch = c.nowatch || {}; if (a === "nowatch") c.nowatch[v] = true; else { delete c.nowatch[v]; const vd = Object.entries(sl.vel).find(([k, e]) => k.startsWith(v + ":") && e.tagName === "VIDEO"); if (vd) slPlay(vd[1]) } const st = $("#sl-stage"); if (st) st.dataset.k = ""; slRenderVoice() } }
