@@ -376,6 +376,36 @@ async function admin(req: Request, b: any) {
   return json({ error: "ação desconhecida" }, 400);
 }
 
+// ---------------- chamadas: servidores TURN e checagem de administrador ----------------
+// Redes difíceis (4G, firewalls) só conectam por um servidor TURN. Com METERED_APP + METERED_KEY (conta grátis em metered.ca)
+// usa as credenciais da própria conta; sem elas, cai nos servidores públicos do Open Relay (limitados, sem garantia).
+async function turn() {
+  const key = env("METERED_KEY"), app = env("METERED_APP");
+  if (key && app && /^[a-z0-9-]+$/i.test(app)) {
+    try {
+      const s = await getJSON(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`);
+      if (Array.isArray(s) && s.length) return json({ iceServers: s, src: "metered" });
+    } catch { /* cai no público */ }
+  }
+  return json({
+    src: "openrelay",
+    iceServers: [{
+      urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp", "turns:openrelay.metered.ca:443?transport=tcp"],
+      username: "openrelayproject", credential: "openrelayproject",
+    }],
+  });
+}
+// O celular/PC de quem recebe um comando de administrador na chamada confere aqui se quem mandou é mesmo admin
+async function adminIs(req: Request, b: any) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const me = await fetch(`${SB()}/auth/v1/user`, { headers: { apikey: KEY(), Authorization: `Bearer ${token}` } });
+  if (!me.ok) return json({ error: "Faça login de novo." }, 401);
+  const uid = String(b.user_id || "");
+  if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ admin: false });
+  const r = await rest(`admins?user_id=eq.${uid}&select=user_id`).then((x) => x.json()).catch(() => []);
+  return json({ admin: Array.isArray(r) && !!r[0] });
+}
+
 // ---------------- excluir conta ----------------
 // apaga todos os arquivos de uma pasta do Storage (a pasta de cada pessoa tem o id dela)
 async function storageWipe(bucket: string, prefix: string) {
@@ -437,6 +467,8 @@ export async function handle(req: Request): Promise<Response> {
       case "recuperar": return await recuperar(b);
       case "admin_me": case "admin_list": case "admin_ban": case "admin_unban": return await admin(req, b);
       case "excluir_conta": return await excluirConta(req);
+      case "turn": return await turn();
+      case "admin_is": return await adminIs(req, b);
       case "turn": return await turn(req);
       case "ping": return json({ ok: true, itad: !!env("ITAD_KEY"), youtube: !!env("YOUTUBE_KEY") });
       default: return json({ error: "ação desconhecida" }, 400);

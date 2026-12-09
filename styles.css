@@ -1930,3 +1930,4 @@ body:has(.install-bar:not([hidden])) #sl-pill{bottom:calc(150px + env(safe-area-
 .sl-t{position:relative}.sl-tm{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.09);color:inherit;font-size:18px;line-height:1;cursor:pointer}.sl-tm:hover,.sl-tm:focus-visible{background:rgba(255,255,255,.2)}
 .sl-um{min-width:min(320px,100%)}.sl-um-h{display:flex;align-items:center;gap:12px}.sl-um-h .av.lg{width:52px;height:52px;border-radius:50%;overflow:hidden;display:inline-grid}.sl-um-h .av.lg img,.sl-um-h .av.lg .av-preset{width:100%;height:100%;object-fit:cover}
 .sl-um-v{display:grid;gap:6px;font-size:14px;color:var(--muted)}.sl-um-v input{width:100%;accent-color:var(--accent,#2ecc71)}.sl-um-f{margin:0;text-align:center}
+.sl-um-a{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--line)}.sl-um-a small{color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px}

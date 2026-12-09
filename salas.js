@@ -167,7 +167,8 @@ function slChan(gid) {
     .on("broadcast", { event: "sig" }, ({ payload }) => slSig(gid, payload))
     .on("broadcast", { event: "st" }, ({ payload }) => slLive(gid, payload))
     .on("broadcast", { event: "bye" }, ({ payload }) => slBye(gid, payload))
-    .on("broadcast", { event: "kick" }, ({ payload }) => slKicked(gid, payload));
+    .on("broadcast", { event: "kick" }, ({ payload }) => slKicked(gid, payload))
+    .on("broadcast", { event: "adm" }, ({ payload }) => slAdm(gid, payload));
   ch.subscribe(st => {
     sl.chst[gid] = st;
     // a cada (re)conexão o servidor esquece a presença: anuncia de novo quem está na chamada
@@ -263,6 +264,29 @@ async function slJoin(room, gidArg) {
   if (!sl.recT) sl.recT = setInterval(slReconcile, 2000);
   if (typeof musicPause === "function") musicPause();   // música de fundo para enquanto estiver na chamada
   slSave(); slSync(gid); slRender(); slPill();
+  slAdmInit();
+}
+/* administrador: tirar alguém da chamada e silenciar o microfone de alguém para todos.
+   Quem recebe o comando confere no servidor se quem mandou é mesmo administrador (um amigo não consegue forjar). */
+function slAdmInit() {
+  if (sl.adm !== undefined || typeof api !== "function" || !FN()) return;
+  sl.adm = false;
+  api("admin_me").then(r => { sl.adm = !!(r && r.admin); if (sl.adm && sl.open) slRenderVoice() }).catch(() => { });
+}
+function slAdmSend(uid, act) {
+  const c = sl.call, ch = c && sl.chans[c.gid]; if (!ch || !sl.adm) return;
+  try { ch.send({ type: "broadcast", event: "adm", payload: { from: user.id, to: uid, act, t: c.t } }) } catch (e) { }
+}
+async function slAdm(gid, d) {
+  const c = sl.call;
+  if (!d || d.to !== user.id || d.from === user.id || !c || c.gid !== gid || (d.act !== "kick" && d.act !== "mute")) return;
+  sl.admOk = sl.admOk || {};
+  if (sl.admOk[d.from] === undefined) {
+    try { const r = await api("admin_is", { user_id: d.from }); sl.admOk[d.from] = !!(r && r.admin) } catch (e) { return }
+  }
+  if (!sl.admOk[d.from] || sl.call !== c) return;
+  if (d.act === "kick") { slLeave(); toast("Um administrador tirou você da chamada.") }
+  else { c.muted = true; slApply(); toast("Um administrador silenciou seu microfone.") }
 }
 /* a chamada sobrevive a recarregar a página: guardamos onde você estava e voltamos sozinhos */
 function slSave() { const c = sl.call; if (!c) return; try { sessionStorage.setItem("sl-call", JSON.stringify({ gid: c.gid, room: c.room, uid: user.id, at: Date.now() })) } catch (e) { } }
@@ -495,6 +519,7 @@ function slUserMenu(uid) {
       <label class="sl-um-v"><span>🔉 Volume (só para você) <output id="sl-um-o">${Math.round(o.v * 100)}%</output></span><input type="range" min="0" max="100" step="5" value="${Math.round(o.v * 100)}" data-um="vol" aria-label="Volume desta pessoa"></label>
       <button class="btn ghost" data-um="mute" aria-pressed="${o.m}">${o.m ? "🔊 Voltar a ouvir" : "🔕 Silenciar só para mim"}</button>
       ${fb}
+      ${sl.adm ? `<div class="sl-um-a"><small>Administrador</small><button class="btn ghost" data-um="amute">🔇 Mutar para todos</button><button class="btn danger" data-um="akick">🚫 Tirar da chamada</button></div>` : ""}
       <div class="acts"><button class="btn ghost" data-um="close">Fechar</button></div></div>`;
   };
   draw();
@@ -505,6 +530,8 @@ function slUserMenu(uid) {
     if (a === "close") d.remove();
     else if (a === "mute") { slVolSet(uid, { m: !slVolOf(uid).m }); draw() }
     else if (a === "add") { b.disabled = true; await frDo(sb.from("friendships").insert({ addressee: uid }), "Pedido de amizade enviado!"); if (d.isConnected) draw() }
+    else if (a === "amute") { slAdmSend(uid, "mute"); toast("Microfone silenciado."); }
+    else if (a === "akick") { slAdmSend(uid, "kick"); toast("Removido da chamada."); d.remove() }
     else if (a === "accept") { const rel = frRel(uid); if (rel) { b.disabled = true; await frDo(sb.from("friendships").update({ status: "accepted" }).eq("id", rel.id), "Agora vocês são amigos!"); if (d.isConnected) draw() } }
   });
   document.body.appendChild(d); const f = d.querySelector("input"); if (f) f.focus();
