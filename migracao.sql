@@ -989,3 +989,6 @@ grant execute on function public.set_group_mod(uuid, uuid, boolean) to authentic
 
 -- Liderança de grupo: passar a liderança / sair do grupo sendo dono (aplicado como migração "group_leadership_transfer")
 -- Funções transfer_group(g, u) e leave_group(g, new_owner); ver o Supabase para o corpo completo.
+
+-- Canais de grupo (texto e voz) com nomes editáveis — migração "group_channels":
+-- tabela group_channels, coluna group_messages.channel_id, funções channel_add/channel_rename/channel_del e gatilho que cria #geral + Sala 1..3 em grupos novos.

@@ -14,14 +14,58 @@ const SL = {
   ice() { return { iceServers: [...this.stun, ...((typeof CFG !== "undefined" && CFG.ICE_SERVERS) || []), ...(this.turn || [])] } },
 };
 const SL_DEV = Math.random().toString(36).slice(2, 10);   // identifica esta aba/aparelho
-const slNew = () => ({ gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null });
+const slNew = () => ({ cd: {}, glv: {}, gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null });
 let sl = slNew();
 
 const slMe = () => ({ user_id: user.id, nickname: nick(), username: uname(), avatar: profile && profile.avatar });
 const slP = id => id === user.id ? slMe() : pOf(id);
 const slName = p => p.nickname || p.username || "alguém";
 const slGroup = () => fr.groups.find(g => g.id === sl.gid);
-const slRoomName = id => (SL.rooms.find(r => r.id === id) || {}).name || "";
+/* canais do grupo (texto e voz) — vêm da tabela group_channels; enquanto não carregam, valem os padrões */
+const SL_DEFCH = () => ({ text: [{ id: "geral", name: "geral" }], voice: SL.rooms.map(r => ({ ...r })) });
+const slCh = gid => sl.cd[gid] || SL_DEFCH();
+const slIsText = id => slCh(sl.gid).text.some(c => c.id === id);
+function slRoomName(id) { for (const d of [...Object.values(sl.cd), SL_DEFCH()]) { const r = d.voice.find(x => x.id === id); if (r) return r.name } return "" }
+const slTextName = () => (slCh(sl.gid).text.find(c => c.id === sl.ch) || slCh(sl.gid).text[0] || { name: "geral" }).name;
+const slMsgCh = (m, gid) => m.channel_id || (slCh(gid).text[0] || {}).id;
+const slCanMod = gid => slLvlGuess(gid, user.id) >= 1 || (sl.glv[gid] || 0) >= 1;
+function slFixCh() { const d = slCh(sl.gid); if (!d.text.some(c => c.id === sl.ch) && !d.voice.some(c => c.id === sl.ch)) sl.ch = d.text[0].id }
+async function slLoadChans(gid) {
+  const { data, error } = await sb.from("group_channels").select("id,kind,name,pos,created_at").eq("group_id", gid).order("pos").order("created_at");
+  if (error || !data || !data.length) return;
+  const prev = JSON.stringify(sl.cd[gid] || null);
+  sl.cd[gid] = { text: data.filter(c => c.kind === "text"), voice: data.filter(c => c.kind === "voice") };
+  const changed = prev !== JSON.stringify(sl.cd[gid]);
+  if (sl.call && sl.call.gid === gid && !sl.cd[gid].voice.some(v => v.id === sl.call.room)) { slLeave(); toast("Essa sala de voz foi excluída.") }
+  if (gid === sl.gid && changed) { slFixCh(); if (sl.open) { slRenderList(); slRenderMain() } }
+}
+/* criar / renomear / excluir canais (dono e moderadores) */
+function slChanMenu(kind, id) {
+  const gid = sl.gid, d = slCh(gid), cur = id ? [...d.text, ...d.voice].find(c => c.id === id) : null; if (id && !cur) return;
+  const old = $("#sl-chm"); if (old) old.remove();
+  const w = document.createElement("div"); w.id = "sl-chm"; w.className = "sl-ask-bg";
+  const isText = cur ? d.text.some(c => c.id === id) : kind === "text";
+  w.innerHTML = `<form class="sl-ask sl-chf" role="dialog" aria-modal="true" aria-label="${cur ? "Editar canal" : "Novo canal"}"><h3>${cur ? "Editar canal" : isText ? "Novo canal de texto" : "Nova sala de voz"}</h3>
+    <label>Nome<input id="sl-chn" maxlength="24" autocomplete="off" value="${cur ? esc(cur.name) : ""}" placeholder="${isText ? "ex.: memes" : "ex.: Sala do Valorant"}"></label>
+    <div class="acts">${cur ? `<button type="button" class="btn danger left" data-ch="del">${ic("trash")}Excluir</button>` : ""}<button type="button" class="btn ghost" data-ch="x">Cancelar</button><button class="btn">${cur ? "Salvar" : "Criar"}</button></div></form>`;
+  const done = async (p) => {
+    const { error } = await p;
+    if (error) { const m = String(error.message || ""); toast(/limite/.test(m) ? "Limite de canais atingido." : /pelo menos/.test(m) ? "O grupo precisa ter pelo menos um canal de cada tipo." : "Não foi possível salvar o canal."); return false }
+    w.remove(); await slLoadChans(gid); try { const ch = sl.chans[gid]; ch && ch.send({ type: "broadcast", event: "chs", payload: { from: user.id } }) } catch (e) { } return true;
+  };
+  w.addEventListener("submit", async e => {
+    e.preventDefault(); const n = $("#sl-chn").value.trim(); if (!n) { toast("Dê um nome ao canal."); return }
+    if (cur) await done(sb.rpc("channel_rename", { c: id, n }));
+    else if (await done(sb.rpc("channel_add", { g: gid, k: isText ? "text" : "voice", n }))) toast("Canal criado!");
+  });
+  w.addEventListener("click", async e => {
+    if (e.target === w) { w.remove(); return }
+    const b = e.target.closest("[data-ch]"); if (!b) return;
+    if (b.dataset.ch === "x") w.remove();
+    else if (b.dataset.ch === "del") { if (!b.dataset.sure) { b.dataset.sure = 1; b.lastChild.textContent = "Confirmar exclusão"; return } if (await done(sb.rpc("channel_del", { c: id }))) toast("Canal excluído.") }
+  });
+  document.body.appendChild(w); const f = $("#sl-chn"); if (f) { f.focus(); f.select() }
+}
 const slSupported = () => !!(sb && sb.channel && window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 // Android e iPhone/iPad: o navegador não transmite a tela (mesmo quando a função existe, ela sempre recusa)
 const slMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
@@ -41,8 +85,10 @@ async function slOpen() {
   fr.groups.forEach(g => { try { slChan(g.id) } catch (e) { } });   // presença de todos os grupos, para mostrar quem está em chamada
 }
 function slEnter(gid) {
-  sl.gid = gid; slChan(gid); slTextSub(gid);
+  sl.gid = gid; slChan(gid); slTextSub(gid); slFixCh();
   if (!sl.loaded[gid]) slLoadMsgs(gid);
+  slLoadChans(gid);
+  slLvl(gid, user.id).then(v => { if (sl.glv[gid] !== v) { sl.glv[gid] = v; if (sl.open && sl.gid === gid) slRenderList() } });
 }
 function slLeaveTab() { sl.open = false; document.documentElement.classList.remove("on-salas") }
 /* atalho flutuante enquanto você está numa chamada e navega por outras abas */
@@ -110,29 +156,29 @@ function slRenderBar() {
 }
 function slRenderList() {
   const box = $("#sl-chs"); if (!box) return; const g = slGroup(); if (!g) return;
-  const ro = slRoster(g.id);
+  const ro = slRoster(g.id), dc = slCh(g.id), mod = slCanMod(g.id);
   box.innerHTML = `<div class="sl-gh"><b>${esc(g.name)}</b><button class="iconbtn" data-sl="cfg" aria-label="Configurações de voz" title="Configurações de voz">⚙</button><button class="iconbtn" data-sl="manage" aria-label="Membros e configurações do grupo">${ic("users")}</button></div>
-    <div class="sl-cat">Canal de texto</div>
-    <button class="sl-c${sl.ch === "geral" ? " on" : ""}" data-sl="ch:geral"><span class="sl-hash">#</span> geral</button>
-    <div class="sl-cat">Salas de voz</div>
-    ${SL.rooms.map(r => { const ms = ro[r.id] || []; return `<button class="sl-c${sl.ch === r.id ? " on" : ""}${sl.call && sl.call.gid === g.id && sl.call.room === r.id ? " live" : ""}" data-sl="ch:${r.id}"><span class="sl-hash">🔊</span> ${r.name}${ms.length ? `<small>${ms.length}/${SL.max}</small>` : ""}</button>
+    <div class="sl-cat"><span>Canais de texto</span>${mod ? `<button class="sl-add" data-sl="chadd:text" title="Novo canal de texto" aria-label="Novo canal de texto">＋</button>` : ""}</div>
+    ${dc.text.map(c => `<div class="sl-cr"><button class="sl-c${sl.ch === c.id ? " on" : ""}" data-sl="ch:${c.id}"><span class="sl-hash">#</span> ${esc(c.name)}</button>${mod ? `<button class="sl-ce" data-sl="chedit:${c.id}" title="Renomear ou excluir" aria-label="Editar canal ${esc(c.name)}">✎</button>` : ""}</div>`).join("")}
+    <div class="sl-cat"><span>Salas de voz</span>${mod ? `<button class="sl-add" data-sl="chadd:voice" title="Nova sala de voz" aria-label="Nova sala de voz">＋</button>` : ""}</div>
+    ${dc.voice.map(r => { const ms = ro[r.id] || []; return `<div class="sl-cr"><button class="sl-c${sl.ch === r.id ? " on" : ""}${sl.call && sl.call.gid === g.id && sl.call.room === r.id ? " live" : ""}" data-sl="ch:${r.id}"><span class="sl-hash">🔊</span> ${esc(r.name)}${ms.length ? `<small>${ms.length}/${SL.max}</small>` : ""}</button>${mod ? `<button class="sl-ce" data-sl="chedit:${r.id}" title="Renomear ou excluir" aria-label="Editar sala ${esc(r.name)}">✎</button>` : ""}</div>
       ${ms.length ? `<ul class="sl-who">${ms.map(m => { const p = slP(m.uid); return `<li${sl.speak[m.uid] ? ' class="speaking"' : ""} data-uid="${m.uid}"><span class="av xs">${avatar(p.avatar)}</span><span>${esc(slName(p))}</span>${m.share ? `<i class="sl-live">AO VIVO</i>` : m.cam ? `<i class="sl-live cam">CÂMERA</i>` : ""}${m.mic === false ? `<i title="Microfone desligado">🔇</i>` : ""}</li>` }).join("")}</ul>` : ""}` }).join("")}`;
   slRenderBar();
 }
 function slRenderMain() {
   const box = $("#sl-main"); if (!box) return; const g = slGroup(); if (!g) return;
-  const voice = sl.ch !== "geral";
-  const head = `<header class="sl-mh"><button class="iconbtn sl-back" data-sl="back" aria-label="Voltar aos canais">${ic("back")}</button><b>${voice ? "🔊 " + slRoomName(sl.ch) : "# geral"}</b><small class="muted">${esc(g.name)}</small></header>`;
+  const voice = !slIsText(sl.ch);
+  const head = `<header class="sl-mh"><button class="iconbtn sl-back" data-sl="back" aria-label="Voltar aos canais">${ic("back")}</button><b>${voice ? "🔊 " + esc(slRoomName(sl.ch)) : "# " + esc(slTextName())}</b><small class="muted">${esc(g.name)}</small></header>`;
   if (!voice) {
     box.innerHTML = `${head}<div class="sl-msgs" id="sl-msgs" aria-live="polite"></div>
-      <form class="sl-form" id="sl-form"><input id="sl-in" type="text" maxlength="1000" autocomplete="off" placeholder="Mensagem em #geral · /tocar música ou link" aria-label="Mensagem" value="${esc(sl.draft)}"><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`;
+      <form class="sl-form" id="sl-form"><input id="sl-in" type="text" maxlength="1000" autocomplete="off" placeholder="Mensagem em #${esc(slTextName())} · /tocar música ou link" aria-label="Mensagem" value="${esc(sl.draft)}"><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`;
     slRenderMsgs(true); return;
   }
   box.innerHTML = `${head}<div class="sl-voice" id="sl-voice"></div>`;
   slRenderVoice();
 }
 function slRenderMsgs(scroll) {
-  const box = $("#sl-msgs"); if (!box) return; const list = sl.msgs[sl.gid] || [];
+  const box = $("#sl-msgs"); if (!box) return; const list = (sl.msgs[sl.gid] || []).filter(m => slMsgCh(m, sl.gid) === sl.ch);
   const atEnd = scroll || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   if (!sl.loaded[sl.gid]) { box.innerHTML = `<p class="muted sl-empty">Carregando mensagens…</p>`; return }
   if (sl.loaded[sl.gid] === "erro") { box.innerHTML = `<p class="muted sl-empty">Não foi possível carregar as mensagens.</p>`; return }
@@ -165,14 +211,14 @@ function slPush(m) {
   if (!m || !m.group_id) return;
   const l = sl.msgs[m.group_id] = sl.msgs[m.group_id] || [];
   if (l.some(x => x.id === m.id)) return; l.push(m); if (l.length > 200) l.shift();
-  if (m.group_id === sl.gid && sl.ch === "geral") slRenderMsgs(false);
+  if (m.group_id === sl.gid && slMsgCh(m, m.group_id) === sl.ch) slRenderMsgs(false);
 }
 async function slSendMsg() {
   const i = $("#sl-in"); if (!i) return; const body = i.value.trim(); if (!body || !sl.gid || sl.sending) return;
   if (typeof hateCheck === "function" && hateCheck(body)) { toast(HATE_MSG); return }
   const gid = sl.gid, cmd = body.match(/^[\/!](tocar|play|sair|parar|stop)\b\s*(.*)$/i); i.value = ""; sl.draft = ""; sl.sending = true;
   if (cmd) { sl.sending = false; slBotCmd(/^(tocar|play)$/i.test(cmd[1]) ? "play" : "stop", cmd[2].trim()); return }   // comandos do bot não viram mensagem
-  const { data, error } = await sb.from("group_messages").insert({ group_id: gid, body }).select().single();
+  const { data, error } = await sb.from("group_messages").insert({ group_id: gid, body, ...(sl.ch !== "geral" ? { channel_id: sl.ch } : {}) }).select().single();
   sl.sending = false;
   if (error) { const j = $("#sl-in"); if (j && !j.value) j.value = body; toast(typeof isHateErr === "function" && isHateErr(error) ? HATE_MSG : "Não foi possível enviar a mensagem."); return }
   slPush(data);
@@ -189,12 +235,13 @@ function slChan(gid) {
     .on("broadcast", { event: "kick" }, ({ payload }) => slKicked(gid, payload))
     .on("broadcast", { event: "adm" }, ({ payload }) => slAdm(gid, payload))
     .on("broadcast", { event: "bot" }, ({ payload }) => slBotEv(gid, payload))
-    .on("broadcast", { event: "rx" }, ({ payload }) => slRxEv(gid, payload));
+    .on("broadcast", { event: "rx" }, ({ payload }) => slRxEv(gid, payload))
+    .on("broadcast", { event: "chs" }, () => slLoadChans(gid));
   ch.subscribe(st => {
     sl.chst[gid] = st;
     // a cada (re)conexão o servidor esquece a presença: anuncia de novo quem está na chamada
     if (st === "SUBSCRIBED" && sl.call && sl.call.gid === gid) slTrack();
-    if (sl.open && sl.gid === gid && sl.ch !== "geral") slRenderVoice();
+    if (sl.open && sl.gid === gid && !slIsText(sl.ch)) slRenderVoice();
   });
   return sl.chans[gid] = ch;
 }
@@ -224,7 +271,7 @@ function slSync(gid) {
   sl.roster[gid] = ro;
   if (gid === sl.gid || (c && c.gid === gid)) sl.elsewhere = elsewhere && !c ? { gid, ...elsewhere } : null;
   if (c) slReconcile();
-  if (sl.open) { slRenderList(); const rl = $(".sl-rail"); if (rl) rl.innerHTML = slRailHTML(); if (sl.gid === gid && sl.ch !== "geral") slRenderVoice() }
+  if (sl.open) { slRenderList(); const rl = $(".sl-rail"); if (rl) rl.innerHTML = slRailHTML(); if (sl.gid === gid && !slIsText(sl.ch)) slRenderVoice() }
 }
 function slMine() { const c = sl.call; return { uid: user.id, room: c.room, mic: !c.muted && !c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", t: c.t, v: c.v, dev: SL_DEV, bot: slBotMine() } }
 function slTrack() {
@@ -322,11 +369,13 @@ async function slAdm(gid, d) {
 /* a chamada sobrevive a recarregar a página: guardamos onde você estava e voltamos sozinhos */
 function slSave() { const c = sl.call; if (!c) return; try { sessionStorage.setItem("sl-call", JSON.stringify({ gid: c.gid, room: c.room, uid: user.id, at: Date.now() })) } catch (e) { } }
 function slClearSaved() { try { sessionStorage.removeItem("sl-call") } catch (e) { } }
-function slResume() {
+async function slResume() {
   if (sl.resumed || !user || !sb || sl.call) return; sl.resumed = true;
   let r = null; try { r = JSON.parse(sessionStorage.getItem("sl-call") || "null") } catch (e) { }
   if (!r) return;
-  if (r.uid !== user.id || Date.now() - r.at > 10 * 60e3 || !fr.groups.find(g => g.id === r.gid) || !SL.rooms.find(x => x.id === r.room)) { slClearSaved(); return }
+  if (r.uid !== user.id || Date.now() - r.at > 10 * 60e3 || !fr.groups.find(g => g.id === r.gid)) { slClearSaved(); return }
+  await slLoadChans(r.gid);
+  if (!slRoomName(r.room) || sl.call) { slClearSaved(); return }
   sl.gid = r.gid; sl.ch = r.room; sl.pane = "main";
   toast("Voltando para a chamada…");
   slJoin(r.room, r.gid);
@@ -482,7 +531,7 @@ function slVideoOf(uid) {
 
 /* ---------- tela da sala de voz ---------- */
 function slRenderVoice() {
-  const box = $("#sl-voice"); if (!box || sl.ch === "geral") return;
+  const box = $("#sl-voice"); if (!box || slIsText(sl.ch)) return;
   const c = sl.call, inHere = !!(c && c.gid === sl.gid && c.room === sl.ch), ms = slRoster(sl.gid)[sl.ch] || [];
   const k = inHere ? "in" : "out";
   if (box.dataset.k !== k) {
@@ -719,7 +768,7 @@ function slBotRender(force) {
       <input type="range" min="0" max="100" step="5" value="${Math.round(pf.v * 100)}" data-bot="vol" aria-label="Volume do bot (só para você)">
       <button class="iconbtn${pf.m ? " off" : ""}" data-sl="botmute" aria-pressed="${pf.m}" title="${pf.m ? "Ouvir o bot" : "Silenciar o bot (só para você)"}">${pf.m ? "🔇" : "🔊"}</button>
       <button class="btn ghost sm" data-sl="botstop" title="Mandar o bot embora (/sair)">Sair</button>`
-    : `<small class="muted">🤖 Bot de música: no chat #geral digite <b>/tocar nome da música</b> ou <b>/tocar link.mp3</b> · <b>/sair</b> para parar</small>`;
+    : `<small class="muted">🤖 Bot de música: num canal de texto digite <b>/tocar nome da música</b> ou <b>/tocar link.mp3</b> · <b>/sair</b> para parar</small>`;
 }
 async function slBotFetch(url) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 7000);
@@ -857,6 +906,8 @@ document.addEventListener("click", e => {
   else if (a === "sound") slUnblock();
   else if (a === "user") slUserMenu(v);
   else if (a === "cfg") slCfgMenu();
+  else if (a === "chadd") slChanMenu(v);
+  else if (a === "chedit") slChanMenu(null, v);
   else if (a === "rx") slReact(v);
   else if (a === "botmute") { const pf = slBotPref(); slBotSavePref({ ...pf, m: !pf.m }); slBotRender(true) }
   else if (a === "botstop") slBotCmd("stop")
