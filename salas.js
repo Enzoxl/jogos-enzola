@@ -266,27 +266,31 @@ async function slJoin(room, gidArg) {
   slSave(); slSync(gid); slRender(); slPill();
   slAdmInit();
 }
-/* administrador: tirar alguém da chamada e silenciar o microfone de alguém para todos.
-   Quem recebe o comando confere no servidor se quem mandou é mesmo administrador (um amigo não consegue forjar). */
+/* moderação: o dono do grupo, quem ele nomeou moderador e os administradores do site podem tirar alguém da chamada
+   ou silenciar o microfone da pessoa para todos. Níveis: 3 admin do site, 2 dono, 1 moderador, 0 membro.
+   Quem recebe o comando confere no servidor (moderation_level) — um amigo comum não consegue forjar — e só obedece
+   quem tem nível maior que o seu. */
+const slLvl = async (gid, uid) => { try { const r = await sb.rpc("moderation_level", { g: gid, u: uid }); return r && typeof r.data === "number" ? r.data : 0 } catch (e) { return 0 } };
 function slAdmInit() {
-  if (sl.adm !== undefined || typeof api !== "function" || !FN()) return;
-  sl.adm = false;
-  api("admin_me").then(r => { sl.adm = !!(r && r.admin); if (sl.adm && sl.open) slRenderVoice() }).catch(() => { });
+  const c = sl.call; if (!c) return; sl.lvl = 0;
+  slLvl(c.gid, user.id).then(v => { if (sl.call === c) { sl.lvl = v; if (sl.open) slRenderVoice() } });
+}
+// nível provável de outra pessoa, só para decidir se mostramos os botões (quem manda de verdade é o servidor)
+function slLvlGuess(gid, uid) {
+  const g = fr.groups.find(x => x.id === gid); if (g && g.owner === uid) return 2;
+  const m = fr.members.find(x => x.group_id === gid && x.user_id === uid); return m && m.is_mod ? 1 : 0;
 }
 function slAdmSend(uid, act) {
-  const c = sl.call, ch = c && sl.chans[c.gid]; if (!ch || !sl.adm) return;
+  const c = sl.call, ch = c && sl.chans[c.gid]; if (!ch || !(sl.lvl >= 1)) return;
   try { ch.send({ type: "broadcast", event: "adm", payload: { from: user.id, to: uid, act, t: c.t } }) } catch (e) { }
 }
 async function slAdm(gid, d) {
   const c = sl.call;
   if (!d || d.to !== user.id || d.from === user.id || !c || c.gid !== gid || (d.act !== "kick" && d.act !== "mute")) return;
-  sl.admOk = sl.admOk || {};
-  if (sl.admOk[d.from] === undefined) {
-    try { const r = await api("admin_is", { user_id: d.from }); sl.admOk[d.from] = !!(r && r.admin) } catch (e) { return }
-  }
-  if (!sl.admOk[d.from] || sl.call !== c) return;
-  if (d.act === "kick") { slLeave(); toast("Um administrador tirou você da chamada.") }
-  else { c.muted = true; slApply(); toast("Um administrador silenciou seu microfone.") }
+  const [from, mine] = await Promise.all([slLvl(gid, d.from), slLvl(gid, user.id)]);
+  if (sl.call !== c || from < 1 || from <= mine) return;
+  if (d.act === "kick") { slLeave(); toast("Você foi tirado da chamada por quem modera o grupo.") }
+  else { c.muted = true; slApply(); toast("Seu microfone foi silenciado por quem modera o grupo.") }
 }
 /* a chamada sobrevive a recarregar a página: guardamos onde você estava e voltamos sozinhos */
 function slSave() { const c = sl.call; if (!c) return; try { sessionStorage.setItem("sl-call", JSON.stringify({ gid: c.gid, room: c.room, uid: user.id, at: Date.now() })) } catch (e) { } }
@@ -468,12 +472,17 @@ function slRenderVoice() {
     return;
   }
   // transmissões (tela ou câmera): só recria o palco quando muda quem está transmitindo, para o vídeo não piscar
-  const shares = [];
-  for (const m of ms) { if (!m.share && !m.cam) continue; const v = slVideoOf(m.uid); if (v) shares.push({ m, v }) }
-  const stage = $("#sl-stage"), sk = shares.map(s => s.m.uid + (s.m.share ? "s" : "c") + (s.v.dataset.at || "")).join("|");
+  const shares = [], hid = []; c.nowatch = c.nowatch || {};
+  for (const m of ms) {
+    if (!m.share && !m.cam) { delete c.nowatch[m.uid]; continue }   // parou de transmitir: na próxima vez volta a aparecer
+    const v = slVideoOf(m.uid); if (!v) continue;
+    if (c.nowatch[m.uid] && m.uid !== user.id) { hid.push(m); if (!v.paused) v.pause(); continue }   // "parar de assistir": pausa também o som da transmissão
+    shares.push({ m, v });
+  }
+  const stage = $("#sl-stage"), sk = shares.map(s => s.m.uid + (s.m.share ? "s" : "c") + (s.v.dataset.at || "")).join("|") + "#" + hid.map(m => m.uid + (m.share ? "s" : "c")).join("|");
   if (stage.dataset.k !== sk) {
     stage.dataset.k = sk;
-    stage.innerHTML = shares.map((s, i) => `<figure class="sl-share${s.m.cam ? " cam" : ""}" data-slv="${i}"><figcaption>${s.m.cam ? "📷" : "🖥"} ${s.m.uid === user.id ? (s.m.cam ? "Sua câmera" : "Você está transmitindo") : esc(slName(slP(s.m.uid))) + (s.m.cam ? " · câmera" : " está transmitindo")}</figcaption><button class="iconbtn sl-fs" data-sl="fs:${i}" aria-label="Tela cheia">⛶</button></figure>`).join("");
+    stage.innerHTML = shares.map((s, i) => `<figure class="sl-share${s.m.cam ? " cam" : ""}" data-slv="${i}"><figcaption>${s.m.cam ? "📷" : "🖥"} ${s.m.uid === user.id ? (s.m.cam ? "Sua câmera" : "Você está transmitindo") : esc(slName(slP(s.m.uid))) + (s.m.cam ? " · câmera" : " está transmitindo")}</figcaption><button class="iconbtn sl-fs" data-sl="fs:${i}" aria-label="Tela cheia">⛶</button>${s.m.uid !== user.id ? `<button class="sl-nw x" data-sl="nowatch:${s.m.uid}" title="Parar de assistir (só para você)">✕ Parar de assistir</button>` : ""}</figure>`).join("") + hid.map(m => `<button class="sl-nw" data-sl="watch:${m.uid}">▶ Assistir ${m.cam ? "câmera" : "transmissão"} de ${esc(slName(slP(m.uid)))}</button>`).join("");
     stage.querySelectorAll("[data-slv]").forEach(f => { const s = shares[+f.dataset.slv]; f.insertBefore(s.v, f.firstChild) });
   }
   shares.forEach(s => { if (s.v.paused) slPlay(s.v) });   // vídeo tirado da tela pausa sozinho: volta a tocar
@@ -519,7 +528,7 @@ function slUserMenu(uid) {
       <label class="sl-um-v"><span>🔉 Volume (só para você) <output id="sl-um-o">${Math.round(o.v * 100)}%</output></span><input type="range" min="0" max="100" step="5" value="${Math.round(o.v * 100)}" data-um="vol" aria-label="Volume desta pessoa"></label>
       <button class="btn ghost" data-um="mute" aria-pressed="${o.m}">${o.m ? "🔊 Voltar a ouvir" : "🔕 Silenciar só para mim"}</button>
       ${fb}
-      ${sl.adm ? `<div class="sl-um-a"><small>Administrador</small><button class="btn ghost" data-um="amute">🔇 Mutar para todos</button><button class="btn danger" data-um="akick">🚫 Tirar da chamada</button></div>` : ""}
+      ${sl.lvl >= 1 && sl.lvl > slLvlGuess(sl.call.gid, uid) ? `<div class="sl-um-a"><small>Moderação</small><button class="btn ghost" data-um="amute">🔇 Mutar para todos</button><button class="btn danger" data-um="akick">🚫 Tirar da chamada</button></div>` : ""}
       <div class="acts"><button class="btn ghost" data-um="close">Fechar</button></div></div>`;
   };
   draw();
@@ -620,6 +629,7 @@ document.addEventListener("click", e => {
   else if (a === "flip") slFlip();
   else if (a === "sound") slUnblock();
   else if (a === "user") slUserMenu(v);
+  else if (a === "nowatch" || a === "watch") { const c = sl.call; if (c) { c.nowatch = c.nowatch || {}; if (a === "nowatch") c.nowatch[v] = true; else { delete c.nowatch[v]; const vd = Object.entries(sl.vel).find(([k, e]) => k.startsWith(v + ":") && e.tagName === "VIDEO"); if (vd) slPlay(vd[1]) } const st = $("#sl-stage"); if (st) st.dataset.k = ""; slRenderVoice() } }
   else if (a === "kick") { const el = sl.elsewhere, ch = el && sl.chans[el.gid]; if (ch) { try { ch.send({ type: "broadcast", event: "kick", payload: { from: user.id, dev: SL_DEV, target: el.dev } }) } catch (er) { } sl.hide[user.id + ":" + el.t] = true; sl.elsewhere = null; slSync(el.gid); toast("Pedido enviado para o outro aparelho.") } }
   else if (a === "fs") { const f = b.closest("figure"), vd = f && f.querySelector("video"); if (vd) { const go = vd.requestFullscreen || vd.webkitRequestFullscreen || vd.webkitEnterFullscreen; if (go) { const r = go.call(vd); if (r && r.catch) r.catch(() => { }) } } }
 });

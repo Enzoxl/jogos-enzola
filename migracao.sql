@@ -959,3 +959,25 @@ do $$ begin
   revoke execute on function public.transfer_respond(uuid, boolean) from public, anon, authenticated;
 exception when others then raise notice 'transfer_respond: assinatura diferente, mantida como está';
 end $$;
+
+-- Moderadores de grupo (cargo delegado pelo dono) — ver também a função moderation_level
+alter table public.group_members add column if not exists is_mod boolean not null default false;
+create or replace function public.moderation_level(g uuid, u uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select case
+    when exists (select 1 from public.admins a where a.user_id = u) then 3
+    when exists (select 1 from public.groups x where x.id = g and x.owner = u) then 2
+    when exists (select 1 from public.group_members m where m.group_id = g and m.user_id = u and m.is_mod) then 1
+    else 0 end
+$$;
+revoke all on function public.moderation_level(uuid, uuid) from public, anon;
+grant execute on function public.moderation_level(uuid, uuid) to authenticated;
+create or replace function public.set_group_mod(g uuid, u uuid, on_ boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.groups x where x.id = g and x.owner = auth.uid()) then raise exception 'só o dono do grupo pode fazer isso'; end if;
+  if u = auth.uid() then raise exception 'o dono já manda no grupo'; end if;
+  update public.group_members set is_mod = on_ where group_id = g and user_id = u;
+end $$;
+revoke all on function public.set_group_mod(uuid, uuid, boolean) from public, anon;
+grant execute on function public.set_group_mod(uuid, uuid, boolean) to authenticated;

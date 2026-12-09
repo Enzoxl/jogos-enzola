@@ -421,7 +421,7 @@ function openGroup(gid) {
   modalShell(`<h2>${esc(g.name)}</h2><p class="sub">${ms.length} membro${ms.length === 1 ? "" : "s"}</p>
   ${groupLingoHTML(gid)}
   <div class="flist">${ms.map(m => { const me = m.user_id === user.id, p = me ? { ...(profile || {}), username: uname(), user_id: user.id } : pOf(m.user_id);
-    return person(p, `${m.user_id === g.owner ? `<span class="badge st-Jogando">dono</span>` : ""}${own && !me ? `<button class="iconbtn" data-fr="gkick" data-gid="${gid}" data-id="${m.user_id}" aria-label="Remover do grupo">${ic("x")}</button>` : ""}`, !me) }).join("")}</div>
+    return person(p, `${m.user_id === g.owner ? `<span class="badge st-Jogando">dono</span>` : m.is_mod ? `<span class="badge st-Jogando">moderador</span>` : ""}${own && !me && m.user_id !== g.owner ? `<button class="btn ghost sm" data-fr="gmod" data-gid="${gid}" data-id="${m.user_id}" data-on="${m.is_mod ? 0 : 1}">${m.is_mod ? "Tirar moderador" : "Tornar moderador"}</button>` : ""}${own && !me ? `<button class="iconbtn" data-fr="gkick" data-gid="${gid}" data-id="${m.user_id}" aria-label="Remover do grupo">${ic("x")}</button>` : ""}`, !me) }).join("")}</div>
   ${own ? `<div class="bar" style="margin:14px 0 0"><select class="grow" id="g-add"><option value="">Adicionar amigo…</option>${addable.map(p => `<option value="${p.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>`).join("")}</select><button class="btn" data-fr="gadd" data-gid="${gid}">Adicionar</button></div>` : ""}
   <div class="acts">${own ? `<button class="btn danger left" data-fr="gdel" data-gid="${gid}">${ic("trash")}Excluir grupo</button>` : `<button class="btn danger left" data-fr="gleave" data-gid="${gid}">Sair do grupo</button>`}<button class="btn ghost" data-close>Fechar</button></div>`);
 }
@@ -480,6 +480,7 @@ document.addEventListener("click", async e => {
     return;
   }
   if (a === "gadd") { const u = $("#g-add").value; if (!u) return; if (await frDo(sb.from("group_members").insert({ group_id: gid, user_id: u }), "Membro adicionado.")) openGroup(gid); return }
+  if (a === "gmod") { const { error } = await sb.rpc("set_group_mod", { g: gid, u: id, on_: b.dataset.on === "1" }); if (error) { toast("Não foi possível mudar o cargo."); return } toast(b.dataset.on === "1" ? "Agora é moderador do grupo." : "Cargo de moderador removido."); await loadFriends(); openGroup(gid); return }
   if (a === "gkick") { if (await frDo(sb.from("group_members").delete().eq("group_id", gid).eq("user_id", id))) openGroup(gid); return }
   if (a === "gleave") { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Confirmar saída"; return } await frDo(sb.from("group_members").delete().eq("group_id", gid).eq("user_id", user.id), "Você saiu do grupo."); closeModal(); return }
   if (a === "gdel") { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Confirmar exclusão"; return } await frDo(sb.from("groups").delete().eq("id", gid), "Grupo excluído."); closeModal(); return }
