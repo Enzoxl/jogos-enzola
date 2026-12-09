@@ -804,9 +804,11 @@ function fireworks(cv) {
 
 // notificação tocada com o site aberto: o service worker pede para ir à tela certa
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go) location.href = e.data.go });
-if (!/[?&]n=1/.test(location.search)) { if (!window.__noSplash) showSplash() }   // quem toca numa notificação vai direto para a tela certa
+// recarregou no meio de uma chamada de voz: sem a introdução e sem música, para a chamada voltar logo e sem tropeços
+const savedCall = (() => { try { const r = JSON.parse(sessionStorage.getItem("sl-call") || "null"); return !!(r && Date.now() - r.at < 10 * 60e3) } catch (e) { return false } })();
+if (!/[?&]n=1/.test(location.search)) { if (!window.__noSplash && !savedCall) showSplash() }   // quem toca numa notificação vai direto para a tela certa
 else history.replaceState(null, "", location.pathname + location.hash);
-musicUI(); musicPlay();
+musicUI(); if (!savedCall) musicPlay();
 
 
 /* ---------- painel do administrador (oculto: toque no nome "Enzola" nos créditos) ---------- */
