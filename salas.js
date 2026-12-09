@@ -109,7 +109,7 @@ function slRenderMain() {
   const head = `<header class="sl-mh"><button class="iconbtn sl-back" data-sl="back" aria-label="Voltar aos canais">${ic("back")}</button><b>${voice ? "🔊 " + slRoomName(sl.ch) : "# geral"}</b><small class="muted">${esc(g.name)}</small></header>`;
   if (!voice) {
     box.innerHTML = `${head}<div class="sl-msgs" id="sl-msgs" aria-live="polite"></div>
-      <form class="sl-form" id="sl-form"><input id="sl-in" type="text" maxlength="1000" autocomplete="off" placeholder="Mensagem em #geral" aria-label="Mensagem" value="${esc(sl.draft)}"><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`;
+      <form class="sl-form" id="sl-form"><input id="sl-in" type="text" maxlength="1000" autocomplete="off" placeholder="Mensagem em #geral · /tocar música ou link" aria-label="Mensagem" value="${esc(sl.draft)}"><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`;
     slRenderMsgs(true); return;
   }
   box.innerHTML = `${head}<div class="sl-voice" id="sl-voice"></div>`;
@@ -125,12 +125,13 @@ function slRenderMsgs(scroll) {
   box.innerHTML = list.map(m => {
     const t = new Date(m.created_at), p = slP(m.user_id), head = last !== m.user_id || t - lastT > 5 * 60000; last = m.user_id; lastT = +t;
     const hh = t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), dd = t.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-    return `<div class="sl-m${head ? " head" : ""}${m.user_id === user.id ? " me" : ""}">${head ? `<span class="av sm">${avatar(p.avatar)}</span><div><b>${esc(slName(p))}</b> <small class="muted">${dd} ${hh}</small><p>${esc(m.body)}</p></div>` : `<div class="sl-c2"><p>${esc(m.body)}</p></div>`}</div>`;
+    return `<div class="sl-m${head ? " head" : ""}${m.user_id === user.id ? " me" : ""}">${head ? `<span class="av sm">${avatar(p.avatar)}</span><div><b>${esc(slName(p))}</b> <small class="muted">${dd} ${hh}</small><p>${esc(slBody(m.body))}</p></div>` : `<div class="sl-c2"><p>${esc(slBody(m.body))}</p></div>`}</div>`;
   }).join("");
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 
 /* ---------- texto ---------- */
+const slBody = b => typeof hateCheck === "function" && !(typeof hmAdm !== "undefined" && hmAdm) && hateCheck(b) ? "🚫 mensagem removida (conteúdo de ódio)" : b;
 async function slLoadMsgs(gid) {
   const { data, error } = await sb.from("group_messages").select("*").eq("group_id", gid).order("created_at", { ascending: false }).limit(80);
   if (error) { sl.loaded[gid] = "erro"; if (gid === sl.gid) slRenderMsgs(true); setTimeout(() => { if (sl.loaded[gid] === "erro") { delete sl.loaded[gid]; if (sl.gid === gid) slLoadMsgs(gid) } }, 8000); return }
@@ -152,10 +153,12 @@ function slPush(m) {
 }
 async function slSendMsg() {
   const i = $("#sl-in"); if (!i) return; const body = i.value.trim(); if (!body || !sl.gid || sl.sending) return;
-  const gid = sl.gid; i.value = ""; sl.draft = ""; sl.sending = true;
+  if (typeof hateCheck === "function" && hateCheck(body)) { toast(HATE_MSG); return }
+  const gid = sl.gid, cmd = body.match(/^[\/!](tocar|play|sair|parar|stop)\b\s*(.*)$/i); i.value = ""; sl.draft = ""; sl.sending = true;
+  if (cmd) { sl.sending = false; slBotCmd(/^(tocar|play)$/i.test(cmd[1]) ? "play" : "stop", cmd[2].trim()); return }   // comandos do bot não viram mensagem
   const { data, error } = await sb.from("group_messages").insert({ group_id: gid, body }).select().single();
   sl.sending = false;
-  if (error) { const j = $("#sl-in"); if (j && !j.value) j.value = body; toast("Não foi possível enviar a mensagem."); return }
+  if (error) { const j = $("#sl-in"); if (j && !j.value) j.value = body; toast(typeof isHateErr === "function" && isHateErr(error) ? HATE_MSG : "Não foi possível enviar a mensagem."); return }
   slPush(data);
 }
 
@@ -168,7 +171,8 @@ function slChan(gid) {
     .on("broadcast", { event: "st" }, ({ payload }) => slLive(gid, payload))
     .on("broadcast", { event: "bye" }, ({ payload }) => slBye(gid, payload))
     .on("broadcast", { event: "kick" }, ({ payload }) => slKicked(gid, payload))
-    .on("broadcast", { event: "adm" }, ({ payload }) => slAdm(gid, payload));
+    .on("broadcast", { event: "adm" }, ({ payload }) => slAdm(gid, payload))
+    .on("broadcast", { event: "bot" }, ({ payload }) => slBotEv(gid, payload));
   ch.subscribe(st => {
     sl.chst[gid] = st;
     // a cada (re)conexão o servidor esquece a presença: anuncia de novo quem está na chamada
@@ -200,11 +204,11 @@ function slSync(gid) {
   if (c) slReconcile();
   if (sl.open) { slRenderList(); if (sl.gid === gid && sl.ch !== "geral") slRenderVoice() }
 }
-function slMine() { const c = sl.call; return { uid: user.id, room: c.room, mic: !c.muted && !c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", t: c.t, v: c.v, dev: SL_DEV } }
+function slMine() { const c = sl.call; return { uid: user.id, room: c.room, mic: !c.muted && !c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", t: c.t, v: c.v, dev: SL_DEV, bot: slBotMine() } }
 function slTrack() {
   const c = sl.call; const ch = c && sl.chans[c.gid]; if (!ch) return;
   c.v = (c.v || 0) + 1;
-  const st = { room: c.room, mic: !c.muted && !c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", name: nick(), t: c.t, v: c.v, dev: SL_DEV };
+  const st = { room: c.room, mic: !c.muted && !c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", name: nick(), t: c.t, v: c.v, dev: SL_DEV, bot: slBotMine() };
   // presença (para quem chegar depois) + aviso imediato (para quem já está na sala ver a mudança na hora)
   ch.track(st).catch(() => { });
   try { ch.send({ type: "broadcast", event: "st", payload: { from: user.id, ...st } }) } catch (e) { }
@@ -213,12 +217,13 @@ function slLive(gid, d) {
   if (!d || !d.from || d.from === user.id) return;
   const cur = sl.live[d.from];
   if (cur && cur.t === d.t && (cur.v || 0) >= (d.v || 0)) return;
-  sl.live[d.from] = { room: d.room, mic: d.mic, share: d.share, cam: d.cam, t: d.t, v: d.v };
+  sl.live[d.from] = { room: d.room, mic: d.mic, share: d.share, cam: d.cam, t: d.t, v: d.v, bot: d.bot };
   slSync(gid);
 }
 function slBye(gid, d) {
   if (!d || !d.from || d.from === user.id) return;
   sl.hide[d.from + ":" + d.t] = true; delete sl.live[d.from];
+  if (sl.call && sl.call.gid === gid && sl.call.bot && sl.call.bot.by === d.from) slBotStop();
   const c = sl.call, p = c && c.gid === gid && c.pcs[d.from]; if (p && (!p.rt || p.rt === d.t)) slClosePeer(c, d.from)   // só a conexão daquela chamada (a pessoa pode ter entrado de novo por outro aparelho)
   slSync(gid);
 }
@@ -320,7 +325,7 @@ function slLeave(silent, keep) {
   clearInterval(sl.speakT); sl.speakT = 0; clearInterval(sl.recT); sl.recT = 0; sl.speak = {};
   for (const el of Object.values(sl.vel)) { try { el.pause(); el.srcObject = null; el.remove() } catch (e) { } }
   const box = $("#sl-audio"); if (box) box.innerHTML = "";
-  sl.vel = {}; sl.blocked = false;
+  sl.vel = {}; sl.blocked = false; sl.botEl = null;
   if (c.gid !== sl.gid || !sl.open) slDrop(c.gid); else slSync(c.gid);
   if (!silent) slRender();
   slPill();
@@ -328,7 +333,10 @@ function slLeave(silent, keep) {
 }
 function slReconcile() {
   const c = sl.call; if (!c) return;
-  const here = (slRoster(c.gid)[c.room] || []).map(m => m.uid).filter(u => u !== user.id);
+  const room = slRoster(c.gid)[c.room] || [], owner = room.find(m => m.uid !== user.id && m.bot && m.bot.url);
+  if (!c.bot && owner && (!c.botEnded || c.botEnded !== owner.bot.id)) slBotStart({ ...owner.bot }, true);   // entrou depois: pega a música onde ela está
+  else if (c.bot && c.bot.by !== user.id && !room.some(m => m.uid === c.bot.by && m.bot && m.bot.id === c.bot.id)) { const n = slBotAge(c.bot); if (n > 4) slBotStop() }   // quem pediu saiu ou parou
+  const here = room.map(m => m.uid).filter(u => u !== user.id);
   for (const uid of here) { delete c.gone[uid]; if (!c.pcs[uid]) slPeer(uid) }
   for (const uid of Object.keys(c.pcs)) {
     if (here.includes(uid)) continue;
@@ -457,7 +465,7 @@ function slRenderVoice() {
   const k = inHere ? "in" : "out";
   if (box.dataset.k !== k) {
     box.dataset.k = k;
-    box.innerHTML = inHere ? `<div class="sl-snd" id="sl-snd"></div><div class="sl-stage" id="sl-stage"></div><div class="sl-tiles" id="sl-tiles"></div><div class="sl-ctl" id="sl-ctl" role="toolbar" aria-label="Controles da chamada"></div>`
+    box.innerHTML = inHere ? `<div class="sl-snd" id="sl-snd"></div><div class="sl-bot" id="sl-bot"></div><div class="sl-stage" id="sl-stage"></div><div class="sl-tiles" id="sl-tiles"></div><div class="sl-ctl" id="sl-ctl" role="toolbar" aria-label="Controles da chamada"></div>`
       : `<div class="sl-pre"><h3>🔊 ${slRoomName(sl.ch)}</h3><div id="sl-tiles" class="sl-tiles"></div><div id="sl-prei"></div></div>`;
   }
   const tiles = $("#sl-tiles");
@@ -487,6 +495,7 @@ function slRenderVoice() {
   }
   shares.forEach(s => { if (s.v.paused) slPlay(s.v) });   // vídeo tirado da tela pausa sozinho: volta a tocar
   tiles.innerHTML = ms.map(m => slTile(m, c.pcs[m.uid] || null, true)).join("");
+  slBotRender();
   $("#sl-snd").innerHTML = sl.blocked ? `<button class="btn" data-sl="sound">🔈 O navegador bloqueou o som. Toque aqui para ouvir</button>` : "";
   const scr = c.vidKind === "screen", cam = c.vidKind === "cam";
   $("#sl-ctl").innerHTML = `
@@ -546,6 +555,96 @@ function slUserMenu(uid) {
   document.body.appendChild(d); const f = d.querySelector("input"); if (f) f.focus();
 }
 
+/* ---------- bot de música ----------
+   Não existe servidor de áudio: quando alguém da chamada digita /tocar, todo mundo da sala recebe o aviso e cada aparelho
+   toca a música sozinho (volume e mudo do bot são só seus). /sair (ou /parar) manda o bot embora para todos.
+   Fontes: busca por nome no Audius (músicas completas, catálogo independente), senão prévia de 30 s do iTunes; ou link
+   direto de arquivo de áudio (.mp3, .ogg, .m4a…). Links do YouTube/Spotify não dão para tocar assim. */
+const slBotPref = () => { if (!sl.botP) { try { sl.botP = JSON.parse(localStorage.getItem("sl-bot") || "{}") } catch (e) { sl.botP = {} } } return { v: typeof sl.botP.v === "number" ? sl.botP.v : 0.6, m: !!sl.botP.m } };
+function slBotSavePref(p) { sl.botP = p; try { localStorage.setItem("sl-bot", JSON.stringify(p)) } catch (e) { } slBotApplyVol() }
+function slBotApplyVol() { const c = sl.call, el = sl.botEl; if (!el) return; const p = slBotPref(); el.volume = Math.min(1, Math.max(0, p.v)); el.muted = p.m || !!(c && c.deaf) }
+const slBotMine = () => { const b = sl.call && sl.call.bot; return b && b.by === user.id ? { id: b.id, url: b.url, title: b.title, by: b.by, byName: b.byName, at: b.at } : null };
+const slBotAge = b => (Date.now() - (b.since || 0)) / 1000;
+function slBotStop(keep) {
+  const c = sl.call; if (sl.botEl) { try { sl.botEl.pause(); sl.botEl.removeAttribute("src"); sl.botEl.load(); sl.botEl.remove() } catch (e) { } sl.botEl = null }
+  if (c && c.bot) { c.botEnded = c.bot.id; c.bot = null }
+  if (!keep && sl.open) slRenderVoice();
+}
+function slBotStart(b, late) {
+  const c = sl.call; if (!c || !b || !/^https:\/\//i.test(b.url || "")) return;
+  slBotStop(true);
+  const bot = { id: String(b.id || "").slice(0, 40), url: b.url, title: String(b.title || "música").slice(0, 120), by: b.by, byName: String(b.byName || "alguém").slice(0, 40), at: b.at || Date.now(), since: Date.now() };
+  c.bot = bot; c.botEnded = null;
+  const el = document.createElement("audio"); el.preload = "auto"; el.src = bot.url; sl.botEl = el; slAudioBox().appendChild(el); slBotApplyVol();
+  if (late) el.addEventListener("loadedmetadata", () => { const off = (Date.now() - bot.at) / 1000; if (off > 2 && isFinite(el.duration)) { if (off >= el.duration) { slBotEnded(bot.id); return } try { el.currentTime = off } catch (e) { } } }, { once: true });
+  el.addEventListener("ended", () => slBotEnded(bot.id));
+  el.addEventListener("error", () => { if (sl.call && sl.call.bot && sl.call.bot.id === bot.id) { if (bot.by === user.id) toast("Não consegui tocar essa música."); slBotEnded(bot.id) } });
+  slPlay(el);
+  if (bot.by === user.id) slTrack();
+  if (sl.open) slRenderVoice();
+}
+function slBotEnded(id) { const c = sl.call; if (!c || !c.bot || c.bot.id !== id) return; const mine = c.bot.by === user.id; slBotStop(); if (mine) slTrack() }
+function slBotRender(force) {
+  const bx = $("#sl-bot"), c = sl.call; if (!bx || !c) return;
+  const b = c.bot, pf = slBotPref(), k = b ? b.id + "|" + pf.m : "";
+  if (!force && bx.dataset.d === "1" && bx.dataset.k === k) return;
+  bx.dataset.k = k; bx.dataset.d = "1";
+  bx.innerHTML = b ? `<span class="sl-bot-i">🤖</span><div class="sl-bot-t"><b>🎵 ${esc(b.title)}</b><small>Bot de música · pedido por ${esc(b.by === user.id ? "você" : b.byName)}</small></div>
+      <input type="range" min="0" max="100" step="5" value="${Math.round(pf.v * 100)}" data-bot="vol" aria-label="Volume do bot (só para você)">
+      <button class="iconbtn${pf.m ? " off" : ""}" data-sl="botmute" aria-pressed="${pf.m}" title="${pf.m ? "Ouvir o bot" : "Silenciar o bot (só para você)"}">${pf.m ? "🔇" : "🔊"}</button>
+      <button class="btn ghost sm" data-sl="botstop" title="Mandar o bot embora (/sair)">Sair</button>`
+    : `<small class="muted">🤖 Bot de música: no chat #geral digite <b>/tocar nome da música</b> ou <b>/tocar link.mp3</b> · <b>/sair</b> para parar</small>`;
+}
+async function slBotFetch(url) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 7000);
+  try { const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error("http"); return await r.json() } finally { clearTimeout(t) }
+}
+async function slBotResolve(q) {
+  if (/^https?:\/\//i.test(q)) {
+    if (/(youtube\.com|youtu\.be|spotify\.com|soundcloud\.com|deezer\.com|music\.apple\.com)/i.test(q)) return { err: "Links do YouTube/Spotify não dá para tocar aqui. Digite o nome da música ou use um link direto de áudio (.mp3)." };
+    if (!/^https:\/\//i.test(q)) return { err: "Use um link https." };
+    let n = ""; try { n = decodeURIComponent(new URL(q).pathname.split("/").pop() || "") } catch (e) { }
+    return { url: q, title: (n || "áudio").slice(0, 80) };
+  }
+  try {
+    const j = await slBotFetch("https://api.audius.co/v1/tracks/search?app_name=JogosEnzola&limit=8&query=" + encodeURIComponent(q));
+    const t = ((j && j.data) || []).find(x => x && x.id && x.is_streamable !== false && !x.stream_conditions && !x.is_unlisted);
+    if (t) return { url: "https://api.audius.co/v1/tracks/" + encodeURIComponent(t.id) + "/stream?app_name=JogosEnzola", title: `${t.title}${t.user && t.user.name ? " — " + t.user.name : ""}` };
+  } catch (e) { }
+  try {
+    const j = await slBotFetch("https://itunes.apple.com/search?media=music&entity=song&limit=1&country=BR&term=" + encodeURIComponent(q));
+    const t = j && j.results && j.results[0];
+    if (t && t.previewUrl) return { url: t.previewUrl.replace(/^http:/, "https:"), title: `${t.trackName} — ${t.artistName} (prévia de 30 s)` };
+  } catch (e) { }
+  return null;
+}
+async function slBotCmd(kind, arg) {
+  const c = sl.call;
+  if (!c || c.gid !== sl.gid) { toast("Entre numa sala de voz deste grupo para usar o bot de música."); return }
+  const ch = sl.chans[c.gid];
+  if (kind === "stop") {
+    if (!c.bot) { toast("O bot não está tocando nada."); return }
+    const id = c.bot.id; slBotStop(); slTrack();
+    try { ch.send({ type: "broadcast", event: "bot", payload: { from: user.id, room: c.room, t: c.t, act: "stop", id } }) } catch (e) { }
+    toast("🤖 O bot saiu da sala."); return
+  }
+  if (!arg) { toast("Digite o nome da música ou um link: /tocar nome da música"); return }
+  toast("🔎 Procurando…");
+  const r = await slBotResolve(arg);
+  if (sl.call !== c) return;
+  if (!r) { toast("Não achei essa música. Tente outro nome ou um link direto de áudio."); return }
+  if (r.err) { toast(r.err); return }
+  const bot = { id: Math.random().toString(36).slice(2, 10), url: r.url, title: r.title, by: user.id, byName: nick(), at: Date.now() };
+  slBotStart(bot);
+  try { ch.send({ type: "broadcast", event: "bot", payload: { from: user.id, room: c.room, t: c.t, act: "play", bot } }) } catch (e) { }
+  toast("🎵 Tocando: " + r.title.slice(0, 60));
+}
+function slBotEv(gid, d) {
+  const c = sl.call; if (!c || !d || d.from === user.id || c.gid !== gid || d.room !== c.room) return;
+  if (d.act === "play" && d.bot) slBotStart({ ...d.bot, by: d.from }, false);
+  else if (d.act === "stop" && c.bot && (!d.id || d.id === c.bot.id)) { slBotStop(); toast("🤖 O bot saiu da sala.") }
+}
+
 /* ---------- controles ---------- */
 function slMute() {
   const c = sl.call; if (!c) return;
@@ -558,7 +657,7 @@ function slApply() {
   const c = sl.call;
   c.local.getAudioTracks().forEach(t => t.enabled = !c.muted && !c.deaf);
   Object.entries(sl.vel).forEach(([k, e]) => { if (k !== "me:vid") e.muted = c.deaf || slVolOf(k.split(":")[0]).m });
-  slTrack(); slSync(c.gid); if (sl.open) { slRenderVoice(); slRenderBar() }
+  slBotApplyVol(); slTrack(); slSync(c.gid); if (sl.open) { slRenderVoice(); slRenderBar() }
 }
 async function slShare() {
   const c = sl.call; if (!c) return;
@@ -629,13 +728,15 @@ document.addEventListener("click", e => {
   else if (a === "flip") slFlip();
   else if (a === "sound") slUnblock();
   else if (a === "user") slUserMenu(v);
+  else if (a === "botmute") { const pf = slBotPref(); slBotSavePref({ ...pf, m: !pf.m }); slBotRender(true) }
+  else if (a === "botstop") slBotCmd("stop")
   else if (a === "nowatch" || a === "watch") { const c = sl.call; if (c) { c.nowatch = c.nowatch || {}; if (a === "nowatch") c.nowatch[v] = true; else { delete c.nowatch[v]; const vd = Object.entries(sl.vel).find(([k, e]) => k.startsWith(v + ":") && e.tagName === "VIDEO"); if (vd) slPlay(vd[1]) } const st = $("#sl-stage"); if (st) st.dataset.k = ""; slRenderVoice() } }
   else if (a === "kick") { const el = sl.elsewhere, ch = el && sl.chans[el.gid]; if (ch) { try { ch.send({ type: "broadcast", event: "kick", payload: { from: user.id, dev: SL_DEV, target: el.dev } }) } catch (er) { } sl.hide[user.id + ":" + el.t] = true; sl.elsewhere = null; slSync(el.gid); toast("Pedido enviado para o outro aparelho.") } }
   else if (a === "fs") { const f = b.closest("figure"), vd = f && f.querySelector("video"); if (vd) { const go = vd.requestFullscreen || vd.webkitRequestFullscreen || vd.webkitEnterFullscreen; if (go) { const r = go.call(vd); if (r && r.catch) r.catch(() => { }) } } }
 });
 document.addEventListener("submit", e => { if (e.target.id === "sl-form") { e.preventDefault(); slSendMsg() } });
 document.addEventListener("keydown", e => { if (e.target.id === "sl-in" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); slSendMsg() } });
-document.addEventListener("input", e => { if (e.target.id === "sl-in") sl.draft = e.target.value });
+document.addEventListener("input", e => { if (e.target.id === "sl-in") sl.draft = e.target.value; else if (e.target.dataset && e.target.dataset.bot === "vol") slBotSavePref({ ...slBotPref(), v: +e.target.value / 100 }) });
 // fechar a aba / sair do app: avisa os outros na hora (pagehide funciona também no iPhone)
 window.addEventListener("pagehide", e => { if (!e.persisted && sl.call) slLeave(true, true) });
 /* ao mudar a lista de grupos (criar/sair/excluir) a aba atualiza */

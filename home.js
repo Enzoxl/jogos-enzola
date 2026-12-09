@@ -1,3 +1,19 @@
+/* ---------- filtro de ódio e preconceito + poderes de administrador no feed ---------- */
+// Mesma lista do banco (função hate_text no Supabase, que bloqueia de verdade); aqui serve para avisar na hora e esconder o que já existia.
+const HATE_RE = new RegExp("(^| )(viado|viadinho|viadao|baitola|sapatao|traveco|crioulo|retardado|mongoloide|heil hitler|sieg heil|viva hitler|salve hitler|hitler tinha razao|hitler foi (um )?(heroi|certo)|white power|supremacia branca|volta pra senzala|volta pro nordeste|(judeu|judeus|negro|negros|preto|pretos|gay|gays|gordo|gordos) (nojento|nojentos|imundo|imundos|lixo|fedido|fedidos)|holocausto (nao existiu|nunca existiu|foi (uma )?mentira)|(morte|matem|matar) (aos|os) (judeus|negros|gays|nordestinos))( |$)");
+function hateCheck(t) {
+  const s = String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/0/g, "o").replace(/1/g, "i").replace(/3/g, "e").replace(/4/g, "a").replace(/5/g, "s").replace(/7/g, "t").replace(/@/g, "a").replace(/\$/g, "s").replace(/[^a-z]+/g, " ").replace(/([a-z])\1+/g, "$1").trim();
+  return HATE_RE.test(s) || /[\u534d\u5350]/.test(String(t || ""));
+}
+const HATE_MSG = "Isso tem conteúdo de ódio ou preconceito e não pode ser publicado aqui.";
+const isHateErr = e => !!(e && /conteudo_proibido/.test(String(e.message || e.details || "")));
+let hmAdm = false, hmAdmP = null, hmAdmU = null;
+function hmAdmInit() {
+  if (hmAdmP && user && hmAdmU === user.id) return hmAdmP;
+  hmAdm = false; hmAdmU = user && user.id;
+  return hmAdmP = (typeof FN === "function" && FN() && user ? api("admin_me").then(r => { hmAdm = !!(r && r.admin) }).catch(() => { }) : Promise.resolve());
+}
+
 /* =====================================================================
    Jogos Enzola — tela inicial: feed, curtidas, comentários, stories (24 h)
    e a página do Instagram do Movimento Enzola.
@@ -75,12 +91,13 @@ async function hmLoad(force) {
   hm.loading = true;
   try {
     if (!fr.loaded) await loadFriends();
+    const admP = hmAdmInit();
     const [p, s] = await Promise.all([
       sb.from("posts").select("*").order("created_at", { ascending: false }).limit(40),
       sb.from("stories").select("*").order("created_at", { ascending: true }),
     ]);
     if (p.error || s.error) { hm.error = true; toast("Não foi possível carregar o feed."); hm.loading = false; hm.loaded = true; return renderHome() }
-    hm.error = false; hm.posts = p.data || [];
+    await admP; hm.error = false; hm.posts = (p.data || []).filter(x => hmAdm || !hateCheck(x.body));
     const now = Date.now(), all = s.data || [];
     hm.stories = all.filter(x => new Date(x.expires_at).getTime() > now);
     const old = all.filter(x => x.user_id === user.id && new Date(x.expires_at).getTime() <= now);   // limpa seus stories vencidos
@@ -89,7 +106,7 @@ async function hmLoad(force) {
     if (ids.length) {
       const [l, c] = await Promise.all([sb.from("post_likes").select("post_id,user_id").in("post_id", ids), sb.from("post_comments").select("*").in("post_id", ids).order("created_at", { ascending: true })]);
       (l.data || []).forEach(x => (hm.likes[x.post_id] = hm.likes[x.post_id] || []).push(x.user_id));
-      (c.data || []).forEach(x => (hm.comments[x.post_id] = hm.comments[x.post_id] || []).push(x));
+      (c.data || []).filter(x => hmAdm || !hateCheck(x.body)).forEach(x => (hm.comments[x.post_id] = hm.comments[x.post_id] || []).push(x));
     }
     await loadProfiles([...hm.posts.flatMap(x => x.tags || []), ...hm.posts.map(x => x.user_id), ...hm.stories.map(x => x.user_id), ...Object.values(hm.comments).flat().map(x => x.user_id)]);
     hm.loaded = true;
@@ -116,9 +133,9 @@ function hmPostHTML(p) {
   const ment = hmMentioned(p.body), tg = (p.tags || []).filter(t => !ment.has(t));
   const w = hmWho(p.user_id), likes = hm.likes[p.id] || [], cm = hm.comments[p.id] || [], liked = likes.includes(user.id), open = hm.open.has(p.id);
   const name = isFriend(p.user_id) ? `<a class="hm-nm" href="#amigo/${p.user_id}">${esc(pName(w))}</a>` : `<span class="hm-nm">${esc(pName(w))}</span>`;
-  const comments = open ? `<div class="hm-cl">${cm.map(c => `<div class="hm-c">${hmAv(c.user_id, "xs")}<div class="hm-cb"><b>${esc(pName(hmWho(c.user_id)))}</b> ${hmRich(c.body)}<span class="muted"> · ${rel(c.created_at)}</span></div>${c.user_id === user.id || p.user_id === user.id ? `<button class="iconbtn sm" data-hm="delc" data-id="${c.id}" data-p="${p.id}" aria-label="Apagar comentário">${ic("x")}</button>` : ""}</div>`).join("") || `<p class="muted hm-nc">Seja o primeiro a comentar.</p>`}
+  const comments = open ? `<div class="hm-cl">${cm.map(c => `<div class="hm-c">${hmAv(c.user_id, "xs")}<div class="hm-cb"><b>${esc(pName(hmWho(c.user_id)))}</b> ${hmRich(c.body)}<span class="muted"> · ${rel(c.created_at)}</span></div>${c.user_id === user.id || p.user_id === user.id || hmAdm ? `<button class="iconbtn sm" data-hm="delc" data-id="${c.id}" data-p="${p.id}" aria-label="Apagar comentário">${ic("x")}</button>` : ""}</div>`).join("") || `<p class="muted hm-nc">Seja o primeiro a comentar.</p>`}
     <form class="hm-cf" data-hm-form="${p.id}"><input type="text" maxlength="500" placeholder="Escreva um comentário…" aria-label="Comentário" autocomplete="off"><button class="btn sm" type="submit">${ic("send")}</button></form></div>` : "";
-  return `<article class="hm-post panel" data-pid="${p.id}"><header class="hm-ph">${hmAv(p.user_id, "md")}<div class="hm-pn">${name}<span class="muted">${rel(p.created_at)}</span></div>${p.user_id === user.id ? `<button class="iconbtn" data-hm="delp" data-id="${p.id}" aria-label="Apagar publicação">${ic("trash")}</button>` : ""}</header>
+  return `<article class="hm-post panel" data-pid="${p.id}"><header class="hm-ph">${hmAv(p.user_id, "md")}<div class="hm-pn">${name}<span class="muted">${rel(p.created_at)}</span></div>${p.user_id === user.id || hmAdm ? `<button class="iconbtn" data-hm="delp" data-id="${p.id}" aria-label="Apagar publicação">${ic("trash")}</button>` : ""}</header>
     ${tg.length ? `<p class="hm-tags">${ic("users")}com ${tg.map(t => `<a href="${isFriend(t) ? "#amigo/" + t : "#inicio"}">${esc(pName(hmWho(t)))}</a>`).join(", ")}</p>` : ""}${p.body ? `<p class="hm-body">${hmRich(p.body)}</p>` : ""}${p.image ? `<img class="hm-img" src="${esc(p.image)}" alt="Foto da publicação" loading="lazy" data-hm="zoom" data-src="${esc(p.image)}">` : ""}
     <div class="hm-acts"><button class="hm-act${liked ? " on" : ""}" data-hm="like" data-id="${p.id}" aria-pressed="${liked}" aria-label="Curtir">${ic("heart")}<span>${likes.length || ""}</span></button>
       <button class="hm-act" data-hm="cm" data-id="${p.id}" aria-expanded="${open}" aria-label="Comentários">${ic("message")}<span>${cm.length || ""}</span></button></div>${comments}</article>`;
@@ -233,13 +250,14 @@ function hmPromo() {
 async function hmPost() {
   if (hm.busy) return; const t = ($("#hm-text") || {}).value || "";
   if (!t.trim() && !hm.img) { toast("Escreva algo ou escolha uma foto."); return }
+  if (hateCheck(t)) { toast(HATE_MSG); return }
   hm.busy = true; renderHome();
   try {
     const image = hm.img ? await hmUpload(hm.img) : null;
     const { data, error } = await sb.from("posts").insert({ body: t.trim(), image, tags: [...new Set([...hm.tags, ...hmMentioned(t)])] }).select().single();
     if (error) throw error;
     hm.posts.unshift(data); hm.img = null; hm.imgUrl = ""; hm.tags = []; hm.tagOpen = false; toast("Publicado!");
-  } catch (e) { toast("Não foi possível publicar agora.") }
+  } catch (e) { toast(isHateErr(e) ? HATE_MSG : "Não foi possível publicar agora.") }
   hm.busy = false; renderHome();
 }
 async function hmLike(id) {
@@ -249,9 +267,11 @@ async function hmLike(id) {
   if (r.error) { if (had) l.push(user.id); else l.splice(l.indexOf(user.id), 1); renderHome(); toast("Não foi possível curtir agora.") }
 }
 async function hmComment(id, input) {
-  const body = input.value.trim(); if (!body) return; input.disabled = true;
+  const body = input.value.trim(); if (!body) return;
+  if (hateCheck(body)) { toast(HATE_MSG); return }
+  input.disabled = true;
   const { data, error } = await sb.from("post_comments").insert({ post_id: id, body }).select().single();
-  if (error) { input.disabled = false; toast("Não foi possível comentar agora."); return }
+  if (error) { input.disabled = false; toast(isHateErr(error) ? HATE_MSG : "Não foi possível comentar agora."); return }
   (hm.comments[id] = hm.comments[id] || []).push(data); input.value = ""; renderHome();
 }
 async function hmDelComment(id, pid) {
@@ -259,7 +279,7 @@ async function hmDelComment(id, pid) {
   hm.comments[pid] = (hm.comments[pid] || []).filter(c => c.id !== id); renderHome();
 }
 async function hmDelPost(id) {
-  const p = hm.posts.find(x => x.id === id); if (!p || !confirm("Apagar esta publicação?")) return;
+  const p = hm.posts.find(x => x.id === id); if (!p || !confirm(p.user_id === user.id ? "Apagar esta publicação?" : "Apagar a publicação de outra pessoa (como administrador)?")) return;
   const { error } = await sb.from("posts").delete().eq("id", id); if (error) { toast("Não foi possível apagar."); return }
   if (p.image) hmRemoveFile(p.image); hm.posts = hm.posts.filter(x => x.id !== id); renderHome();
 }

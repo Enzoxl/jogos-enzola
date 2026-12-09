@@ -981,3 +981,8 @@ begin
 end $$;
 revoke all on function public.set_group_mod(uuid, uuid, boolean) from public, anon;
 grant execute on function public.set_group_mod(uuid, uuid, boolean) to authenticated;
+
+-- Filtro de ódio/preconceito (posts, comentários, chat dos grupos) + poderes de admin no feed.
+-- Aplicado no Supabase como migração "hate_filter_admin_moderation": funções hate_text(), is_site_admin(), block_hate(),
+-- gatilhos posts_hate / pc_hate / gm_hate e políticas posts_admin_sel/posts_admin_del/pc_admin_del/gmsg_admin_del.
+-- A mesma lista de palavras está em HATE_RE (home.js); mantenha as duas iguais.
