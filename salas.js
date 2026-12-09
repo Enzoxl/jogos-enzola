@@ -240,17 +240,17 @@ async function slLoadTurn() {
 }
 
 /* ---------- chamada de voz ---------- */
-async function slJoin(room) {
+async function slJoin(room, gidArg) {
   if (!slSupported()) { toast("Seu navegador não suporta chamadas de voz."); return }
   if (sl.joining) return;
-  const gid = sl.gid; if (sl.call) { if (sl.call.gid === gid && sl.call.room === room) return; slLeave(true) }
+  const gid = gidArg || sl.gid; if (sl.call) { if (sl.call.gid === gid && sl.call.room === room) return; slLeave(true) }
   if ((slRoster(gid)[room] || []).filter(m => m.uid !== user.id).length >= SL.max) { toast(`Sala cheia (máx. ${SL.max} pessoas).`); return }
   sl.joining = true;
   // o áudio do navegador precisa ser criado no próprio toque (Safari/iPhone), antes de esperar o microfone
   let ac = null; try { ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.resume) ac.resume().catch(() => { }) } catch (e) { }
   let mic;
   try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }) }
-  catch (e) { sl.joining = false; try { ac && ac.close() } catch (er) { } toast(e && e.name === "NotAllowedError" ? "Permita o uso do microfone no navegador para entrar na sala." : "Não encontrei um microfone."); return }
+  catch (e) { sl.joining = false; slClearSaved(); try { ac && ac.close() } catch (er) { } toast(e && e.name === "NotAllowedError" ? "Permita o uso do microfone no navegador para entrar na sala." : "Não encontrei um microfone."); return }
   await slLoadTurn();
   sl.joining = false;
   if (sl.call) slLeave(true);
@@ -262,10 +262,24 @@ async function slJoin(room) {
   if (!sl.speakT) sl.speakT = setInterval(slSpeakTick, 140);
   if (!sl.recT) sl.recT = setInterval(slReconcile, 2000);
   if (typeof musicPause === "function") musicPause();   // música de fundo para enquanto estiver na chamada
-  slSync(gid); slRender(); slPill();
+  slSave(); slSync(gid); slRender(); slPill();
 }
-function slLeave(silent) {
+/* a chamada sobrevive a recarregar a página: guardamos onde você estava e voltamos sozinhos */
+function slSave() { const c = sl.call; if (!c) return; try { sessionStorage.setItem("sl-call", JSON.stringify({ gid: c.gid, room: c.room, uid: user.id, at: Date.now() })) } catch (e) { } }
+function slClearSaved() { try { sessionStorage.removeItem("sl-call") } catch (e) { } }
+function slResume() {
+  if (sl.resumed || !user || !sb || sl.call) return; sl.resumed = true;
+  let r = null; try { r = JSON.parse(sessionStorage.getItem("sl-call") || "null") } catch (e) { }
+  if (!r) return;
+  if (r.uid !== user.id || Date.now() - r.at > 10 * 60e3 || !fr.groups.find(g => g.id === r.gid) || !SL.rooms.find(x => x.id === r.room)) { slClearSaved(); return }
+  sl.gid = r.gid; sl.ch = r.room; sl.pane = "main";
+  toast("Voltando para a chamada…");
+  slJoin(r.room, r.gid);
+}
+function slLeave(silent, keep) {
   const c = sl.call; if (!c) return;
+  if (keep) slSave(); else slClearSaved();
+  const um = $("#sl-um"); if (um) um.remove();
   sl.call = null;
   const ch = sl.chans[c.gid];
   sl.hide[user.id + ":" + c.t] = true;
@@ -375,7 +389,7 @@ function slPaintMedia(uid) {
     if (sl.vel[key] && sl.vel[key].tagName !== want) { sl.vel[key].srcObject = null; sl.vel[key].remove(); delete sl.vel[key] }   // trilha de vídeo saiu ou entrou
     if (!sl.vel[key]) {
       const el = document.createElement(want === "VIDEO" ? "video" : "audio");
-      el.autoplay = true; el.setAttribute("playsinline", ""); el.srcObject = s; el.muted = c.deaf; el.dataset.uid = uid; el.dataset.at = Date.now();
+      el.autoplay = true; el.setAttribute("playsinline", ""); el.srcObject = s; { const o = slVolOf(uid); el.volume = o.v; el.muted = c.deaf || o.m } el.dataset.uid = uid; el.dataset.at = Date.now();
       if (want === "AUDIO") { slAudioBox().appendChild(el); slWatch(uid, s) }
       sl.vel[key] = el; slPlay(el);
     }
@@ -439,7 +453,7 @@ function slRenderVoice() {
     stage.querySelectorAll("[data-slv]").forEach(f => { const s = shares[+f.dataset.slv]; f.insertBefore(s.v, f.firstChild) });
   }
   shares.forEach(s => { if (s.v.paused) slPlay(s.v) });   // vídeo tirado da tela pausa sozinho: volta a tocar
-  tiles.innerHTML = ms.map(m => slTile(m, c.pcs[m.uid] || null)).join("");
+  tiles.innerHTML = ms.map(m => slTile(m, c.pcs[m.uid] || null, true)).join("");
   $("#sl-snd").innerHTML = sl.blocked ? `<button class="btn" data-sl="sound">🔈 O navegador bloqueou o som. Toque aqui para ouvir</button>` : "";
   const scr = c.vidKind === "screen", cam = c.vidKind === "cam";
   $("#sl-ctl").innerHTML = `
@@ -450,10 +464,50 @@ function slRenderVoice() {
       <button class="sl-b${scr ? " on" : ""}${slCanScreen() ? "" : " na"}" data-sl="share" aria-pressed="${scr}" title="${scr ? "Parar transmissão" : "Transmitir tela"}">🖥<span>${scr ? "Parar" : "Tela"}</span></button>
       <button class="sl-b end" data-sl="leave" title="Sair da chamada">${SL_HANG}<span>Sair</span></button>`;
 }
-function slTile(m, p) {
+function slTile(m, p, act) {
   const pr = slP(m.uid), st = p ? p.pc.connectionState : "";
-  return `<div class="sl-t${sl.speak[m.uid] ? " speaking" : ""}" data-uid="${m.uid}"><span class="av lg">${avatar(pr.avatar)}</span><b>${esc(slName(pr))}${m.uid === user.id ? " (você)" : ""}</b>
-    <small>${m.mic === false ? "🔇 mudo" : ""}${m.share ? " 🖥 ao vivo" : m.cam ? " 📷 câmera" : ""}${st === "connecting" || st === "new" && sl.call && sl.call.pcs[m.uid] ? " conectando…" : st === "disconnected" ? " reconectando…" : st === "failed" ? " ⚠ sem conexão" : ""}</small></div>`;
+  return `<div class="sl-t${sl.speak[m.uid] ? " speaking" : ""}" data-uid="${m.uid}">${act && m.uid !== user.id ? `<button class="sl-tm" data-sl="user:${m.uid}" aria-label="Opções de ${esc(slName(pr))}" title="Volume, silenciar e amizade">⋯</button>` : ""}<span class="av lg">${avatar(pr.avatar)}</span><b>${esc(slName(pr))}${m.uid === user.id ? " (você)" : ""}</b>
+    <small>${m.mic === false ? "🔇 mudo" : ""}${act && m.uid !== user.id ? (slVolOf(m.uid).m ? " 🔕 silenciado por você" : slVolOf(m.uid).v < 1 ? " 🔉 " + Math.round(slVolOf(m.uid).v * 100) + "%" : "") : ""}${m.share ? " 🖥 ao vivo" : m.cam ? " 📷 câmera" : ""}${st === "connecting" || st === "new" && sl.call && sl.call.pcs[m.uid] ? " conectando…" : st === "disconnected" ? " reconectando…" : st === "failed" ? " ⚠ sem conexão" : ""}</small></div>`;
+}
+
+/* ---------- ajustes por pessoa (só para você) + adicionar amigo pela chamada ---------- */
+function slVolOf(uid) { if (!sl.vol) { try { sl.vol = JSON.parse(localStorage.getItem("sl-vol") || "{}") } catch (e) { sl.vol = {} } } const o = sl.vol[uid]; return { v: o && typeof o.v === "number" ? o.v : 1, m: !!(o && o.m) } }
+function slVolSet(uid, patch) {
+  const n = { ...slVolOf(uid), ...patch };
+  if (n.v >= 1 && !n.m) delete sl.vol[uid]; else sl.vol[uid] = n;
+  try { localStorage.setItem("sl-vol", JSON.stringify(sl.vol)) } catch (e) { }
+  const c = sl.call; if (c) for (const [k, e] of Object.entries(sl.vel)) if (k.startsWith(uid + ":")) { e.volume = n.v; e.muted = c.deaf || n.m }
+  if (sl.open) slRenderVoice();
+}
+function slUserMenu(uid) {
+  if (!sl.call || uid === user.id) return;
+  const old = $("#sl-um"); if (old) old.remove();
+  const d = document.createElement("div"); d.id = "sl-um"; d.className = "sl-ask-bg";
+  const draw = () => {
+    const pr = slP(uid), o = slVolOf(uid), rel = frRel(uid);
+    let fb = "";
+    if (rel && rel.status === "accepted") fb = `<p class="sl-um-f">✅ Vocês já são amigos</p>`;
+    else if (rel && rel.requester === user.id) fb = `<p class="sl-um-f">⏳ Pedido de amizade enviado</p>`;
+    else if (rel) fb = `<button class="btn" data-um="accept">Aceitar pedido de amizade</button>`;
+    else fb = `<button class="btn" data-um="add">➕ Adicionar amigo</button>`;
+    d.innerHTML = `<div class="sl-ask sl-um" role="dialog" aria-modal="true" aria-label="Opções de ${esc(slName(pr))}">
+      <div class="sl-um-h"><span class="av lg">${avatar(pr.avatar)}</span><b>${esc(slName(pr))}</b></div>
+      <label class="sl-um-v"><span>🔉 Volume (só para você) <output id="sl-um-o">${Math.round(o.v * 100)}%</output></span><input type="range" min="0" max="100" step="5" value="${Math.round(o.v * 100)}" data-um="vol" aria-label="Volume desta pessoa"></label>
+      <button class="btn ghost" data-um="mute" aria-pressed="${o.m}">${o.m ? "🔊 Voltar a ouvir" : "🔕 Silenciar só para mim"}</button>
+      ${fb}
+      <div class="acts"><button class="btn ghost" data-um="close">Fechar</button></div></div>`;
+  };
+  draw();
+  d.addEventListener("input", e => { if (e.target.dataset.um === "vol") { const v = +e.target.value / 100; slVolSet(uid, { v }); const o = $("#sl-um-o"); if (o) o.textContent = Math.round(v * 100) + "%" } });
+  d.addEventListener("click", async e => {
+    if (e.target === d) { d.remove(); return }
+    const b = e.target.closest("[data-um]"); if (!b) return; const a = b.dataset.um;
+    if (a === "close") d.remove();
+    else if (a === "mute") { slVolSet(uid, { m: !slVolOf(uid).m }); draw() }
+    else if (a === "add") { b.disabled = true; await frDo(sb.from("friendships").insert({ addressee: uid }), "Pedido de amizade enviado!"); if (d.isConnected) draw() }
+    else if (a === "accept") { const rel = frRel(uid); if (rel) { b.disabled = true; await frDo(sb.from("friendships").update({ status: "accepted" }).eq("id", rel.id), "Agora vocês são amigos!"); if (d.isConnected) draw() } }
+  });
+  document.body.appendChild(d); const f = d.querySelector("input"); if (f) f.focus();
 }
 
 /* ---------- controles ---------- */
@@ -467,7 +521,7 @@ function slDeaf() { const c = sl.call; if (!c) return; c.deaf = !c.deaf; slApply
 function slApply() {
   const c = sl.call;
   c.local.getAudioTracks().forEach(t => t.enabled = !c.muted && !c.deaf);
-  Object.entries(sl.vel).forEach(([k, e]) => { if (k !== "me:vid") e.muted = c.deaf });
+  Object.entries(sl.vel).forEach(([k, e]) => { if (k !== "me:vid") e.muted = c.deaf || slVolOf(k.split(":")[0]).m });
   slTrack(); slSync(c.gid); if (sl.open) { slRenderVoice(); slRenderBar() }
 }
 async function slShare() {
@@ -538,6 +592,7 @@ document.addEventListener("click", e => {
   else if (a === "cam") slCam();
   else if (a === "flip") slFlip();
   else if (a === "sound") slUnblock();
+  else if (a === "user") slUserMenu(v);
   else if (a === "kick") { const el = sl.elsewhere, ch = el && sl.chans[el.gid]; if (ch) { try { ch.send({ type: "broadcast", event: "kick", payload: { from: user.id, dev: SL_DEV, target: el.dev } }) } catch (er) { } sl.hide[user.id + ":" + el.t] = true; sl.elsewhere = null; slSync(el.gid); toast("Pedido enviado para o outro aparelho.") } }
   else if (a === "fs") { const f = b.closest("figure"), vd = f && f.querySelector("video"); if (vd) { const go = vd.requestFullscreen || vd.webkitRequestFullscreen || vd.webkitEnterFullscreen; if (go) { const r = go.call(vd); if (r && r.catch) r.catch(() => { }) } } }
 });
@@ -545,7 +600,7 @@ document.addEventListener("submit", e => { if (e.target.id === "sl-form") { e.pr
 document.addEventListener("keydown", e => { if (e.target.id === "sl-in" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); slSendMsg() } });
 document.addEventListener("input", e => { if (e.target.id === "sl-in") sl.draft = e.target.value });
 // fechar a aba / sair do app: avisa os outros na hora (pagehide funciona também no iPhone)
-window.addEventListener("pagehide", e => { if (!e.persisted && sl.call) slLeave(true) });
+window.addEventListener("pagehide", e => { if (!e.persisted && sl.call) slLeave(true, true) });
 /* ao mudar a lista de grupos (criar/sair/excluir) a aba atualiza */
 function slGroupsChanged() {
   if (sl.call && !fr.groups.find(g => g.id === sl.call.gid)) slLeave(true);

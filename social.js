@@ -32,6 +32,7 @@ async function loadFriends() {
   fr.loaded = true; fr.allGames = null; updateBadge();
   if (tab === "amigos") renderFriends(); if (tab === "amigo") renderFriendPage(); if (tab === "jogo" && gv) renderGame();
   if (tab === "salas" && typeof slGroupsChanged === "function") slGroupsChanged();
+  if (typeof slResume === "function") slResume();
 }
 function updateBadge() {
   const b = $("#fr-badge"); if (!b) return;
