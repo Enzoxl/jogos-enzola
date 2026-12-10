@@ -422,7 +422,8 @@ async function foto(req: Request, b: any) {
   if (head.ok) return json({ url: pub });
   const pk = env("PIXABAY_KEY");
   if (!pk) return json({ error: "PIXABAY_KEY não configurada" }, 503);
-  const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(pk)}&q=${encodeURIComponent(q)}&lang=pt&image_type=photo&safesearch=true&per_page=5`);
+  const lang = b.lang === "en" ? "en" : "pt", cat = ["animals", "food", "sports"].includes(b.cat) ? b.cat : "";
+  const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(pk)}&q=${encodeURIComponent(q)}&lang=${lang}${cat ? `&category=${cat}` : ""}&image_type=photo&safesearch=true&per_page=5`);
   if (r.status === 429) return json({ url: null, retry: true });
   if (!r.ok) return json({ error: "Pixabay indisponível" }, 502);
   const d = await r.json();

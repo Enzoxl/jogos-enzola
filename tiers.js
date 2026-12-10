@@ -18,6 +18,8 @@ const TL_TPL = [
   { id: "frutas", n: "Frutas", i: "🍓", items: "🍎 Maçã|🍌 Banana|🍇 Uva|🍓 Morango|🍉 Melancia|🍍 Abacaxi|🥭 Manga|🍑 Pêssego|🍊 Laranja|🥝 Kiwi|🍒 Cereja|🍋 Limão|🥥 Coco|🍐 Pera|🫐 Mirtilo|🍈 Melão|🥑 Abacate|🍅 Tomate|🍏 Maçã verde|🍋 Limão siciliano|🍒 Acerola|🥣 Açaí|🍐 Goiaba|🍊 Caju|🍇 Jabuticaba|🍋 Maracujá|🍒 Pitanga|🍈 Graviola|🍈 Cupuaçu|🍈 Jaca|🍒 Lichia|🍓 Framboesa|🫐 Amora|🍇 Figo|🍎 Romã|🍋 Tamarindo|⭐ Carambola|🍉 Pitaya|🍅 Caqui|🍑 Ameixa|🍑 Damasco|🍊 Tangerina|🍊 Mexerica|🍌 Banana-prata|🍇 Uva verde|🍑 Nectarina|🍋 Cajá|🍈 Mamão|🍎 Maçã gala|🍎 Maçã fuji|🍐 Pera williams|🥭 Manga rosa|🍍 Abacaxi pérola", more: "🍈 Melão cantaloupe|🍓 Morango silvestre|🫒 Azeitona|🍊 Laranja-lima|🍋 Limão taiti|🥭 Manga espada|🥝 Kiwi dourado|🍇 Uva passa|🍎 Maçã do amor|🥥 Água de coco|🍈 Fruta-do-conde|🍒 Cereja do bolo|🍓 Morango do amor|🍌 Banana split|🍍 Piña colada|🍉 Melancia sem semente" },
 ];
 let tl = { loaded: false, loading: false, lists: [], cur: null, sel: null, drag: null, timer: null, busy: false };
+const TL_EN = Object.fromEntries("Cachorro=dog|Gato=cat|Leão=lion|Elefante=elephant|Pinguim=penguin|Raposa=fox|Panda=panda|Golfinho=dolphin|Girafa=giraffe|Tartaruga=turtle|Coruja=owl|Polvo=octopus|Hipopótamo=hippopotamus|Canguru=kangaroo|Coelho=rabbit|Tubarão=shark|Águia=eagle|Urso=bear|Borboleta=butterfly|Cavalo=horse|Macaco=monkey|Jacaré=alligator|Arara=macaw|Lobo=wolf|Cobra=snake|Ouriço=hedgehog|Lontra=otter|Sapo=frog|Preguiça=sloth|Tigre=tiger|Zebra=zebra|Rinoceronte=rhinoceros|Camelo=camel|Vaca=cow|Porco=pig|Ovelha=sheep|Cabra=goat|Galo=rooster|Pato=duck|Cisne=swan|Flamingo=flamingo|Pavão=peacock|Baleia=whale|Foca=seal|Caranguejo=crab|Lagosta=lobster|Abelha=bee|Formiga=ant|Morcego=bat|Coala=koala|Onça=jaguar|Esquilo=squirrel|Gorila=gorilla|Veado=deer|Orangotango=orangutan|Dromedário=dromedary|Javali=wild boar|Texugo=badger|Gambá=skunk|Castor=beaver|Peru=turkey bird|Pomba=dove|Dodô=dodo|Baiacu=pufferfish|Peixe=fish|Lula=squid|Caracol=snail|Escorpião=scorpion|Aranha=spider|Grilo=cricket insect|Joaninha=ladybug|Lagarto=lizard|Dragão=komodo dragon|T-Rex=dinosaur|Brontossauro=dinosaur|Bisão=bison|Rato=mouse|Hamster=hamster|Lhama=llama|Poodle=poodle|Gato preto=black cat|Tigre-de-bengala=bengal tiger|Maçã=apple|Banana=banana|Uva=grapes|Morango=strawberry|Melancia=watermelon|Abacaxi=pineapple|Manga=mango|Pêssego=peach|Laranja=orange fruit|Kiwi=kiwi fruit|Cereja=cherry|Limão=lemon|Coco=coconut|Pera=pear|Mirtilo=blueberry|Melão=melon|Abacate=avocado|Tomate=tomato|Maçã verde=green apple|Limão siciliano=lemon|Acerola=acerola|Açaí=acai|Goiaba=guava|Caju=cashew fruit|Jabuticaba=jabuticaba|Maracujá=passion fruit|Pitanga=pitanga|Graviola=soursop|Cupuaçu=cupuacu|Jaca=jackfruit|Lichia=lychee|Framboesa=raspberry|Amora=blackberry|Figo=fig|Romã=pomegranate|Tamarindo=tamarind|Carambola=star fruit|Pitaya=dragon fruit|Caqui=persimmon|Ameixa=plum|Damasco=apricot|Tangerina=tangerine|Mexerica=mandarin|Banana-prata=banana|Uva verde=green grapes|Nectarina=nectarine|Cajá=yellow mombin|Mamão=papaya|Maçã gala=red apple|Maçã fuji=apple|Pera williams=pear|Manga rosa=mango|Abacaxi pérola=pineapple|Melão cantaloupe=cantaloupe|Morango silvestre=wild strawberry|Azeitona=olive|Laranja-lima=orange|Limão taiti=lime|Manga espada=mango|Kiwi dourado=golden kiwi|Uva passa=raisins|Maçã do amor=candy apple|Água de coco=coconut water|Fruta-do-conde=sugar apple|Cereja do bolo=cherry cake|Morango do amor=chocolate strawberry|Banana split=banana split|Piña colada=pina colada|Melancia sem semente=watermelon|Pizza=pizza|Hambúrguer=hamburger|Sushi=sushi|Macarrão=pasta|Taco=tacos|Batata frita=french fries|Chocolate=chocolate|Sorvete=ice cream|Salada=salad|Frango frito=fried chicken|Panqueca=pancakes|Donut=donut|Pastel=fried pastry|Bolo=cake|Pipoca=popcorn|Sanduíche=sandwich|Cachorro-quente=hot dog|Curry=curry|Croissant=croissant|Lámen=ramen|Queijo=cheese|Bacon=bacon|Biscoito=cookies|Feijoada=feijoada|Arroz=rice|Bife=steak|Churrasco=barbecue|Coxinha=chicken croquette|Brigadeiro=chocolate truffle|Pão de queijo=cheese bread|Tapioca=tapioca|Lasanha=lasagna|Estrogonofe=stroganoff|Omelete=omelette|Pudim=flan|Torta=pie|Cupcake=cupcake|Waffle=waffle|Sopa=soup|Kebab=kebab|Burrito=burrito|Nachos=nachos|Temaki=sushi roll|Empada=pie|Paçoca=peanut candy|Milkshake=milkshake|Refrigerante=soda|Suco=juice|Café=coffee|Pão francês=bread|Camarão=shrimp|Espetinho=skewers|Purê=mashed potatoes|Cenoura=carrot|Brócolis=broccoli|Strogonoff de cogumelo=mushroom|Batata-doce=sweet potato|Milho=corn|Ovo cozido=boiled egg|Mel=honey|Pirulito=lollipop|Mochi=mochi|Onigiri=onigiri|Marmita=lunch box|Bolo de lua=mooncake|Raspadinha=shaved ice|Picolé=popsicle|Biscoito da sorte=fortune cookie|Pão sírio=pita bread|Pretzel=pretzel|Bagel=bagel|Falafel=falafel|Enlatados=canned food|Molho de tomate=tomato sauce|Alho=garlic|Cebola=onion|Pimenta=chili pepper|Pepino=cucumber|Berinjela=eggplant|Futebol=soccer|Basquete=basketball|Tênis=tennis|Vôlei=volleyball|Natação=swimming|Futebol americano=american football|Boxe=boxing|Automobilismo=motorsport|Tênis de mesa=table tennis|Patinação=ice skating|Musculação=weightlifting|Ciclismo=cycling|Rúgbi=rugby|Beisebol=baseball|Judô=judo|Skate=skateboard|Surfe=surfing|Dardos=darts|Arco e flecha=archery|Golfe=golf|Handebol=handball|Hóquei=hockey|Esqui=skiing|Snowboard=snowboarding|Ginástica=gymnastics|Atletismo=athletics track|Maratona=marathon|Salto com vara=pole vault|Futsal=futsal|MMA=mma fighting|Jiu-jitsu=jiu jitsu|Karatê=karate|Taekwondo=taekwondo|Capoeira=capoeira|Esgrima=fencing|Remo=rowing|Canoagem=canoeing|Vela=sailing|Mergulho=scuba diving|Escalada=rock climbing|Parkour=parkour|Boliche=bowling|Sinuca=snooker|Xadrez=chess|E-sports=esports gaming|Badminton=badminton|Polo aquático=water polo|Críquete=cricket sport|Pesca=fishing|Equitação=horse riding|Triatlo=triathlon|Crossfit=crossfit|Yoga=yoga|Vôlei de praia=beach volleyball|Futevôlei=footvolley|Peteca=shuttlecock|Patins=roller skates|Tiro com arco=archery|Tiro esportivo=shooting sport|Minigolfe=mini golf|Padel=padel|Beach tennis=beach tennis|Mountain bike=mountain biking|Trenó=sled|Curling=curling|Snorkel=snorkeling|Paraquedismo=skydiving|Parapente=paragliding|Jet ski=jet ski|Motocross=motocross|Fórmula 1=formula 1|Boulder=bouldering|Frisbee=frisbee|Bumerangue=boomerang|Corrida de rua=running|Paralimpíadas=paralympic".split("|").map(x => x.split("=")));   // nome em inglês: a Pixabay acerta bem mais assim
+const TL_CAT = { animais: "animals", comidas: "food", frutas: "food", esportes: "sports" };
 const TL_Q = { animais: "animal", materias: "disciplina escolar", comidas: "comida", desenhos: "desenho animado", personagens: "personagem", esportes: "esporte", frutas: "fruta" };
 const tlUrlOk = v => typeof v === "string" && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/tier-fotos\/[a-z0-9-]+\.jpg$/.test(v);
 const tlUid = () => Math.random().toString(36).slice(2, 9);
@@ -27,7 +29,7 @@ const tlTheme = d => TL_THEMES[d.theme] || TL_THEMES.escuro;
 function tlParse(str, f) {
   return str.split("|").map(s => s.trim()).filter(Boolean).map(s => {
     const m = s.match(/^(\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)\s+(.*)$/u);
-    return m ? { id: tlUid(), t: "emoji", v: m[1], n: m[2].slice(0, 30), row: null, f: f ? 1 : 0 } : { id: tlUid(), t: "text", v: s.slice(0, 30), n: "", row: null, f: f ? 1 : 0 };
+    return m ? { id: tlUid(), t: "emoji", v: m[1], n: m[2].slice(0, 30), row: null, f: f ? 1 : 0, e: TL_EN[m[2].trim()] || "" } : { id: tlUid(), t: "text", v: s.slice(0, 30), n: "", row: null, f: f ? 1 : 0 };
   });
 }
 const tlRowsFor = th => ["S", "A", "B", "C", "D"].map((n, i) => ({ id: tlUid(), n, c: th.pal[i] }));
@@ -39,8 +41,9 @@ async function tlLoad(force) {
   tl.loading = false;
   if (error) { toast("Não foi possível carregar suas tier lists."); tl.loaded = true; return }
   tl.lists = (data || []).map(r => ({ id: r.id, title: r.title, d: normalize(r.data) })); tl.loaded = true;
-  function normalize(d) { d = d && typeof d === "object" ? d : {}; const items = Array.isArray(d.items) ? d.items.slice(0, TL_MAX_ITEMS) : []; const tp = TL_TPL.find(t => t.id === d.tpl); if (tp && !tp.np) for (const i of items) if (i.t === "emoji" && i.s === undefined && !i.u) i.f = 1;
-    return { theme: TL_THEMES[d.theme] ? d.theme : "escuro", tpl: d.tpl || "", qs: d.qs !== undefined ? d.qs : (TL_Q[d.tpl] || ""), more: !!d.more, rows: Array.isArray(d.rows) && d.rows.length ? d.rows.slice(0, 12) : tlRowsFor(TL_THEMES.escuro), items } }
+  function normalize(d) { d = d && typeof d === "object" ? d : {}; const items = Array.isArray(d.items) ? d.items.slice(0, TL_MAX_ITEMS) : []; const tp = TL_TPL.find(t => t.id === d.tpl);
+    if (tp && !tp.np) for (const i of items) if (i.t === "emoji") { if (d.pv !== 2) { i.u = null; i.s = 0; i.f = 1; i.e = TL_EN[i.n] || "" } else if (i.s === undefined && !i.u) i.f = 1 }
+    return { theme: TL_THEMES[d.theme] ? d.theme : "escuro", tpl: d.tpl || "", qs: d.qs !== undefined ? d.qs : (TL_Q[d.tpl] || ""), pv: 2, cat: TL_CAT[d.tpl] || "", more: !!d.more, rows: Array.isArray(d.rows) && d.rows.length ? d.rows.slice(0, 12) : tlRowsFor(TL_THEMES.escuro), items } }
   if (tab === "tier") renderTier();
 }
 function tlSaveSoon() { clearTimeout(tl.timer); tl.timer = setTimeout(tlSaveNow, 800) }
@@ -105,7 +108,7 @@ function tlPlace(id, rowId, beforeId) {
 async function tlCreate(title, tplId) {
   if (tl.busy) return; tl.busy = true;
   const th = TL_THEMES.escuro, tpl = TL_TPL.find(t => t.id === tplId);
-  const d = { theme: "escuro", tpl: tpl ? tpl.id : "", qs: tpl ? TL_Q[tpl.id] : "", more: false, rows: tlRowsFor(th), items: tpl ? tlParse(tpl.items, !tpl.np) : [] };
+  const d = { pv: 2, cat: tpl ? TL_CAT[tpl.id] || "" : "", theme: "escuro", tpl: tpl ? tpl.id : "", qs: tpl ? TL_Q[tpl.id] : "", more: false, rows: tlRowsFor(th), items: tpl ? tlParse(tpl.items, !tpl.np) : [] };
   const { data, error } = await sb.from("custom_tiers").insert({ title, data: d }).select("id,title,data").single();
   tl.busy = false;
   if (error || !data) { toast(error && /row-level|policy/i.test(error.message) ? `Limite de ${TL_MAX_LISTS} tier lists atingido.` : "Não foi possível criar a tier list."); return }
@@ -223,9 +226,9 @@ document.addEventListener("drop", e => { const z = e.target.closest && e.target.
 document.addEventListener("dragend", () => { tl.drag = null; for (const o of $$(".tlz.over")) o.classList.remove("over") });
 
 /* ---------- fotos automáticas (Wikipédia / Wikimedia Commons, buscadas no navegador) ---------- */
-async function tlSearchPhoto(q, keep) {
+async function tlSearchPhoto(q, keep, lang, cat) {
   try {
-    const j = await api("foto", { q }); if (!j || j.retry || j.error) return keep ? null : { retry: true };
+    const j = await api("foto", { q, lang: lang || "pt", cat: cat || "" }); if (!j || j.retry || j.error) return keep ? null : { retry: true };
     return tlUrlOk(j.url) ? (keep ? j.url : { url: j.url }) : (keep ? null : {});
   } catch (e) { return keep ? null : { retry: true } }
 }
@@ -235,8 +238,8 @@ async function tlPhotos() {
   tl.fetching = true; let done = 0, found = 0, lastRender = 0;
   const worker = async () => {
     while (todo.length && tlList() === l) {
-      const it = todo.shift(), q = it.n || it.v;
-      const res = await tlSearchPhoto(q); it.f = 0; if (!res.retry) it.s = 1; if (res.url) { it.u = res.url; found++ } done++;
+      const it = todo.shift(), q = it.e || it.n || it.v;
+      const res = await tlSearchPhoto(q, false, it.e ? "en" : "pt", d.cat); it.f = 0; if (!res.retry) it.s = 1; if (res.url) { it.u = res.url; found++ } done++;
       if (Date.now() - lastRender > 700) { lastRender = Date.now(); if (tlList() === l) tlRenderKeep() }
     }
   };
