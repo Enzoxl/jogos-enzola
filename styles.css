@@ -2037,3 +2037,4 @@ body:has(.install-bar:not([hidden])) #sl-pill{bottom:calc(150px + env(safe-area-
 .dg-form{display:flex;gap:6px}.dg-form input{flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit}
 @media (max-width:899px){.dg-side{grid-template-rows:auto 160px auto}}
 .ar-game.dg{max-width:1040px;width:100%}.dg-left{min-width:0}
+.tl-chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}

@@ -19,14 +19,16 @@ const TL_TPL = [
   { id: "frutas", n: "Frutas", i: "🍓", items: "🍎 Maçã|🍌 Banana|🍇 Uva|🍓 Morango|🍉 Melancia|🍍 Abacaxi|🥭 Manga|🍑 Pêssego|🍊 Laranja|🥝 Kiwi|🍒 Cereja|🍋 Limão|🥥 Coco|🍐 Pera|🫐 Mirtilo|🍈 Melão|🥑 Abacate|🍅 Tomate|🍏 Maçã verde|🍋 Limão siciliano|🍒 Acerola|🥣 Açaí|🍐 Goiaba|🍊 Caju|🍇 Jabuticaba|🍋 Maracujá|🍒 Pitanga|🍈 Graviola|🍈 Cupuaçu|🍈 Jaca|🍒 Lichia|🍓 Framboesa|🫐 Amora|🍇 Figo|🍎 Romã|🍋 Tamarindo|⭐ Carambola|🍉 Pitaya|🍅 Caqui|🍑 Ameixa|🍑 Damasco|🍊 Tangerina|🍊 Mexerica|🍌 Banana-prata|🍇 Uva verde|🍑 Nectarina|🍋 Cajá|🍈 Mamão|🍎 Maçã gala|🍎 Maçã fuji|🍐 Pera williams|🥭 Manga rosa|🍍 Abacaxi pérola", more: "🍈 Melão cantaloupe|🍓 Morango silvestre|🫒 Azeitona|🍊 Laranja-lima|🍋 Limão taiti|🥭 Manga espada|🥝 Kiwi dourado|🍇 Uva passa|🍎 Maçã do amor|🥥 Água de coco|🍈 Fruta-do-conde|🍒 Cereja do bolo|🍓 Morango do amor|🍌 Banana split|🍍 Piña colada|🍉 Melancia sem semente" },
 ];
 let tl = { loaded: false, loading: false, lists: [], cur: null, sel: null, drag: null, timer: null, busy: false };
+const TL_Q = { animais: "animal", materias: "disciplina escolar", comidas: "comida", desenhos: "desenho animado", personagens: "personagem", esportes: "esporte", frutas: "fruta" };
+const tlUrlOk = v => typeof v === "string" && /^https:\/\/upload\.wikimedia\.org\//.test(v);
 const tlUid = () => Math.random().toString(36).slice(2, 9);
 const tlImgOk = v => typeof v === "string" && /^data:image\/(jpeg|png|webp|gif);base64,/.test(v);
 const tlList = () => tl.lists.find(l => l.id === tl.cur);
 const tlTheme = d => TL_THEMES[d.theme] || TL_THEMES.escuro;
-function tlParse(str) {
+function tlParse(str, f) {
   return str.split("|").map(s => s.trim()).filter(Boolean).map(s => {
     const m = s.match(/^(\p{Extended_Pictographic}[\u{FE0F}\u{200D}\p{Extended_Pictographic}]*)\s+(.*)$/u);
-    return m ? { id: tlUid(), t: "emoji", v: m[1], n: m[2].slice(0, 30), row: null } : { id: tlUid(), t: "text", v: s.slice(0, 30), n: "", row: null };
+    return m ? { id: tlUid(), t: "emoji", v: m[1], n: m[2].slice(0, 30), row: null, f: f ? 1 : 0 } : { id: tlUid(), t: "text", v: s.slice(0, 30), n: "", row: null, f: f ? 1 : 0 };
   });
 }
 const tlRowsFor = th => ["S", "A", "B", "C", "D"].map((n, i) => ({ id: tlUid(), n, c: th.pal[i] }));
@@ -38,7 +40,8 @@ async function tlLoad(force) {
   tl.loading = false;
   if (error) { toast("Não foi possível carregar suas tier lists."); tl.loaded = true; return }
   tl.lists = (data || []).map(r => ({ id: r.id, title: r.title, d: normalize(r.data) })); tl.loaded = true;
-  function normalize(d) { d = d && typeof d === "object" ? d : {}; return { theme: TL_THEMES[d.theme] ? d.theme : "escuro", tpl: d.tpl || "", more: !!d.more, rows: Array.isArray(d.rows) && d.rows.length ? d.rows.slice(0, 12) : tlRowsFor(TL_THEMES.escuro), items: Array.isArray(d.items) ? d.items.slice(0, TL_MAX_ITEMS) : [] } }
+  function normalize(d) { d = d && typeof d === "object" ? d : {}; const items = Array.isArray(d.items) ? d.items.slice(0, TL_MAX_ITEMS) : []; if (d.tpl) for (const i of items) if (i.t === "emoji" && i.s === undefined && !i.u) i.f = 1;
+    return { theme: TL_THEMES[d.theme] ? d.theme : "escuro", tpl: d.tpl || "", qs: d.qs !== undefined ? d.qs : (TL_Q[d.tpl] || ""), more: !!d.more, rows: Array.isArray(d.rows) && d.rows.length ? d.rows.slice(0, 12) : tlRowsFor(TL_THEMES.escuro), items } }
   if (tab === "tier") renderTier();
 }
 function tlSaveSoon() { clearTimeout(tl.timer); tl.timer = setTimeout(tlSaveNow, 800) }
@@ -68,7 +71,7 @@ function tlHook() {
   tlRender(); return true;
 }
 const tlTile = (it, sel) => {
-  const face = it.t === "img" && tlImgOk(it.v) ? `<img src="${it.v}" alt="" draggable="false">` : `<span class="tl-f ${it.t}">${esc(it.v)}</span>`;
+  const face = it.t === "img" && tlImgOk(it.v) ? `<img src="${it.v}" alt="" draggable="false">` : it.u && tlUrlOk(it.u) ? `<img src="${esc(it.u)}" alt="" draggable="false" crossorigin="anonymous" referrerpolicy="no-referrer" loading="lazy" data-fb="${esc(it.v)}" data-fid="${it.id}">` : `<span class="tl-f ${it.t}">${esc(it.v)}</span>`;
   return `<div class="tlw"><button class="tli" draggable="true" data-ti="${it.id}" aria-pressed="${sel === it.id}" title="${esc(it.n || it.v)}">${face}</button>${it.n && it.t !== "text" ? `<span class="tln">${esc(it.n)}</span>` : ""}</div>`;
 };
 function tlRender() {
@@ -80,14 +83,16 @@ function tlRender() {
   v.innerHTML = `<div class="tl-tools">
       <button class="btn" data-tl="add">${ic("image")}Adicionar fotos / itens</button>
       ${tpl && !d.more ? `<button class="btn ghost" data-tl="more">${ic("plus")}Mais opções de ${esc(tpl.n.toLowerCase())} (+${left})</button>` : ""}
+      <button class="btn ghost" data-tl="photos">${ic("camera")}Buscar fotos</button>
       <button class="btn ghost" data-tl="rows">${ic("layers")}Linhas</button>
       <select id="tl-theme" aria-label="Tema">${Object.entries(TL_THEMES).map(([k, t]) => `<option value="${k}"${k === d.theme ? " selected" : ""}>Tema: ${t.n}</option>`).join("")}</select>
       <button class="btn ghost" data-tl="ren">${ic("pencil")}Renomear</button>
       <button class="btn ghost" data-tl="img">${ic("download")}Salvar imagem</button>
       <button class="btn ghost warn" data-tl="del">${ic("trash")}Excluir</button></div>
-    ${tl.sel ? `<div class="tl-sel"><b>Item selecionado.</b> Toque numa linha para colocar.<button class="chip" data-tl="unrank">Tirar da tier</button><button class="chip" data-tl="cap">Legenda</button><button class="chip warn" data-tl="rm">${ic("trash")}Excluir item</button></div>` : ""}
+    ${tl.sel ? `<div class="tl-sel"><b>Item selecionado.</b> Toque numa linha para colocar.<button class="chip" data-tl="unrank">Tirar da tier</button><button class="chip" data-tl="cap">Legenda</button><button class="chip" data-tl="swap">Trocar foto</button><button class="chip warn" data-tl="rm">${ic("trash")}Excluir item</button></div>` : ""}
     <div class="tl-wrap"><div class="tl-board" style="--tlbg:${th.bg};--tlzone:${th.zone};--tlfg:${th.fg}"><div class="tl-title">${esc(l.title)}</div>${rows}</div>
-    <div class="pool"><h3 class="h3">Itens para classificar · ${pool.length}</h3><div class="panel tlz tlpool" data-row="">${pool.map(i => tlTile(i, tl.sel)).join("") || `<div class="meta" style="padding:8px">${d.items.length ? "Tudo classificado! 🎉" : "Comece adicionando fotos, emojis ou textos."}</div>`}</div></div></div>`;
+    <div class="pool"><h3 class="h3">Itens para classificar · ${pool.length}</h3><div class="panel tlz tlpool" data-row="">${pool.map(i => tlTile(i, tl.sel)).join("") || `<div class="meta" style="padding:8px">${d.items.length ? "Tudo classificado! 🎉" : "Comece adicionando fotos, emojis ou textos."}</div>`}</div>${d.items.some(i => i.u) ? `<p class="muted sl-note">Fotos: Wikipédia / Wikimedia Commons</p>` : ""}</div></div>`;
+  tlPhotos();
 }
 
 /* ---------- ações ---------- */
@@ -101,7 +106,7 @@ function tlPlace(id, rowId, beforeId) {
 async function tlCreate(title, tplId) {
   if (tl.busy) return; tl.busy = true;
   const th = TL_THEMES.escuro, tpl = TL_TPL.find(t => t.id === tplId);
-  const d = { theme: "escuro", tpl: tpl ? tpl.id : "", more: false, rows: tlRowsFor(th), items: tpl ? tlParse(tpl.items) : [] };
+  const d = { theme: "escuro", tpl: tpl ? tpl.id : "", qs: tpl ? TL_Q[tpl.id] : "", more: false, rows: tlRowsFor(th), items: tpl ? tlParse(tpl.items, 1) : [] };
   const { data, error } = await sb.from("custom_tiers").insert({ title, data: d }).select("id,title,data").single();
   tl.busy = false;
   if (error || !data) { toast(error && /row-level|policy/i.test(error.message) ? `Limite de ${TL_MAX_LISTS} tier lists atingido.` : "Não foi possível criar a tier list."); return }
@@ -120,6 +125,7 @@ function tlAddOpen() {
   modalShell(`<h2>Adicionar itens</h2><p class="sub">Escolha várias fotos da galeria do aparelho e/ou digite itens (um por linha). Um emoji no começo vira a "foto": <i>🍕 Pizza</i>.</p>
     <form id="tl-add"><label class="fld"><span>Fotos</span><input type="file" id="tl-files" accept="image/*" multiple></label>
     <label class="fld"><span>Textos ou emojis (um por linha)</span><textarea id="tl-txt" rows="5" maxlength="2000" placeholder="🍕 Pizza&#10;Meu professor favorito&#10;🎮 Zelda"></textarea></label>
+    <label class="tl-chk"><input type="checkbox" id="tl-auto" checked> Buscar foto automaticamente na Wikipédia para os textos/emojis</label>
     <div class="acts"><button class="btn" type="submit" id="tl-addgo">Adicionar</button></div></form>`);
 }
 function tlResize(file, px = 180) {
@@ -134,7 +140,7 @@ async function tlAddSubmit() {
   const l = tlList(); if (!l) return; const d = l.d, files = [...($("#tl-files").files || [])], txt = $("#tl-txt").value;
   const room = TL_MAX_ITEMS - d.items.length; if (room <= 0) { toast(`Máximo de ${TL_MAX_ITEMS} itens por lista.`); return }
   const btn = $("#tl-addgo"); btn.disabled = true; btn.textContent = "Adicionando…";
-  const add = []; for (const t of txt.split("\n")) { const p = tlParse(t.replace(/\|/g, " ")); add.push(...p) }
+  const add = []; for (const t of txt.split("\n")) { const p = tlParse(t.replace(/\|/g, " "), $("#tl-auto").checked); add.push(...p) }
   for (const f of files) { if (add.length >= room) break; const v = await tlResize(f); if (v) add.push({ id: tlUid(), t: "img", v, n: f.name.replace(/\.[^.]+$/, "").slice(0, 30), row: null }) }
   const cut = add.length > room; d.items.push(...add.slice(0, room));
   closeModal(); tlRender(); tlSaveSoon(); toast(cut ? `Adicionei ${room} itens (limite da lista).` : add.length ? `${add.length} item(ns) adicionado(s).` : "Nada para adicionar.");
@@ -153,7 +159,7 @@ function tlRowsSave() {
 }
 async function tlExport() {
   const l = tlList(); if (!l) return; const d = l.d, th = tlTheme(d), W = 1000, LAB = 120, T = 92, G = 8, PAD = 20, per = Math.floor((W - LAB - PAD * 2 - G) / (T + G));
-  const imgs = {}; await Promise.all(d.items.filter(i => i.t === "img" && tlImgOk(i.v)).map(i => new Promise(ok => { const im = new Image(); im.onload = () => { imgs[i.id] = im; ok() }; im.onerror = ok; im.src = i.v })));
+  const imgs = {}; await Promise.all(d.items.filter(i => (i.t === "img" && tlImgOk(i.v)) || (i.u && tlUrlOk(i.u))).map(i => new Promise(ok => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { imgs[i.id] = im; ok() }; im.onerror = ok; im.src = i.t === "img" ? i.v : i.u })));
   const rows = d.rows.map(r => ({ r, list: d.items.filter(i => i.row === r.id) })), rh = x => Math.max(T + G * 2 + 10, Math.ceil(x.list.length / per) * (T + G + 14) + G + 10);
   const H = 110 + rows.reduce((a, x) => a + rh(x) + 6, 0) + 50, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
   x.fillStyle = th.bg; x.fillRect(0, 0, W, H); x.fillStyle = th.fg; x.font = "700 40px system-ui,sans-serif"; x.textBaseline = "middle"; x.textAlign = "left"; x.fillText(l.title.slice(0, 40), PAD, 55);
@@ -164,7 +170,7 @@ async function tlExport() {
     list.forEach((it, k) => {
       const cx = PAD + LAB + G + (k % per) * (T + G), cy = y + G + Math.floor(k / per) * (T + G + 14);
       x.save(); x.beginPath(); x.roundRect ? x.roundRect(cx, cy, T, T, 10) : x.rect(cx, cy, T, T); x.clip();
-      if (imgs[it.id]) x.drawImage(imgs[it.id], cx, cy, T, T);
+      if (imgs[it.id]) { const im = imgs[it.id], q = Math.min(im.width, im.height); x.drawImage(im, (im.width - q) / 2, (im.height - q) / 2, q, q, cx, cy, T, T) }
       else { x.fillStyle = "rgba(127,127,127,.25)"; x.fillRect(cx, cy, T, T); x.fillStyle = th.fg; x.textAlign = "center"; x.font = it.t === "emoji" ? "52px system-ui,'Apple Color Emoji','Noto Color Emoji',sans-serif" : "600 14px system-ui,sans-serif"; x.fillText(it.v, cx + T / 2, cy + T / 2, T - 8) }
       x.restore();
       if (it.n && it.t !== "text") { x.fillStyle = th.fg; x.textAlign = "center"; x.font = "11px system-ui,sans-serif"; x.fillText(it.n, cx + T / 2, cy + T + 8, T) }
@@ -184,7 +190,9 @@ document.addEventListener("click", async e => {
   if (a === "go") { await tlSaveNow(); tl.cur = v || null; tl.sel = null; renderTier() }
   else if (a === "new") tlNewOpen();
   else if (a === "add") tlAddOpen();
-  else if (a === "more") { const t = TL_TPL.find(x => x.id === d.tpl); if (t) { const room = TL_MAX_ITEMS - d.items.length; const have = new Set(d.items.map(i => i.v + "|" + i.n)); d.items.push(...tlParse(t.more).filter(i => !have.has(i.v + "|" + i.n)).slice(0, room)); d.more = true; tlRender(); tlSaveSoon(); toast("Mais opções adicionadas!") } }
+  else if (a === "more") { const t = TL_TPL.find(x => x.id === d.tpl); if (t) { const room = TL_MAX_ITEMS - d.items.length; const have = new Set(d.items.map(i => i.v + "|" + i.n)); d.items.push(...tlParse(t.more, 1).filter(i => !have.has(i.v + "|" + i.n)).slice(0, room)); d.more = true; tlRender(); tlSaveSoon(); toast("Mais opções adicionadas!") } }
+  else if (a === "photos") { let n = 0; for (const i of d.items) if (!i.u && i.t !== "img") { i.f = 1; i.s = 0; n++ } if (!n) toast("Todos os itens já têm foto."); else { toast("Buscando fotos…"); tlPhotos() } }
+  else if (a === "swap") { const it = d.items.find(i => i.id === tl.sel); if (it) { const q = prompt("O que buscar na Wikipédia para este item?", it.n || it.v); if (q && q.trim()) { toast("Buscando…"); const u = await tlSearchPhoto(q.trim()); if (u) { it.u = u; it.s = 1; tlRender(); tlSaveSoon() } else toast("Não achei foto para essa busca.") } } }
   else if (a === "rows") tlRowsOpen();
   else if (a === "rowadd") { const box = $("#tl-rl"); if (box.children.length >= 12) return; box.insertAdjacentHTML("beforeend", tlRowEd({ id: tlUid(), n: "Nova", c: TL_COLORS[box.children.length % TL_COLORS.length] })) }
   else if (a === "rowrm") b.closest(".tl-re").remove();
@@ -214,3 +222,32 @@ document.addEventListener("dragover", e => { const z = e.target.closest && e.tar
 document.addEventListener("dragleave", e => { const z = e.target.closest && e.target.closest(".tlz"); if (z && !z.contains(e.relatedTarget)) z.classList.remove("over") });
 document.addEventListener("drop", e => { const z = e.target.closest && e.target.closest("#tl-view .tlz"); if (!z || !tl.drag) return; e.preventDefault(); const bf = e.target.closest("[data-ti]"); tlPlace(tl.drag, z.dataset.row || null, bf && bf.dataset.ti !== tl.drag ? bf.dataset.ti : null); tl.drag = null });
 document.addEventListener("dragend", () => { tl.drag = null; for (const o of $$(".tlz.over")) o.classList.remove("over") });
+
+/* ---------- fotos automáticas (Wikipédia / Wikimedia Commons, buscadas no navegador) ---------- */
+async function tlSearchPhoto(q) {
+  try {
+    const r = await fetch("https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=240&pilimit=4&gsrsearch=" + encodeURIComponent(q));
+    if (!r.ok) return null; const j = await r.json(), pg = Object.values((j.query && j.query.pages) || {}).filter(p => p.thumbnail && tlUrlOk(p.thumbnail.source)).sort((a, b) => a.index - b.index);
+    return pg.length ? pg[0].thumbnail.source : null;
+  } catch (e) { return null }
+}
+async function tlPhotos() {
+  if (tl.fetching) return; const l = tlList(); if (!l) return; const d = l.d;
+  const todo = d.items.filter(i => i.f && !i.s && !i.u && i.t !== "img"); if (!todo.length) return;
+  tl.fetching = true; let done = 0, found = 0, lastRender = 0;
+  const worker = async () => {
+    while (todo.length && tlList() === l) {
+      const it = todo.shift(), q = (it.n || it.v) + (d.qs ? " " + d.qs : "");
+      const u = await tlSearchPhoto(q); it.s = 1; it.f = 0; if (u) { it.u = u; found++ } done++;
+      if (Date.now() - lastRender > 700) { lastRender = Date.now(); if (tlList() === l) tlRenderKeep() }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  tl.fetching = false; if (tlList() === l) { tlRenderKeep(); tlSaveSoon(); if (found === 0 && done) toast("Não consegui buscar fotos agora (sem internet?). Os emojis continuam valendo.") }
+}
+function tlRenderKeep() { const y = window.scrollY; tlRender(); window.scrollTo(0, y) }
+document.addEventListener("error", e => {
+  const im = e.target; if (!im || im.tagName !== "IMG" || !im.dataset || !im.dataset.fid) return;
+  const l = tlList(); const it = l && l.d.items.find(i => i.id === im.dataset.fid); if (it) { it.u = null; it.s = 1 }
+  const sp = document.createElement("span"); sp.className = "tl-f emoji"; sp.textContent = im.dataset.fb || "?"; im.replaceWith(sp);
+}, true);
