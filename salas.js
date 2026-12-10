@@ -69,7 +69,7 @@ function slChanMenu(kind, id) {
 const slSupported = () => !!(sb && sb.channel && window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 // Android e iPhone/iPad: o navegador não transmite a tela (mesmo quando a função existe, ela sempre recusa)
 const slMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const slCanScreen = () => !slMobile() && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+const slCanScreen = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 const SL_HANG = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5c5-4.7 13-4.7 18 0l-2.4 2.4a1 1 0 0 1-1.3.1l-2.2-1.6a1 1 0 0 1-.4-.9l.2-1.9a11 11 0 0 0-5.8 0l.2 1.9a1 1 0 0 1-.4.9l-2.2 1.6a1 1 0 0 1-1.3-.1z" fill="currentColor" stroke="none"/></svg>`;
 
 /* ---------- abrir a aba ---------- */
