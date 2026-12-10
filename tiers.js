@@ -1,5 +1,5 @@
-/* Jogos Enzola — tier lists personalizadas (qualquer tema, fotos próprias, modelos prontos). Tabela: custom_tiers */
-const TL_MODELOS = false;   // modelos prontos + fotos automáticas da Wikipédia: desligados até termos uma fonte de fotos melhor
+/* Jogos Enzola — tier lists personalizadas (qualquer tema, fotos próprias, modelos prontos com fotos da Pixabay). Tabela: custom_tiers */
+const TL_MODELOS = true;   // modelos prontos + fotos automáticas (Pixabay, guardadas no bucket "tier-fotos" via função "enzola")
 const TL_MAX_LISTS = 20, TL_MAX_ITEMS = 120;
 const TL_COLORS = ["#F28B82", "#F6B26B", "#F5DC78", "#A8D5A2", "#9CC0F5", "#C6A8F0", "#F0A8D0"];
 const TL_THEMES = {
@@ -12,16 +12,14 @@ const TL_THEMES = {
 };
 const TL_TPL = [
   { id: "animais", n: "Animais", i: "🐾", items: "🐶 Cachorro|🐱 Gato|🦁 Leão|🐘 Elefante|🐧 Pinguim|🦊 Raposa|🐼 Panda|🐬 Golfinho|🦒 Girafa|🐢 Tartaruga|🦉 Coruja|🐙 Polvo|🦛 Hipopótamo|🦘 Canguru|🐰 Coelho|🦈 Tubarão|🦅 Águia|🐻 Urso|🦋 Borboleta|🐴 Cavalo|🐒 Macaco|🐊 Jacaré|🦜 Arara|🐺 Lobo|🐍 Cobra|🦔 Ouriço|🦦 Lontra|🐸 Sapo|🦥 Preguiça|🐯 Tigre|🦓 Zebra|🦏 Rinoceronte|🐪 Camelo|🐄 Vaca|🐖 Porco|🐑 Ovelha|🐐 Cabra|🐓 Galo|🦆 Pato|🦢 Cisne|🦩 Flamingo|🦚 Pavão|🐳 Baleia|🦭 Foca|🦀 Caranguejo|🦞 Lagosta|🐝 Abelha|🐜 Formiga|🦇 Morcego|🐨 Coala|🐆 Onça|🐿️ Esquilo|🦍 Gorila|🦌 Veado", more: "🦧 Orangotango|🐫 Dromedário|🐗 Javali|🦡 Texugo|🦨 Gambá|🦫 Castor|🦃 Peru|🕊️ Pomba|🦤 Dodô|🐡 Baiacu|🐠 Peixe|🦑 Lula|🐌 Caracol|🦂 Escorpião|🕷️ Aranha|🦗 Grilo|🐞 Joaninha|🦎 Lagarto|🐉 Dragão|🦖 T-Rex|🦕 Brontossauro|🦬 Bisão|🐀 Rato|🐹 Hamster|🦙 Lhama|🐕 Poodle|🐈 Gato preto|🐅 Tigre-de-bengala" },
-  { id: "materias", n: "Matérias da escola", i: "📚", items: "📐 Matemática|📖 Português|🧪 Química|⚛️ Física|🧬 Biologia|🌍 Geografia|🏛️ História|🎨 Artes|⚽ Ed. Física|🇬🇧 Inglês|💻 Informática|🧠 Filosofia|🎵 Música|📜 Literatura|📊 Estatística|🗣️ Redação|🤔 Sociologia|🇪🇸 Espanhol|🔬 Ciências|🧩 Lógica|➕ Álgebra|📏 Geometria|📐 Trigonometria|✍️ Gramática|📰 Interpretação de texto|🧬 Genética|🌿 Ecologia|🔭 Astronomia|🪨 Geologia|🌡️ Termologia|⚡ Eletricidade|⚙️ Mecânica|🔦 Óptica|🧫 Química orgânica|🧪 Tabela periódica|⛵ Brasil Colônia|🏰 Idade Média|🪖 Segunda Guerra|🇫🇷 Revolução Francesa|🗺️ Cartografia|☁️ Clima|💰 Economia|🏛️ Política|💡 Empreendedorismo|🤖 Robótica|👨‍💻 Programação|📏 Desenho técnico|🎭 Teatro|💃 Dança|🍎 Merenda|🛝 Recreio|📝 Prova|📒 Dever de casa|🔔 Sinal do intervalo|🎒 Aula vaga", more: "🏺 Arqueologia|🧮 Cálculo|🔢 Matemática financeira|📘 Dicionário|🔤 Ortografia|📣 Debate|🎤 Seminário|🧑‍🔬 Feira de ciências|🧾 Recuperação|🏆 Olimpíada|🚌 Excursão|🥇 Boletim|🧑‍🏫 Substituição|📚 Biblioteca|🖥️ Laboratório|⚗️ Experimento|🌐 Geopolítica|🕰️ Pré-história|🏺 Grécia antiga|🏛️ Roma antiga|🪘 Cultura africana|🛶 Povos indígenas|🌱 Botânica|🐾 Zoologia" },
+  { id: "materias", n: "Matérias da escola", i: "📚", np: 1, items: "📐 Matemática|📖 Português|🧪 Química|⚛️ Física|🧬 Biologia|🌍 Geografia|🏛️ História|🎨 Artes|⚽ Ed. Física|🇬🇧 Inglês|💻 Informática|🧠 Filosofia|🎵 Música|📜 Literatura|📊 Estatística|🗣️ Redação|🤔 Sociologia|🇪🇸 Espanhol|🔬 Ciências|🧩 Lógica|➕ Álgebra|📏 Geometria|📐 Trigonometria|✍️ Gramática|📰 Interpretação de texto|🧬 Genética|🌿 Ecologia|🔭 Astronomia|🪨 Geologia|🌡️ Termologia|⚡ Eletricidade|⚙️ Mecânica|🔦 Óptica|🧫 Química orgânica|🧪 Tabela periódica|⛵ Brasil Colônia|🏰 Idade Média|🪖 Segunda Guerra|🇫🇷 Revolução Francesa|🗺️ Cartografia|☁️ Clima|💰 Economia|🏛️ Política|💡 Empreendedorismo|🤖 Robótica|👨‍💻 Programação|📏 Desenho técnico|🎭 Teatro|💃 Dança|🍎 Merenda|🛝 Recreio|📝 Prova|📒 Dever de casa|🔔 Sinal do intervalo|🎒 Aula vaga", more: "🏺 Arqueologia|🧮 Cálculo|🔢 Matemática financeira|📘 Dicionário|🔤 Ortografia|📣 Debate|🎤 Seminário|🧑‍🔬 Feira de ciências|🧾 Recuperação|🏆 Olimpíada|🚌 Excursão|🥇 Boletim|🧑‍🏫 Substituição|📚 Biblioteca|🖥️ Laboratório|⚗️ Experimento|🌐 Geopolítica|🕰️ Pré-história|🏺 Grécia antiga|🏛️ Roma antiga|🪘 Cultura africana|🛶 Povos indígenas|🌱 Botânica|🐾 Zoologia" },
   { id: "comidas", n: "Comidas", i: "🍕", items: "🍕 Pizza|🍔 Hambúrguer|🍣 Sushi|🍝 Macarrão|🌮 Taco|🍟 Batata frita|🍫 Chocolate|🍦 Sorvete|🥗 Salada|🍗 Frango frito|🥞 Panqueca|🍩 Donut|🥟 Pastel|🍰 Bolo|🍿 Pipoca|🥪 Sanduíche|🌭 Cachorro-quente|🍛 Curry|🥐 Croissant|🍜 Lámen|🧀 Queijo|🥓 Bacon|🍪 Biscoito|🥘 Feijoada|🍚 Arroz|🥩 Bife|🍖 Churrasco|🍗 Coxinha|🍬 Brigadeiro|🧀 Pão de queijo|🥣 Açaí|🌯 Tapioca|🍝 Lasanha|🍲 Estrogonofe|🍳 Omelete|🍮 Pudim|🥧 Torta|🧁 Cupcake|🧇 Waffle|🍲 Sopa|🥙 Kebab|🌯 Burrito|🧀 Nachos|🍣 Temaki|🥟 Empada|🥜 Paçoca|🥤 Milkshake|🥤 Refrigerante|🧃 Suco|☕ Café|🍞 Pão francês|🍤 Camarão|🍢 Espetinho|🥔 Purê|🥕 Cenoura|🥦 Brócolis", more: "🍄 Strogonoff de cogumelo|🍠 Batata-doce|🌽 Milho|🥚 Ovo cozido|🍯 Mel|🍭 Pirulito|🍡 Mochi|🍙 Onigiri|🍱 Marmita|🥮 Bolo de lua|🍧 Raspadinha|🍨 Picolé|🥠 Biscoito da sorte|🫓 Pão sírio|🥨 Pretzel|🥯 Bagel|🧆 Falafel|🥫 Enlatados|🍅 Molho de tomate|🧄 Alho|🧅 Cebola|🌶️ Pimenta|🥒 Pepino|🍆 Berinjela" },
-  { id: "desenhos", n: "Desenhos animados", i: "📺", items: "🧽 Bob Esponja|🐭 Mickey|🐰 Pernalonga|🐱 Tom e Jerry|🦆 Patolino|🦜 Pica-Pau|🐶 Scooby-Doo|🟡 Os Simpsons|🐻 Ursinhos Carinhosos|🐉 Dragon Ball|⚡ Pokémon|🕷️ Homem-Aranha|🐷 Peppa Pig|🥷 Naruto|🧙 Hora de Aventura|🚀 Rick e Morty|🦸 Os Incríveis|🐟 Procurando Nemo|👸 Frozen|🦁 Rei Leão|🤠 Toy Story|👹 Shrek|👁️ Monstros S.A.|🏎️ Carros|🎈 Up|🌺 Moana|🧞 Aladdin|🗡️ Mulan|🌹 A Bela e a Fera|🍎 Branca de Neve|🐕 Pateta|🦆 Pato Donald|🐕 Pluto|🐤 Piu-Piu|🐦 Papa-Léguas|🐱 Manda-Chuva|🦴 Os Flintstones|🛸 Os Jetsons|🏠 Chaves|🐰 Turma da Mônica|⌚ Ben 10|🧚 Padrinhos Mágicos|⚔️ Cavaleiros do Zodíaco|🦖 Digimon|🏴‍☠️ One Piece|🌙 Sailor Moon|🍌 Meu Malvado Favorito|🦓 Madagascar|🐼 Kung Fu Panda|🧊 Era do Gelo|🐕 Bluey|👶 Pocoyo|🚓 Patrulha Canina|🐱 O Incrível Mundo de Gumball|👴 Titio Avô|🦝 Apenas um Show|🏖️ Phineas e Ferb", more: "🦸 Os Jovens Titãs|🧑‍🚀 Buzz Lightyear|🐠 Dory|🐘 Dumbo|🦌 Bambi|🧸 Ursinho Pooh|🐯 Tigrão|🐷 Porquinho|🎃 O Estranho Mundo de Jack|🧙 Fantasia|🐭 Ratatouille|🤖 WALL-E|🌈 Divertida Mente|🌋 Lilo e Stitch|🧜 A Pequena Sereia|🍰 Alice no País das Maravilhas|✈️ Aviões|🐾 Zootopia|🏰 Rapunzel|🧊 Olaf|🐉 Como Treinar o Seu Dragão|🕵️ Inspetor Bugiganga|🦊 Raposa e o Cão|🐻 Baloo" },
-  { id: "personagens", n: "Personagens", i: "🦸", items: "🍄 Mario|🟢 Luigi|🐢 Bowser|👑 Peach|🦖 Yoshi|🦍 Donkey Kong|💨 Sonic|🦊 Tails|🗡️ Link|🔺 Zelda|⚡ Pikachu|🔥 Charizard|🪓 Kratos|🪖 Master Chief|🎯 Lara Croft|🧱 Steve|💥 Creeper|🟡 Pac-Man|🤖 Mega Man|🦊 Crash Bandicoot|🐉 Spyro|⚔️ Cloud|🗡️ Sephiroth|🐺 Geralt|🕊️ Ezio|🌸 Kirby|👩‍🚀 Samus|🦊 Fox McCloud|🐶 Isabelle|🐉 Goku|👑 Vegeta|🍥 Naruto|🏴‍☠️ Luffy|⚔️ Zoro|👊 Saitama|🕷️ Homem-Aranha|🦇 Batman|🦸 Superman|⭐ Mulher-Maravilha|🤖 Homem de Ferro|🛡️ Capitão América|⚡ Thor|💚 Hulk|🌑 Darth Vader|👽 Yoda|⚡ Harry Potter|🧙 Gandalf|🏴‍☠️ Jack Sparrow|👹 Shrek|🐭 Mickey|🧽 Bob Esponja|👻 Fantasma|🧛 Drácula", more: "🐺 Wolverine|🃏 Coringa|🔫 Deadpool|🧤 Thanos|🌳 Groot|🧪 Rick|🕶️ Neo|🥷 Scorpion|🥊 Ryu|👊 Ken|🐱 Felicia|👻 Boo|🍄 Toad|🏹 Atreus|🦇 Alucard|🐉 Dragão Branco de Olhos Azuis|⚔️ Ichigo|🗡️ Tanjiro|🥷 Sasuke|💀 Skeleton|🧟 Zumbi|🔮 Mago|🎩 Mágico|🐲 Dragão" },
   { id: "esportes", n: "Esportes", i: "⚽", items: "⚽ Futebol|🏀 Basquete|🎾 Tênis|🏐 Vôlei|🏊 Natação|🏈 Futebol americano|🥊 Boxe|🏎️ Automobilismo|🏓 Tênis de mesa|⛸️ Patinação|🏋️ Musculação|🚴 Ciclismo|🏉 Rúgbi|⚾ Beisebol|🥋 Judô|🛹 Skate|🏄 Surfe|🎯 Dardos|🏹 Arco e flecha|⛳ Golfe|🤾 Handebol|🏒 Hóquei|⛷️ Esqui|🏂 Snowboard|🤸 Ginástica|🏃 Atletismo|🏃 Maratona|🦘 Salto com vara|🥅 Futsal|🤼 MMA|🥋 Jiu-jitsu|🥋 Karatê|🥋 Taekwondo|🕺 Capoeira|🤺 Esgrima|🚣 Remo|🛶 Canoagem|⛵ Vela|🤿 Mergulho|🧗 Escalada|🤸 Parkour|🎳 Boliche|🎱 Sinuca|♟️ Xadrez|🎮 E-sports|🏸 Badminton|🤽 Polo aquático|🏏 Críquete|🎣 Pesca|🏇 Equitação|🏊 Triatlo|🏋️ Crossfit|🧘 Yoga|🏐 Vôlei de praia|⚽ Futevôlei|🪁 Peteca", more: "🛼 Patins|🏹 Tiro com arco|🔫 Tiro esportivo|🏌️ Minigolfe|🏓 Padel|🎾 Beach tennis|🚵 Mountain bike|🛷 Trenó|🥌 Curling|🤿 Snorkel|🪂 Paraquedismo|🪂 Parapente|🚤 Jet ski|🏍️ Motocross|🏁 Fórmula 1|🧗 Boulder|🥏 Frisbee|🪃 Bumerangue|🎽 Corrida de rua|🧑‍🦽 Paralimpíadas" },
   { id: "frutas", n: "Frutas", i: "🍓", items: "🍎 Maçã|🍌 Banana|🍇 Uva|🍓 Morango|🍉 Melancia|🍍 Abacaxi|🥭 Manga|🍑 Pêssego|🍊 Laranja|🥝 Kiwi|🍒 Cereja|🍋 Limão|🥥 Coco|🍐 Pera|🫐 Mirtilo|🍈 Melão|🥑 Abacate|🍅 Tomate|🍏 Maçã verde|🍋 Limão siciliano|🍒 Acerola|🥣 Açaí|🍐 Goiaba|🍊 Caju|🍇 Jabuticaba|🍋 Maracujá|🍒 Pitanga|🍈 Graviola|🍈 Cupuaçu|🍈 Jaca|🍒 Lichia|🍓 Framboesa|🫐 Amora|🍇 Figo|🍎 Romã|🍋 Tamarindo|⭐ Carambola|🍉 Pitaya|🍅 Caqui|🍑 Ameixa|🍑 Damasco|🍊 Tangerina|🍊 Mexerica|🍌 Banana-prata|🍇 Uva verde|🍑 Nectarina|🍋 Cajá|🍈 Mamão|🍎 Maçã gala|🍎 Maçã fuji|🍐 Pera williams|🥭 Manga rosa|🍍 Abacaxi pérola", more: "🍈 Melão cantaloupe|🍓 Morango silvestre|🫒 Azeitona|🍊 Laranja-lima|🍋 Limão taiti|🥭 Manga espada|🥝 Kiwi dourado|🍇 Uva passa|🍎 Maçã do amor|🥥 Água de coco|🍈 Fruta-do-conde|🍒 Cereja do bolo|🍓 Morango do amor|🍌 Banana split|🍍 Piña colada|🍉 Melancia sem semente" },
 ];
 let tl = { loaded: false, loading: false, lists: [], cur: null, sel: null, drag: null, timer: null, busy: false };
 const TL_Q = { animais: "animal", materias: "disciplina escolar", comidas: "comida", desenhos: "desenho animado", personagens: "personagem", esportes: "esporte", frutas: "fruta" };
-const tlUrlOk = v => typeof v === "string" && /^https:\/\/upload\.wikimedia\.org\//.test(v);
+const tlUrlOk = v => typeof v === "string" && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/tier-fotos\/[a-z0-9-]+\.jpg$/.test(v);
 const tlUid = () => Math.random().toString(36).slice(2, 9);
 const tlImgOk = v => typeof v === "string" && /^data:image\/(jpeg|png|webp|gif);base64,/.test(v);
 const tlList = () => tl.lists.find(l => l.id === tl.cur);
@@ -41,7 +39,7 @@ async function tlLoad(force) {
   tl.loading = false;
   if (error) { toast("Não foi possível carregar suas tier lists."); tl.loaded = true; return }
   tl.lists = (data || []).map(r => ({ id: r.id, title: r.title, d: normalize(r.data) })); tl.loaded = true;
-  function normalize(d) { d = d && typeof d === "object" ? d : {}; const items = Array.isArray(d.items) ? d.items.slice(0, TL_MAX_ITEMS) : []; if (d.tpl) for (const i of items) if (i.t === "emoji" && i.s === undefined && !i.u) i.f = 1;
+  function normalize(d) { d = d && typeof d === "object" ? d : {}; const items = Array.isArray(d.items) ? d.items.slice(0, TL_MAX_ITEMS) : []; const tp = TL_TPL.find(t => t.id === d.tpl); if (tp && !tp.np) for (const i of items) if (i.t === "emoji" && i.s === undefined && !i.u) i.f = 1;
     return { theme: TL_THEMES[d.theme] ? d.theme : "escuro", tpl: d.tpl || "", qs: d.qs !== undefined ? d.qs : (TL_Q[d.tpl] || ""), more: !!d.more, rows: Array.isArray(d.rows) && d.rows.length ? d.rows.slice(0, 12) : tlRowsFor(TL_THEMES.escuro), items } }
   if (tab === "tier") renderTier();
 }
@@ -92,7 +90,7 @@ function tlRender() {
       <button class="btn ghost warn" data-tl="del">${ic("trash")}Excluir</button></div>
     ${tl.sel ? `<div class="tl-sel"><b>Item selecionado.</b> Toque numa linha para colocar.<button class="chip" data-tl="unrank">Tirar da tier</button><button class="chip" data-tl="cap">Legenda</button>${TL_MODELOS ? `<button class="chip" data-tl="swap">Trocar foto</button>` : ""}<button class="chip warn" data-tl="rm">${ic("trash")}Excluir item</button></div>` : ""}
     <div class="tl-wrap"><div class="tl-board" style="--tlbg:${th.bg};--tlzone:${th.zone};--tlfg:${th.fg}"><div class="tl-title">${esc(l.title)}</div>${rows}</div>
-    <div class="pool"><h3 class="h3">Itens para classificar · ${pool.length}</h3><div class="panel tlz tlpool" data-row="">${pool.map(i => tlTile(i, tl.sel)).join("") || `<div class="meta" style="padding:8px">${d.items.length ? "Tudo classificado! 🎉" : "Comece adicionando fotos, emojis ou textos."}</div>`}</div>${TL_MODELOS && d.items.some(i => i.u) ? `<p class="muted sl-note">Fotos: Wikipédia / Wikimedia Commons</p>` : ""}</div></div>`;
+    <div class="pool"><h3 class="h3">Itens para classificar · ${pool.length}</h3><div class="panel tlz tlpool" data-row="">${pool.map(i => tlTile(i, tl.sel)).join("") || `<div class="meta" style="padding:8px">${d.items.length ? "Tudo classificado! 🎉" : "Comece adicionando fotos, emojis ou textos."}</div>`}</div>${TL_MODELOS && d.items.some(i => i.u) ? `<p class="muted sl-note">Fotos: Pixabay</p>` : ""}</div></div>`;
   tlPhotos();
 }
 
@@ -107,7 +105,7 @@ function tlPlace(id, rowId, beforeId) {
 async function tlCreate(title, tplId) {
   if (tl.busy) return; tl.busy = true;
   const th = TL_THEMES.escuro, tpl = TL_TPL.find(t => t.id === tplId);
-  const d = { theme: "escuro", tpl: tpl ? tpl.id : "", qs: tpl ? TL_Q[tpl.id] : "", more: false, rows: tlRowsFor(th), items: tpl ? tlParse(tpl.items, 1) : [] };
+  const d = { theme: "escuro", tpl: tpl ? tpl.id : "", qs: tpl ? TL_Q[tpl.id] : "", more: false, rows: tlRowsFor(th), items: tpl ? tlParse(tpl.items, !tpl.np) : [] };
   const { data, error } = await sb.from("custom_tiers").insert({ title, data: d }).select("id,title,data").single();
   tl.busy = false;
   if (error || !data) { toast(error && /row-level|policy/i.test(error.message) ? `Limite de ${TL_MAX_LISTS} tier lists atingido.` : "Não foi possível criar a tier list."); return }
@@ -126,7 +124,7 @@ function tlAddOpen() {
   modalShell(`<h2>Adicionar itens</h2><p class="sub">Escolha várias fotos da galeria do aparelho e/ou digite itens (um por linha). Um emoji no começo vira a "foto": <i>🍕 Pizza</i>.</p>
     <form id="tl-add"><label class="fld"><span>Fotos</span><input type="file" id="tl-files" accept="image/*" multiple></label>
     <label class="fld"><span>Textos ou emojis (um por linha)</span><textarea id="tl-txt" rows="5" maxlength="2000" placeholder="🍕 Pizza&#10;Meu professor favorito&#10;🎮 Zelda"></textarea></label>
-    <label class="tl-chk"${TL_MODELOS ? "" : " hidden"}><input type="checkbox" id="tl-auto"${TL_MODELOS ? " checked" : ""}> Buscar foto automaticamente na Wikipédia para os textos/emojis</label>
+    <label class="tl-chk"${TL_MODELOS ? "" : " hidden"}><input type="checkbox" id="tl-auto"${TL_MODELOS ? " checked" : ""}> Buscar foto automaticamente (Pixabay) para os textos/emojis</label>
     <div class="acts"><button class="btn" type="submit" id="tl-addgo">Adicionar</button></div></form>`);
 }
 function tlResize(file, px = 180) {
@@ -191,9 +189,9 @@ document.addEventListener("click", async e => {
   if (a === "go") { await tlSaveNow(); tl.cur = v || null; tl.sel = null; renderTier() }
   else if (a === "new") tlNewOpen();
   else if (a === "add") tlAddOpen();
-  else if (a === "more") { const t = TL_TPL.find(x => x.id === d.tpl); if (t) { const room = TL_MAX_ITEMS - d.items.length; const have = new Set(d.items.map(i => i.v + "|" + i.n)); d.items.push(...tlParse(t.more, 1).filter(i => !have.has(i.v + "|" + i.n)).slice(0, room)); d.more = true; tlRender(); tlSaveSoon(); toast("Mais opções adicionadas!") } }
+  else if (a === "more") { const t = TL_TPL.find(x => x.id === d.tpl); if (t) { const room = TL_MAX_ITEMS - d.items.length; const have = new Set(d.items.map(i => i.v + "|" + i.n)); d.items.push(...tlParse(t.more, !t.np).filter(i => !have.has(i.v + "|" + i.n)).slice(0, room)); d.more = true; tlRender(); tlSaveSoon(); toast("Mais opções adicionadas!") } }
   else if (a === "photos") { let n = 0; for (const i of d.items) if (!i.u && i.t !== "img") { i.f = 1; i.s = 0; n++ } if (!n) toast("Todos os itens já têm foto."); else { toast("Buscando fotos…"); tlPhotos() } }
-  else if (a === "swap") { const it = d.items.find(i => i.id === tl.sel); if (it) { const q = prompt("O que buscar na Wikipédia para este item?", it.n || it.v); if (q && q.trim()) { toast("Buscando…"); const u = await tlSearchPhoto(q.trim()); if (u) { it.u = u; it.s = 1; tlRender(); tlSaveSoon() } else toast("Não achei foto para essa busca.") } } }
+  else if (a === "swap") { const it = d.items.find(i => i.id === tl.sel); if (it) { const q = prompt("O que buscar para este item? (ex.: hippopotamus)", it.n || it.v); if (q && q.trim()) { toast("Buscando…"); const u = await tlSearchPhoto(q.trim(), true); if (u) { it.u = u; it.s = 1; tlRender(); tlSaveSoon() } else toast("Não achei foto para essa busca.") } } }
   else if (a === "rows") tlRowsOpen();
   else if (a === "rowadd") { const box = $("#tl-rl"); if (box.children.length >= 12) return; box.insertAdjacentHTML("beforeend", tlRowEd({ id: tlUid(), n: "Nova", c: TL_COLORS[box.children.length % TL_COLORS.length] })) }
   else if (a === "rowrm") b.closest(".tl-re").remove();
@@ -225,12 +223,11 @@ document.addEventListener("drop", e => { const z = e.target.closest && e.target.
 document.addEventListener("dragend", () => { tl.drag = null; for (const o of $$(".tlz.over")) o.classList.remove("over") });
 
 /* ---------- fotos automáticas (Wikipédia / Wikimedia Commons, buscadas no navegador) ---------- */
-async function tlSearchPhoto(q) {
+async function tlSearchPhoto(q, keep) {
   try {
-    const r = await fetch("https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=240&pilimit=4&gsrsearch=" + encodeURIComponent(q));
-    if (!r.ok) return null; const j = await r.json(), pg = Object.values((j.query && j.query.pages) || {}).filter(p => p.thumbnail && tlUrlOk(p.thumbnail.source)).sort((a, b) => a.index - b.index);
-    return pg.length ? pg[0].thumbnail.source : null;
-  } catch (e) { return null }
+    const j = await api("foto", { q }); if (!j || j.retry || j.error) return keep ? null : { retry: true };
+    return tlUrlOk(j.url) ? (keep ? j.url : { url: j.url }) : (keep ? null : {});
+  } catch (e) { return keep ? null : { retry: true } }
 }
 async function tlPhotos() {
   if (!TL_MODELOS || tl.fetching) return; const l = tlList(); if (!l) return; const d = l.d;
@@ -238,8 +235,8 @@ async function tlPhotos() {
   tl.fetching = true; let done = 0, found = 0, lastRender = 0;
   const worker = async () => {
     while (todo.length && tlList() === l) {
-      const it = todo.shift(), q = (it.n || it.v) + (d.qs ? " " + d.qs : "");
-      const u = await tlSearchPhoto(q); it.s = 1; it.f = 0; if (u) { it.u = u; found++ } done++;
+      const it = todo.shift(), q = it.n || it.v;
+      const res = await tlSearchPhoto(q); it.f = 0; if (!res.retry) it.s = 1; if (res.url) { it.u = res.url; found++ } done++;
       if (Date.now() - lastRender > 700) { lastRender = Date.now(); if (tlList() === l) tlRenderKeep() }
     }
   };

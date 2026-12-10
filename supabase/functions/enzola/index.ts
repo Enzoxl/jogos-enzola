@@ -8,6 +8,7 @@
 //   push_key/push  → notificações no celular (cutucadas, sugestões, mensagens). As chaves são criadas sozinhas.
 //   recuperar      → troca a senha com o código de recuperação (sem e-mail).
 //   excluir_conta  → apaga a conta e todos os dados do usuário logado.
+//   foto           → foto de um item da tier list personalizada (Pixabay → guardada no bucket tier-fotos). Segredo PIXABAY_KEY.
 //   turn           → servidor TURN para as chamadas da aba Salas (conecta em 4G e redes com firewall).
 //                    Segredos: CF_TURN_KEY_ID + CF_TURN_API_TOKEN (Cloudflare) ou TURN_URLS + TURN_USERNAME + TURN_CREDENTIAL.
 //
@@ -326,7 +327,21 @@ async function turn(req: Request) {
   }
   const urls = env("TURN_URLS").split(",").map((u: string) => u.trim()).filter(Boolean);
   if (urls.length) return json({ iceServers: [{ urls, username: env("TURN_USERNAME"), credential: env("TURN_CREDENTIAL") }] });
-  return json({ iceServers: [] });
+  // conta grátis em metered.ca (segredos METERED_APP + METERED_KEY); sem ela, cai nos servidores públicos do Open Relay (limitados)
+  const mk = env("METERED_KEY"), app = env("METERED_APP");
+  if (mk && app && /^[a-z0-9-]+$/i.test(app)) {
+    try {
+      const m = await getJSON(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(mk)}`);
+      if (Array.isArray(m) && m.length) return json({ iceServers: m, src: "metered" });
+    } catch { /* cai no público */ }
+  }
+  return json({
+    src: "openrelay",
+    iceServers: [{
+      urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp", "turns:openrelay.metered.ca:443?transport=tcp"],
+      username: "openrelayproject", credential: "openrelayproject",
+    }],
+  });
 }
 
 // ---------------- administrador (oculto) ----------------
@@ -379,22 +394,6 @@ async function admin(req: Request, b: any) {
 // ---------------- chamadas: servidores TURN e checagem de administrador ----------------
 // Redes difíceis (4G, firewalls) só conectam por um servidor TURN. Com METERED_APP + METERED_KEY (conta grátis em metered.ca)
 // usa as credenciais da própria conta; sem elas, cai nos servidores públicos do Open Relay (limitados, sem garantia).
-async function turn() {
-  const key = env("METERED_KEY"), app = env("METERED_APP");
-  if (key && app && /^[a-z0-9-]+$/i.test(app)) {
-    try {
-      const s = await getJSON(`https://${app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(key)}`);
-      if (Array.isArray(s) && s.length) return json({ iceServers: s, src: "metered" });
-    } catch { /* cai no público */ }
-  }
-  return json({
-    src: "openrelay",
-    iceServers: [{
-      urls: ["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443", "turn:openrelay.metered.ca:443?transport=tcp", "turns:openrelay.metered.ca:443?transport=tcp"],
-      username: "openrelayproject", credential: "openrelayproject",
-    }],
-  });
-}
 // O celular/PC de quem recebe um comando de administrador na chamada confere aqui se quem mandou é mesmo admin
 async function adminIs(req: Request, b: any) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -404,6 +403,40 @@ async function adminIs(req: Request, b: any) {
   if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ admin: false });
   const r = await rest(`admins?user_id=eq.${uid}&select=user_id`).then((x) => x.json()).catch(() => []);
   return json({ admin: Array.isArray(r) && !!r[0] });
+}
+
+
+// ---------------- fotos para as tier lists (Pixabay) ----------------
+// Só para quem está logado. Procura a foto na Pixabay (segredo PIXABAY_KEY), baixa e guarda no bucket público "tier-fotos"
+// (a Pixabay não permite usar o link dela direto). Na segunda vez que alguém pede o mesmo item, devolve a cópia guardada.
+async function foto(req: Request, b: any) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const me = await fetch(`${SB()}/auth/v1/user`, { headers: { apikey: KEY(), Authorization: `Bearer ${token}` } });
+  if (!me.ok) return json({ error: "Faça login de novo." }, 401);
+  const q = String(b.q || "").replace(/\s+/g, " ").trim().slice(0, 60);
+  if (q.length < 2) return json({ error: "busca vazia" }, 400);
+  const slug = norm(q).replace(/ /g, "-").slice(0, 60);
+  if (!slug) return json({ url: null });
+  const pub = `${SB()}/storage/v1/object/public/tier-fotos/${slug}.jpg`;
+  const head = await fetch(pub, { method: "HEAD" });
+  if (head.ok) return json({ url: pub });
+  const pk = env("PIXABAY_KEY");
+  if (!pk) return json({ error: "PIXABAY_KEY não configurada" }, 503);
+  const r = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(pk)}&q=${encodeURIComponent(q)}&lang=pt&image_type=photo&safesearch=true&per_page=5`);
+  if (r.status === 429) return json({ url: null, retry: true });
+  if (!r.ok) return json({ error: "Pixabay indisponível" }, 502);
+  const d = await r.json();
+  const hit = (d.hits || []).find((h: any) => /^https:\/\/pixabay\.com\//.test(h.webformatURL || ""));
+  if (!hit) return json({ url: null });
+  const img = await fetch(hit.webformatURL);
+  if (!img.ok) return json({ url: null, retry: true });
+  const bytes = new Uint8Array(await img.arrayBuffer());
+  if (bytes.length > 1_900_000) return json({ url: null });
+  const up = await fetch(`${SB()}/storage/v1/object/tier-fotos/${slug}.jpg`, {
+    method: "POST", headers: { apikey: KEY(), Authorization: `Bearer ${KEY()}`, "content-type": "image/jpeg", "x-upsert": "true", "cache-control": "max-age=31536000" }, body: bytes,
+  });
+  if (!up.ok) return json({ url: null, retry: true });
+  return json({ url: pub });
 }
 
 // ---------------- excluir conta ----------------
@@ -467,8 +500,8 @@ export async function handle(req: Request): Promise<Response> {
       case "recuperar": return await recuperar(b);
       case "admin_me": case "admin_list": case "admin_ban": case "admin_unban": return await admin(req, b);
       case "excluir_conta": return await excluirConta(req);
-      case "turn": return await turn();
       case "admin_is": return await adminIs(req, b);
+      case "foto": return await foto(req, b);
       case "turn": return await turn(req);
       case "ping": return json({ ok: true, itad: !!env("ITAD_KEY"), youtube: !!env("YOUTUBE_KEY") });
       default: return json({ error: "ação desconhecida" }, 400);

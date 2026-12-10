@@ -992,3 +992,8 @@ grant execute on function public.set_group_mod(uuid, uuid, boolean) to authentic
 
 -- Canais de grupo (texto e voz) com nomes editáveis — migração "group_channels":
 -- tabela group_channels, coluna group_messages.channel_id, funções channel_add/channel_rename/channel_del e gatilho que cria #geral + Sala 1..3 em grupos novos.
+
+-- Tier lists personalizadas (tabela custom_tiers + RLS) e fotos dos modelos (bucket público tier-fotos, preenchido pela função "enzola", ação foto, segredo PIXABAY_KEY)
+-- create table public.custom_tiers (id uuid pk, user_id uuid default auth.uid(), title text, data jsonb, updated_at timestamptz) + políticas ct_sel/ct_ins/ct_upd/ct_del
+-- insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) values ('tier-fotos','tier-fotos',true,2097152,array['image/jpeg','image/png','image/webp']);
+-- Salas de Desenha & Adivinha: políticas draw_read/draw_write em realtime.messages para tópicos ^draw:[A-Z0-9]{5}$
