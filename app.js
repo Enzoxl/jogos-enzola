@@ -1025,9 +1025,10 @@ function show(h) {
   if (t === "post" && /^[0-9a-f-]{36}$/i.test(routeArg)) { if (typeof hm !== "undefined") hm.focus = routeArg; t = "inicio"; routeArg = "" }   // link de notificação: abre o post
   if (t === "trocas") { mgTab = "album"; window.xfOpenInbox = true; t = "idiomas" }
   if (t === "duelo") { mgTab = "arcade"; if (typeof arSel !== "undefined") arSel = "cards"; if (typeof cg !== "undefined") { cg.view = "menu"; cg.pv = null } t = "idiomas" }
+  if (t === "amigos" && typeof sl !== "undefined") { sl.home = true; t = "salas" }   // aba Amigos virou o início de "Grupos"
   const prev = tab;
   tab = (t === "jogo" && routeArg) || (t === "amigo" && routeArg) ? t : TABS.includes(t) ? t : "inicio";
-  const hl = tab === "movimento" ? "inicio" : tab === "amigo" ? "amigos" : CAT_SUBS.includes(tab) ? "catalogo" : tab;
+  const hl = tab === "movimento" ? "inicio" : tab === "amigo" || tab === "amigos" ? "salas" : CAT_SUBS.includes(tab) ? "catalogo" : tab;
   const cn = $("#cat-nav"); cn.hidden = !CAT_SUBS.includes(tab);
   for (const b of cn.querySelectorAll("[data-sub]")) { const on = b.dataset.sub === tab; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current") }
   for (const b of $$("nav.tabs button")) b.setAttribute("aria-selected", b.dataset.tab === hl);

@@ -14,7 +14,7 @@ const SL = {
   ice() { return { iceServers: [...this.stun, ...((typeof CFG !== "undefined" && CFG.ICE_SERVERS) || []), ...(this.turn || [])] } },
 };
 const SL_DEV = Math.random().toString(36).slice(2, 10);   // identifica esta aba/aparelho
-const slNew = () => ({ cd: {}, glv: {}, gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null });
+const slNew = () => ({ cd: {}, glv: {}, gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null, home: false });
 let sl = slNew();
 
 const slMe = () => ({ user_id: user.id, nickname: nick(), username: uname(), avatar: profile && profile.avatar });
@@ -81,7 +81,9 @@ async function slOpen() {
   if (!fr.loaded) { el.innerHTML = `<div class="panel empty"><b>Carregando…</b></div>`; await loadFriends() }
   if (!sl.open) return;
   if (!fr.groups.find(g => g.id === sl.gid)) sl.gid = (fr.groups[0] || {}).id || null;
+  if (!sl.gid) sl.home = true;
   slRender(); if (sl.gid) slEnter(sl.gid);
+  if (sl.home) loadFriends();
   fr.groups.forEach(g => { try { slChan(g.id) } catch (e) { } });   // presença de todos os grupos, para mostrar quem está em chamada
 }
 function slEnter(gid) {
@@ -93,7 +95,7 @@ function slEnter(gid) {
 function slLeaveTab() { sl.open = false; document.documentElement.classList.remove("on-salas") }
 /* atalho flutuante enquanto você está numa chamada e navega por outras abas */
 function slPill() {
-  let b = $("#sl-pill"); const on = !!sl.call && (tab !== "salas" || !sl.open);
+  let b = $("#sl-pill"); const on = !!sl.call && (tab !== "salas" || !sl.open || sl.home);
   if (!on) { if (b) b.remove(); return }
   const g = fr.groups.find(x => x.id === sl.call.gid);
   if (!b) { b = document.createElement("div"); b.id = "sl-pill"; document.body.appendChild(b) }
@@ -106,7 +108,7 @@ document.addEventListener("click", e => {
   else if (a === "sound") slUnblock();
   else if (a === "mute") slMute();
   else if (a === "deaf") slDeaf();
-  else if (sl.call) { sl.gid = sl.call.gid; sl.ch = sl.call.room; sl.pane = "main"; if (location.hash === "#salas") slOpen(); else location.hash = "#salas" }
+  else if (sl.call) { sl.home = false; sl.gid = sl.call.gid; sl.ch = sl.call.room; sl.pane = "main"; if (location.hash === "#salas") slOpen(); else location.hash = "#salas" }
 });
 
 /* ---------- tamanho da área (no celular cabe entre o topo e a barra de abas) ---------- */
@@ -123,17 +125,19 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", () =
 /* ---------- renderização ---------- */
 /* prévia: quantas pessoas estão em chamada em cada grupo, antes de entrar */
 function slRailHTML() {
-  return fr.groups.map(g => {
+  const pend = typeof frIn === "function" ? frIn().length : 0;
+  const home = `<button class="sl-srv home${sl.home ? " on" : ""}" data-sl="home" title="Amigos, pedidos e grupos" aria-label="Amigos" aria-pressed="${!!sl.home}">${ic("users")}${pend ? `<i class="sl-bd">${pend}</i>` : ""}</button><span class="sl-sep"></span>`;
+  return home + fr.groups.map(g => {
     const ro = slRoster(g.id), n = Object.values(ro).reduce((a, l) => a + l.length, 0), who = Object.values(ro).flat().slice(0, 4).map(m => slName(slP(m.uid))).join(", ");
-    return `<button class="sl-srv${g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>`;
+    return `<button class="sl-srv${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>`;
   }).join("") + `<button class="sl-srv add" data-sl="newgroup" title="Novo grupo" aria-label="Novo grupo">+</button>`;
 }
 function slRender() {
   const el = $("#salas"); if (!el || !sl.open) return;
-  if (!fr.groups.length) {
-    el.innerHTML = `<div class="sec-head"><div><h2 class="h">Salas</h2><p class="muted">Converse por texto, entre em chamadas de voz e transmita sua tela com seus amigos.</p></div></div>
-      <div class="panel empty"><b>Você ainda não está em nenhum grupo</b>Cada grupo vira uma "sala" com chat e chamadas de voz. Crie um grupo com seus amigos para começar.<div class="acts" style="margin-top:12px"><button class="btn" data-sl="newgroup">Criar grupo</button></div></div>`;
-    return;
+  if (!fr.groups.length) sl.home = true;
+  if (sl.home) {
+    el.innerHTML = `<div class="sl" data-home="1" data-pane="main"><aside class="sl-rail" aria-label="Grupos">${slRailHTML()}</aside><section class="sl-main sl-homepane" id="sl-home"></section></div>`;
+    renderFriends(); slFit(); return;
   }
   const keep = $("#sl-in") ? $("#sl-in").value : sl.draft; sl.draft = keep || "";
   el.innerHTML = `<div class="sl" data-pane="${sl.pane}">
@@ -376,7 +380,7 @@ async function slResume() {
   if (r.uid !== user.id || Date.now() - r.at > 10 * 60e3 || !fr.groups.find(g => g.id === r.gid)) { slClearSaved(); return }
   await slLoadChans(r.gid);
   if (!slRoomName(r.room) || sl.call) { slClearSaved(); return }
-  sl.gid = r.gid; sl.ch = r.room; sl.pane = "main";
+  sl.home = false; sl.gid = r.gid; sl.ch = r.room; sl.pane = "main";
   toast("Voltando para a chamada…");
   slJoin(r.room, r.gid);
 }
@@ -891,7 +895,8 @@ function slAsk(title, html, label, fn) {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-sl]"); if (!b || !$("#salas") || $("#salas").hidden) return;
   const [a, v] = b.dataset.sl.split(":");
-  if (a === "srv") { if (v === sl.gid) { sl.pane = "list"; slRender(); return } const old = sl.gid; sl.gid = v; sl.ch = "geral"; sl.pane = "list"; sl.draft = ""; sl.elsewhere = null; slEnter(v); if (old) slDrop(old); slSync(v); slRender() }
+  if (a === "home") { sl.home = true; slRender(); slPill(); loadFriends(); return }
+  if (a === "srv") { sl.home = false; slPill(); if (v === sl.gid) { sl.pane = "list"; slRender(); return } const old = sl.gid; sl.gid = v; sl.ch = "geral"; sl.pane = "list"; sl.draft = ""; sl.elsewhere = null; slEnter(v); if (old) slDrop(old); slSync(v); slRender() }
   else if (a === "ch") { sl.ch = v; sl.pane = "main"; const el = $("#salas .sl"); if (el) el.dataset.pane = "main"; slRenderList(); slRenderMain() }
   else if (a === "back") { sl.pane = "list"; const el = $("#salas .sl"); if (el) el.dataset.pane = "list" }
   else if (a === "newgroup") openNewGroup();
@@ -923,7 +928,7 @@ window.addEventListener("pagehide", e => { if (!e.persisted && sl.call) slLeave(
 /* ao mudar a lista de grupos (criar/sair/excluir) a aba atualiza */
 function slGroupsChanged() {
   if (sl.call && !fr.groups.find(g => g.id === sl.call.gid)) slLeave(true);
-  if (sl.open) { if (!fr.groups.find(g => g.id === sl.gid)) { sl.gid = (fr.groups[0] || {}).id || null; sl.ch = "geral"; if (sl.gid) slEnter(sl.gid) } slRender() }
+  if (sl.open) { if (!fr.groups.length) sl.home = true; if (!fr.groups.find(g => g.id === sl.gid)) { sl.gid = (fr.groups[0] || {}).id || null; sl.ch = "geral"; if (sl.gid) slEnter(sl.gid) } slRender() }
 }
 function slReset() {
   if (sl.call) slLeave(true);

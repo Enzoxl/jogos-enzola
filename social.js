@@ -30,7 +30,7 @@ async function loadFriends() {
     fr.unread = {}; (u.data || []).forEach(m => fr.unread[m.sender] = (fr.unread[m.sender] || 0) + 1);
   }
   fr.loaded = true; fr.allGames = null; updateBadge();
-  if (tab === "amigos") renderFriends(); if (tab === "amigo") renderFriendPage(); if (tab === "jogo" && gv) renderGame();
+  if (frHere()) renderFriends(); if (tab === "amigo") renderFriendPage(); if (tab === "jogo" && gv) renderGame();
   if (tab === "salas" && typeof slGroupsChanged === "function") slGroupsChanged();
   if (typeof slResume === "function") slResume();
 }
@@ -45,8 +45,9 @@ function person(p, extra = "", link = true) {
   const unread = fr.unread[p.user_id] || 0;
   return `<div class="fcard">${link && isFriend(p.user_id) ? `<a class="fhead" href="#amigo/${p.user_id}">` : `<div class="fhead">`}<div class="av md">${avatar(p.avatar)}</div><div class="fi"><div class="fn">${esc(pName(p))}${unread ? ` <span class="ubadge">${unread} nova${unread > 1 ? "s" : ""}</span>` : ""}</div><div class="fu">@${esc(p.username || "")}${tagOf(p)}</div></div>${link && isFriend(p.user_id) ? "</a>" : "</div>"}<div class="fa">${extra}</div></div>`;
 }
+const frHere = () => tab === "amigos" || (tab === "salas" && typeof sl !== "undefined" && sl.home && !!$("#sl-home"));
 function renderFriends() {
-  const el = $("#amigos");
+  const el = $("#sl-home") || $("#amigos"); if (!el) return;
   if (!fr.loaded) { el.innerHTML = `<div class="sec-head"><div><h2 class="h">Amigos</h2></div></div>${hippoLoad("Procurando seus amigos…")}`; return }
   const fl = frAccepted(), inc = frIn(), out = frOut();
   let found = "";
@@ -250,7 +251,7 @@ async function onMessage(m) {
     return;
   }
   fr.unread[m.sender] = (fr.unread[m.sender] || 0) + 1; updateBadge();
-  if (tab === "amigos") renderFriends(); if (tab === "amigo") renderFriendPage();
+  if (frHere()) renderFriends(); if (tab === "amigo") renderFriendPage();
 }
 function subscribeRT() {
   if (!sb || !sb.channel || !user) return; unsubRT();
@@ -460,7 +461,7 @@ document.addEventListener("click", async e => {
   if (a === "suggest") return openSuggest(id, null);
   if (a === "sg-change") { openSuggest.game = null; $("#sg-game").innerHTML = sgGameHTML(); $("#sg-q").focus(); return }
   if (a === "sg-send") return sendSuggest();
-  if (a === "request") { await frDo(sb.from("friendships").insert({ addressee: id }), "Pedido enviado!"); fr.found = null; if (tab === "amigos") renderFriends(); else if (tab === "amigo") renderFriendPage(); return }
+  if (a === "request") { await frDo(sb.from("friendships").insert({ addressee: id }), "Pedido enviado!"); fr.found = null; if (frHere()) renderFriends(); else if (tab === "amigo") renderFriendPage(); return }
   if (a === "accept") { await frDo(sb.from("friendships").update({ status: "accepted" }).eq("id", id), "Agora vocês são amigos!"); if (!$("#npanel").hidden) renderNotifs(); return }
   if (a === "remove") return frDo(sb.from("friendships").delete().eq("id", id));
   if (a === "unfriend") { if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.add("sure"); toast("Toque de novo para remover este amigo."); return } const ok = await frDo(sb.from("friendships").delete().eq("id", id), "Amigo removido."); if (ok && tab === "amigo") location.hash = "amigos"; return }
