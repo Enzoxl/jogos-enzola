@@ -5,6 +5,7 @@ const AR_GAMES = [
   { id: "race", emoji: "🏁", name: "Corrida de Hipopótamos", desc: "Escolha o hipopótamo vencedor, aposte Enzola Coins e receba o dobro se ele ganhar." },
   { id: "find", emoji: "🔎", name: "Cadê o Enzola?", desc: "Ache o hipopótamo escondido em cenários lotados de personagens, antes do tempo acabar." },
   { id: "puzzle", emoji: "🧩", name: "Quebra-cabeça de Hipopótamos", desc: "Monte as fotos do álbum: 3 tamanhos, dicas e moedas na primeira vez que completar cada foto." },
+  { id: "draw", emoji: "🎨", name: "Desenha & Adivinha", desc: "Estilo Gartic, online com amigos: um desenha a palavra secreta, os outros adivinham no chat. Salas com código." },
   { id: "soon2", emoji: "🎯", name: "Em breve", desc: "Mais um minigame chegando.", soon: true },
 ];
 let arSel = null;
@@ -37,6 +38,7 @@ function arcadeHTML() {
   if (arSel === "race") return `<div id="rc-root"></div>`;
   if (arSel === "find") return `<div id="fh-root"></div>`;
   if (arSel === "puzzle") return `<div id="pz-root"></div>`;
+  if (arSel === "draw") return `<div id="dg-root"></div>`;
   if (arSel === "snake") {
     const st = snStats();
     return `<div class="ar-game">
@@ -50,7 +52,7 @@ function arcadeHTML() {
   return `<div class="sec-head"><div><h2 class="h">Outros jogos</h2><p class="muted">Escolha um minigame para jogar e ganhar Enzola Coins.</p></div></div>
     <div class="ar-grid">${AR_GAMES.map(g => g.soon ? `<div class="ar-card soon"><span class="ar-em" aria-hidden="true">${g.emoji}</span><b>${g.name}</b><small>${g.desc}</small></div>` : `<div class="ar-card"><span class="ar-em" aria-hidden="true">${g.emoji}</span><b>${g.name}</b><small>${g.desc}</small><div class="ar-cacts"><button class="btn sm" data-ar="${g.id}">Jogar ▶</button><button class="btn ghost sm" data-ar-how="${g.id}">❓ Como jogar</button></div></div>`).join("")}</div>`;
 }
-function arcadeMount() { if (arSel === "snake") { if (!sn) snNew(); snFit(); snUI(); snLoop() } else { snStop(); if (arSel === "cards" && typeof cgMount === "function") cgMount(); if (arSel === "race" && typeof rcMount === "function") rcMount(); if (arSel === "find" && typeof fhMount === "function") fhMount(); if (arSel === "puzzle" && typeof pzMount === "function") pzMount() } }
+function arcadeMount() { if (arSel === "draw") { snStop(); if (typeof dgMount === "function") dgMount(); return } if (typeof dgLeave === "function" && dg.ch) dgLeave(); if (arSel === "snake") { if (!sn) snNew(); snFit(); snUI(); snLoop() } else { snStop(); if (arSel === "cards" && typeof cgMount === "function") cgMount(); if (arSel === "race" && typeof rcMount === "function") rcMount(); if (arSel === "find" && typeof fhMount === "function") fhMount(); if (arSel === "puzzle" && typeof pzMount === "function") pzMount() } }
 
 /* ---------- lógica ---------- */
 function snNew() {
@@ -203,6 +205,7 @@ if (!snKeysBound) {
 
 /* ---------- "Como jogar" (vale para todos os minigames) ---------- */
 const AR_HELP = {
+  draw: { title: "Desenha & Adivinha", body: `<ol><li>Um jogador cria a sala e passa o <b>código de 5 letras</b> para os amigos (mínimo 2 pessoas).</li><li>A cada turno um jogador <b>escolhe uma palavra</b> e a desenha. Quem desenha não pode escrever nem falar.</li><li>Os outros digitam <b>palpites no chat</b>. Quanto mais rápido acertar, mais pontos (quem desenha também ganha).</li><li>Dicas com letras aparecem com o tempo. Todos desenham uma vez por rodada; vence quem tiver mais pontos no fim.</li><li>O anfitrião (👑) escolhe rodadas e tempo e pode remover jogadores.</li></ol>` },
   puzzle: { title: "Quebra-cabeça de Hipopótamos", body: `
     <h3>Objetivo</h3><p>Escolha uma foto do álbum e remonte a imagem. Ela é cortada em peças e embaralhada.</p>
     <h3>Como jogar</h3><ul><li>Toque numa peça e depois em outra para <b>trocar</b> as duas de lugar.</li><li>Peça no lugar certo fica <b>verde</b> e trava.</li><li><b>👁 Ver foto</b> mostra a imagem completa; <b>💡 Dica</b> (3 por partida) coloca uma peça no lugar.</li><li>Tamanhos: Fácil (3 colunas), Médio (5) e Difícil (7).</li></ul>
