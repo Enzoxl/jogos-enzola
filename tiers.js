@@ -1,4 +1,5 @@
 /* Jogos Enzola — tier lists personalizadas (qualquer tema, fotos próprias, modelos prontos). Tabela: custom_tiers */
+const TL_MODELOS = false;   // modelos prontos + fotos automáticas da Wikipédia: desligados até termos uma fonte de fotos melhor
 const TL_MAX_LISTS = 20, TL_MAX_ITEMS = 120;
 const TL_COLORS = ["#F28B82", "#F6B26B", "#F5DC78", "#A8D5A2", "#9CC0F5", "#C6A8F0", "#F0A8D0"];
 const TL_THEMES = {
@@ -71,7 +72,7 @@ function tlHook() {
   tlRender(); return true;
 }
 const tlTile = (it, sel) => {
-  const face = it.t === "img" && tlImgOk(it.v) ? `<img src="${it.v}" alt="" draggable="false">` : it.u && tlUrlOk(it.u) ? `<img src="${esc(it.u)}" alt="" draggable="false" crossorigin="anonymous" referrerpolicy="no-referrer" loading="lazy" data-fb="${esc(it.v)}" data-fid="${it.id}">` : `<span class="tl-f ${it.t}">${esc(it.v)}</span>`;
+  const face = it.t === "img" && tlImgOk(it.v) ? `<img src="${it.v}" alt="" draggable="false">` : TL_MODELOS && it.u && tlUrlOk(it.u) ? `<img src="${esc(it.u)}" alt="" draggable="false" crossorigin="anonymous" referrerpolicy="no-referrer" loading="lazy" data-fb="${esc(it.v)}" data-fid="${it.id}">` : `<span class="tl-f ${it.t}">${esc(it.v)}</span>`;
   return `<div class="tlw"><button class="tli" draggable="true" data-ti="${it.id}" aria-pressed="${sel === it.id}" title="${esc(it.n || it.v)}">${face}</button>${it.n && it.t !== "text" ? `<span class="tln">${esc(it.n)}</span>` : ""}</div>`;
 };
 function tlRender() {
@@ -82,16 +83,16 @@ function tlRender() {
   const left = tpl && !d.more ? tpl.more.split("|").length : 0;
   v.innerHTML = `<div class="tl-tools">
       <button class="btn" data-tl="add">${ic("image")}Adicionar fotos / itens</button>
-      ${tpl && !d.more ? `<button class="btn ghost" data-tl="more">${ic("plus")}Mais opções de ${esc(tpl.n.toLowerCase())} (+${left})</button>` : ""}
-      <button class="btn ghost" data-tl="photos">${ic("camera")}Buscar fotos</button>
+      ${TL_MODELOS && tpl && !d.more ? `<button class="btn ghost" data-tl="more">${ic("plus")}Mais opções de ${esc(tpl.n.toLowerCase())} (+${left})</button>` : ""}
+      ${TL_MODELOS ? `<button class="btn ghost" data-tl="photos">${ic("camera")}Buscar fotos</button>` : ""}
       <button class="btn ghost" data-tl="rows">${ic("layers")}Linhas</button>
       <select id="tl-theme" aria-label="Tema">${Object.entries(TL_THEMES).map(([k, t]) => `<option value="${k}"${k === d.theme ? " selected" : ""}>Tema: ${t.n}</option>`).join("")}</select>
       <button class="btn ghost" data-tl="ren">${ic("pencil")}Renomear</button>
       <button class="btn ghost" data-tl="img">${ic("download")}Salvar imagem</button>
       <button class="btn ghost warn" data-tl="del">${ic("trash")}Excluir</button></div>
-    ${tl.sel ? `<div class="tl-sel"><b>Item selecionado.</b> Toque numa linha para colocar.<button class="chip" data-tl="unrank">Tirar da tier</button><button class="chip" data-tl="cap">Legenda</button><button class="chip" data-tl="swap">Trocar foto</button><button class="chip warn" data-tl="rm">${ic("trash")}Excluir item</button></div>` : ""}
+    ${tl.sel ? `<div class="tl-sel"><b>Item selecionado.</b> Toque numa linha para colocar.<button class="chip" data-tl="unrank">Tirar da tier</button><button class="chip" data-tl="cap">Legenda</button>${TL_MODELOS ? `<button class="chip" data-tl="swap">Trocar foto</button>` : ""}<button class="chip warn" data-tl="rm">${ic("trash")}Excluir item</button></div>` : ""}
     <div class="tl-wrap"><div class="tl-board" style="--tlbg:${th.bg};--tlzone:${th.zone};--tlfg:${th.fg}"><div class="tl-title">${esc(l.title)}</div>${rows}</div>
-    <div class="pool"><h3 class="h3">Itens para classificar · ${pool.length}</h3><div class="panel tlz tlpool" data-row="">${pool.map(i => tlTile(i, tl.sel)).join("") || `<div class="meta" style="padding:8px">${d.items.length ? "Tudo classificado! 🎉" : "Comece adicionando fotos, emojis ou textos."}</div>`}</div>${d.items.some(i => i.u) ? `<p class="muted sl-note">Fotos: Wikipédia / Wikimedia Commons</p>` : ""}</div></div>`;
+    <div class="pool"><h3 class="h3">Itens para classificar · ${pool.length}</h3><div class="panel tlz tlpool" data-row="">${pool.map(i => tlTile(i, tl.sel)).join("") || `<div class="meta" style="padding:8px">${d.items.length ? "Tudo classificado! 🎉" : "Comece adicionando fotos, emojis ou textos."}</div>`}</div>${TL_MODELOS && d.items.some(i => i.u) ? `<p class="muted sl-note">Fotos: Wikipédia / Wikimedia Commons</p>` : ""}</div></div>`;
   tlPhotos();
 }
 
@@ -116,8 +117,8 @@ function tlNewOpen() {
   if (tl.lists.length >= TL_MAX_LISTS) { toast(`Limite de ${TL_MAX_LISTS} tier lists atingido.`); return }
   modalShell(`<h2>Criar tierlist personalizada</h2><p class="sub">Escolha um modelo pronto ou comece em branco. Depois você coloca as fotos e itens que quiser.</p>
     <form id="tl-new"><label class="fld"><span>Nome da tier list</span><input type="text" id="tl-name" maxlength="60" placeholder="Ex.: Melhores comidas" required></label>
-    <div class="tl-tpls" role="radiogroup" aria-label="Modelo"><label class="tl-tpl"><input type="radio" name="tpl" value="" checked><span><b>✨ Em branco</b><small>Só suas fotos e itens</small></span></label>
-    ${TL_TPL.map(t => `<label class="tl-tpl"><input type="radio" name="tpl" value="${t.id}"><span><b>${t.i} ${esc(t.n)}</b><small>${t.items.split("|").length} itens + ${t.more.split("|").length} extras</small></span></label>`).join("")}</div>
+    ${TL_MODELOS ? `<div class="tl-tpls" role="radiogroup" aria-label="Modelo"><label class="tl-tpl"><input type="radio" name="tpl" value="" checked><span><b>✨ Em branco</b><small>Só suas fotos e itens</small></span></label>
+    ${TL_TPL.map(t => `<label class="tl-tpl"><input type="radio" name="tpl" value="${t.id}"><span><b>${t.i} ${esc(t.n)}</b><small>${t.items.split("|").length} itens + ${t.more.split("|").length} extras</small></span></label>`).join("")}</div>` : ""}
     <div class="acts"><button class="btn" type="submit">Criar</button></div></form>`, true);
   setTimeout(() => { const i = $("#tl-name"); if (i) i.focus() }, 50);
 }
@@ -125,7 +126,7 @@ function tlAddOpen() {
   modalShell(`<h2>Adicionar itens</h2><p class="sub">Escolha várias fotos da galeria do aparelho e/ou digite itens (um por linha). Um emoji no começo vira a "foto": <i>🍕 Pizza</i>.</p>
     <form id="tl-add"><label class="fld"><span>Fotos</span><input type="file" id="tl-files" accept="image/*" multiple></label>
     <label class="fld"><span>Textos ou emojis (um por linha)</span><textarea id="tl-txt" rows="5" maxlength="2000" placeholder="🍕 Pizza&#10;Meu professor favorito&#10;🎮 Zelda"></textarea></label>
-    <label class="tl-chk"><input type="checkbox" id="tl-auto" checked> Buscar foto automaticamente na Wikipédia para os textos/emojis</label>
+    <label class="tl-chk"${TL_MODELOS ? "" : " hidden"}><input type="checkbox" id="tl-auto"${TL_MODELOS ? " checked" : ""}> Buscar foto automaticamente na Wikipédia para os textos/emojis</label>
     <div class="acts"><button class="btn" type="submit" id="tl-addgo">Adicionar</button></div></form>`);
 }
 function tlResize(file, px = 180) {
@@ -140,7 +141,7 @@ async function tlAddSubmit() {
   const l = tlList(); if (!l) return; const d = l.d, files = [...($("#tl-files").files || [])], txt = $("#tl-txt").value;
   const room = TL_MAX_ITEMS - d.items.length; if (room <= 0) { toast(`Máximo de ${TL_MAX_ITEMS} itens por lista.`); return }
   const btn = $("#tl-addgo"); btn.disabled = true; btn.textContent = "Adicionando…";
-  const add = []; for (const t of txt.split("\n")) { const p = tlParse(t.replace(/\|/g, " "), $("#tl-auto").checked); add.push(...p) }
+  const add = []; for (const t of txt.split("\n")) { const p = tlParse(t.replace(/\|/g, " "), TL_MODELOS && $("#tl-auto").checked); add.push(...p) }
   for (const f of files) { if (add.length >= room) break; const v = await tlResize(f); if (v) add.push({ id: tlUid(), t: "img", v, n: f.name.replace(/\.[^.]+$/, "").slice(0, 30), row: null }) }
   const cut = add.length > room; d.items.push(...add.slice(0, room));
   closeModal(); tlRender(); tlSaveSoon(); toast(cut ? `Adicionei ${room} itens (limite da lista).` : add.length ? `${add.length} item(ns) adicionado(s).` : "Nada para adicionar.");
@@ -232,7 +233,7 @@ async function tlSearchPhoto(q) {
   } catch (e) { return null }
 }
 async function tlPhotos() {
-  if (tl.fetching) return; const l = tlList(); if (!l) return; const d = l.d;
+  if (!TL_MODELOS || tl.fetching) return; const l = tlList(); if (!l) return; const d = l.d;
   const todo = d.items.filter(i => i.f && !i.s && !i.u && i.t !== "img"); if (!todo.length) return;
   tl.fetching = true; let done = 0, found = 0, lastRender = 0;
   const worker = async () => {
