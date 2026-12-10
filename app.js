@@ -450,6 +450,7 @@ function renderWishlist() {
 /* ---------- tier list ---------- */
 function tc(g) { return `<div class="tcw"><button class="tc" draggable="true" data-tc="${g.id}" aria-pressed="${selected === g.id}" title="${esc(g.name)}" aria-label="${esc(g.name)}">${cover(g)}</button><span class="tcn">${esc(g.name)}</span></div>` }
 function renderTier() {
+  if (typeof tlHook === "function" && tlHook()) return;
   $("#tiers").innerHTML = TIERS.map(([t, c]) => {
     const l = games.filter(g => g.tier === t).sort((a, b) => (a.tier_order || 0) - (b.tier_order || 0));
     return `<div class="tier"><div class="lab${labCls(tierNm(t))}" style="background:${c}"><span>${esc(tierNm(t))}</span></div><div class="zone" data-tier="${t}">${l.map(tc).join("") || `<span class="zhint">Solte um jogo aqui</span>`}</div></div>`;
