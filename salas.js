@@ -6,7 +6,7 @@
    CFG.ICE_SERVERS do config.js: [{urls:"turn:...", username:"...", credential:"..."}].
    Celular: os navegadores de Android e iPhone não permitem transmitir a tela; lá o botão oferece a câmera. */
 const SL = {
-  max: 6,
+  max: Infinity,
   rooms: [{ id: "v1", name: "Sala 1" }, { id: "v2", name: "Sala 2" }, { id: "v3", name: "Sala 3" }],
   stun: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }],
   turn: null, turnAt: 0,
@@ -551,7 +551,7 @@ function slRenderVoice() {
       ${el ? `<div class="sl-warn">📱 Você está na ${slRoomName(el.room)} em outro aparelho.<button class="btn sm ghost" data-sl="kick">Desconectar lá</button></div>` : ""}
       <button class="btn" data-sl="join" ${full || sl.joining ? "disabled" : ""}>🎙 ${sl.call ? "Trocar para esta sala" : "Entrar na sala"}</button>
       ${st && st !== "SUBSCRIBED" ? `<p class="sl-note sl-err">${st === "CHANNEL_ERROR" ? "Não foi possível conectar ao servidor de chamadas. Tentando de novo…" : "Conectando ao servidor de chamadas…"}</p>` : ""}
-      <p class="muted sl-note">Até ${SL.max} pessoas por sala · precisa permitir o microfone · se alguém não conectar, tente outra rede (Wi-Fi).</p>`;
+      <p class="muted sl-note">Sem limite de pessoas · precisa permitir o microfone · se alguém não conectar, tente outra rede (Wi-Fi).</p>`;
     return;
   }
   // transmissões (tela ou câmera): só recria o palco quando muda quem está transmitindo, para o vídeo não piscar
