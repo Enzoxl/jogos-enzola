@@ -9,7 +9,7 @@ const frIn = () => fr.rows.filter(f => f.status === "pending" && f.addressee ===
 const frOut = () => fr.rows.filter(f => f.status === "pending" && f.requester === user.id);
 const frRel = id => fr.rows.find(f => other(f) === id);
 const isFriend = id => frAccepted().some(f => other(f) === id);
-const PCOLS = () => "user_id,username,nickname,avatar,banner,bio,favorites,now_playing" + (caps.v3 ? ",tag" : "");
+const PCOLS = () => "user_id,username,nickname,avatar,banner,bio,favorites,now_playing" + (caps.v3 ? ",tag,birthday" : "");
 const tagOf = p => p && p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : "";
 
 async function loadProfiles(ids) {
@@ -351,7 +351,7 @@ function renderFriendPage() {
   ${bannerHTML(p, cur)}</div>
   <div class="phead">
     <div class="av lg">${avatar(p.avatar)}</div>
-    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div></div>
+    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}</div>
     <div class="pstats">
       <div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin}</b><span>Zerados</span></div>
       <div class="pstat"><b>${avg}</b><span>Nota média</span></div>${hrs ? `<div class="pstat"><b>${Math.round(hrs)}</b><span>Horas</span></div>` : ""}

@@ -222,7 +222,7 @@ function saveProfile(patch) {
 }
 async function saveProfileNow() {
   const next = profile; if (!next || !user) return false;
-  const row = { user_id: user.id, username: uname(), nickname: next.nickname ?? null, bio: next.bio ?? null, avatar: next.avatar ?? null, banner: next.banner ?? null, favorites: next.favorites || [], now_playing: next.now_playing ?? null, updated_at: new Date().toISOString() };
+  const row = { user_id: user.id, username: uname(), nickname: next.nickname ?? null, bio: next.bio ?? null, avatar: next.avatar ?? null, banner: next.banner ?? null, favorites: next.favorites || [], now_playing: next.now_playing ?? null, birthday: next.birthday ?? null, updated_at: new Date().toISOString() };
   if (caps.pub) row.is_public = !!next.is_public;
   let mine = settingsClean(next.settings);
   if (caps.v3) {
@@ -340,7 +340,7 @@ function renderProfile() {
       <button class="btn ghost sm" data-act="edit-profile">${ic("pencil")}<span>Editar perfil</span></button></div></div>
   <div class="phead">
     <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-    <div class="pid"><h1>${esc(nick())}</h1><div class="un">@${esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubtag">${ic("globe")}Perfil público</span>` : ""}</div></div>
+    <div class="pid"><h1>${esc(nick())}</h1><div class="un">@${esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubtag">${ic("globe")}Perfil público</span>` : ""}</div><button class="bday-tag${p.birthday ? "" : " none"}" data-ag-open="cal" title="Definir aniversário">🎂 ${p.birthday && typeof agBdayTxt === "function" ? "Aniversário: " + agBdayTxt(p.birthday) : "Adicionar meu aniversário"}</button></div>
     <div class="pstats">
       <div class="pstat"><b>${games.length}</b><span>Jogos</span></div>
       <div class="pstat"><b>${fin}</b><span>Zerados</span></div>

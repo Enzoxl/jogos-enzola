@@ -997,3 +997,8 @@ grant execute on function public.set_group_mod(uuid, uuid, boolean) to authentic
 -- create table public.custom_tiers (id uuid pk, user_id uuid default auth.uid(), title text, data jsonb, updated_at timestamptz) + políticas ct_sel/ct_ins/ct_upd/ct_del
 -- insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) values ('tier-fotos','tier-fotos',true,2097152,array['image/jpeg','image/png','image/webp']);
 -- Salas de Desenha & Adivinha: políticas draw_read/draw_write em realtime.messages para tópicos ^draw:[A-Z0-9]{5}$
+
+-- Aniversário no perfil (visível para os amigos): formato MM-DD
+alter table public.profiles add column if not exists birthday text;
+alter table public.profiles drop constraint if exists profiles_birthday_fmt;
+alter table public.profiles add constraint profiles_birthday_fmt check (birthday is null or birthday ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
