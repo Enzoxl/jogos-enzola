@@ -439,16 +439,34 @@ function slPeer(uid) {
     slPaintMedia(uid);
   };
   pc.onconnectionstatechange = () => {
-    p.state = pc.connectionState;
-    if (pc.connectionState === "failed" && !p.polite) { try { pc.restartIce() } catch (e) { } }
+    const st = p.state = pc.connectionState;
+    clearTimeout(p.wd);
+    // vigia: nunca fica preso em "reconectando/conectando" — tenta refazer o caminho e, se não der, recria a conexão do zero
+    if (st === "connected") { if (c.rb) delete c.rb[uid] }
+    else if (st === "disconnected") p.wd = setTimeout(() => { if (c.pcs[uid] === p && p.pc.connectionState === "disconnected") { try { pc.restartIce() } catch (e) { } p.wd = setTimeout(() => slRebuild(uid, p), 9000) } }, 4000);
+    else if (st === "failed") { try { pc.restartIce() } catch (e) { } p.wd = setTimeout(() => slRebuild(uid, p), 6000) }
+    else if (st === "connecting" || st === "new") p.wd = setTimeout(() => slRebuild(uid, p), 15000);
     if (sl.open) slRenderVoice();
   };
+  p.wd = setTimeout(() => slRebuild(uid, p), 20000);   // nunca chegou a conectar
   slSend(uid, { hi: 1 });   // "esta é a minha conexão nova": se o outro tinha uma antiga, ele recomeça
   if (!p.polite) p.addTracks();
   return p;
 }
+/* recria a conexão com uma pessoa quando a atual ficou presa; pede o servidor TURN de novo (pode ter falhado na entrada) */
+async function slRebuild(uid, old) {
+  const c = sl.call; if (!c || c.pcs[uid] !== old) return;
+  if (["connected", "closed"].includes(old.pc.connectionState)) return;
+  c.rb = c.rb || {}; c.rb[uid] = (c.rb[uid] || 0) + 1;
+  if (c.rb[uid] > 8) return;   // desiste; o aviso "sem conexão" continua na tela
+  slClosePeer(c, uid);
+  await slLoadTurn();
+  if (sl.call !== c || c.pcs[uid]) return;
+  if (!(slRoster(c.gid)[c.room] || []).some(m => m.uid === uid)) return;
+  slPeer(uid); if (sl.open) slRenderVoice();
+}
 function slClosePeer(c, uid) {
-  const p = c.pcs[uid]; if (!p) return; delete c.pcs[uid];
+  const p = c.pcs[uid]; if (!p) return; delete c.pcs[uid]; clearTimeout(p.wd);
   try { p.pc.close() } catch (e) { }
   for (const k of Object.keys(sl.vel)) if (k.startsWith(uid + ":")) { try { sl.vel[k].srcObject = null; sl.vel[k].remove() } catch (e) { } delete sl.vel[k] }
   delete sl.speak[uid]; delete c.an[uid];
