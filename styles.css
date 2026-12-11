@@ -2157,3 +2157,10 @@ button.bday-tag{cursor:pointer}.bday-tag.none{background:var(--tile);color:var(-
 .bg-all i.d{background:var(--accent-soft);color:var(--fg);font-weight:700}.bg-all i.l{background:var(--gold);color:#0B1129}
 .bg-pl{display:grid;gap:4px}.bg-p{display:flex;align-items:center;gap:8px;background:var(--tile);border-radius:10px;padding:6px 10px}.bg-p.win{outline:2px solid var(--gold)}.bg-pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bg-lobby{max-width:520px;margin:0 auto}
+
+/* player do YouTube do bot de música */
+.sl-yt{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:900;width:200px;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.sl-yt[hidden]{display:none}
+.sl-yt-h{padding:6px 10px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-yt-p{width:200px;height:200px;background:#000}.sl-yt-p iframe{display:block}
+.sl-yt-go{position:absolute;left:8px;right:8px;top:100px;z-index:2;font-size:13px}

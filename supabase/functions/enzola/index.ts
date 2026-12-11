@@ -9,6 +9,7 @@
 //   recuperar      → troca a senha com o código de recuperação (sem e-mail).
 //   excluir_conta  → apaga a conta e todos os dados do usuário logado.
 //   foto           → foto de um item da tier list personalizada (Pixabay → guardada no bucket tier-fotos). Segredo PIXABAY_KEY.
+//   ytbusca        → busca música no YouTube para o bot de música das chamadas (segredo YOUTUBE_KEY).
 //   turn           → servidor TURN para as chamadas da aba Salas (conecta em 4G e redes com firewall).
 //                    Segredos: CF_TURN_KEY_ID + CF_TURN_API_TOKEN (Cloudflare) ou TURN_URLS + TURN_USERNAME + TURN_CREDENTIAL.
 //
@@ -440,6 +441,27 @@ async function foto(req: Request, b: any) {
   return json({ url: pub });
 }
 
+// ---------------- busca de música no YouTube (bot de música das chamadas) ----------------
+// Só para quem está logado. Usa o segredo YOUTUBE_KEY (a mesma dos vídeos dos jogos). Cada busca gasta 100 da cota diária da API,
+// então guardamos as respostas por um tempo.
+const ytCache = new Map<string, { t: number; items: unknown[] }>();
+async function ytbusca(req: Request, b: any) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const me = await fetch(`${SB()}/auth/v1/user`, { headers: { apikey: KEY(), Authorization: `Bearer ${token}` } });
+  if (!me.ok) return json({ error: "Faça login de novo." }, 401);
+  const key = env("YOUTUBE_KEY");
+  if (!key) return json({ error: "sem_chave" }, 501);
+  const q = String(b.q || "").replace(/\s+/g, " ").trim().slice(0, 100);
+  if (q.length < 2) return json({ items: [] });
+  const ck = norm(q), hit = ytCache.get(ck);
+  if (hit && Date.now() - hit.t < 6 * 3600e3) return json({ items: hit.items, cached: true });
+  const r = await getJSON(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=5&regionCode=BR&q=${encodeURIComponent(q)}&key=${key}`);
+  const items = (r.items || []).filter((it: any) => /^[\w-]{11}$/.test(it?.id?.videoId || "")).map((it: any) => ({ id: it.id.videoId, title: strip(it.snippet.title), channel: it.snippet.channelTitle }));
+  if (ytCache.size > 300) ytCache.clear();
+  ytCache.set(ck, { t: Date.now(), items });
+  return json({ items });
+}
+
 // ---------------- excluir conta ----------------
 // apaga todos os arquivos de uma pasta do Storage (a pasta de cada pessoa tem o id dela)
 async function storageWipe(bucket: string, prefix: string) {
@@ -503,6 +525,7 @@ export async function handle(req: Request): Promise<Response> {
       case "excluir_conta": return await excluirConta(req);
       case "admin_is": return await adminIs(req, b);
       case "foto": return await foto(req, b);
+      case "ytbusca": return await ytbusca(req, b);
       case "turn": return await turn(req);
       case "ping": return json({ ok: true, itad: !!env("ITAD_KEY"), youtube: !!env("YOUTUBE_KEY") });
       default: return json({ error: "ação desconhecida" }, 400);

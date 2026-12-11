@@ -175,7 +175,7 @@ function slRenderMain() {
   const head = `<header class="sl-mh"><button class="iconbtn sl-back" data-sl="back" aria-label="Voltar aos canais">${ic("back")}</button><b>${voice ? "🔊 " + esc(slRoomName(sl.ch)) : "# " + esc(slTextName())}</b><small class="muted">${esc(g.name)}</small></header>`;
   if (!voice) {
     box.innerHTML = `${head}<div class="sl-msgs" id="sl-msgs" aria-live="polite"></div>
-      <form class="sl-form" id="sl-form"><input id="sl-in" type="text" maxlength="1000" autocomplete="off" placeholder="Mensagem em #${esc(slTextName())} · /tocar música ou link" aria-label="Mensagem" value="${esc(sl.draft)}"><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`;
+      <form class="sl-form" id="sl-form"><input id="sl-in" type="text" maxlength="1000" autocomplete="off" placeholder="Mensagem em #${esc(slTextName())} · /tocar música ou link do YouTube" aria-label="Mensagem" value="${esc(sl.draft)}"><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`;
     slRenderMsgs(true); return;
   }
   box.innerHTML = `${head}<div class="sl-voice" id="sl-voice"></div>`;
@@ -388,6 +388,7 @@ function slLeave(silent, keep) {
   const c = sl.call; if (!c) return;
   if (keep) slSave(); else { slClearSaved(); slSfx("leave") }
   const um = $("#sl-um"); if (um) um.remove();
+  slYtStop();
   sl.call = null;
   const ch = sl.chans[c.gid];
   sl.hide[user.id + ":" + c.t] = true;
@@ -738,22 +739,29 @@ async function slCfgMenu() {
    Não existe servidor de áudio: quando alguém da chamada digita /tocar, todo mundo da sala recebe o aviso e cada aparelho
    toca a música sozinho (volume e mudo do bot são só seus). /sair (ou /parar) manda o bot embora para todos.
    Fontes: busca por nome no Audius (músicas completas, catálogo independente), senão prévia de 30 s do iTunes; ou link
-   direto de arquivo de áudio (.mp3, .ogg, .m4a…). Links do YouTube/Spotify não dão para tocar assim. */
+   direto de arquivo de áudio (.mp3, .ogg, .m4a…). YouTube: busca por nome (função "ytbusca") ou link, tocado pelo player oficial embutido. Spotify não dá. */
 const slBotPref = () => { if (!sl.botP) { try { sl.botP = JSON.parse(localStorage.getItem("sl-bot") || "{}") } catch (e) { sl.botP = {} } } return { v: typeof sl.botP.v === "number" ? sl.botP.v : 0.6, m: !!sl.botP.m } };
 function slBotSavePref(p) { sl.botP = p; try { localStorage.setItem("sl-bot", JSON.stringify(p)) } catch (e) { } slBotApplyVol() }
-function slBotApplyVol() { const c = sl.call, el = sl.botEl; if (!el) return; const p = slBotPref(); el.volume = Math.min(1, Math.max(0, p.v)); el.muted = p.m || !!(c && c.deaf) }
-const slBotMine = () => { const b = sl.call && sl.call.bot; return b && b.by === user.id ? { id: b.id, url: b.url, title: b.title, by: b.by, byName: b.byName, at: b.at } : null };
+function slBotApplyVol() {
+  const c = sl.call, el = sl.botEl, p = slBotPref(), yp = sl.ytp;
+  if (yp && yp.setVolume) { try { yp.setVolume(Math.round(Math.min(1, Math.max(0, p.v)) * 100)); if (p.m || (c && c.deaf)) yp.mute(); else yp.unMute() } catch (e) { } }
+  if (!el) return; el.volume = Math.min(1, Math.max(0, p.v)); el.muted = p.m || !!(c && c.deaf) }
+const slBotMine = () => { const b = sl.call && sl.call.bot; return b && b.by === user.id ? { id: b.id, url: b.url, yt: b.yt || undefined, title: b.title, by: b.by, byName: b.byName, at: b.at } : null };
 const slBotAge = b => (Date.now() - (b.since || 0)) / 1000;
 function slBotStop(keep) {
-  const c = sl.call; if (sl.botEl) { try { sl.botEl.pause(); sl.botEl.removeAttribute("src"); sl.botEl.load(); sl.botEl.remove() } catch (e) { } sl.botEl = null }
+  const c = sl.call; slYtStop(); if (sl.botEl) { try { sl.botEl.pause(); sl.botEl.removeAttribute("src"); sl.botEl.load(); sl.botEl.remove() } catch (e) { } sl.botEl = null }
   if (c && c.bot) { c.botEnded = c.bot.id; c.bot = null }
   if (!keep && sl.open) slRenderVoice();
 }
 function slBotStart(b, late) {
-  const c = sl.call; if (!c || !b || !/^https:\/\//i.test(b.url || "")) return;
+  const c = sl.call; if (!c || !b) return;
+  const yt = /^[\w-]{11}$/.test(String(b.yt || "")) ? String(b.yt) : "";
+  if (yt) b = { ...b, url: "https://www.youtube.com/watch?v=" + yt };
+  if (!/^https:\/\//i.test(b.url || "")) return;
   slBotStop(true);
-  const bot = { id: String(b.id || "").slice(0, 40), url: b.url, title: String(b.title || "música").slice(0, 120), by: b.by, byName: String(b.byName || "alguém").slice(0, 40), at: b.at || Date.now(), since: Date.now() };
+  const bot = { id: String(b.id || "").slice(0, 40), url: b.url, yt: yt || undefined, title: String(b.title || "música").slice(0, 120), by: b.by, byName: String(b.byName || "alguém").slice(0, 40), at: b.at || Date.now(), since: Date.now() };
   c.bot = bot; c.botEnded = null;
+  if (yt) { slYtStart(bot, late); if (bot.by === user.id) slTrack(); if (sl.open) slRenderVoice(); return }
   const el = document.createElement("audio"); el.preload = "auto"; el.src = bot.url; sl.botEl = el; slSink(el); slAudioBox().appendChild(el); slBotApplyVol();
   if (late) el.addEventListener("loadedmetadata", () => { const off = (Date.now() - bot.at) / 1000; if (off > 2 && isFinite(el.duration)) { if (off >= el.duration) { slBotEnded(bot.id); return } try { el.currentTime = off } catch (e) { } } }, { once: true });
   el.addEventListener("ended", () => slBotEnded(bot.id));
@@ -761,6 +769,57 @@ function slBotStart(b, late) {
   slPlay(el);
   if (bot.by === user.id) slTrack();
   if (sl.open) slRenderVoice();
+}
+/* YouTube: cada aparelho toca o vídeo pelo player oficial (IFrame API), sincronizado pelo horário do pedido.
+   O player precisa ficar visível (regra do YouTube), então ele aparece num quadradinho no canto da tela enquanto o bot toca. */
+function slYtBox() {
+  let b = document.getElementById("sl-yt");
+  if (!b) {
+    b = document.createElement("div"); b.id = "sl-yt"; b.className = "sl-yt"; b.hidden = true;
+    b.innerHTML = `<div class="sl-yt-h"><b class="sl-yt-t"></b></div><div class="sl-yt-p"></div><button class="sl-yt-go btn" hidden>▶ Toque para ouvir</button>`;
+    document.body.appendChild(b);
+    b.querySelector(".sl-yt-go").addEventListener("click", () => { try { sl.ytp.unMute(); sl.ytp.playVideo() } catch (e) { } b.querySelector(".sl-yt-go").hidden = true; slBotApplyVol() });
+  }
+  return b;
+}
+function slYtApi() {
+  return new Promise((res, rej) => {
+    if (window.YT && window.YT.Player) return res();
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try { prev && prev() } catch (e) { } res() };
+    if (!document.getElementById("yt-api")) { const s = document.createElement("script"); s.id = "yt-api"; s.src = "https://www.youtube.com/iframe_api"; s.onerror = () => rej(new Error("yt")); document.head.appendChild(s) }
+    setTimeout(() => rej(new Error("timeout")), 12000);
+  });
+}
+function slYtStop() {
+  if (sl.ytp) { try { sl.ytp.destroy() } catch (e) { } sl.ytp = null }
+  const b = document.getElementById("sl-yt"); if (b) { b.hidden = true; const p = b.querySelector(".sl-yt-p"); if (p) p.innerHTML = ""; const g = b.querySelector(".sl-yt-go"); if (g) g.hidden = true }
+}
+async function slYtStart(bot, late) {
+  const box = slYtBox(), mine = bot.by === user.id, alive = () => sl.call && sl.call.bot && sl.call.bot.id === bot.id;
+  box.querySelector(".sl-yt-t").textContent = "🎵 " + bot.title; box.hidden = false;
+  try { await slYtApi() } catch (e) { if (alive()) { if (mine) toast("Não consegui carregar o player do YouTube."); slBotEnded(bot.id) } return }
+  if (!alive()) return;
+  const host = box.querySelector(".sl-yt-p"); host.innerHTML = '<div id="sl-yt-pl"></div>';
+  const off = late ? Math.max(0, Math.floor((Date.now() - bot.at) / 1000)) : 0;
+  let failed = false;
+  sl.ytp = new YT.Player("sl-yt-pl", {
+    width: 200, height: 200, videoId: bot.yt,
+    playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, playsinline: 1, rel: 0, modestbranding: 1, start: off, origin: location.origin },
+    events: {
+      onReady: e => {
+        if (!alive()) return; slBotApplyVol();
+        try {
+          const d = e.target.getDuration(); if (off > 2 && d > 0 && off >= d) { slBotEnded(bot.id); return }
+          const t = (e.target.getVideoData() || {}).title; if (t && t !== bot.title) { bot.title = t.slice(0, 120); box.querySelector(".sl-yt-t").textContent = "🎵 " + bot.title; slBotRender(true); if (mine) slTrack() }
+          e.target.playVideo();
+        } catch (er) { }
+        setTimeout(() => { if (!alive() || !sl.ytp || !sl.ytp.getPlayerState) return; const s = sl.ytp.getPlayerState(); if (s !== 1 && s !== 3 && !failed) box.querySelector(".sl-yt-go").hidden = false }, 3500);
+      },
+      onStateChange: e => { if (!alive()) return; if (e.data === 0) slBotEnded(bot.id); else if (e.data === 1) { box.querySelector(".sl-yt-go").hidden = true; slBotApplyVol() } },
+      onError: () => { failed = true; if (!alive()) return; if (mine) toast("Esse vídeo não pode ser tocado aqui (o dono bloqueou). Tente outra versão da música."); slBotEnded(bot.id) },
+    },
+  });
 }
 function slBotEnded(id) { const c = sl.call; if (!c || !c.bot || c.bot.id !== id) return; const mine = c.bot.by === user.id; slBotStop(); if (mine) slTrack() }
 function slBotRender(force) {
@@ -772,7 +831,15 @@ function slBotRender(force) {
       <input type="range" min="0" max="100" step="5" value="${Math.round(pf.v * 100)}" data-bot="vol" aria-label="Volume do bot (só para você)">
       <button class="iconbtn${pf.m ? " off" : ""}" data-sl="botmute" aria-pressed="${pf.m}" title="${pf.m ? "Ouvir o bot" : "Silenciar o bot (só para você)"}">${pf.m ? "🔇" : "🔊"}</button>
       <button class="btn ghost sm" data-sl="botstop" title="Mandar o bot embora (/sair)">Sair</button>`
-    : `<small class="muted">🤖 Bot de música: num canal de texto digite <b>/tocar nome da música</b> ou <b>/tocar link.mp3</b> · <b>/sair</b> para parar</small>`;
+    : `<small class="muted">🤖 Bot de música: num canal de texto digite <b>/tocar nome da música</b>, <b>/tocar link do YouTube</b> ou <b>/tocar link.mp3</b> · <b>/sair</b> para parar</small>`;
+}
+function slYtId(u) {
+  try {
+    const x = new URL(u), h = x.hostname.replace(/^(www|m|music)\./, ""); let id = "";
+    if (h === "youtu.be") id = x.pathname.slice(1).split("/")[0];
+    else if (h === "youtube.com" || h === "youtube-nocookie.com") id = x.searchParams.get("v") || ((x.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/) || [])[1] || "");
+    return /^[\w-]{11}$/.test(id) ? id : "";
+  } catch (e) { return "" }
 }
 async function slBotFetch(url) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 7000);
@@ -780,11 +847,16 @@ async function slBotFetch(url) {
 }
 async function slBotResolve(q) {
   if (/^https?:\/\//i.test(q)) {
-    if (/(youtube\.com|youtu\.be|spotify\.com|soundcloud\.com|deezer\.com|music\.apple\.com)/i.test(q)) return { err: "Links do YouTube/Spotify não dá para tocar aqui. Digite o nome da música ou use um link direto de áudio (.mp3)." };
+    const yid = slYtId(q); if (yid) return { yt: yid, title: "vídeo do YouTube" };
+    if (/(spotify\.com|soundcloud\.com|deezer\.com|music\.apple\.com)/i.test(q)) return { err: "Links do Spotify e de outros apps não dá para tocar aqui. Digite o nome da música (ou cole um link do YouTube)." };
     if (!/^https:\/\//i.test(q)) return { err: "Use um link https." };
     let n = ""; try { n = decodeURIComponent(new URL(q).pathname.split("/").pop() || "") } catch (e) { }
     return { url: q, title: (n || "áudio").slice(0, 80) };
   }
+  try {   // 1º YouTube (precisa da chave no servidor), depois Audius e iTunes
+    const r = await api("ytbusca", { q });
+    const v = r && r.items && r.items[0]; if (v) return { yt: v.id, title: `${v.title}${v.channel ? " — " + v.channel : ""}`.slice(0, 120) };
+  } catch (e) { }
   try {
     const j = await slBotFetch("https://api.audius.co/v1/tracks/search?app_name=JogosEnzola&limit=8&query=" + encodeURIComponent(q));
     const t = ((j && j.data) || []).find(x => x && x.id && x.is_streamable !== false && !x.stream_conditions && !x.is_unlisted);
@@ -813,7 +885,7 @@ async function slBotCmd(kind, arg) {
   if (sl.call !== c) return;
   if (!r) { toast("Não achei essa música. Tente outro nome ou um link direto de áudio."); return }
   if (r.err) { toast(r.err); return }
-  const bot = { id: Math.random().toString(36).slice(2, 10), url: r.url, title: r.title, by: user.id, byName: nick(), at: Date.now() };
+  const bot = { id: Math.random().toString(36).slice(2, 10), url: r.yt ? "https://www.youtube.com/watch?v=" + r.yt : r.url, yt: r.yt || undefined, title: r.title, by: user.id, byName: nick(), at: Date.now() };
   slBotStart(bot);
   try { ch.send({ type: "broadcast", event: "bot", payload: { from: user.id, room: c.room, t: c.t, act: "play", bot } }) } catch (e) { }
   toast("🎵 Tocando: " + r.title.slice(0, 60));
