@@ -1002,3 +1002,4 @@ grant execute on function public.set_group_mod(uuid, uuid, boolean) to authentic
 alter table public.profiles add column if not exists birthday text;
 alter table public.profiles drop constraint if exists profiles_birthday_fmt;
 alter table public.profiles add constraint profiles_birthday_fmt check (birthday is null or birthday ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+-- Bingo em Grupo: políticas bingo_read/bingo_write em realtime.messages para tópicos ^bingo:[A-Z0-9]{5}$

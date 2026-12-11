@@ -6,6 +6,9 @@ const AR_GAMES = [
   { id: "find", emoji: "🔎", name: "Cadê o Enzola?", desc: "Ache o hipopótamo escondido em cenários lotados de personagens, antes do tempo acabar." },
   { id: "puzzle", emoji: "🧩", name: "Quebra-cabeça de Hipopótamos", desc: "Monte as fotos do álbum: 3 tamanhos, dicas e moedas na primeira vez que completar cada foto." },
   { id: "draw", emoji: "🎨", name: "Desenha & Adivinha", desc: "Estilo Gartic, online com amigos: um desenha a palavra secreta, os outros adivinham no chat. Salas com código." },
+  { id: "memory", emoji: "🧠", name: "Jogo da Memória", desc: "Encontre os pares de fotos de hipopótamos do álbum. 3 tamanhos e recorde por nível." },
+  { id: "chess", emoji: "♟️", name: "Xadrez dos Personagens", desc: "Xadrez completo contra o computador ou em 2 jogadores, com os personagens da loja. O Enzola é o rei!" },
+  { id: "bingo", emoji: "🎱", name: "Bingo em Grupo", desc: "Online com amigos: cada um com sua cartela, o anfitrião sorteia e o primeiro a fazer BINGO ganha. Salas com código." },
   { id: "soon2", emoji: "🎯", name: "Em breve", desc: "Mais um minigame chegando.", soon: true },
 ];
 let arSel = null;
@@ -39,6 +42,9 @@ function arcadeHTML() {
   if (arSel === "find") return `<div id="fh-root"></div>`;
   if (arSel === "puzzle") return `<div id="pz-root"></div>`;
   if (arSel === "draw") return `<div id="dg-root"></div>`;
+  if (arSel === "memory") return `<div id="mm-root"></div>`;
+  if (arSel === "chess") return `<div id="xd-root"></div>`;
+  if (arSel === "bingo") return `<div id="bg-root"></div>`;
   if (arSel === "snake") {
     const st = snStats();
     return `<div class="ar-game">
@@ -52,7 +58,7 @@ function arcadeHTML() {
   return `<div class="sec-head"><div><h2 class="h">Outros jogos</h2><p class="muted">Escolha um minigame para jogar e ganhar Enzola Coins.</p></div></div>
     <div class="ar-grid">${AR_GAMES.map(g => g.soon ? `<div class="ar-card soon"><span class="ar-em" aria-hidden="true">${g.emoji}</span><b>${g.name}</b><small>${g.desc}</small></div>` : `<div class="ar-card"><span class="ar-em" aria-hidden="true">${g.emoji}</span><b>${g.name}</b><small>${g.desc}</small><div class="ar-cacts"><button class="btn sm" data-ar="${g.id}">Jogar ▶</button><button class="btn ghost sm" data-ar-how="${g.id}">❓ Como jogar</button></div></div>`).join("")}</div>`;
 }
-function arcadeMount() { if (arSel === "draw") { snStop(); if (typeof dgMount === "function") dgMount(); return } if (typeof dgLeave === "function" && dg.ch) dgLeave(); if (arSel === "snake") { if (!sn) snNew(); snFit(); snUI(); snLoop() } else { snStop(); if (arSel === "cards" && typeof cgMount === "function") cgMount(); if (arSel === "race" && typeof rcMount === "function") rcMount(); if (arSel === "find" && typeof fhMount === "function") fhMount(); if (arSel === "puzzle" && typeof pzMount === "function") pzMount() } }
+function arcadeMount() { if (arSel === "draw") { snStop(); if (typeof dgMount === "function") dgMount(); return } if (typeof dgLeave === "function" && dg.ch) dgLeave(); if (arSel === "bingo") { snStop(); if (typeof bgMount === "function") bgMount(); return } if (typeof bgLeave === "function" && bg.ch) bgLeave(); if (arSel === "memory") { snStop(); mmMount(); return } if (arSel === "chess") { snStop(); xdMount(); return } if (arSel === "snake") { if (!sn) snNew(); snFit(); snUI(); snLoop() } else { snStop(); if (arSel === "cards" && typeof cgMount === "function") cgMount(); if (arSel === "race" && typeof rcMount === "function") rcMount(); if (arSel === "find" && typeof fhMount === "function") fhMount(); if (arSel === "puzzle" && typeof pzMount === "function") pzMount() } }
 
 /* ---------- lógica ---------- */
 function snNew() {
@@ -205,6 +211,9 @@ if (!snKeysBound) {
 
 /* ---------- "Como jogar" (vale para todos os minigames) ---------- */
 const AR_HELP = {
+  memory: { title: "Jogo da Memória", body: `<ol><li>Escolha o tamanho (6, 10 ou 15 pares) e toque em <b>Jogar</b>.</li><li>Vire <b>duas cartas</b> por vez. Se forem a mesma foto, ficam abertas.</li><li>Se forem diferentes, elas viram de novo: <b>decore</b> onde cada uma está.</li><li>Ache todos os pares com o menor número de jogadas e o menor tempo. Seu recorde fica salvo neste aparelho.</li></ol><p class="muted">As fotos são sorteadas do álbum de hipopótamos a cada partida.</p>` },
+  chess: { title: "Xadrez dos Personagens", body: `<ol><li>Você joga com o <b>time branco</b> (embaixo). Toque numa peça para ver as jogadas possíveis e toque no destino.</li><li>Escolha o nível do computador (Fácil, Médio, Difícil) ou jogue em <b>2 jogadores</b> no mesmo aparelho.</li><li>Valem todas as regras: roque, en passant, promoção do peão, xeque, xeque-mate e empates.</li><li>O botão ↶ desfaz sua última jogada.</li></ol><h3>Quem é quem</h3><p><b>Time branco:</b> ♚ Enzola · ♛ Cavalo chique · ♜ Hulk Padre · ♝ Galo de casaco · ♞ Canguru Roger · ♟ Gatinho<br><b>Time preto:</b> ♚ Leão · ♛ CJ · ♜ Lata roxa · ♝ Pica-pau · ♞ Veadinho · ♟ Hamster</p>` },
+  bingo: { title: "Bingo em Grupo", body: `<ol><li>Um jogador cria a sala e passa o <b>código de 5 letras</b> para os amigos.</li><li>O anfitrião escolhe se ganha com <b>uma linha</b> (horizontal, vertical ou diagonal) ou <b>cartela cheia</b> e toca em Começar.</li><li>Os números são sorteados sozinhos (B 1-15, I 16-30, N 31-45, G 46-60, O 61-75). <b>Toque</b> nos números da sua cartela que já saíram (eles ficam destacados).</li><li>Fechou a linha? Toque em <b>BINGO!</b>. O anfitrião confere na hora: se estiver certo, você ganha a rodada.</li></ol><p class="muted">Se o anfitrião sair, o próximo da fila assume o sorteio.</p>` },
   draw: { title: "Desenha & Adivinha", body: `<ol><li>Um jogador cria a sala e passa o <b>código de 5 letras</b> para os amigos (mínimo 2 pessoas).</li><li>A cada turno um jogador <b>escolhe uma palavra</b> e a desenha. Quem desenha não pode escrever nem falar.</li><li>Os outros digitam <b>palpites no chat</b>. Quanto mais rápido acertar, mais pontos (quem desenha também ganha).</li><li>Dicas com letras aparecem com o tempo. Todos desenham uma vez por rodada; vence quem tiver mais pontos no fim.</li><li>O anfitrião (👑) escolhe rodadas e tempo e pode remover jogadores.</li></ol>` },
   puzzle: { title: "Quebra-cabeça de Hipopótamos", body: `
     <h3>Objetivo</h3><p>Escolha uma foto do álbum e remonte a imagem. Ela é cortada em peças e embaralhada.</p>
