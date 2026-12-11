@@ -54,6 +54,7 @@ const agBdaysOn = md => {
   agFriendBdays().forEach(b => { if (b.md === md) l.push(b) });
   return l;
 };
+const agSorted = ev => ev.map((s, i) => { const m = /^(\d\d:\d\d) (.*)$/.exec(s); return { t: m ? m[2] : s, h: m ? m[1] : "", i } }).sort((a, b) => (a.h || "99") < (b.h || "99") ? -1 : (a.h || "99") > (b.h || "99") ? 1 : a.i - b.i);
 const agBdayTxt = md => { const [m, d] = String(md).split("-").map(Number); return m && d ? `${d} de ${AG_MESES[m - 1]}` : "" };
 
 /* ---------- relógio no topo ---------- */
@@ -106,12 +107,13 @@ function agWxHTML() {
   const c = w.current, [e, t] = WMO(c.weather_code), d = w.daily, nowH = new Date().toISOString().slice(0, 13);
   // próximas 12 horas: o horário vem no fuso da cidade (timezone=auto), então comparo com a hora atual dela
   const cur = c.time ? c.time.slice(0, 13) : nowH;
-  let i0 = w.hourly.time.findIndex(x => x.slice(0, 13) >= cur); if (i0 < 0) i0 = 0;
-  const hrs = w.hourly.time.slice(i0, i0 + 12).map((x, k) => { const j = i0 + k; return `<div class="wx-h"><span>${x.slice(11, 13)}h</span><i>${WMO(w.hourly.weather_code[j])[0]}</i><b>${Math.round(w.hourly.temperature_2m[j])}°</b><small>${w.hourly.precipitation_probability[j] != null ? w.hourly.precipitation_probability[j] + "%" : ""}</small></div>` }).join("");
-  const days = d.time.map((x, k) => { const dt = new Date(x + "T12:00:00"); const nm = k === 0 ? "Hoje" : k === 1 ? "Amanhã" : AG_DIAS[dt.getDay()].split("-")[0].replace(/^./, s => s.toUpperCase()); return `<div class="wx-d"><span class="wd">${nm}<small>${dt.getDate()}/${p2(dt.getMonth() + 1)}</small></span><i title="${WMO(d.weather_code[k])[1]}">${WMO(d.weather_code[k])[0]}</i><span class="wr">${d.precipitation_probability_max[k] != null ? "💧" + d.precipitation_probability_max[k] + "%" : ""}</span><span class="wt"><b>${Math.round(d.temperature_2m_max[k])}°</b> <em>${Math.round(d.temperature_2m_min[k])}°</em></span></div>` }).join("");
+  const di = Math.min(AG.wxDay || 0, d.time.length - 1), i0 = di * 24, nowI = w.hourly.time.findIndex(x => x.slice(0, 13) >= cur);
+  const hrs = w.hourly.time.slice(i0, i0 + 24).map((x, k) => { const j = i0 + k; return `<div class="wx-h${j === nowI ? " now" : ""}"><span>${j === nowI ? "agora" : x.slice(11, 13) + "h"}</span><i>${WMO(w.hourly.weather_code[j])[0]}</i><b>${Math.round(w.hourly.temperature_2m[j])}°</b><small>${w.hourly.precipitation_probability[j] != null ? w.hourly.precipitation_probability[j] + "%" : ""}</small></div>` }).join("");
+  const days = d.time.map((x, k) => { const dt = new Date(x + "T12:00:00"); const nm = k === 0 ? "Hoje" : k === 1 ? "Amanhã" : AG_DIAS[dt.getDay()].split("-")[0].replace(/^./, s => s.toUpperCase()); return `<button class="wx-d${k === di ? " on" : ""}" data-ag="wx-day" data-i="${k}"><span class="wd">${nm}<small>${dt.getDate()}/${p2(dt.getMonth() + 1)}</small></span><i title="${WMO(d.weather_code[k])[1]}">${WMO(d.weather_code[k])[0]}</i><span class="wr">${d.precipitation_probability_max[k] != null ? "💧" + d.precipitation_probability_max[k] + "%" : ""}</span><span class="wt"><b>${Math.round(d.temperature_2m_max[k])}°</b> <em>${Math.round(d.temperature_2m_min[k])}°</em></span></button>` }).join("");
   el.innerHTML = `<div class="wx-now"><div class="wx-big">${(c.is_day === 0 && c.weather_code <= 1) ? "🌙" : e}</div><div><div class="wx-t">${Math.round(c.temperature_2m)}°C</div><div class="wx-s">${t} · sensação ${Math.round(c.apparent_temperature)}°</div><div class="wx-s">💧 ${c.relative_humidity_2m}% · 💨 ${Math.round(c.wind_speed_10m)} km/h${d.sunrise ? ` · 🌅 ${d.sunrise[0].slice(11, 16)} · 🌇 ${d.sunset[0].slice(11, 16)}` : ""}</div></div></div>
-  <div class="wx-hrs">${hrs}</div><div class="wx-days">${days}</div>
+  <div class="wx-hl">Hora a hora · ${di === 0 ? "hoje" : di === 1 ? "amanhã" : AG_DIAS[new Date(d.time[di] + "T12:00:00").getDay()]}</div><div class="wx-hrs" id="wx-hrs">${hrs}</div><div class="wx-days">${days}</div>
   <div class="wx-foot"><span>${esc(loc.name || "")}</span><span class="muted">Dados: Open-Meteo</span></div>`;
+  const hb = $("#wx-hrs"), cur0 = hb && hb.querySelector(".now"); if (hb) hb.scrollLeft = cur0 ? Math.max(0, cur0.offsetLeft - 60) : 0;
 }
 function agOpenWeather() {
   modalShell(`<h2 class="ag-h">${ic("globe")}Previsão do tempo</h2>
@@ -161,9 +163,9 @@ function agCalHTML() {
   <div class="cal-day"><h3>${AG_DIAS[sd.getDay()].replace(/^./, s => s.toUpperCase())}, ${sd.getDate()} de ${AG_MESES[sd.getMonth()]}</h3>
     ${hs.map(h => `<div class="ci h">🏖️ <b>${esc(h.n)}</b>${h.off ? " <small>feriado nacional</small>" : " <small>data comemorativa</small>"}</div>`).join("")}
     ${bd.map(b => `<div class="ci b">🎂 <b>${b.me ? "Seu aniversário!" : "Aniversário de " + esc(b.name)}</b></div>`).join("")}
-    ${ev.map((t, i) => `<div class="ci e"><span>📌 ${esc(t)}</span><button class="iconbtn" data-ag="del" data-i="${i}" aria-label="Apagar compromisso" title="Apagar">${ic("x")}</button></div>`).join("")}
+    ${agSorted(ev).map(({ t, h, i }) => `<div class="ci e"><span>${h ? `<b class="hh">${h}</b>` : `<b class="hh all">dia todo</b>`} ${esc(t)}</span><button class="iconbtn" data-ag="del" data-i="${i}" aria-label="Apagar compromisso" title="Apagar">${ic("x")}</button></div>`).join("")}
     ${!hs.length && !bd.length && !ev.length ? `<div class="muted ci">Nada marcado neste dia.</div>` : ""}
-    <form class="cal-add" id="ag-add"><input class="inp" id="ag-txt" maxlength="80" placeholder="Marcar um compromisso neste dia…" autocomplete="off"><button class="btn sm" type="submit">Adicionar</button></form></div>
+    <form class="cal-add" id="ag-add"><input class="inp tm" id="ag-tm" type="time" aria-label="Horário (opcional)" title="Horário (deixe vazio para o dia todo)"><input class="inp" id="ag-txt" maxlength="80" placeholder="Marcar um compromisso neste dia…" autocomplete="off"><button class="btn sm" type="submit">Adicionar</button></form></div>
   ${mm.length ? `<details class="cal-hols"><summary>Feriados e datas de ${AG_MESES[m]}</summary>${mm.map(([k, l]) => `<div class="ci h"><b>${+k.slice(8)}</b> ${l.map(h => esc(h.n)).join(", ")}</div>`).join("")}</details>` : ""}
   <div class="cal-bd"><h3>🎂 Meu aniversário</h3><div class="cal-bdf"><select class="inp" id="bd-d" aria-label="Dia"><option value="">Dia</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${myb[1] === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select><select class="inp" id="bd-m" aria-label="Mês"><option value="">Mês</option>${AG_MESES.map((x, i) => `<option value="${i + 1}"${myb[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select><button class="btn sm" data-ag="bd-save">Salvar</button>${profile && profile.birthday ? `<button class="btn ghost sm" data-ag="bd-del">Remover</button>` : ""}</div>
     <p class="muted">${profile && profile.birthday ? `Seus amigos veem que você faz aniversário em ${agBdayTxt(profile.birthday)}. No dia, aparecem balões e uma mensagem especial pra você.` : "Escolha o dia pra aparecerem balões e uma mensagem especial no seu aniversário. Seus amigos também veem a data."}</p></div>`;
@@ -171,7 +173,7 @@ function agCalHTML() {
     e.preventDefault(); const t = $("#ag-txt").value.trim().slice(0, 80); if (!t) return;
     const a = { ...agAgenda() }, l = [...(a[AG.cal.sel] || [])]; if (l.length >= 8) { toast("Máximo de 8 compromissos por dia."); return }
     if (Object.keys(a).length >= 400 && !a[AG.cal.sel]) { toast("Agenda cheia: apague compromissos antigos."); return }
-    l.push(t); a[AG.cal.sel] = l; await agSaveAgenda(a); agCalHTML(); const i = $("#ag-txt"); if (i) i.focus();
+    const tm = /^\d\d:\d\d$/.test($("#ag-tm").value) ? $("#ag-tm").value : ""; l.push(tm ? `${tm} ${t}` : t); a[AG.cal.sel] = l; await agSaveAgenda(a); agCalHTML(); const i = $("#ag-txt"); if (i) i.focus();
   });
 }
 async function agBdaySave(md) {
@@ -215,6 +217,7 @@ document.addEventListener("click", e => {
   else if (v === "del") { const l = [...(agAgenda()[AG.cal.sel] || [])]; l.splice(+a.dataset.i, 1); agSaveAgenda({ ...agAgenda(), [AG.cal.sel]: l }).then(agCalHTML) }
   else if (v === "bd-save") { const d = +$("#bd-d").value, m = +$("#bd-m").value; if (!d || !m) { toast("Escolha o dia e o mês."); return } if (d > new Date(2024, m, 0).getDate()) { toast("Esse dia não existe nesse mês."); return } agBdaySave(`${p2(m)}-${p2(d)}`) }
   else if (v === "bd-del") agBdaySave(null);
+  else if (v === "wx-day") { AG.wxDay = +a.dataset.i; agWxHTML() }
   else if (v === "wx-reload") { agWeather(true).then(agWxHTML) }
   else if (v === "wx-pick") { const x = (window.__wxres || [])[+a.dataset.i]; if (x) agSetLoc({ name: `${x.name}${x.admin1 ? ", " + x.admin1 : ""}`, lat: +x.latitude, lon: +x.longitude }) }
   else if (v === "wx-geo") {

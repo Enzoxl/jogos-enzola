@@ -2096,3 +2096,8 @@ button.bday-tag{cursor:pointer}.bday-tag.none{background:var(--tile);color:var(-
 .clk{flex:none}.clk button{white-space:nowrap;flex:none}
 @media(max-width:1500px){.clk-t span{display:none}.search-pill .sp-t{display:none}.search-pill{padding:0 11px}}
 @media(max-width:560px){.brand-t{display:none}.clk-w #clk-tp{font-size:12px}.who{gap:2px}}
+.wx-hl{font-size:13px;color:var(--muted);margin:2px 2px 6px;text-transform:capitalize}
+.wx-h.now{background:var(--accent-soft);outline:1px solid var(--accent)}
+.wx-d{border:1px solid transparent;color:var(--fg);font:inherit;width:100%;text-align:left;cursor:pointer}.wx-d.on{border-color:var(--accent)}
+.hh{display:inline-block;min-width:46px;font-variant-numeric:tabular-nums;color:var(--accent)}.hh.all{color:var(--muted);font-weight:400;font-size:12px}
+.cal-add .tm{flex:0 0 108px;width:108px}
