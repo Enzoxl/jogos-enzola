@@ -2239,3 +2239,18 @@ button.bday-tag{cursor:pointer}.bday-tag.none{background:var(--tile);color:var(-
 @keyframes pt-eat{0%{opacity:1;transform:translateY(-30px) scale(1)}100%{opacity:0;transform:translateY(60px) scale(.3)}}
 @keyframes pt-ball{0%{opacity:1;transform:translate(-120px,0)}25%{transform:translate(-60px,-100px)}50%{transform:translate(0,0)}75%{transform:translate(60px,-80px)}100%{opacity:0;transform:translate(120px,0)}}
 @media (prefers-reduced-motion:reduce){.pt-hip,.pt-say.need{animation:none}}
+
+/* abas dos Minigames: cabem em 4 colunas no celular (sem rolar para o lado) */
+@media (max-width:640px){
+  .mg-seg{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;box-sizing:border-box}
+  .mg-seg button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px!important;min-width:0;padding:7px 2px!important;font-size:11.5px!important;line-height:1.15;white-space:normal!important;text-align:center;position:relative}
+  .mg-seg button .mg-dot{position:absolute;top:2px;right:6px}
+}
+@media (min-width:641px){.mg-seg{flex-wrap:wrap}}
+.pt-counter{z-index:0}.pt-d.stove{top:30%}
+.mg-e{font-style:normal}
+@media (max-width:640px){.mg-seg button .mg-e{display:block;font-size:18px;line-height:1}}
+@media (min-width:641px){.mg-seg{width:fit-content!important;margin:0 auto 16px!important}.mg-seg button{flex:0 0 auto!important;padding:8px 22px!important}}
+.pt-kitchen{background:#ffe9a8!important}
+.pt-kitchen::before{content:"";position:absolute;left:0;right:0;bottom:0;height:37%;background:repeating-linear-gradient(90deg,#f4ecd8 0 40px,#e6dcc0 40px 80px);border-top:4px solid #d9c08a}
+.pt-counter{bottom:37%!important}
