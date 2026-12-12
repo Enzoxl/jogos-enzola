@@ -2265,3 +2265,12 @@ button.bday-tag{cursor:pointer}.bday-tag.none{background:var(--tile);color:var(-
 .pt-hipw{z-index:3}
 .pt-stage{height:auto!important;aspect-ratio:1.45/1;min-height:300px}
 @media (max-width:520px){.pt-stage{aspect-ratio:auto;height:330px!important}}
+
+/* ===== cabeçalho do PC: nada fica por cima de nada ===== */
+.top-in{grid-template-columns:auto minmax(0,1fr) auto;max-width:1600px}
+.tabs{min-width:0;max-width:100%;scroll-snap-type:x proximity}
+.who{flex:none;min-width:0}
+@media (min-width:861px) and (max-width:1620px){.who-n,.who-btn .chev{display:none}.who-btn{padding:3px}.clk-d,#clk-d{display:none}}
+@media (min-width:861px) and (max-width:1400px){.search-pill .sp-t,.search-pill kbd{display:none}.search-pill{padding:0 11px}}
+@media (min-width:861px) and (max-width:1240px){.brand-t{display:none}.tabs button{padding:8px 11px}}
+@media (min-width:861px) and (max-width:1020px){.tabs button{padding:8px 9px;gap:6px;font-size:13px}.top-in{gap:8px 10px}}
