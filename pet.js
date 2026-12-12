@@ -77,7 +77,7 @@ function ptHTML() {
   if (!user) return `<div class="pet"><p class="muted" style="padding:20px;text-align:center">Entre na sua conta para adotar o seu bichinho. 🦛</p></div>`;
   const dot = ptOutfits().some(o => PT_LV[o.id] <= ptLevel(pt.xp).lv && !pt.got[o.id]);
   return `<div class="pet" id="pt-wrap">
-    <div class="pt-top"><div class="pt-name"><b>${esc(pt.name || "Meu bichinho")}</b><button class="iconbtn" data-pt="rename" aria-label="Mudar o nome" title="Mudar o nome">✏️</button><span id="pt-lv" class="pt-lv"></span></div>
+    <div class="pt-top"><div class="pt-name"><button class="btn ghost sm pt-exit" data-pt="exit" aria-label="Voltar aos jogos">← Jogos</button><b>${esc(pt.name || "Meu bichinho")}</b><button class="iconbtn" data-pt="rename" aria-label="Mudar o nome" title="Mudar o nome">✏️</button><span id="pt-lv" class="pt-lv"></span></div>
       <div class="pt-xpb" title="Experiência"><i id="pt-xp"></i></div>
       <div class="pt-bars">${PT_BAR.map(([k, e, n]) => `<div class="pt-bar" title="${n}"><span>${e}</span><div><i id="pt-b-${k}"></i></div></div>`).join("")}</div></div>
     <div class="pt-stage pt-${ptRoom}" id="pt-stage">${ptScene()}</div>
@@ -310,7 +310,8 @@ function ptGoRoom(r) {
 document.addEventListener("click", e => {
   const root = $("#pt-root"); if (!root || !pt) return; const b = e.target.closest("[data-pt]"); if (!b || !root.contains(b)) { const h = e.target.closest("#pt-hip"); if (h && ptRoom === "living") ptTickle(); return }
   const [a, v] = b.dataset.pt.split(":");
-  if (a === "room") ptGoRoom(v);
+  if (a === "exit") { ptListenStop(); mgTab = "arcade"; if (typeof arSel !== "undefined") arSel = null; renderLingo() }
+  else if (a === "room") ptGoRoom(v);
   else if (a === "rename") ptAskName(false);
   else if (a === "name-x") { const n = $("#pt-nm"); if (n) n.remove() }
   else if (a === "name-ok") { const i = $("#pt-nm-i"), t = i ? i.value.replace(/\s+/g, " ").trim().slice(0, 14) : ""; if (!t) { toast("Escolha um nome para ele."); return } const first = !pt.name; pt.name = t; ptSave(); const n = $("#pt-nm"); if (n) n.remove(); ptRender(); ptSay(first ? `Oi! Eu sou ${t}! 🦛` : `Gostei de ${t}!`, 2400) }

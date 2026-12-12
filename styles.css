@@ -2341,3 +2341,13 @@ body[data-ar-game="find"] #fh-root>.fh{max-width:min(100%,1000px)}
 body[data-ar-game="race"] #rc-root>.rc{max-width:min(100%,1000px)}
 body[data-ar-game="bingo"] #bg-root>.bg{max-width:min(100%,1000px)}
 .xd-b{grid-template-rows:repeat(8,minmax(0,1fr));grid-template-columns:repeat(8,minmax(0,1fr))}.xd-b>*{min-width:0;min-height:0}
+/* tela cheia do Bichinho e botão de tela cheia do navegador */
+body[data-ar-game="pet"] #pt-root{position:fixed;inset:0;z-index:40;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));color-scheme:dark;--fg:#eef2ff;--muted:#b3bde0;--surface:rgba(16,24,54,.88);--tile:rgba(255,255,255,.09);--line:rgba(255,255,255,.14);--line-2:rgba(255,255,255,.24);color:var(--fg);
+  background:radial-gradient(900px 500px at 15% 0,rgba(255,170,210,.3),transparent 60%),radial-gradient(900px 500px at 100% 100%,rgba(90,200,255,.28),transparent 60%),linear-gradient(170deg,#3a1d6b,#231048 70%,#150a30);animation:arIn .35s both}
+body[data-ar-game="pet"] .pet{max-width:min(1000px,100%);display:flex;flex-direction:column;min-height:100%}
+body[data-ar-game="pet"] .pt-stage{aspect-ratio:auto;height:max(300px,calc(100dvh - 360px))!important;flex:none}
+body[data-ar-game="pet"] .pt-exit{margin-right:4px}
+.pt-exit{display:none}body[data-ar-game="pet"] .pt-exit{display:inline-flex}
+#ar-fs{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:45;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(8,12,32,.7);color:#fff;font-size:20px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#ar-fs[hidden]{display:none}
+body[data-ar-game="pet"] .pt-stage{width:min(100%,calc(max(300px,100dvh - 360px)*1.7));margin-inline:auto}
