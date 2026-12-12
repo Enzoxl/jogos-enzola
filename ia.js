@@ -59,7 +59,7 @@
     } catch (e) {
       const c = e && e.code;
       out = c === "login" ? "Entra na sua conta pra a gente conversar 🦛"
-        : c === "sem_chave" || c === "chave_invalida" ? "Eu ainda não fui ligado no servidor 😴 (falta a chave da IA). Avisa o dono do site!"
+        : c === "sem_chave" || c === "chave_invalida" ? "Zzz… ainda estou dormindo 😴🦛 A IA do Enzola ainda não foi ligada, mas já já eu acordo e a gente conversa. Volta aqui em breve!"
         : c === "calma" ? "Calma, tô lendo suas mensagens! Espera uns segundinhos e manda de novo."
         : "Deu um tilt aqui e não consegui responder. Tenta de novo daqui a pouco.";
       busy = false; hist = hist.filter(m => !m.err); hist.push({ role: "assistant", content: out, err: 1 }); paint();
