@@ -2164,3 +2164,5 @@ button.bday-tag{cursor:pointer}.bday-tag.none{background:var(--tile);color:var(-
 .sl-yt-h{padding:6px 10px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl-yt-p{width:200px;height:200px;background:#000}.sl-yt-p iframe{display:block}
 .sl-yt-go{position:absolute;left:8px;right:8px;top:100px;z-index:2;font-size:13px}
+
+.fl{max-width:400px;margin:0 auto;width:100%}.fl-stage canvas{width:100%;height:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}

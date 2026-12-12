@@ -11,7 +11,7 @@ const SL = {
   stun: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }],
   turn: null, turnAt: 0,
   grace: 12000,   // quem some da presença com a conexão ainda ativa ganha esse tempo para voltar (queda rápida de internet)
-  ice() { return { iceServers: [...this.stun, ...((typeof CFG !== "undefined" && CFG.ICE_SERVERS) || []), ...(this.turn || [])] } },
+  ice(relay) { return { iceServers: [...this.stun, ...((typeof CFG !== "undefined" && CFG.ICE_SERVERS) || []), ...(this.turn || [])], ...(relay && this.turn ? { iceTransportPolicy: "relay" } : {}) } },
 };
 const SL_DEV = Math.random().toString(36).slice(2, 10);   // identifica esta aba/aparelho
 const slNew = () => ({ cd: {}, glv: {}, gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null, home: false });
@@ -426,7 +426,7 @@ const slDesc = pc => ({ type: pc.localDescription.type, sdp: pc.localDescription
 function slSend(uid, data) { const c = sl.call; if (!c || !sl.chans[c.gid]) return; const p = c.pcs[uid]; try { sl.chans[c.gid].send({ type: "broadcast", event: "sig", payload: { to: uid, from: user.id, room: c.room, t: c.t, pid: p && p.id, ...data } }) } catch (e) { } }
 function slPeer(uid) {
   const c = sl.call; if (c.pcs[uid]) return c.pcs[uid];
-  const pc = new RTCPeerConnection(SL.ice()), p = { pc, id: Math.random().toString(36).slice(2, 10), rid: null, polite: user.id > uid, making: false, ignore: false, queue: [], streams: {}, state: "new" };
+  const pc = new RTCPeerConnection(SL.ice((c.rb && c.rb[uid] || 0) >= 2)), p = { pc, id: Math.random().toString(36).slice(2, 10), rid: null, polite: user.id > uid, making: false, ignore: false, queue: [], streams: {}, state: "new" };
   c.pcs[uid] = p;
   // quem tem o id maior (educado) só adiciona as trilhas depois de receber a oferta do outro: evita o "choque" de ofertas simultâneas
   p.addTracks = () => { if (p.added) return; p.added = true; c.local.getTracks().forEach(t => pc.addTrack(t, c.local)); if (c.vid) c.vid.getTracks().forEach(t => pc.addTrack(t, c.vid)) };
