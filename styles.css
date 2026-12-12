@@ -2281,3 +2281,63 @@ button.bday-tag{cursor:pointer}.bday-tag.none{background:var(--tile);color:var(-
 .rc-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,8,25,.7);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:ovlIn .25s both}
 .rc-box{width:100%;max-width:380px;max-height:90vh;overflow:auto;padding:20px;border-radius:20px;background:var(--surface);color:var(--fg);border:1px solid var(--line-2);text-align:center;display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .rc-box>b{font-size:22px}.rc-box p{margin:0}.rc-box .btn{width:100%}
+
+/* ===== Minigames em tela cheia ===== */
+body[data-ar-game]{overflow:hidden}
+body[data-ar-game] :is(#cg-root,#rc-root,#fh-root,#pz-root,#dg-root,#ab-root,#mm-root,#xd-root,#bg-root),
+body[data-ar-game="snake"] .ar-game:not(.fl):not(.ab),body[data-ar-game="flappy"] .ar-game.fl{
+  position:fixed;inset:0;z-index:40;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;
+  padding:max(12px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  color-scheme:dark;--fg:#eef2ff;--muted:#b3bde0;--surface:rgba(16,24,54,.88);--tile:rgba(255,255,255,.09);--soft:rgba(255,255,255,.14);--line:rgba(255,255,255,.14);--line-2:rgba(255,255,255,.24);color:var(--fg);
+  background:var(--arbg,#0b1129);animation:arIn .35s var(--ease-out,ease) both}
+@keyframes arIn{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+/* o que está dentro ocupa a largura toda (com limite para não esticar demais) */
+body[data-ar-game] :is(#cg-root,#rc-root,#fh-root,#pz-root,#dg-root,#ab-root,#mm-root,#xd-root,#bg-root)>*{width:100%;margin-inline:auto}
+body[data-ar-game] .ar-game:not(.fl):not(.ab):not(.dg){width:100%}
+body[data-ar-game] :is(.rc,.fh,.cg-menu,.cg-game,.mm,.bg){max-width:min(1000px,100%)}
+body[data-ar-game] .ar-hud{position:sticky;top:0;z-index:5;padding:8px 10px;margin:-4px -4px 0;border-radius:16px;background:rgba(8,12,32,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line)}
+body[data-ar-game] .ar-hud .btn.ghost{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}
+body[data-ar-game] .ar-stage{box-shadow:0 30px 80px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.18)}
+body[data-ar-game] .muted,body[data-ar-game] .ar-tip{color:var(--muted)}
+/* tamanhos: cada jogo cresce até caber na altura da tela */
+body[data-ar-game="snake"] .ar-game:not(.fl){max-width:none;align-items:center}body[data-ar-game="snake"] .ar-stage{max-width:100%}
+body[data-ar-game="snake"] .ar-hud,body[data-ar-game="snake"] .ar-pad,body[data-ar-game="snake"] .ar-how-row{width:min(100%,560px)}
+body[data-ar-game="flappy"] .ar-game.fl{max-width:none}body[data-ar-game="flappy"] .fl-stage{height:calc(100dvh - 190px);max-height:900px;aspect-ratio:2/3;max-width:100%}
+body[data-ar-game="flappy"] .fl-stage canvas{width:100%;height:100%;object-fit:contain}
+body[data-ar-game="flappy"] .ar-hud{width:min(100%,520px)}
+body[data-ar-game="angry"] #ab-root>.ar-game,body[data-ar-game="angry"] #ab-root>.cg-menu{max-width:min(1200px,100%)}
+body[data-ar-game="angry"] .ab-stage{width:min(100%,calc((100dvh - 190px)*1.7778));margin-inline:auto}
+body[data-ar-game="chess"] .xd{max-width:min(100%,calc(100dvh - 250px),760px)}
+body[data-ar-game="memory"] .mm{max-width:min(100%,960px)}
+body[data-ar-game="puzzle"] .pz{max-width:min(100%,calc(100dvh - 200px),860px)}
+body[data-ar-game="find"] .fh{max-width:min(100%,1000px)}
+body[data-ar-game="race"] .rc{max-width:min(100%,1000px)}
+body[data-ar-game="draw"] #dg-root>.ar-game.dg{max-width:min(1300px,100%)}
+/* fundos artísticos, um para cada jogo */
+body[data-ar-game="snake"]{--arbg:radial-gradient(1200px 600px at 15% 0,rgba(120,220,90,.28),transparent 60%),radial-gradient(900px 500px at 100% 100%,rgba(30,140,70,.4),transparent 60%),linear-gradient(165deg,#0f3d26,#0a2a1d 60%,#071a14)}
+body[data-ar-game="cards"]{--arbg:radial-gradient(1000px 600px at 50% -10%,rgba(255,205,90,.28),transparent 60%),radial-gradient(800px 500px at 0 100%,rgba(150,80,255,.35),transparent 60%),linear-gradient(170deg,#2a1260,#160a3d 70%,#0d0626)}
+body[data-ar-game="race"]{--arbg:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 60px,transparent 60px 120px),radial-gradient(1000px 500px at 50% 0,rgba(255,215,90,.18),transparent 60%),linear-gradient(180deg,#0e3a2a,#082519)}
+body[data-ar-game="find"]{--arbg:radial-gradient(900px 500px at 80% 0,rgba(255,170,80,.4),transparent 60%),radial-gradient(800px 500px at 0 100%,rgba(255,90,130,.3),transparent 60%),linear-gradient(170deg,#3c1b4d,#251038 70%,#160a26)}
+body[data-ar-game="puzzle"]{--arbg:radial-gradient(900px 500px at 20% 0,rgba(60,220,210,.3),transparent 60%),radial-gradient(800px 500px at 100% 100%,rgba(70,120,255,.35),transparent 60%),linear-gradient(170deg,#0b3a4c,#082634 70%,#05161f)}
+body[data-ar-game="draw"]{--arbg:radial-gradient(900px 500px at 50% 0,rgba(255,230,120,.2),transparent 60%),radial-gradient(800px 500px at 100% 100%,rgba(255,100,160,.28),transparent 60%),linear-gradient(170deg,#1e2a6b,#141c4a 70%,#0b1030)}
+body[data-ar-game="flappy"]{--arbg:radial-gradient(900px 500px at 50% 0,rgba(255,255,255,.55),transparent 60%),linear-gradient(180deg,#3fb4ff,#a9e4ff 70%,#d8f3ff)}
+body[data-ar-game="flappy"] .ar-hud{background:rgba(8,20,50,.6)}
+body[data-ar-game="angry"]{--arbg:radial-gradient(900px 500px at 70% 100%,rgba(255,150,70,.5),transparent 60%),linear-gradient(180deg,#1b2a6b,#6a3b8a 55%,#ff9a6b)}
+body[data-ar-game="memory"]{--arbg:radial-gradient(900px 500px at 10% 0,rgba(190,110,255,.38),transparent 60%),radial-gradient(800px 500px at 100% 100%,rgba(255,110,190,.3),transparent 60%),linear-gradient(170deg,#2c1160,#1a0a3c 70%,#0f0626)}
+body[data-ar-game="chess"]{--arbg:radial-gradient(900px 500px at 50% 0,rgba(255,200,120,.22),transparent 60%),repeating-linear-gradient(45deg,rgba(255,255,255,.025) 0 24px,transparent 24px 48px),linear-gradient(170deg,#3a2616,#25160c 70%,#160b05)}
+body[data-ar-game="bingo"]{--arbg:radial-gradient(900px 500px at 80% 0,rgba(255,200,60,.35),transparent 60%),radial-gradient(800px 500px at 0 100%,rgba(255,70,90,.33),transparent 60%),linear-gradient(170deg,#4a1031,#2c0a22 70%,#190515)}
+@media (prefers-reduced-motion:reduce){body[data-ar-game] :is(#cg-root,#rc-root,#fh-root,#pz-root,#dg-root,#ab-root,#mm-root,#xd-root,#bg-root){animation:none}}
+body[data-ar-game] main.wrap>section{animation:none!important;transform:none!important;filter:none!important}
+body[data-ar-game="snake"] .ar-stage{width:min(100%,calc(100dvh - 230px),820px)}
+body[data-ar-game] :is(#dg-root,#bg-root) *{min-width:0}
+body[data-ar-game] :is(#cg-root,#rc-root,#fh-root,#pz-root,#dg-root,#ab-root,#mm-root,#xd-root,#bg-root)>*{box-sizing:border-box;max-width:100%}
+body[data-ar-game] :is(#dg-root,#bg-root) :is(.dg-box,.bg-lobby,.dg-join,.bg-join,.bg-box){max-width:100%;box-sizing:border-box}
+body[data-ar-game] :is(#dg-root,#bg-root) input{width:100%;min-width:0;box-sizing:border-box}
+body[data-ar-game="chess"] #xd-root>.xd{max-width:min(100%,calc(100dvh - 250px),760px)}
+body[data-ar-game="memory"] #mm-root>.mm{max-width:min(100%,960px)}
+body[data-ar-game="puzzle"] #pz-root>.pz{max-width:min(100%,calc(100dvh - 200px),860px)}
+body[data-ar-game="find"] #fh-root>.fh{max-width:min(100%,1000px)}
+body[data-ar-game="race"] #rc-root>.rc{max-width:min(100%,1000px)}
+body[data-ar-game="bingo"] #bg-root>.bg{max-width:min(100%,1000px)}
+.xd-b{grid-template-rows:repeat(8,minmax(0,1fr));grid-template-columns:repeat(8,minmax(0,1fr))}.xd-b>*{min-width:0;min-height:0}

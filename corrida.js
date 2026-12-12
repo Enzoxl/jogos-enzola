@@ -101,7 +101,7 @@ function rcMount() { cancelAnimationFrame(rc.raf); if (rc.view === "race") rc.vi
 function rcStart() {
   const cv = $("#rc-cv"); if (!cv) return;
   const R = rc.runners, N = R.length, sim = rc.forced ? rcSimFor(R, rc.forced.winner) : rcSim(R, 1 / 60, true), dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = Math.min(560, cv.parentElement.clientWidth || 360), LH = 58, HDR = 8, H = HDR + LH * N + 8;
+  const W = Math.min(document.body.dataset.arGame ? 960 : 560, cv.parentElement.clientWidth || 360), LH = document.body.dataset.arGame ? Math.round(Math.max(58, Math.min(86, (innerHeight - 260) / 5))) : 58, HDR = 8, H = HDR + LH * N + 8;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
   const c = cv.getContext("2d"); c.scale(dpr, dpr);
   const x0 = 34, x1 = W - 40, t0 = performance.now(), COUNT = 2200; let skipped = false, doneAt = 0;

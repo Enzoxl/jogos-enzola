@@ -124,7 +124,7 @@ function snUI() {
     ${sn.newBest && sn.score ? `<p class="ar-nb">🎉 Novo recorde!</p>` : ""}<p>${sn.coins ? `+${sn.coins} Enzola Coins` : sn.capped ? "Limite de moedas de hoje atingido." : "Chegue a 3 pontos (nível 1) para ganhar moedas."}</p><button class="btn" data-sn="again">Jogar de novo</button></div>`;
 }
 function snFit() {
-  const cv = $("#sn-cv"); if (!cv) return; const w = Math.min(cv.parentElement.clientWidth || 360, 460), d = Math.min(window.devicePixelRatio || 1, 2.5);
+  const cv = $("#sn-cv"); if (!cv) return; const w = Math.min(cv.parentElement.clientWidth || 360, document.body.dataset.arGame ? Math.max(300, Math.min(innerHeight - 230, 820)) : 460), d = Math.min(window.devicePixelRatio || 1, 2.5);
   cv.style.width = cv.style.height = w + "px"; cv.width = cv.height = Math.round(w * d);
 }
 function snStop() { cancelAnimationFrame(snRaf); snRaf = 0 }
