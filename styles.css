@@ -2254,3 +2254,8 @@ button.bday-tag{cursor:pointer}.bday-tag.none{background:var(--tile);color:var(-
 .pt-kitchen{background:#ffe9a8!important}
 .pt-kitchen::before{content:"";position:absolute;left:0;right:0;bottom:0;height:37%;background:repeating-linear-gradient(90deg,#f4ecd8 0 40px,#e6dcc0 40px 80px);border-top:4px solid #d9c08a}
 .pt-counter{bottom:37%!important}
+/* balão de fala do bichinho: acompanha o tamanho do texto e fica centralizado acima da cabeça */
+.pt-hipw{position:absolute}
+.pt-say{position:absolute!important;bottom:100%;left:50%;translate:-50% -4px;width:max-content;max-width:min(240px,78vw);white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;margin:0;line-height:1.25}
+.pt-say::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.pt-say:empty{display:none}
