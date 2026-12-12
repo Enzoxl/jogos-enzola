@@ -90,7 +90,7 @@ function rcHTML() {
 function rcResHTML() {
   const r = rc.res, w = rc.runners[r.order[0]];
   const pod = r.order.map((i, k) => `<li class="${i === rc.pick ? "me" : ""}"><b>${k + 1}º</b><span>${esc(rc.runners[i].name)} <small>#${rc.runners[i].num}</small></span></li>`).join("");
-  return `<div class="ar-ov on cg-end"><div class="ar-box"><b>${r.win ? "Seu hipopótamo ganhou! 🏆" : "Não foi dessa vez"}</b><p><img class="rc-win" src="${w.img}" alt=""><br>Venceu <b>${esc(w.name)}</b> (#${w.num})</p><ol class="rc-pod">${pod}</ol>
+  return `<div class="rc-modal" data-rcg="close"><div class="ar-box rc-box" data-rcg="keep"><b>${r.win ? "Seu hipopótamo ganhou! 🏆" : "Não foi dessa vez"}</b><p><img class="rc-win" src="${w.img}" alt=""><br>Venceu <b>${esc(w.name)}</b> (#${w.num})</p><ol class="rc-pod">${pod}</ol>
     <p>${r.win ? `+${r.pay} Enzola Coins (aposta ${rc.bet}×${RC.mult})` : `−${rc.bet} Enzola Coins`}</p>
     <button class="btn" data-rcg="again">Correr de novo</button><button class="btn ghost" data-rcg="close">Fechar</button></div></div>`;
 }
@@ -148,7 +148,11 @@ function rcFinish(sim) {
   else if (pay) lg.goiabas = (lg.goiabas || 0) + pay;      // direto na carteira: aposta não conta pontos de grupo
   lgSave(true);
   rc.res = { order: sim.order, win, pay }; rc.view = "bet";
-  setTimeout(() => { if ($("#rc-root")) rcRender() }, 900);
+  // aviso imediato por cima da pista (vale também quando a pessoa pulou a corrida) e depois o quadro completo com o pódio
+  const stg = document.querySelector("#rc-root .rc-stage");
+  if (stg) { const f = document.createElement("div"); f.className = "rc-flash " + (win ? "win" : "lose"); f.setAttribute("role", "status"); f.innerHTML = win ? `🏆 Você ganhou!<small>+${pay} Enzola Coins</small>` : `😕 Você perdeu<small>−${rc.bet} Enzola Coins</small>`; stg.appendChild(f) }
+  const mg = $("#rc-msg"); if (mg) mg.textContent = win ? "Seu hipopótamo ganhou! 🏆" : "Não foi dessa vez.";
+  setTimeout(() => { if ($("#rc-root")) rcRender() }, 1700);
 }
 
 /* ---------- eventos ---------- */
@@ -158,6 +162,7 @@ document.addEventListener("click", e => {
   if (a === "pick") rc.pick = +v;
   else if (a === "bet") { rc.bet = v === "max" ? Math.min(RC.max, bal) : +v; if (rc.bet > bal) rc.bet = Math.max(RC.min, Math.min(RC.max, bal)) }
   else if (a === "new") { rcDeal() }
+  else if (a === "keep") return;
   else if (a === "close") { rc.res = null; if (rcServer() && !rc.round) { rcDeal(); return } }
   else if (a === "again") { rc.res = null; rcDeal() }
   else if (a === "skip") { if (rc.skip) rc.skip(); return }
