@@ -407,8 +407,10 @@ document.addEventListener("input", e => { if (lgS && e.target.id === "lg-in") lg
 function renderLingo() {
   const el = $("#idiomas"); if (!el) return;
   if (typeof rewardsCheck === "function") rewardsCheck();
-  const seg = `<div class="mg-seg" role="tablist" aria-label="Minigames"><button role="tab" aria-selected="${mgTab === "game"}" data-mg="game">🦛 Enzolingo</button><button role="tab" aria-selected="${mgTab === "album"}" data-mg="album">📖 Álbum${typeof chestBadge === "function" && user && chestBadge() > 0 ? ` <span class="mg-dot">${chestBadge()}</span>` : ""}</button><button role="tab" aria-selected="${mgTab === "arcade"}" data-mg="arcade">🎮 Outros jogos</button></div>`;
-  if (mgTab === "arcade" && typeof arcadeHTML === "function") { el.innerHTML = seg + arcadeHTML(); arcadeMount() }
+  const seg = `<div class="mg-seg" role="tablist" aria-label="Minigames"><button role="tab" aria-selected="${mgTab === "game"}" data-mg="game">🦛 Enzolingo</button><button role="tab" aria-selected="${mgTab === "pet"}" data-mg="pet">🐣 Bichinho</button><button role="tab" aria-selected="${mgTab === "album"}" data-mg="album">📖 Álbum${typeof chestBadge === "function" && user && chestBadge() > 0 ? ` <span class="mg-dot">${chestBadge()}</span>` : ""}</button><button role="tab" aria-selected="${mgTab === "arcade"}" data-mg="arcade">🎮 Outros jogos</button></div>`;
+  if (mgTab !== "pet" && typeof ptListenStop === "function") ptListenStop();
+  if (mgTab === "pet" && typeof ptMount === "function") { if (typeof snStop === "function") snStop(); el.innerHTML = seg + `<div id="pt-root"></div>`; ptMount() }
+  else if (mgTab === "arcade" && typeof arcadeHTML === "function") { el.innerHTML = seg + arcadeHTML(); arcadeMount() }
   else if (mgTab === "album" && typeof albumHTML === "function") { lg = lgLoad(); el.innerHTML = seg + albumHTML() + (typeof certHTML === "function" ? certHTML(["album"]) : ""); if (typeof certPreview === "function") certPreview() }
   else { if (typeof snStop === "function") snStop(); renderLingo0(); el.insertAdjacentHTML("afterbegin", seg); if (!lgS && typeof certHTML === "function") { lg = lgLoad(); el.insertAdjacentHTML("beforeend", certHTML(["lingo"])); certPreview() } }
 }
