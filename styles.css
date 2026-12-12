@@ -2166,3 +2166,5 @@ button.bday-tag{cursor:pointer}.bday-tag.none{background:var(--tile);color:var(-
 .sl-yt-go{position:absolute;left:8px;right:8px;top:100px;z-index:2;font-size:13px}
 
 .fl{max-width:400px;margin:0 auto;width:100%}.fl-stage canvas{width:100%;height:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+
+.ab{max-width:820px;margin:0 auto;width:100%}.ab-stage canvas{width:100%;height:auto;touch-action:none;user-select:none}.ab-lvs{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin:14px 0}.ab-lv{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border-radius:14px;background:var(--tile);border:1px solid var(--line-2);color:var(--fg);cursor:pointer}.ab-lv b{font-size:22px}.ab-lv span{color:#ffc93c;letter-spacing:2px}.ab-lv:disabled{opacity:.45;cursor:not-allowed}
