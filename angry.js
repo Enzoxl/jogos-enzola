@@ -227,7 +227,10 @@ function abLoop() {
   abRaf = requestAnimationFrame(f);
 }
 /* ---------- controles ---------- */
-function abPt(e) { const cv = $("#ab-cv"), r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * AB.W / r.width, y: (e.clientY - r.top) * AB.H / r.height } }
+const abRot = () => document.body.dataset.arGame === "angry" && matchMedia("(orientation:portrait) and (max-width:820px)").matches;
+function abPt(e) { const cv = $("#ab-cv"), r = cv.getBoundingClientRect();
+  if (abRot()) { const Wd = r.height, Hd = r.width, u = e.clientY - (r.top + r.height / 2), v = -(e.clientX - (r.left + r.width / 2)); return { x: (u + Wd / 2) * AB.W / Wd, y: (v + Hd / 2) * AB.H / Hd } }
+  return { x: (e.clientX - r.left) * AB.W / r.width, y: (e.clientY - r.top) * AB.H / r.height } }
 document.addEventListener("pointerdown", e => {
   const cv = $("#ab-cv"); if (!cv || !ab || ab.state !== "aim" || !ab.bird || !cv.contains(e.target)) return;
   const p = abPt(e); if (Math.hypot(p.x - ab.bird.x, p.y - ab.bird.y) > 70) return;

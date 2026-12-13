@@ -2400,3 +2400,10 @@ body[data-ar-game="flappy"] .fl-stage{height:calc(100dvh - 150px);max-height:980
 .fl-stage canvas{aspect-ratio:420/640}
 .ab-w{grid-column:1/-1;font:700 13px/1 var(--f-head,system-ui);letter-spacing:.04em;text-transform:uppercase;opacity:.75;margin-top:8px}.ab-lvs{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
 .ab-lvs{max-width:520px;margin:14px auto!important}
+
+/* celular em pé: o Enzola Furioso gira 90° e usa a altura inteira da tela */
+@media (orientation:portrait) and (max-width:820px){
+  body[data-ar-game="angry"] .ab-stage{position:relative;width:100%!important;height:min(calc(100dvh - 120px),calc((100vw - 8px)*1.7778));overflow:hidden;border-radius:14px}
+  body[data-ar-game="angry"] .ab-stage canvas{position:absolute;left:50%;top:50%;width:min(calc(100dvh - 120px),calc((100vw - 8px)*1.7778))!important;height:auto!important;max-width:none!important;transform:translate(-50%,-50%) rotate(90deg)}
+}
+body[data-ar-game="flappy"] .fl-stage{height:auto!important;aspect-ratio:auto!important;width:min(100%,calc((100dvh - 150px)*.65625))!important;margin-inline:auto}body[data-ar-game="flappy"] .fl-stage canvas{width:100%;height:auto;display:block}
