@@ -158,7 +158,8 @@ function renderChat() {
   box.innerHTML = chat.msgs.length ? chat.msgs.map(m => {
     const day = new Date(m.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
     const sep = day !== lastDay ? `<p class="chat-day">${day}</p>` : ""; lastDay = day;
-    return `${sep}<div class="msg ${m.sender === user.id ? "me" : ""}"><p>${esc(m.body).replace(/\n/g, "<br>")}</p><time>${new Date(m.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time></div>`;
+    const rich = typeof msgRich === "function" ? msgRich(m.body, m.sender === user.id) : null;
+    return `${sep}<div class="msg ${m.sender === user.id ? "me" : ""}${rich ? " rich" : ""}">${rich || `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}<time>${new Date(m.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time></div>`;
   }).join("") : `<p class="chat-empty">Comece a conversa. Que tal comentar o jogo que ${esc(pName(pOf(chat.uid)))} está jogando?</p>`;
   box.scrollTop = box.scrollHeight;
 }

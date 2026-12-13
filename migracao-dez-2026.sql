@@ -1,0 +1,115 @@
+-- =====================================================================
+-- Jogos Enzola — atualização de dezembro de 2026
+-- Supabase: SQL Editor > New query > cole tudo > Run. Pode rodar de novo quantas vezes quiser
+-- (nada é apagado nem duplicado). Rode DEPOIS do migracao.sql.
+--
+-- O que ela adiciona:
+--   1) Ranking entre amigos nos minigames (game_scores + função score_submit)
+--   2) Curtidas e visualizações dos stories (story_likes, story_views)
+--   3) Moedas dos jogos novos (earn_rules): Runner, 2048, Torre, variações do Termo, Damas, Xadrez,
+--      Truco, Batalha Naval e Stop — com limite por jogada e por dia, como os outros jogos
+--   4) Salas online dos minigames: canal privado "mg:<jogo>:<CÓDIGO>" (Stop, Truco, Batalha Naval,
+--      Damas, Xadrez e Termo Duelo), liberado para quem está logado
+-- Sem esta atualização o site continua funcionando: o ranking mostra só o recorde do aparelho e
+-- curtir story avisa que falta atualizar o banco.
+-- =====================================================================
+begin;
+
+-- 1) Ranking dos minigames ------------------------------------------------
+create table if not exists public.game_scores (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  game       text not null check (game ~ '^[a-z0-9-]{2,20}$'),
+  score      integer not null check (score between 0 and 100000000),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, game)
+);
+create index if not exists game_scores_game_idx on public.game_scores (game, score desc);
+alter table public.game_scores enable row level security;
+-- cada um vê o próprio recorde e o dos amigos; ninguém grava direto (só pela função abaixo)
+drop policy if exists game_scores_sel on public.game_scores;
+create policy game_scores_sel on public.game_scores for select to authenticated
+  using (user_id = auth.uid() or public.is_friend(auth.uid(), user_id));
+revoke insert, update, delete on public.game_scores from anon, authenticated;
+
+-- guarda só se for recorde (maior é melhor; p_low = true quando menor é melhor). Limite de plausibilidade por jogo.
+create or replace function public.score_submit(p_game text, p_score integer, p_low boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); cur integer; cap integer;
+begin
+  if uid is null then raise exception 'Entre na sua conta'; end if;
+  if p_game !~ '^[a-z0-9-]{2,20}$' then raise exception 'Jogo inválido'; end if;
+  cap := case p_game when 'flappy' then 2000 when 'snake' then 600 when 'runner' then 200000 when 'g2048' then 2000000
+                     when 'torre' then 3000 when 'angry' then 2000000 else 1000000 end;
+  if p_score is null or p_score < 0 or p_score > cap then raise exception 'Pontuação inválida'; end if;
+  select score into cur from public.game_scores where user_id = uid and game = p_game;
+  if cur is null or (not p_low and p_score > cur) or (p_low and p_score < cur) then
+    insert into public.game_scores (user_id, game, score, updated_at) values (uid, p_game, p_score, now())
+    on conflict (user_id, game) do update set score = excluded.score, updated_at = now();
+    return jsonb_build_object('best', true);
+  end if;
+  return jsonb_build_object('best', false);
+end $$;
+revoke all on function public.score_submit(text, integer, boolean) from public, anon;
+grant execute on function public.score_submit(text, integer, boolean) to authenticated;
+
+-- 2) Stories: curtidas e visualizações ------------------------------------
+create table if not exists public.story_likes (
+  story_id   uuid not null references public.stories(id) on delete cascade,
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (story_id, user_id)
+);
+create table if not exists public.story_views (
+  story_id   uuid not null references public.stories(id) on delete cascade,
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (story_id, user_id)
+);
+alter table public.story_likes enable row level security;
+alter table public.story_views enable row level security;
+-- quem pode ver o story (o dono ou amigos, enquanto não expirou) pode curtir/marcar que viu
+create or replace function public.story_visible(s uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.stories x where x.id = s and (x.user_id = auth.uid() or (x.expires_at > now() and public.is_friend(auth.uid(), x.user_id))))
+$$;
+revoke all on function public.story_visible(uuid) from public, anon;
+grant execute on function public.story_visible(uuid) to authenticated;
+create or replace function public.story_owner(s uuid) returns uuid language sql stable security definer set search_path = public as $$
+  select user_id from public.stories where id = s $$;
+revoke all on function public.story_owner(uuid) from public, anon;
+grant execute on function public.story_owner(uuid) to authenticated;
+
+drop policy if exists story_likes_sel on public.story_likes;
+create policy story_likes_sel on public.story_likes for select to authenticated using (user_id = auth.uid() or public.story_owner(story_id) = auth.uid());
+drop policy if exists story_likes_ins on public.story_likes;
+create policy story_likes_ins on public.story_likes for insert to authenticated with check (user_id = auth.uid() and public.story_visible(story_id) and public.story_owner(story_id) <> auth.uid());
+drop policy if exists story_likes_del on public.story_likes;
+create policy story_likes_del on public.story_likes for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists story_views_sel on public.story_views;
+create policy story_views_sel on public.story_views for select to authenticated using (user_id = auth.uid() or public.story_owner(story_id) = auth.uid());
+drop policy if exists story_views_ins on public.story_views;
+create policy story_views_ins on public.story_views for insert to authenticated with check (user_id = auth.uid() and public.story_visible(story_id) and public.story_owner(story_id) <> auth.uid());
+
+-- 3) Moedas dos jogos novos (por jogada, por dia) ---------------------------
+-- (só se a carteira no servidor já existir; se não existir, os jogos funcionam igual, só sem dar moedas)
+do $$ begin
+  if to_regclass('public.earn_rules') is not null then
+    insert into public.earn_rules (source, per_call, per_day) values
+      ('runner', 40, 80), ('g2048', 40, 80), ('torre', 40, 80), ('termo_mais', 25, 80),
+      ('damas', 20, 60), ('chess', 25, 60), ('truco', 18, 60), ('naval', 18, 60), ('stop', 15, 45)
+    on conflict (source) do update set per_call = excluded.per_call, per_day = excluded.per_day;
+  else
+    raise notice 'Tabela earn_rules não existe: moedas dos jogos novos puladas.';
+  end if;
+end $$;
+
+-- 4) Salas online dos minigames ---------------------------------------------
+drop policy if exists "minigames: salas leem" on realtime.messages;
+create policy "minigames: salas leem" on realtime.messages for select to authenticated using (
+  realtime.topic() ~ '^mg:(stop|truco|naval|damas|chess|termo-duelo):[A-Z0-9]{5}$');
+drop policy if exists "minigames: salas enviam" on realtime.messages;
+create policy "minigames: salas enviam" on realtime.messages for insert to authenticated with check (
+  realtime.topic() ~ '^mg:(stop|truco|naval|damas|chess|termo-duelo):[A-Z0-9]{5}$');
+
+commit;

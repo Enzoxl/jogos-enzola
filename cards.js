@@ -56,7 +56,7 @@ function cgCardHTML(c, o = {}) {
   }).join("");
   return `<div class="cg-card ${rc} ${o.size || ""} ${o.cls || ""}" data-cid="${c.id}">${art}<div class="cg-top"><b>${esc(c.name)}</b><em>${c.type === "joker" ? "Coringa" : CG_RAR[c.rar]}</em></div><div class="cg-stats">${rows}</div></div>`;
 }
-const cgBackHTML = (cls = "") => `<div class="cg-card cg-bk ${cls}"><div class="cg-bkin"><img src="hipopotamo.webp" alt="" draggable="false"><span>ENZOLA</span></div></div>`;
+const cgBackHTML = (cls = "") => `<div class="cg-card cg-bk ${cls}"><div class="cg-bkin"><img src="jogos/enzola.webp" alt="" draggable="false"><span>ENZOLA</span></div></div>`;
 
 /* ---------- estado ---------- */
 let cg = { view: "menu", diff: "normal" };
@@ -111,7 +111,7 @@ function cgHTML() {
   if (cg.view === "game") return cgGameHTML();
   if (cg.view === "pvp") return cgPvHTML();
   const st = cgStats();
-  return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b class="cg-ttl">Duelo de Cartas</b></div>
+  return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b class="cg-ttl">Duelo de Cartas</b></div>
     <div class="cg-hero"><div class="cg-fan">${["festeiro", "joker", "rei"].map((id, i) => cgCardHTML(cgById(id), { size: "sm", cls: "fan f" + i })).join("")}</div>
       <p class="muted">Monte sua mão de 5 cartas, escolha o atributo certo e vença 3 de 5 rodadas contra o computador.</p></div>
     <div class="cg-diff" role="group" aria-label="Dificuldade">${Object.keys(CG_DIFF).map(d => `<button class="chip" aria-pressed="${cg.diff === d}" data-cg="diff:${d}">${CG_DIFF[d]}<small> ×${CG_REWARD.mult[d]}</small></button>`).join("")}</div>

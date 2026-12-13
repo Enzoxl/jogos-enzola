@@ -86,7 +86,7 @@ function fhHTML() {
     <div class="fh-find"><img src="hipopotamo.webp" alt=""><span>Ache o <b>Enzola</b> (o hipopótamo sem fantasia!) · Achou: <b id="fh-f">${fh.found}</b></span></div>
     <div class="fh-stage"><canvas id="fh-cv" aria-label="Cenário com vários personagens. Toque no Enzola." role="img"></canvas><div class="fh-msg" id="fh-m"></div></div>
 </div>`;
-  return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b class="cg-ttl">Cadê o Enzola?</b></div>
+  return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b class="cg-ttl">Cadê o Enzola?</b></div>
     <div class="cg-hero"><img class="fh-hero" src="hipopotamo.webp" alt=""><p class="muted">Cenários lotados de personagens, skins e fotos. Ache o Enzola antes que o tempo acabe: ${FH.rounds} fases, cada uma mais difícil.</p></div>
     <div class="cg-menu-a"><button class="btn" data-fh="play">Jogar</button><button class="btn ghost" data-ar-how="find">❓ Como jogar</button></div>
     <p class="muted ar-tip">Partidas: ${st.plays} · Melhor: ${st.best} fase${st.best === 1 ? "" : "s"} · Moedas hoje: ${st.earned}/${FH.dayCap}</p></div>`;

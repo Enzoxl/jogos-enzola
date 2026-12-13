@@ -764,7 +764,7 @@ function showSplash() {
     window.removeEventListener("resize", relayout); document.removeEventListener("keydown", onKey); stopFx();
     w.classList.add("out");
     if (splash.el) { fade(splash.gain, splash.el, 0, 300); const a = splash.el; setTimeout(() => a.pause(), 320) }
-    setTimeout(() => { w.remove(); document.documentElement.classList.remove("splash-on"); musicUI(); }, 350);
+    setTimeout(() => { w.remove(); document.documentElement.classList.remove("splash-on"); musicUI(); if (typeof lbAdMaybe === "function") setTimeout(lbAdMaybe, 250) }, 350);
     setTimeout(() => musicPlay(), 0);   // o toque em "Entrar" libera a playlist
   };
   // musicPlay checa splashOpen(): marca como saindo antes

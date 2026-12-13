@@ -198,7 +198,7 @@ function dgMount() { dgRender() }
 function dgRender() {
   const root = $("#dg-root"); if (!root) return;
   if (dg.view === "menu") {
-    root.innerHTML = `<div class="ar-game dg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b>🎨 Desenha &amp; Adivinha</b></div>
+    root.innerHTML = `<div class="ar-game dg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b>🎨 Desenha &amp; Adivinha</b></div>
       <div class="panel dg-box"><h3>Jogue com seus amigos</h3><p class="muted">Um desenha a palavra secreta, os outros tentam adivinhar no chat. Quanto mais rápido acertar, mais pontos. Todos desenham em turnos.</p>
       <div class="acts"><button class="btn" data-dg="create">Criar sala</button></div>
       <form id="dg-joinf" class="dg-join"><input id="dg-code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="CÓDIGO" aria-label="Código da sala"><button class="btn ghost" type="submit">Entrar</button></form>

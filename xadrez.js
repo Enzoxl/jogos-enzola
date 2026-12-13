@@ -2,7 +2,7 @@
    Xadrez completo (roque, en passant, promoção, xeque-mate, afogamento, repetição, 50 lances) contra o computador (3 níveis) ou em 2 jogadores no mesmo aparelho.
    As peças são personagens da loja: o Enzola é o rei do time branco e o Leão é o rei do time preto (sem as skins do Enzola). */
 const XD_SET = {
-  w: { K: ["Enzola", "hipopotamo.webp"], Q: ["Cavalo chique", "pecas/cavalo.webp"], R: ["Hulk Padre", "pecas/padre.webp"], B: ["Galo de casaco", "pecas/galo.webp"], N: ["Canguru Roger", "convite/c4.jpg"], P: ["Gatinho", "pecas/gato.webp"] },
+  w: { K: ["Enzola", "jogos/enzola.webp"], Q: ["Cavalo chique", "pecas/cavalo.webp"], R: ["Hulk Padre", "pecas/padre.webp"], B: ["Galo de casaco", "pecas/galo.webp"], N: ["Canguru Roger", "convite/c4.jpg"], P: ["Gatinho", "pecas/gato.webp"] },
   b: { K: ["Leão", "pecas/leao.webp"], Q: ["CJ", "pecas/cj.webp"], R: ["Lata roxa", "pecas/lata.webp"], B: ["Pica-pau", "pecas/picapau.webp"], N: ["Veadinho", "convite/c15.jpg"], P: ["Hamster", "pecas/hamster.webp"] },
 };
 const XD_SYM = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" }, XD_PN = { K: "Rei", Q: "Rainha", R: "Torre", B: "Bispo", N: "Cavalo", P: "Peão" };
@@ -110,20 +110,44 @@ function xdBest(s, depth) {
 /* ---------- partida ---------- */
 let xd = { view: "menu", mode: "bot", lv: "medio", s: null, hist: [], sel: -1, tos: [], last: null, over: "", think: false, promo: null, reps: {} };
 function xdNew() {
-  const s = xdStart(); xd = { ...xd, view: "game", s, hist: [], sel: -1, tos: [], last: null, over: "", think: false, promo: null, reps: { [xdKey(s)]: 1 }, cap: { w: [], b: [] } };
+  const s = xdStart(); xd = { ...xd, view: "game", s, hist: [], moves: [], sel: -1, tos: [], last: null, over: "", think: false, promo: null, reps: { [xdKey(s)]: 1 }, cap: { w: [], b: [] } };
   xdRender();
 }
-function xdApply(m) {
+/* ---------- online (sala com código): quem cria joga de brancas; os lances são conferidos pelas regras dos dois lados ---------- */
+const XO = { R: null, err: "" };
+function xdOnline(code) {
+  if (XO.R) XO.R.leave(); XO.err = "";
+  const R = XO.R = mgRoom("chess", code || MG_CODE(), {
+    max: 2,
+    onPlayers: (pl, becameHost) => { if (R.host && pl.length >= 2 && (xd.mode !== "online" || xd.view !== "game")) xdOnStart("w"); else xdRender() },
+    onEv: p => {
+      if (p.k === "start") { xd.mode = "online"; xd.color = p.hostColor === "w" ? "b" : "w"; xdNew() }
+      else if (p.k === "mv" && xd.mode === "online" && xd.view === "game") { if (p.n !== xd.hist.length) { XO.R.send("ev", { k: "sync?" }); return } const m = xdLegal(xd.s).find(x => x[0] === p.m[0] && x[1] === p.m[1] && (x[3] || "") === (p.m[3] || "")); if (m) xdApply(m, true) }
+      else if (p.k === "sync?" && R.host) R.send("ev", { k: "sync", hist: xd.hist.length, moves: xd.moves || [] })
+      else if (p.k === "sync" && !R.host) { const mvs = p.moves || []; xdNew(); for (const mm of mvs) { const m = xdLegal(xd.s).find(x => x[0] === mm[0] && x[1] === mm[1] && (x[3] || "") === (mm[3] || "")); if (m) xdApply(m, true) } }
+      else if (p.k === "resign") { xd.over = `${p.c === "w" ? "Brancas" : "Pretas"} desistiram. Você venceu!`; xdRender() }
+    },
+    onError: () => { XO.R = null; XO.err = "Não consegui entrar na sala. Confira o código ou tente de novo."; xd.view = "menu"; xdRender() },
+    onFull: () => { R.leave(); XO.R = null; XO.err = "Essa sala já tem 2 jogadores."; xd.view = "menu"; xdRender() },
+  });
+  xd.mode = "online"; xd.view = "wait"; xdRender();
+}
+function xdOnStart(hostColor) { xd.mode = "online"; xd.color = hostColor; XO.R.send("ev", { k: "start", hostColor }); xdNew() }
+function xdApply(m, fromNet) {
   const s = xd.s, cap = s.b[m[1]] || (m[2] === "ep" ? (s.turn === "w" ? "bP" : "wP") : null);
   xd.hist.push({ s, last: xd.last, cap: { w: xd.cap.w.slice(), b: xd.cap.b.slice() }, reps: { ...xd.reps }, over: xd.over });
   if (cap) xd.cap[cap[0]].push(cap[1]);
   const n = xdMake(s, m); xd.s = n; xd.last = [m[0], m[1]]; xd.sel = -1; xd.tos = []; xd.promo = null;
+  xd.moves = [...(xd.moves || []), [m[0], m[1], m[2] || "", m[3] || ""]];
+  if (xd.mode === "online" && !fromNet && XO.R) XO.R.send("ev", { k: "mv", m: [m[0], m[1], m[2] || "", m[3] || ""], n: xd.hist.length - 1 });
   const k = xdKey(n); xd.reps[k] = (xd.reps[k] || 0) + 1;
   const ms = xdLegal(n), chk = xdInCheck(n);
   if (!ms.length) xd.over = chk ? `Xeque-mate! ${n.turn === "w" ? "Time preto" : "Time branco"} venceu.` : "Empate por afogamento (rei sem jogadas).";
   else if (xd.reps[k] >= 3) xd.over = "Empate por repetição de posição.";
   else if (n.hm >= 100) xd.over = "Empate pela regra dos 50 lances.";
   else if (xdInsuff(n.b)) xd.over = "Empate: material insuficiente.";
+  if (xd.over && xd.mode === "online" && /vence/.test(xd.over) && xd.s.turn !== xd.color) mgEarn("chess", 20, "chess:" + (XO.R ? XO.R.code : "") + ":" + xd.hist.length);
+  if (xd.over && xd.mode === "bot" && /branco venceu/.test(xd.over)) mgEarn("chess", { facil: 6, medio: 12, dificil: 18, mestre: 25 }[xd.lv] || 10, "chessbot:" + Date.now());
   xdRender();
   if (!xd.over && xd.mode === "bot" && n.turn === "b") {
     xd.think = true; xdRender();
@@ -133,6 +157,7 @@ function xdApply(m) {
 function xdClick(i) {
   if (xd.over || xd.think || xd.promo) return;
   if (xd.mode === "bot" && xd.s.turn !== "w") return;
+  if (xd.mode === "online" && xd.s.turn !== xd.color) return;
   const s = xd.s, p = s.b[i];
   if (xd.sel >= 0) {
     const mv = xd.tos.filter(m => m[1] === i);
@@ -142,38 +167,49 @@ function xdClick(i) {
   xdRender();
 }
 function xdUndo() {
-  if (xd.think || !xd.hist.length) return;
+  if (xd.think || !xd.hist.length || xd.mode === "online") return;
   let h = xd.hist.pop(); if (xd.mode === "bot" && xd.hist.length && h.s.turn === "b") h = xd.hist.pop();
   xd.s = h.s; xd.last = h.last; xd.cap = h.cap; xd.reps = h.reps; xd.over = ""; xd.sel = -1; xd.tos = []; xd.promo = null; xdRender();
 }
 const xdCut = s => /^pecas\/|^hipopotamo/.test(s);
 const xdPiece = p => `<span class="xd-p ${p[0]}${xdCut(XD_SET[p[0]][p[1]][1]) ? " cut" : ""}" title="${XD_SET[p[0]][p[1]][0]} (${XD_PN[p[1]]})"><img src="${XD_SET[p[0]][p[1]][1]}" alt="${XD_SET[p[0]][p[1]][0]}" draggable="false"><i>${XD_SYM[p[1]]}</i></span>`;
 function xdHTML() {
-  if (xd.view === "menu") return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b class="cg-ttl">Xadrez dos Personagens</b></div>
+  if (xd.view === "menu") return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b class="cg-ttl">Xadrez dos Personagens</b></div>
     <p class="muted ar-tip">Xadrez de verdade com os personagens da loja: o <b>Enzola</b> é o rei do seu time. Você joga de brancas.</p>
     <div class="cg-diff" role="group" aria-label="Modo">${Object.keys(XD_LV).map(l => `<button class="chip" aria-pressed="${xd.mode === "bot" && xd.lv === l}" data-xd="bot:${l}">🤖 ${XD_LV[l][0]}</button>`).join("")}<button class="chip" aria-pressed="${xd.mode === "two"}" data-xd="two">👥 2 jogadores</button></div>
-    <div class="cg-menu-a"><button class="btn" data-xd="start">▶ Jogar</button><button class="btn ghost" data-ar-how="chess">❓ Como jogar</button></div></div>`;
+    <div class="cg-menu-a"><button class="btn" data-xd="start">▶ Jogar</button><button class="btn ghost" data-ar-how="chess">❓ Como jogar</button></div>
+    ${typeof mgLobbyHTML === "function" ? mgLobbyHTML({ game: "chess", title: "🌐 Online com um amigo", text: "Crie uma sala e mande o código (ou convide pelo chat). Quem cria joga de brancas.", err: XO.err }) : ""}</div>`;
+  if (xd.view === "wait") return `<div class="ar-game xd">${mgRoomBar(XO.R, "Xadrez", 'data-xd="menu"')}<div class="panel dg-box"><h3>Sala ${esc(XO.R.code)}</h3>${mgPlayersHTML(XO.R)}<p class="muted">Esperando o amigo entrar… a partida começa sozinha.</p></div></div>`;
   const s = xd.s, chk = !xd.over && xdInCheck(s), kp = chk ? xdKing(s.b, s.turn) : -1, tosSet = new Set(xd.tos.map(m => m[1]));
-  let sq = ""; for (let i = 0; i < 64; i++) {
+  let sq = ""; const flip = xd.mode === "online" && xd.color === "b";
+  for (let j = 0; j < 64; j++) { const i = flip ? 63 - j : j;
     const r = i >> 3, c = i & 7, p = s.b[i], cls = ["xd-s", (r + c) % 2 ? "dk" : "lt"];
     if (xd.sel === i) cls.push("sel"); if (xd.last && (xd.last[0] === i || xd.last[1] === i)) cls.push("lm"); if (kp === i) cls.push("chk");
     if (tosSet.has(i)) cls.push(p || (s.b[xd.sel] && s.b[xd.sel][1] === "P" && i === s.ep) ? "cap" : "mv");
     sq += `<button class="${cls.join(" ")}" data-xd="sq:${i}" aria-label="${String.fromCharCode(97 + c)}${8 - r}${p ? " " + XD_SET[p[0]][p[1]][0] : ""}">${p ? xdPiece(p) : ""}</button>`;
   }
-  const status = xd.over ? `<b class="xd-end">${esc(xd.over)}</b>` : xd.think ? `🤖 Pensando…` : `${s.turn === "w" ? "Vez do time branco" : "Vez do time preto"}${xd.mode === "bot" && s.turn === "w" ? " (você)" : ""}${chk ? " · <b class=\"xd-chk\">XEQUE!</b>" : ""}`;
+  const status = xd.over ? `<b class="xd-end">${esc(xd.over)}</b>` : xd.think ? `🤖 Pensando…` : xd.mode === "online" ? `${s.turn === xd.color ? "Sua vez" : "Vez do amigo"} (você joga de ${xd.color === "w" ? "brancas" : "pretas"})${chk ? " · <b class=\"xd-chk\">XEQUE!</b>" : ""}` : `${s.turn === "w" ? "Vez do time branco" : "Vez do time preto"}${xd.mode === "bot" && s.turn === "w" ? " (você)" : ""}${chk ? " · <b class=\"xd-chk\">XEQUE!</b>" : ""}`;
   const capRow = c => `<div class="xd-cap">${xd.cap[c].map(k => `<img src="${XD_SET[c][k][1]}" alt="${XD_SET[c][k][0]}" title="${XD_SET[c][k][0]}">`).join("")}</div>`;
-  return `<div class="ar-game xd"><div class="ar-hud"><button class="btn ghost sm" data-xd="menu">✕ Sair</button><span class="xd-st" aria-live="polite">${status}</span><button class="iconbtn" data-xd="undo" aria-label="Desfazer jogada" title="Desfazer">↶</button><button class="btn ghost sm" data-xd="start">Nova</button></div>
+  return `<div class="ar-game xd"><div class="ar-hud"><button class="btn ghost sm" data-xd="menu">✕ Sair</button><span class="xd-st" aria-live="polite">${status}</span>${xd.mode === "online" ? `<button class="btn ghost sm" data-xd="resign">Desistir</button>` : `<button class="iconbtn" data-xd="undo" aria-label="Desfazer jogada" title="Desfazer">↶</button><button class="btn ghost sm" data-xd="start">Nova</button>`}</div>
     ${capRow("w")}<div class="xd-wrap"><div class="xd-b" role="grid" aria-label="Tabuleiro de xadrez">${sq}</div>
     ${xd.promo ? `<div class="xd-pro"><div class="ar-card2"><b>Promover o peão para:</b><div class="xd-pr">${["Q", "R", "B", "N"].map(k => `<button class="btn ghost" data-xd="pr:${k}">${xdPiece(s.turn + k)}<small>${XD_PN[k]}</small></button>`).join("")}</div></div></div>` : ""}
-    ${xd.over ? `<div class="xd-pro"><div class="ar-card2"><h3>${/vence/.test(xd.over) ? "🏆" : "🤝"} Fim de jogo</h3><p>${esc(xd.over)}</p><div class="acts"><button class="btn" data-xd="start">Jogar de novo</button><button class="btn ghost" data-xd="menu">Menu</button></div></div></div>` : ""}</div>${capRow("b")}</div>`;
+    ${xd.over ? `<div class="xd-pro"><div class="ar-card2"><h3>${/vence/.test(xd.over) ? "🏆" : "🤝"} Fim de jogo</h3><p>${esc(xd.over)}</p><div class="acts">${xd.mode === "online" ? (XO.R && XO.R.host ? `<button class="btn" data-xd="rematch">Revanche (trocando as cores)</button>` : `<span class="muted">Esperando o anfitrião pedir revanche…</span>`) : `<button class="btn" data-xd="start">Jogar de novo</button>`}<button class="btn ghost" data-xd="menu">Menu</button></div></div></div>` : ""}</div>${capRow("b")}</div>`;
 }
 function xdRender() { const r = $("#xd-root"); if (r) r.innerHTML = xdHTML() }
-function xdMount() { xd.view = "menu"; xd.think = false; xdRender() }
+function xdMount() {
+  if (window.mgPending && window.mgPending.game === "chess") { const c = window.mgPending.code; window.mgPending = null; xdOnline(c); return }
+  if (XO.R && xd.mode === "online") { xdRender(); return }
+  xd.view = "menu"; xd.think = false; xdRender() }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-xd]"); if (!b || !$("#xd-root") || !$("#xd-root").contains(b)) return;
   const [a, v] = b.dataset.xd.split(":");
   if (a === "bot") { xd.mode = "bot"; xd.lv = v; xdRender() } else if (a === "two") { xd.mode = "two"; xdRender() }
-  else if (a === "start") xdNew(); else if (a === "menu") { xd.view = "menu"; xd.think = false; xdRender() }
+  else if (a === "start") { if (xd.mode === "online") xd.mode = "bot"; xdNew() } else if (a === "menu") { if (XO.R) { XO.R.leave(); XO.R = null; xd.mode = "bot" } xd.view = "menu"; xd.think = false; xdRender() }
+  else if (a === "resign" && XO.R && !xd.over) { XO.R.send("ev", { k: "resign", c: xd.color }); xd.over = "Você desistiu."; xdRender() }
+  else if (a === "rematch" && XO.R && XO.R.host) xdOnStart(xd.color === "w" ? "b" : "w")
   else if (a === "sq") xdClick(+v); else if (a === "undo") xdUndo();
   else if (a === "pr") { const m = (xd.promo || []).find(x => x[3] === v); if (m) xdApply(m) }
 });
+
+document.addEventListener("click", e => { if (e.target.closest("[data-mg-create='chess']") && $("#xd-root")) xdOnline() });
+document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("[data-mg-join='chess']"); if (!f) return; e.preventDefault(); const c = f.querySelector("input").value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) { XO.err = "O código tem 5 letras/números."; xdRender(); return } xdOnline(c) });

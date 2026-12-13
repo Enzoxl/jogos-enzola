@@ -1,9 +1,9 @@
 /* Jogos Enzola — Enzola Furioso (estilo Angry Birds) na aba "Outros jogos"
    Estique o estilingue, solte o Enzola e derrube as máscaras (a máscara da skin Free Fire) e as estruturas.
    Física própria simples: círculos e caixas sem rotação, com dano por impacto. Progresso e estrelas guardados no aparelho. */
-const AB = { W: 800, H: 450, g: 900, gy: 392, sx: 130, sy: 300, maxPull: 80, power: 7.2 };
+const AB = { W: 800, H: 450, g: 900, gy: 392, sx: 130, sy: 300, maxPull: 104, power: 5.9 };
 let ab = null, abRaf = 0, abImgs = {};
-const abImg = k => { if (!abImgs[k]) { const i = new Image(); i.src = k === "bird" ? "hipopotamo.webp" : "loja/ff-mascara.png"; abImgs[k] = i } return abImgs[k] };
+const abImg = k => { if (!abImgs[k]) { const i = new Image(); i.src = k === "bird" ? "jogos/enzola.webp" : "loja/ff-mascara.png"; abImgs[k] = i } return abImgs[k] };
 const abSave = () => { try { return JSON.parse(localStorage.getItem("ab-save") || "{}") } catch { return {} } };
 const abPut = o => { try { localStorage.setItem("ab-save", JSON.stringify(o)) } catch { } };
 /* tipos: wood (madeira), stone (pedra), glass (vidro), en (inimigo), bird */
@@ -69,13 +69,13 @@ function abNew(lv) {
 function abLoad() { ab.bird = { k: "bird", c: true, x: AB.sx, y: AB.sy, vx: 0, vy: 0, r: 15, m: 2.4, hp: 1e9, fly: false, still: 0 }; ab.state = "aim"; ab.trail = []; ab.pull = null }
 function abHTML() {
   const sv = abSave();
-  if (!ab || ab.view === "menu") return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b class="cg-ttl">Enzola Furioso</b></div>
+  if (!ab || ab.view === "menu") return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b class="cg-ttl">Enzola Furioso</b></div>
     <p class="muted ar-tip">Estique o estilingue, solte o Enzola e derrube todas as máscaras! São 20 fases em 4 mundos, cada vez mais difíceis!</p>
     <div class="ab-lvs">${AB_LV.map((l, i) => { const wl = i % 5 === 0 ? `<em class="ab-w">${abWorld(i).n}</em>` : ""; const open = i === 0 || (sv.s && sv.s[i - 1]); const s = (sv.s && sv.s[i]) || 0; return `${wl}<button class="ab-lv" ${open ? "" : "disabled"} data-ab="go:${i}"><b>${open ? i + 1 : "🔒"}</b><span>${"★".repeat(s)}${"☆".repeat(3 - s)}</span></button>` }).join("")}</div>
     <div class="cg-menu-a"><button class="btn ghost" data-ar-how="angry">❓ Como jogar</button></div></div>`;
   return `<div class="ar-game ab"><div class="ar-hud"><button class="btn ghost sm" data-ab="menu">✕ Fases</button><div class="ar-sc"><span>Fase</span><b>${ab.lv + 1}</b></div><div class="ar-sc"><span>Pontos</span><b id="ab-sc">${ab.score}</b></div><div class="ar-sc"><span>Enzolas</span><b id="ab-bd">${ab.birds + (ab.bird ? 1 : 0)}</b></div></div>
     <div class="ar-stage ab-stage"><canvas id="ab-cv" width="${AB.W}" height="${AB.H}" aria-label="Enzola Furioso" role="img"></canvas></div>
-    <p class="muted ar-tip">Arraste o Enzola para trás no estilingue e solte. Quanto mais esticar, mais forte!</p></div>`;
+    <p class="muted ar-tip">Encoste em qualquer lugar da tela e arraste para trás; solte para lançar. A barrinha mostra a força — vermelho é o máximo.</p></div>`;
 }
 function abRender() { const r = $("#ab-root"); if (r) r.innerHTML = abHTML(); if ($("#ab-cv")) abLoop() }
 function abMount() { cancelAnimationFrame(abRaf); abRaf = 0; ab = { view: "menu" }; abRender() }
@@ -164,6 +164,7 @@ function abEnd(win) {
   if (win) {
     const left = ab.birds; ab.score += left * 10000; ab.stars = left >= Math.ceil(ab.total / 2) ? 3 : left >= 1 ? 2 : 1;
     const sv = abSave(); sv.s = sv.s || []; sv.hs = sv.hs || []; if ((sv.s[ab.lv] || 0) < ab.stars) sv.s[ab.lv] = ab.stars; if ((sv.hs[ab.lv] || 0) < ab.score) sv.hs[ab.lv] = ab.score; abPut(sv);
+    if (typeof hubScore === "function") hubScore("angry", sv.hs.reduce((a, b) => a + (b || 0), 0));   // ranking: soma dos recordes das fases
   }
   abRenderOv();
 }
@@ -186,11 +187,14 @@ function abDraw(cx) {
   cx.strokeStyle = "#5a3a1a"; cx.lineCap = "round"; cx.lineWidth = 9; cx.beginPath(); cx.moveTo(sx, gy); cx.lineTo(sx, sy + 40); cx.stroke();
   cx.lineWidth = 7; cx.beginPath(); cx.moveTo(sx, sy + 40); cx.lineTo(sx - 14, sy - 8); cx.stroke();
   const bd = ab.bird, pos = bd && !bd.fly ? bd : null;
-  if (pos) { cx.strokeStyle = "#3a2410"; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(sx - 12, sy - 6); cx.lineTo(pos.x, pos.y); cx.stroke() }
-  // trajetória prevista
+  const pv = ab.pv || { dx: 0, dy: 0 }, ten = ab.drag ? Math.min(1, Math.hypot(pv.dx, pv.dy) / AB.maxPull) : 0, full = ten > .985;
+  if (pos) { cx.strokeStyle = full ? "#e11d48" : "#3a2410"; cx.lineWidth = 4 + ten * 3; cx.beginPath(); cx.moveTo(sx - 12, sy - 6); cx.lineTo(pos.x, pos.y); cx.stroke() }
+  // trajetória prevista (com a força real do puxão)
   if (ab.state === "aim" && ab.drag && pos) {
-    const vx = (sx - pos.x) * AB.power, vy = (sy - pos.y) * AB.power; cx.fillStyle = "rgba(255,255,255,.9)";
-    for (let i = 1; i <= 14; i++) { const t = i * .075; cx.beginPath(); cx.arc(pos.x + vx * t, pos.y + vy * t + .5 * AB.g * t * t, 3.2 - i * .1, 0, 7); cx.fill() }
+    const vx = -pv.dx * AB.power, vy = -pv.dy * AB.power; cx.fillStyle = full ? "rgba(255,214,102,.95)" : "rgba(255,255,255,.9)";
+    for (let i = 1; i <= 18; i++) { const t = i * .07; cx.beginPath(); cx.arc(pos.x + vx * t, pos.y + vy * t + .5 * AB.g * t * t, Math.max(1.4, 3.4 - i * .1), 0, 7); cx.fill() }
+    // medidor de força
+    cx.save(); cx.translate(sx - 46, sy - 62); cx.fillStyle = "rgba(0,0,0,.35)"; cx.fillRect(0, 0, 10, 56); const hh = 56 * ten, gr = cx.createLinearGradient(0, 56, 0, 0); gr.addColorStop(0, "#4ade80"); gr.addColorStop(.6, "#facc15"); gr.addColorStop(1, "#ef4444"); cx.fillStyle = gr; cx.fillRect(0, 56 - hh, 10, hh); cx.strokeStyle = "rgba(255,255,255,.8)"; cx.lineWidth = 1.5; cx.strokeRect(0, 0, 10, 56); cx.restore();
   }
   for (const [x, y] of ab.trail.filter((_, i) => i % 4 === 0)) { cx.fillStyle = "rgba(255,255,255,.55)"; cx.beginPath(); cx.arc(x, y, 3, 0, 7); cx.fill() }
   const bi = abImg("bird"), mi = abImg("mask");
@@ -203,14 +207,21 @@ function abDraw(cx) {
     if (b.k === "wood") { cx.beginPath(); const long = b.w > b.h; for (let k = 1; k < 3; k++) { if (long) { cx.moveTo(b.x - b.w / 2 + 3, b.y - b.h / 2 + k * b.h / 3); cx.lineTo(b.x + b.w / 2 - 3, b.y - b.h / 2 + k * b.h / 3) } else { cx.moveTo(b.x - b.w / 2 + k * b.w / 3, b.y - b.h / 2 + 3); cx.lineTo(b.x - b.w / 2 + k * b.w / 3, b.y + b.h / 2 - 3) } } cx.globalAlpha = .35; cx.stroke(); cx.globalAlpha = 1 }
     if (dmg > .45) { cx.strokeStyle = "rgba(0,0,0,.5)"; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(b.x - b.w / 3, b.y - b.h / 3); cx.lineTo(b.x, b.y); cx.lineTo(b.x + b.w / 4, b.y + b.h / 3); cx.stroke() }
   }
-  if (bd) { cx.save(); cx.translate(bd.x, bd.y); cx.rotate(bd.fly ? ab.t * 6 * Math.sign(bd.vx || 1) : 0);
-    const bw = bd.r * 2.9, bh = bw * 562 / 480; cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 6; cx.shadowOffsetY = 2;
+  if (bd) {
+    // sombra no chão (mais forte quanto mais perto) — o Enzola "pertence" ao cenário
+    const hgt = Math.max(0, gy - bd.y - bd.r), sa = Math.max(0, .32 - hgt / 900); if (sa > .01) { cx.fillStyle = `rgba(0,0,0,${sa})`; cx.beginPath(); cx.ellipse(bd.x, gy + 2, bd.r * (1.25 - Math.min(.6, hgt / 500)), 4.5, 0, 0, 7); cx.fill() }
+    cx.save(); cx.translate(bd.x, bd.y);
+    // no voo: aponta para onde vai e estica com a velocidade; parado: respira de leve
+    const sp = Math.hypot(bd.vx || 0, bd.vy || 0), st = bd.fly ? Math.min(.22, sp / 3000) : 0, br = bd.fly ? 0 : Math.sin(ab.t * 3.2) * .035;
+    cx.rotate(bd.fly ? Math.atan2(bd.vy, bd.vx) * .55 + Math.sin(ab.t * 9) * .05 * Math.min(1, sp / 400) : (ab.drag ? Math.atan2(-(ab.pv || { dy: 0 }).dy, -(ab.pv || { dx: 1 }).dx) * .25 : 0));
+    cx.scale(1 + st - br * .5, 1 - st * .7 + br);
+    const bw = bd.r * 2.9, bh = bw * 570 / 488; cx.shadowColor = "rgba(0,0,0,.3)"; cx.shadowBlur = 6; cx.shadowOffsetY = 2;
     if (bi.complete && bi.naturalWidth) cx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); else { cx.fillStyle = "#99f"; cx.beginPath(); cx.arc(0, 0, bd.r, 0, 7); cx.fill() }
     cx.restore() }
   // estilingue (parte da frente) + Enzolas esperando
   cx.strokeStyle = "#7a4e22"; cx.lineWidth = 8; cx.beginPath(); cx.moveTo(sx, sy + 40); cx.lineTo(sx + 14, sy - 6); cx.stroke();
   if (pos) { cx.strokeStyle = "#3a2410"; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(sx + 12, sy - 4); cx.lineTo(pos.x, pos.y); cx.stroke() }
-  for (let i = 0; i < ab.birds; i++) { if (bi.complete && bi.naturalWidth) cx.drawImage(bi, 20 + i * 30, gy - 34, 26, 30) }
+  for (let i = 0; i < ab.birds; i++) { if (!(bi.complete && bi.naturalWidth)) break; const hop = Math.max(0, Math.sin(ab.t * 2.4 + i * 1.7)) ** 8 * 7; cx.fillStyle = "rgba(0,0,0,.22)"; cx.beginPath(); cx.ellipse(33 + i * 30, gy + 1, 12 - hop * .6, 3, 0, 0, 7); cx.fill(); cx.drawImage(bi, 20 + i * 30, gy - 34 - hop, 26, 30) }
   for (const p of ab.parts) { cx.globalAlpha = Math.max(0, Math.min(1, p.t * 2)); cx.fillStyle = p.c; cx.fillRect(p.x, p.y, p.s, p.s) } cx.globalAlpha = 1;
   cx.textAlign = "center"; cx.font = "800 20px system-ui,sans-serif"; cx.lineJoin = "round"; cx.lineWidth = 5; cx.strokeStyle = "#123"; cx.fillStyle = "#ffd84a";
   for (const p of ab.pops) { cx.globalAlpha = Math.min(1, p.t * 2); cx.strokeText(p.txt, p.x, p.y); cx.fillText(p.txt, p.x, p.y) } cx.globalAlpha = 1;
@@ -221,8 +232,10 @@ function abLoop() {
   const f = now => {
     const cv = $("#ab-cv"); if (!cv || !ab || ab.view === "menu") { abRaf = 0; return }
     abRaf = requestAnimationFrame(f);
-    const dt = Math.min(.033, ((now - (ab.last || now)) / 1000) || 0); ab.last = now;
-    abStep(dt); abDraw(cv.getContext("2d"));
+    // física em passos fixos de 1/120 s: o lançamento e as colisões saem iguais em telas de 60 e 120 Hz
+    const dt = Math.min(.1, ((now - (ab.last || now)) / 1000) || 0); ab.last = now; ab.acc = (ab.acc || 0) + dt;
+    let n = 0; while (ab.acc >= 1 / 120 && n++ < 12) { abStep(1 / 120); ab.acc -= 1 / 120 } if (n >= 12) ab.acc = 0;
+    abDraw(cv.getContext("2d"));
   };
   abRaf = requestAnimationFrame(f);
 }
@@ -231,20 +244,33 @@ const abRot = () => document.body.dataset.arGame === "angry" && matchMedia("(ori
 function abPt(e) { const cv = $("#ab-cv"), r = cv.getBoundingClientRect();
   if (abRot()) { const Wd = r.height, Hd = r.width, u = e.clientY - (r.top + r.height / 2), v = -(e.clientX - (r.left + r.width / 2)); return { x: (u + Wd / 2) * AB.W / Wd, y: (v + Hd / 2) * AB.H / Hd } }
   return { x: (e.clientX - r.left) * AB.W / r.width, y: (e.clientY - r.top) * AB.H / r.height } }
+/* mira: encoste em QUALQUER ponto da tela e arraste para trás (como no Angry Birds). Perto do Enzola, ele segue o dedo;
+   longe dele, vale o arrasto a partir de onde o dedo encostou. No celular a força máxima chega com ~110 px de dedo. */
+function abGain() {
+  const cv = $("#ab-cv"); if (!cv) return 1; const r = cv.getBoundingClientRect(), long = abRot() ? r.height : r.width;
+  if (!long) return 1;
+  const need = AB.maxPull * long / AB.W, target = Math.min(150, Math.max(105, long * .16));   // px de dedo: sem ganho × desejado
+  return Math.max(1, need / target);
+}
 document.addEventListener("pointerdown", e => {
-  const cv = $("#ab-cv"); if (!cv || !ab || ab.state !== "aim" || !ab.bird || !cv.contains(e.target)) return;
-  const p = abPt(e); if (Math.hypot(p.x - ab.bird.x, p.y - ab.bird.y) > 70) return;
-  e.preventDefault(); ab.drag = true; ab.tip = false; try { cv.setPointerCapture(e.pointerId) } catch { }
+  const cv = $("#ab-cv"); if (!cv || !ab || ab.state !== "aim" || !ab.bird || !cv.contains(e.target) || e.button > 0) return;
+  const p = abPt(e), near = Math.hypot(p.x - ab.bird.x, p.y - ab.bird.y) < 60;
+  e.preventDefault(); ab.drag = true; ab.tip = false; ab.full = false;
+  ab.anchor = near ? { x: AB.sx, y: AB.sy, g: 1 } : { x: p.x, y: p.y, g: abGain() };
+  ab.pv = { dx: 0, dy: 0 };
+  try { cv.setPointerCapture(e.pointerId) } catch { }
 });
 document.addEventListener("pointermove", e => {
-  if (!ab || !ab.drag || !ab.bird) return; const p = abPt(e);
-  let dx = p.x - AB.sx, dy = p.y - AB.sy; const d = Math.hypot(dx, dy); if (d > AB.maxPull) { dx *= AB.maxPull / d; dy *= AB.maxPull / d }
-  ab.bird.x = AB.sx + dx; ab.bird.y = Math.min(AB.gy - ab.bird.r, AB.sy + dy);
+  if (!ab || !ab.drag || !ab.bird || !ab.anchor) return; const p = abPt(e), A = ab.anchor;
+  let dx = (p.x - A.x) * A.g, dy = (p.y - A.y) * A.g; const d = Math.hypot(dx, dy); if (d > AB.maxPull) { dx *= AB.maxPull / d; dy *= AB.maxPull / d }
+  ab.pv = { dx, dy };
+  const full = Math.hypot(dx, dy) >= AB.maxPull * .985; if (full && !ab.full && navigator.vibrate) try { navigator.vibrate(12) } catch { } ab.full = full;
+  ab.bird.x = AB.sx + dx; ab.bird.y = Math.min(AB.gy - ab.bird.r, AB.sy + dy);   // o desenho para no chão; a força não
 });
 const abRelease = () => {
-  if (!ab || !ab.drag || !ab.bird) return; ab.drag = false; const b = ab.bird, dx = AB.sx - b.x, dy = AB.sy - b.y;
-  if (Math.hypot(dx, dy) < 14) { b.x = AB.sx; b.y = AB.sy; return }
-  b.vx = dx * AB.power; b.vy = dy * AB.power; b.fly = true; ab.state = "fly"; ab.wait = 0; ab.win = 0;
+  if (!ab || !ab.drag || !ab.bird) return; ab.drag = false; const b = ab.bird, pv = ab.pv || { dx: 0, dy: 0 };
+  if (Math.hypot(pv.dx, pv.dy) < 14) { b.x = AB.sx; b.y = AB.sy; ab.pv = null; return }
+  b.vx = -pv.dx * AB.power; b.vy = -pv.dy * AB.power; b.fly = true; ab.state = "fly"; ab.wait = 0; ab.win = 0; ab.pv = null;
 };
 document.addEventListener("pointerup", abRelease); document.addEventListener("pointercancel", abRelease);
 document.addEventListener("click", e => {

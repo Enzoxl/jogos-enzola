@@ -119,9 +119,32 @@ function lgShopRender() {
     <p class="muted lgs-how">Como ganhar Enzola Coins: lições (+5, +3 se perfeitas), desafio de 60 s (1 por acerto), meta diária (+10) e o Show do Enzolão (quanto mais acertos, mais Enzola Coins).</p></div>`;
 }
 function lgShopOpen() { if (!user || !loaded) return; lg = lg || lgLoad(); lgShopRender() }
+/* confirmação antes de gastar Enzola Coins: mostra o item, o preço, o saldo agora e o saldo depois.
+   Devolve true se a pessoa confirmou. Esc / clicar fora / Cancelar = false. */
+function buyConfirm({ title, name, art, price, note }) {
+  return new Promise(res => {
+    const bal = (W && W.data && typeof W.data.coins === "number") ? W.data.coins : ((lg && lg.goiabas) || 0), after = bal - price, coin = `<img class="gb-i" src="loja/coin.webp" alt="">`;
+    const prev = document.activeElement, d = document.createElement("div"); d.className = "buyc"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "buyc-t");
+    d.innerHTML = `<div class="buyc-box"><h3 id="buyc-t">${esc(title || "Confirmar compra")}</h3>
+      <div class="buyc-item"><div class="buyc-art">${art || ""}</div><div><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ""}<span class="buyc-price">${coin}${price}</span></div></div>
+      <div class="buyc-bal"><span>Seu saldo</span><b>${coin}${bal}</b><span>Depois da compra</span><b class="${after < 0 ? "neg" : ""}">${coin}${after}</b></div>
+      ${after < 0 ? `<p class="buyc-err">Faltam ${-after} Enzola Coins. Jogue os minigames para ganhar mais!</p>` : ""}
+      <div class="buyc-acts"><button class="btn ghost" data-buyc="0">Cancelar</button><button class="btn" data-buyc="1"${after < 0 ? " disabled" : ""}>Confirmar compra</button></div></div>`;
+    document.body.appendChild(d);
+    const btns = [...d.querySelectorAll("button")], ok = d.querySelector('[data-buyc="1"]');
+    const done = v => { document.removeEventListener("keydown", key, true); d.classList.add("out"); setTimeout(() => d.remove(), 200); try { prev && prev.focus && prev.focus({ preventScroll: true }) } catch (e) { } res(v) };
+    const key = e => { if (e.key === "Escape") { e.stopPropagation(); done(false) } else if (e.key === "Tab") { const i = btns.indexOf(document.activeElement), en = btns.filter(b => !b.disabled); if (!en.length) return; e.preventDefault(); const j = (en.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + en.length) % en.length; en[j].focus() } };
+    document.addEventListener("keydown", key, true);
+    d.addEventListener("click", e => { if (e.target === d) return done(false); const b = e.target.closest("[data-buyc]"); if (!b || b.disabled) return; if (b.dataset.buyc === "1") { b.disabled = true; b.textContent = "Comprando…" } done(b.dataset.buyc === "1") });
+    (after < 0 ? btns[0] : ok).focus({ preventScroll: true });
+  });
+}
 async function lgBuy(id) {
   const sk = skinOf(id); lg = lg || lgLoad();
   if (skinHas(id) || sk.group || lgBuy.busy) return;
+  lgBuy.busy = true;
+  const go = await buyConfirm({ title: "Comprar skin", name: sk.name, art: `<img src="${sk.img}" alt="">`, price: sk.price, note: "A skin fica equipada no Enzola na hora." });
+  lgBuy.busy = false; if (!go) return;
   if (!W.missing) {
     if ((lg.goiabas || 0) < sk.price) { toast(`Faltam ${sk.price - (lg.goiabas || 0)} Enzola Coins para essa skin.`); return }
     lgBuy.busy = true; const d = await walletCall("wallet_buy_skin", { p_id: id }); lgBuy.busy = false; if (!d) return;
