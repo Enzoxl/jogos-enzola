@@ -2,7 +2,7 @@
    Em cada fase um cenário aleatório (praia, cidade, floresta, festa, espaço, campo) fica lotado de figurinhas.
    Ache o Enzola (o hipopótamo clássico) antes do tempo acabar. Cada fase tem menos tempo, mais bagunça e um Enzola menor.
    Erros custam tempo. Moedas pelo número de fases vencidas (limite diário). */
-const FH = { rounds: 8, dayCap: 60, penalty: 2, hintCost: 5, coins: [0, 1, 2, 3, 5, 8, 11, 15, 20] };
+const FH = { rounds: 15, dayCap: 60, penalty: 2, hintCost: 5, coins: [0, 1, 2, 3, 5, 8, 11, 15, 20, 24, 28, 32, 37, 42, 48, 55] };
 const FH_CHR = ["c1", "c2", "c3", "c4", "c5", "c6", "c8", "c9", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17"].map(i => `convite/${i}.jpg`).concat(["x-padre", "x-pato", "x-hamster", "x-lagartixa"].map(i => `cards/${i}.webp`));
 const FH_SKIN = ["festeiro", "chef", "fone", "pirata", "cauboi", "mago", "cavalheiro", "heroi", "cruzeirense", "rei", "dourado"].map(i => `loja/h-${i}.webp`);
 const FH_PIC = ["h02", "h04", "h05", "h07", "h08", "h09", "h13", "h14", "h15", "h16", "h17", "h18", "h19", "h20"].map(i => `cards/p-${i}.webp`);
@@ -54,10 +54,10 @@ function fhBuild(cv, round) {
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
   const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const th = fhTheme(), lv = (round - 1) / (FH.rounds - 1);
-  const hh = W * (.2 - .125 * lv), hip = fhImg("hipopotamo.webp"), ar = (hip.naturalWidth || 480) / (hip.naturalHeight || 562), hw = hh * ar;
+  const hh = W * (.2 - .145 * lv), hip = fhImg("hipopotamo.webp"), ar = (hip.naturalWidth || 480) / (hip.naturalHeight || 562), hw = hh * ar;
   const tx = rnd(hw * .6, W - hw * .6), ty = rnd(hh * .55, H - hh * .55), box = { x: tx - hw / 2, y: ty - hh / 2, w: hw, h: hh };
   fhBack(c, W, H, th);
-  const n = Math.round(36 + lv * 120 + W / 14), items = [];
+  const n = Math.round(36 + lv * 190 + W / 14), items = [];
   const skinP = round >= 3 ? .18 + lv * .2 : 0, picP = round >= 5 ? .12 : 0;
   for (let i = 0; i < n; i++) {
     const r = Math.random(); let kind = "chr", src = pick(FH_CHR);

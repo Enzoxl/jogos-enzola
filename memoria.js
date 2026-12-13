@@ -1,6 +1,6 @@
 /* Jogos Enzola — Jogo da Memória dos Hipopótamos (aba "Outros jogos")
    Pares de fotos sorteadas do álbum. Vire duas cartas: se forem iguais, ficam abertas. 3 tamanhos. Recorde por tamanho guardado no aparelho. */
-const MM = { facil: { pairs: 6, cols: 4, n: "Fácil" }, medio: { pairs: 10, cols: 5, n: "Médio" }, dificil: { pairs: 15, cols: 6, n: "Difícil" } };
+const MM = { facil: { pairs: 6, cols: 4, n: "Fácil" }, medio: { pairs: 10, cols: 5, n: "Médio" }, dificil: { pairs: 15, cols: 6, n: "Difícil" }, extremo: { pairs: 21, cols: 7, n: "Extremo" }, insano: { pairs: 28, cols: 8, n: "Insano" } };
 let mm = { view: "menu", diff: "facil", cards: [], sel: [], moves: 0, t0: 0, sec: 0, timer: 0, busy: false, done: false, best: false };
 const mmBestGet = d => { try { return JSON.parse(localStorage.getItem("mm-best-" + d) || "null") } catch { return null } };
 const mmFmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -18,7 +18,7 @@ function mmHTML() {
   if (mm.view === "game") {
     const c = MM[mm.diff], pairs = mm.cards.filter(x => x.ok).length / 2, bst = mmBestGet(mm.diff);
     return `<div class="ar-game mm"><div class="ar-hud"><button class="btn ghost sm" data-mm="menu">✕ Sair</button><div class="ar-sc"><span>Tempo</span><b id="mm-t">${mmFmt(mm.sec)}</b></div><div class="ar-sc"><span>Jogadas</span><b id="mm-m">${mm.moves}</b></div><div class="ar-sc"><span>Pares</span><b id="mm-p">${pairs}/${c.pairs}</b></div><button class="btn ghost sm" data-mm="restart">↻ Reiniciar</button></div>
-      <div class="mm-board" style="--c:${c.cols}">${mm.cards.map((x, i) => `<button class="mm-c${x.open || x.ok ? " up" : ""}${x.ok ? " ok" : ""}" data-mm="flip:${i}" aria-label="${x.open || x.ok ? esc(x.name) : "Carta virada para baixo"}"><span class="mm-in"><span class="mm-bk"><img src="hipopotamo.webp" alt="" draggable="false"></span><span class="mm-fr" style="background-image:url(${esc(x.img)})"></span></span></button>`).join("")}</div>
+      <div class="mm-board" style="--c:${c.cols};max-width:${Math.round(Math.max(300, (innerHeight - 200) * c.cols / Math.ceil(mm.cards.length / c.cols) * .74))}px;margin-inline:auto;width:100%">${mm.cards.map((x, i) => `<button class="mm-c${x.open || x.ok ? " up" : ""}${x.ok ? " ok" : ""}" data-mm="flip:${i}" aria-label="${x.open || x.ok ? esc(x.name) : "Carta virada para baixo"}"><span class="mm-in"><span class="mm-bk"><img src="hipopotamo.webp" alt="" draggable="false"></span><span class="mm-fr" style="background-image:url(${esc(x.img)})"></span></span></button>`).join("")}</div>
       <p class="muted ar-tip">${bst ? `Seu recorde no ${c.n}: ${bst.moves} jogadas · ${mmFmt(bst.sec)}` : "Ache todos os pares com o menor número de jogadas."}</p>
       ${mm.done ? `<div class="ar-ov mm-win"><div class="ar-card2"><h3>🎉 Você achou todos!</h3><p>${mm.moves} jogadas em ${mmFmt(mm.sec)}${mm.best ? `<br><b>🏆 Novo recorde!</b>` : ""}</p><div class="acts"><button class="btn" data-mm="restart">Jogar de novo</button><button class="btn ghost" data-mm="menu">Menu</button></div></div></div>` : ""}</div>`;
   }

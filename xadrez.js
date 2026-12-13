@@ -7,7 +7,7 @@ const XD_SET = {
 };
 const XD_SYM = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" }, XD_PN = { K: "Rei", Q: "Rainha", R: "Torre", B: "Bispo", N: "Cavalo", P: "Peão" };
 const XD_VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
-const XD_LV = { facil: ["Fácil", 1], medio: ["Médio", 2], dificil: ["Difícil", 3] };
+const XD_LV = { facil: ["Fácil", 1], medio: ["Médio", 2], dificil: ["Difícil", 3], mestre: ["Mestre", 4] };
 
 /* ---------- motor ---------- */
 const xdStart = () => {

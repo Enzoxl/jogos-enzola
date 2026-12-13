@@ -57,7 +57,7 @@ function arcadeHTML() {
         <button class="iconbtn" data-sn="pause" aria-label="Pausar">⏸</button></div>
       <div class="ar-stage"><canvas id="sn-cv" aria-label="Jogo da cobra do hipopótamo" role="img"></canvas><div class="ar-ov" id="sn-ov"></div></div>
       <div class="ar-pad" aria-label="Controles"><button data-sn-dir="up" aria-label="Cima">▲</button><button data-sn-dir="left" aria-label="Esquerda">◀</button><button data-sn-dir="down" aria-label="Baixo">▼</button><button data-sn-dir="right" aria-label="Direita">▶</button></div>
-      <div class="ar-how-row"><button class="btn ghost sm" data-ar-how="snake">❓ Como jogar</button></div><p class="muted ar-tip">Setas ou WASD no teclado · deslize no celular. Quanto mais alto o nível, mais Enzola Coins (até ${SN.dayCap} por dia). Melancia dourada vale 3!</p></div>`;
+      <div class="ar-how-row"><button class="btn ghost sm" data-ar-how="snake">❓ Como jogar</button></div><p class="muted ar-tip">Setas ou WASD no teclado · deslize no celular. A cada nível aparecem pedras no caminho! Quanto mais alto o nível, mais Enzola Coins (até ${SN.dayCap} por dia). Melancia dourada vale 3!</p></div>`;
   }
   return `<div class="sec-head"><div><h2 class="h">Outros jogos</h2><p class="muted">Escolha um minigame para jogar e ganhar Enzola Coins.</p></div></div>
     <div class="ar-grid">${AR_GAMES.map(g => g.soon ? `<div class="ar-card soon"><span class="ar-em" aria-hidden="true">${g.emoji}</span><b>${g.name}</b><small>${g.desc}</small></div>` : `<div class="ar-card"><span class="ar-em" aria-hidden="true">${g.emoji}</span><b>${g.name}</b><small>${g.desc}</small><div class="ar-cacts"><button class="btn sm" data-ar="${g.id}">Jogar ▶</button><button class="btn ghost sm" data-ar-how="${g.id}">❓ Como jogar</button></div></div>`).join("")}</div>`;
@@ -68,16 +68,20 @@ function arcadeMount() { if (arSel === "draw") { snStop(); if (typeof dgMount ==
 function snNew() {
   const N = SN.N, m = Math.floor(N / 2);
   const body = [{ x: m, y: m }, { x: m - 1, y: m }];
-  sn = { body, prev: body.map(b => ({ ...b })), dir: { x: 1, y: 0 }, q: [], score: 0, state: "ready", acc: 0, t: 0, fruit: null, parts: [], ang: 0, shake: 0, coins: 0, newBest: false, pops: [], golden: false, lv: 0, level: 0, done: false };
+  sn = { body, prev: body.map(b => ({ ...b })), dir: { x: 1, y: 0 }, q: [], score: 0, state: "ready", acc: 0, t: 0, fruit: null, parts: [], ang: 0, shake: 0, coins: 0, newBest: false, pops: [], golden: false, lv: 0, level: 0, done: false, rocks: [] };
   snFruit();
 }
-const snFree = (x, y) => !sn.body.some(b => b.x === x && b.y === y);
+const snFree = (x, y) => !sn.body.some(b => b.x === x && b.y === y) && !(sn.rocks || []).some(r => r.x === x && r.y === y);
+function snRocks(n) {   // a cada nível novo aparecem pedras no tabuleiro (longe da cabeça e da fruta)
+  const N = SN.N, h = sn.body[0];
+  for (let i = 0, tries = 0; i < n && tries < 200; tries++) { const x = Math.floor(Math.random() * N), y = Math.floor(Math.random() * N); if (!snFree(x, y) || Math.abs(x - h.x) + Math.abs(y - h.y) < 6 || (sn.fruit && Math.abs(x - sn.fruit.x) + Math.abs(y - sn.fruit.y) < 2)) continue; sn.rocks.push({ x, y }); i++ }
+}
 function snFruit() {
   const N = SN.N, cells = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (snFree(x, y)) cells.push({ x, y });
   if (!cells.length) { sn.fruit = null; return }
   const c = cells[Math.floor(Math.random() * cells.length)]; sn.fruit = { ...c, gold: sn.score >= 4 && Math.random() < .12, born: performance.now() };
 }
-const snSpeed = () => Math.max(125, 235 - sn.score * 2.2);      // devagar no começo; acelera pouco
+const snSpeed = () => Math.max(100, 235 - sn.score * 2.6);      // devagar no começo; acelera pouco
 function snDir(d) {
   if (!sn || sn.state === "over") return;
   const last = sn.q.length ? sn.q[sn.q.length - 1] : sn.dir;
@@ -92,14 +96,14 @@ function snTick() {
   const h = sn.body[0], nh = { x: h.x + sn.dir.x, y: h.y + sn.dir.y };
   const eat = sn.fruit && nh.x === sn.fruit.x && nh.y === sn.fruit.y;
   const tail = sn.body.length - (eat ? 0 : 1);
-  if (nh.x < 0 || nh.y < 0 || nh.x >= N || nh.y >= N || sn.body.slice(0, tail).some(b => b.x === nh.x && b.y === nh.y)) return snOver();
+  if (nh.x < 0 || nh.y < 0 || nh.x >= N || nh.y >= N || sn.body.slice(0, tail).some(b => b.x === nh.x && b.y === nh.y) || sn.rocks.some(r => r.x === nh.x && r.y === nh.y)) return snOver();
   sn.prev = sn.body.map(b => ({ ...b })); sn.body.unshift(nh); if (!eat) sn.body.pop(); else sn.prev.push({ ...sn.prev[sn.prev.length - 1] });
   sn.prev.unshift({ ...h }); sn.prev.length = sn.body.length;
   if (eat) {
     const g = sn.fruit.gold, add = g ? 3 : 1; sn.score += add;
     for (let i = 0; i < 12; i++) { const a = Math.random() * 6.283, v = .5 + Math.random() * 1.6; sn.parts.push({ x: nh.x + .5, y: nh.y + .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c: g ? "#ffd84a" : (i % 2 ? "#ff5c7a" : "#4ade80") }) }
     sn.pops.push({ x: nh.x + .5, y: nh.y, t: 1, txt: "+" + add, gold: g });
-    const lv = snLevel(sn.score); if (lv > sn.lv) { sn.lv = lv; sn.pops.push({ x: SN.N / 2, y: 2.2, t: 1.6, txt: "Nível " + lv + "! +" + SN.levels[lv - 1].coins + " 🪙", gold: true, big: true }) }
+    const lv = snLevel(sn.score); if (lv > sn.lv) { sn.lv = lv; snRocks(Math.min(3, lv + 1)); sn.pops.push({ x: SN.N / 2, y: 2.2, t: 1.6, txt: "Nível " + lv + "! +" + SN.levels[lv - 1].coins + " 🪙", gold: true, big: true }) }
     if (!sn.done && sn.body.length >= SN.full) { sn.done = true; sn.pops.push({ x: SN.N / 2, y: 4.2, t: 1.6, txt: "Corpo completo!", gold: false, big: true }) }
     snFruit(); snUI();
     if (!sn.fruit) snOver(true);
@@ -138,6 +142,7 @@ function snDraw(cv, k, now) {
   const c = cv.getContext("2d"), W = cv.width, N = SN.N, u = W / N; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, W);
   if (sn.shake > 0) { sn.shake = Math.max(0, sn.shake - .04); c.translate((Math.random() - .5) * u * .5 * sn.shake, (Math.random() - .5) * u * .5 * sn.shake) }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { c.fillStyle = (x + y) % 2 ? "#13264f" : "#102146"; c.fillRect(x * u, y * u, u + .5, u + .5) }
+  for (const r of sn.rocks) { const x = r.x * u, y = r.y * u; c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(x + u * .5, y + u * .86, u * .4, u * .12, 0, 0, 7); c.fill(); const g = c.createLinearGradient(x, y, x + u, y + u); g.addColorStop(0, "#9aa3b8"); g.addColorStop(1, "#4b5468"); c.fillStyle = g; c.beginPath(); c.moveTo(x + u * .12, y + u * .85); c.lineTo(x + u * .05, y + u * .45); c.lineTo(x + u * .3, y + u * .15); c.lineTo(x + u * .7, y + u * .12); c.lineTo(x + u * .95, y + u * .5); c.lineTo(x + u * .88, y + u * .85); c.closePath(); c.fill(); c.strokeStyle = "#2b3142"; c.lineWidth = Math.max(1.5, u * .06); c.stroke(); c.fillStyle = "rgba(255,255,255,.25)"; c.beginPath(); c.moveTo(x + u * .3, y + u * .2); c.lineTo(x + u * .6, y + u * .18); c.lineTo(x + u * .45, y + u * .4); c.closePath(); c.fill() }
   const P = sn.body.map((b, i) => { const p = sn.prev[i] || b; return { x: (p.x + (b.x - p.x) * k + .5) * u, y: (p.y + (b.y - p.y) * k + .5) * u } });
   // fruta
   const fr = sn.fruit; if (fr) {
