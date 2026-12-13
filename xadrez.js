@@ -2,8 +2,8 @@
    Xadrez completo (roque, en passant, promoção, xeque-mate, afogamento, repetição, 50 lances) contra o computador (3 níveis) ou em 2 jogadores no mesmo aparelho.
    As peças são personagens da loja: o Enzola é o rei do time branco e o Leão é o rei do time preto (sem as skins do Enzola). */
 const XD_SET = {
-  w: { K: ["Enzola", "loja/a-classico.webp"], Q: ["Cavalo chique", "convite/c9.jpg"], R: ["Hulk Padre", "cards/x-padre.webp"], B: ["Galo de casaco", "convite/c2.jpg"], N: ["Canguru Roger", "convite/c4.jpg"], P: ["Gatinho", "convite/c17.jpg"] },
-  b: { K: ["Leão", "convite/c3.jpg"], Q: ["CJ", "convite/c16.jpg"], R: ["Lata roxa", "convite/c14.jpg"], B: ["Pica-pau", "convite/c6.jpg"], N: ["Veadinho", "convite/c15.jpg"], P: ["Hamster", "cards/x-hamster.webp"] },
+  w: { K: ["Enzola", "hipopotamo.webp"], Q: ["Cavalo chique", "pecas/cavalo.webp"], R: ["Hulk Padre", "pecas/padre.webp"], B: ["Galo de casaco", "pecas/galo.webp"], N: ["Canguru Roger", "convite/c4.jpg"], P: ["Gatinho", "pecas/gato.webp"] },
+  b: { K: ["Leão", "pecas/leao.webp"], Q: ["CJ", "pecas/cj.webp"], R: ["Lata roxa", "pecas/lata.webp"], B: ["Pica-pau", "pecas/picapau.webp"], N: ["Veadinho", "convite/c15.jpg"], P: ["Hamster", "pecas/hamster.webp"] },
 };
 const XD_SYM = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" }, XD_PN = { K: "Rei", Q: "Rainha", R: "Torre", B: "Bispo", N: "Cavalo", P: "Peão" };
 const XD_VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
@@ -146,7 +146,8 @@ function xdUndo() {
   let h = xd.hist.pop(); if (xd.mode === "bot" && xd.hist.length && h.s.turn === "b") h = xd.hist.pop();
   xd.s = h.s; xd.last = h.last; xd.cap = h.cap; xd.reps = h.reps; xd.over = ""; xd.sel = -1; xd.tos = []; xd.promo = null; xdRender();
 }
-const xdPiece = p => `<span class="xd-p ${p[0]}" title="${XD_SET[p[0]][p[1]][0]} (${XD_PN[p[1]]})"><img src="${XD_SET[p[0]][p[1]][1]}" alt="${XD_SET[p[0]][p[1]][0]}" draggable="false"><i>${XD_SYM[p[1]]}</i></span>`;
+const xdCut = s => /^pecas\/|^hipopotamo/.test(s);
+const xdPiece = p => `<span class="xd-p ${p[0]}${xdCut(XD_SET[p[0]][p[1]][1]) ? " cut" : ""}" title="${XD_SET[p[0]][p[1]][0]} (${XD_PN[p[1]]})"><img src="${XD_SET[p[0]][p[1]][1]}" alt="${XD_SET[p[0]][p[1]][0]}" draggable="false"><i>${XD_SYM[p[1]]}</i></span>`;
 function xdHTML() {
   if (xd.view === "menu") return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b class="cg-ttl">Xadrez dos Personagens</b></div>
     <p class="muted ar-tip">Xadrez de verdade com os personagens da loja: o <b>Enzola</b> é o rei do seu time. Você joga de brancas.</p>

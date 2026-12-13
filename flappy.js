@@ -6,7 +6,7 @@ const flBest = () => { try { return +localStorage.getItem("fl-best") || 0 } catc
 function flReset(state) {
   fl = { state: state || "ready", y: FL.H / 2 - 20, vy: 0, rot: 0, pipes: [], score: 0, t: 0, last: 0, nextX: FL.W + 40, gx: 0, best: false, hit: 0, wing: 0 };
 }
-function flImage() { if (!flImg) { flImg = new Image(); flImg.src = "loja/a-classico.webp" } return flImg }
+function flImage() { if (!flImg) { flImg = new Image(); flImg.src = "hipopotamo.webp" } return flImg }
 function flHTML() {
   return `<div class="ar-game fl"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button>
     <div class="ar-sc"><span>Pontos</span><b id="fl-sc">0</b></div><div class="ar-sc"><span>Recorde</span><b id="fl-best">${flBest()}</b></div></div>
@@ -19,9 +19,10 @@ function flFlap() {
   if (!fl) return;
   if (fl.state === "over") { if (Date.now() - fl.hit < 450) return; flReset("play"); fl.vy = FL.jump; fl.last = performance.now(); return }
   if (fl.state === "ready") { fl.state = "play"; fl.last = performance.now() }
-  fl.vy = FL.jump; fl.wing = 0.18;
+  fl.vy = FL.jump; fl.wing = 0.18; (fl.fx = fl.fx || []); for (let i = 0; i < 4; i++) fl.fx.push({ x: 82 + Math.random() * 10, y: fl.y + 12, r: 2 + Math.random() * 3, t: .45, vx: -30 - Math.random() * 30, vy: 20 + Math.random() * 30 });
 }
 function flStep(dt) {
+  if (fl.fx) { for (const q of fl.fx) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt } fl.fx = fl.fx.filter(q => q.t > 0) }
   fl.t += dt; fl.gx = (fl.gx + FL.speed * dt) % 24;
   if (fl.wing > 0) fl.wing -= dt;
   if (fl.state === "ready") { fl.y = FL.H / 2 - 20 + Math.sin(fl.t * 4) * 9; fl.rot = 0; return }
@@ -60,12 +61,16 @@ function flDraw(cx) {
   cx.fillStyle = "#e3c27a"; cx.fillRect(0, gy, W, FL.ground); cx.fillStyle = "#5fbf3e"; cx.fillRect(0, gy, W, 12);
   cx.fillStyle = "#4aa32f"; for (let x = -fl.gx; x < W; x += 24) cx.fillRect(x, gy, 12, 12);
   const img = flImage();
+  // sombra no chão acompanha a altura
+  const sh = Math.max(.25, 1 - (gy - fl.y) / 420); cx.fillStyle = "rgba(0,0,0,.18)"; cx.beginPath(); cx.ellipse(90, gy + 8, 22 * sh + 6, 5 * sh + 2, 0, 0, 7); cx.fill();
+  for (const q of (fl.fx || [])) { cx.globalAlpha = Math.max(0, q.t * 2); cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.fill() } cx.globalAlpha = 1;
   cx.save(); cx.translate(90, fl.y); cx.rotate(fl.rot);
-  const s = FL.r * 2.5;
-  if (img.complete && img.naturalWidth) cx.drawImage(img, -s / 2, -s / 2, s, s); else { cx.fillStyle = "#9aa7ff"; cx.beginPath(); cx.arc(0, 0, FL.r, 0, 7); cx.fill() }
-  const w = fl.wing > 0 ? -10 : 4;   // asinhas
-  cx.fillStyle = "rgba(255,255,255,.95)"; cx.strokeStyle = "#344"; cx.lineWidth = 1.5;
-  for (const sx of [-1, 1]) { cx.beginPath(); cx.ellipse(sx * (s / 2 - 1), w, 7, 11, sx * .5, 0, 7); cx.fill(); cx.stroke() }
+  const sw = FL.r * 2.7, sh2 = sw * 562 / 480, flap = fl.wing > 0 ? 1 : 0;
+  // asinhas atrás do corpo
+  cx.fillStyle = "#fff"; cx.strokeStyle = "#2b2160"; cx.lineWidth = 1.5;
+  for (const sx of [-1, 1]) { cx.save(); cx.translate(sx * (sw / 2 - 2), 2); cx.rotate(sx * (flap ? -.9 : -.25)); cx.beginPath(); cx.ellipse(0, -6, 6, 12, 0, 0, 7); cx.fill(); cx.stroke(); cx.restore() }
+  cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 6; cx.shadowOffsetY = 2;
+  if (img.complete && img.naturalWidth) cx.drawImage(img, -sw / 2, -sh2 / 2 - 2, sw, sh2); else { cx.fillStyle = "#9aa7ff"; cx.beginPath(); cx.arc(0, 0, FL.r, 0, 7); cx.fill() }
   cx.restore();
   cx.textAlign = "center"; cx.lineJoin = "round"; cx.strokeStyle = "#123"; cx.fillStyle = "#fff";
   if (fl.state !== "ready") { cx.font = "800 44px system-ui,sans-serif"; cx.lineWidth = 7; cx.strokeText(fl.score, W / 2, 80); cx.fillText(fl.score, W / 2, 80) }

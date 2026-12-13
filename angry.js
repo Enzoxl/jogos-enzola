@@ -3,7 +3,7 @@
    Física própria simples: círculos e caixas sem rotação, com dano por impacto. Progresso e estrelas guardados no aparelho. */
 const AB = { W: 800, H: 450, g: 900, gy: 392, sx: 130, sy: 300, maxPull: 80, power: 7.2 };
 let ab = null, abRaf = 0, abImgs = {};
-const abImg = k => { if (!abImgs[k]) { const i = new Image(); i.src = k === "bird" ? "loja/a-classico.webp" : "loja/ff-mascara.png"; abImgs[k] = i } return abImgs[k] };
+const abImg = k => { if (!abImgs[k]) { const i = new Image(); i.src = k === "bird" ? "hipopotamo.webp" : "loja/ff-mascara.png"; abImgs[k] = i } return abImgs[k] };
 const abSave = () => { try { return JSON.parse(localStorage.getItem("ab-save") || "{}") } catch { return {} } };
 const abPut = o => { try { localStorage.setItem("ab-save", JSON.stringify(o)) } catch { } };
 /* tipos: wood (madeira), stone (pedra), glass (vidro), en (inimigo), bird */
@@ -170,12 +170,14 @@ function abDraw(cx) {
     if (b.k === "wood") { cx.beginPath(); const long = b.w > b.h; for (let k = 1; k < 3; k++) { if (long) { cx.moveTo(b.x - b.w / 2 + 3, b.y - b.h / 2 + k * b.h / 3); cx.lineTo(b.x + b.w / 2 - 3, b.y - b.h / 2 + k * b.h / 3) } else { cx.moveTo(b.x - b.w / 2 + k * b.w / 3, b.y - b.h / 2 + 3); cx.lineTo(b.x - b.w / 2 + k * b.w / 3, b.y + b.h / 2 - 3) } } cx.globalAlpha = .35; cx.stroke(); cx.globalAlpha = 1 }
     if (dmg > .45) { cx.strokeStyle = "rgba(0,0,0,.5)"; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(b.x - b.w / 3, b.y - b.h / 3); cx.lineTo(b.x, b.y); cx.lineTo(b.x + b.w / 4, b.y + b.h / 3); cx.stroke() }
   }
-  if (bd) { cx.save(); cx.translate(bd.x, bd.y); cx.rotate(bd.fly ? ab.t * 6 * Math.sign(bd.vx || 1) : 0); cx.beginPath(); cx.arc(0, 0, bd.r + 2, 0, 7); cx.clip(); if (bi.complete && bi.naturalWidth) cx.drawImage(bi, -bd.r - 2, -bd.r - 2, bd.r * 2 + 4, bd.r * 2 + 4); else { cx.fillStyle = "#99f"; cx.fillRect(-15, -15, 30, 30) } cx.restore();
-    cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.beginPath(); cx.arc(bd.x, bd.y, bd.r + 2, 0, 7); cx.stroke() }
+  if (bd) { cx.save(); cx.translate(bd.x, bd.y); cx.rotate(bd.fly ? ab.t * 6 * Math.sign(bd.vx || 1) : 0);
+    const bw = bd.r * 2.9, bh = bw * 562 / 480; cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 6; cx.shadowOffsetY = 2;
+    if (bi.complete && bi.naturalWidth) cx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); else { cx.fillStyle = "#99f"; cx.beginPath(); cx.arc(0, 0, bd.r, 0, 7); cx.fill() }
+    cx.restore() }
   // estilingue (parte da frente) + Enzolas esperando
   cx.strokeStyle = "#7a4e22"; cx.lineWidth = 8; cx.beginPath(); cx.moveTo(sx, sy + 40); cx.lineTo(sx + 14, sy - 6); cx.stroke();
   if (pos) { cx.strokeStyle = "#3a2410"; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(sx + 12, sy - 4); cx.lineTo(pos.x, pos.y); cx.stroke() }
-  for (let i = 0; i < ab.birds; i++) { cx.save(); cx.translate(60 - i * 0 , 0); cx.beginPath(); cx.arc(30 + i * 30, gy - 13, 12, 0, 7); cx.clip(); if (bi.complete) cx.drawImage(bi, 18 + i * 30, gy - 25, 24, 24); cx.restore() }
+  for (let i = 0; i < ab.birds; i++) { if (bi.complete && bi.naturalWidth) cx.drawImage(bi, 20 + i * 30, gy - 34, 26, 30) }
   for (const p of ab.parts) { cx.globalAlpha = Math.max(0, Math.min(1, p.t * 2)); cx.fillStyle = p.c; cx.fillRect(p.x, p.y, p.s, p.s) } cx.globalAlpha = 1;
   cx.textAlign = "center"; cx.font = "800 20px system-ui,sans-serif"; cx.lineJoin = "round"; cx.lineWidth = 5; cx.strokeStyle = "#123"; cx.fillStyle = "#ffd84a";
   for (const p of ab.pops) { cx.globalAlpha = Math.min(1, p.t * 2); cx.strokeText(p.txt, p.x, p.y); cx.fillText(p.txt, p.x, p.y) } cx.globalAlpha = 1;
