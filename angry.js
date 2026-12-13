@@ -15,6 +15,36 @@ const AB_LV = [
   { birds: 4, items: [["wood", 480, 0, 18, 70], ["wood", 560, 0, 18, 70], ["wood", 640, 0, 18, 70], ["stone", 520, 1, 100, 16], ["stone", 600, 1, 100, 16], ["en", 520, 0], ["en", 600, 0], ["wood", 560, 2, 18, 50], ["glass", 560, 3, 100, 14], ["en", 560, 3], ["en", 700, 0]] },
   { birds: 5, items: [["stone", 470, 0, 24, 80], ["stone", 570, 0, 24, 80], ["wood", 520, 1, 130, 16], ["en", 520, 0], ["wood", 520, 2, 18, 60], ["glass", 520, 3, 18, 50], ["en", 520, 3], ["stone", 680, 0, 24, 60], ["stone", 750, 0, 24, 60], ["glass", 715, 1, 100, 14], ["en", 715, 0], ["en", 715, 1]] },
 ];
+
+/* fases 6 a 20 geradas por receita (sempre as mesmas): torres de 1 a 3 andares, mais pedra, mais inimigos e menos Enzolas a cada fase */
+(function () {
+  const rnd = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+  for (let n = AB_LV.length; n < 20; n++) {
+    const r = rnd(n * 7919 + 13), items = [], towers = Math.min(3, 1 + Math.floor((n - 2) / 5)), step = 112;
+    const stoneP = Math.min(.75, .15 + n * .035), glassP = .22;
+    for (let t = 0; t < towers; t++) {
+      const x = 480 + t * step + Math.floor(r() * 12), floors = n > 9 ? 1 + Math.floor(r() * 2) : 1 + Math.floor(r() * 2) * (n % 2), w = 80 + Math.floor(r() * 14);
+      for (let f = 0; f < floors; f++) {
+        const q = r(), mat = q < stoneP ? "stone" : q < stoneP + glassP ? "glass" : "wood", ph = 52 + Math.floor(r() * 16);
+        const pw = mat === "stone" ? 24 : 18, beam = mat === "glass" ? "wood" : mat;
+        items.push([mat, x - w / 2 + 4, f, pw, ph], [mat, x + w / 2 - 4, f, pw, ph]);
+        if (r() < .85 || f === 0) items.push(["en", x, f]);
+        items.push([beam, x, f + 1, w + 14, 15]);
+      }
+      if (r() < .7) items.push(["en", x, 9]);
+    }
+    if (!items.some(i => i[0] === "en")) items.push(["en", 560, 0]);
+    const ne = items.filter(i => i[0] === "en").length;
+    AB_LV.push({ birds: Math.max(3, Math.min(6, Math.ceil(ne * .55) + 1 - Math.floor((n - 5) / 7))), items });
+  }
+})();
+const AB_WORLDS = [
+  { n: "Pradaria", sky: ["#6ec6ff", "#d6f1ff"], grass: ["#7ac24a", "#5aa02e", "#8b5e34"], hill: "#a4dc86" },
+  { n: "Deserto", sky: ["#f7b267", "#ffe8b8"], grass: ["#e8c585", "#c99f58", "#9a6f33"], hill: "#e9b974" },
+  { n: "Neve", sky: ["#9fd0ff", "#f2f9ff"], grass: ["#f4fbff", "#cfe6f5", "#8fa9bd"], hill: "#dcecf7" },
+  { n: "Vulcão", sky: ["#3b1230", "#c4452c"], grass: ["#4a3a3a", "#2c2222", "#1c1414"], hill: "#5a2a2a" },
+];
+const abWorld = lv => AB_WORLDS[Math.floor((lv || 0) / 5) % AB_WORLDS.length];
 /* constrói o nível: o 3º valor é o "andar" (0 = chão): empilha em cima do que já existe naquela coluna */
 function abBuild(n) {
   const L = AB_LV[n], bodies = [], R = 20;
@@ -40,8 +70,8 @@ function abLoad() { ab.bird = { k: "bird", c: true, x: AB.sx, y: AB.sy, vx: 0, v
 function abHTML() {
   const sv = abSave();
   if (!ab || ab.view === "menu") return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b class="cg-ttl">Enzola Furioso</b></div>
-    <p class="muted ar-tip">Estique o estilingue, solte o Enzola e derrube todas as máscaras! Cada fase tem menos tentativas que a anterior.</p>
-    <div class="ab-lvs">${AB_LV.map((l, i) => { const open = i === 0 || (sv.s && sv.s[i - 1]); const s = (sv.s && sv.s[i]) || 0; return `<button class="ab-lv" ${open ? "" : "disabled"} data-ab="go:${i}"><b>${open ? i + 1 : "🔒"}</b><span>${"★".repeat(s)}${"☆".repeat(3 - s)}</span></button>` }).join("")}</div>
+    <p class="muted ar-tip">Estique o estilingue, solte o Enzola e derrube todas as máscaras! São 20 fases em 4 mundos, cada vez mais difíceis!</p>
+    <div class="ab-lvs">${AB_LV.map((l, i) => { const wl = i % 5 === 0 ? `<em class="ab-w">${abWorld(i).n}</em>` : ""; const open = i === 0 || (sv.s && sv.s[i - 1]); const s = (sv.s && sv.s[i]) || 0; return `${wl}<button class="ab-lv" ${open ? "" : "disabled"} data-ab="go:${i}"><b>${open ? i + 1 : "🔒"}</b><span>${"★".repeat(s)}${"☆".repeat(3 - s)}</span></button>` }).join("")}</div>
     <div class="cg-menu-a"><button class="btn ghost" data-ar-how="angry">❓ Como jogar</button></div></div>`;
   return `<div class="ar-game ab"><div class="ar-hud"><button class="btn ghost sm" data-ab="menu">✕ Fases</button><div class="ar-sc"><span>Fase</span><b>${ab.lv + 1}</b></div><div class="ar-sc"><span>Pontos</span><b id="ab-sc">${ab.score}</b></div><div class="ar-sc"><span>Enzolas</span><b id="ab-bd">${ab.birds + (ab.bird ? 1 : 0)}</b></div></div>
     <div class="ar-stage ab-stage"><canvas id="ab-cv" width="${AB.W}" height="${AB.H}" aria-label="Enzola Furioso" role="img"></canvas></div>
@@ -146,9 +176,12 @@ function abRenderOv() {
 /* ---------- desenho ---------- */
 function abDraw(cx) {
   const { W, H, gy, sx, sy } = AB;
-  const sky = cx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, "#6ec6ff"); sky.addColorStop(1, "#d6f1ff"); cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
-  cx.fillStyle = "rgba(255,255,255,.8)"; for (const [x, y, s] of [[120, 70, 1], [420, 50, 1.3], [680, 100, .9]]) { cx.beginPath(); cx.arc(x, y, 20 * s, 0, 7); cx.arc(x + 24 * s, y + 5, 16 * s, 0, 7); cx.arc(x - 24 * s, y + 6, 15 * s, 0, 7); cx.fill() }
-  cx.fillStyle = "#7ac24a"; cx.fillRect(0, gy, W, H - gy); cx.fillStyle = "#5aa02e"; cx.fillRect(0, gy, W, 8); cx.fillStyle = "#8b5e34"; cx.fillRect(0, gy + 28, W, H - gy - 28);
+  const wd = abWorld(ab.lv);
+  const sky = cx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, wd.sky[0]); sky.addColorStop(1, wd.sky[1]); cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
+  if (wd.n === "Vulcão") { cx.fillStyle = "#fff"; for (let i = 0; i < 26; i++) { cx.globalAlpha = .3 + .5 * Math.abs(Math.sin(ab.t + i)); cx.fillRect((i * 83) % W, (i * 47) % 200, 2, 2) } cx.globalAlpha = 1 }
+  else { cx.fillStyle = "rgba(255,255,255,.8)"; for (const [x, y, s] of [[120, 70, 1], [420, 50, 1.3], [680, 100, .9]]) { cx.beginPath(); cx.arc(x, y, 20 * s, 0, 7); cx.arc(x + 24 * s, y + 5, 16 * s, 0, 7); cx.arc(x - 24 * s, y + 6, 15 * s, 0, 7); cx.fill() } }
+  cx.fillStyle = wd.hill; cx.beginPath(); cx.moveTo(0, gy); for (let x = 0; x <= W; x += 200) cx.quadraticCurveTo(x + 100, gy - 90, x + 200, gy); cx.fill();
+  cx.fillStyle = wd.grass[0]; cx.fillRect(0, gy, W, H - gy); cx.fillStyle = wd.grass[1]; cx.fillRect(0, gy, W, 8); cx.fillStyle = wd.grass[2]; cx.fillRect(0, gy + 28, W, H - gy - 28);
   // estilingue (parte de trás)
   cx.strokeStyle = "#5a3a1a"; cx.lineCap = "round"; cx.lineWidth = 9; cx.beginPath(); cx.moveTo(sx, gy); cx.lineTo(sx, sy + 40); cx.stroke();
   cx.lineWidth = 7; cx.beginPath(); cx.moveTo(sx, sy + 40); cx.lineTo(sx - 14, sy - 8); cx.stroke();

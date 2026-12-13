@@ -2398,3 +2398,5 @@ body[data-ar-game] #ia-root{display:none}
 .xd-p,.xd-p.b,.xd-p.w{left:0!important;top:0!important;right:auto!important;bottom:auto!important;box-shadow:none!important;background:none!important;padding:0!important}
 body[data-ar-game="flappy"] .fl-stage{height:calc(100dvh - 150px);max-height:980px;aspect-ratio:420/640}
 .fl-stage canvas{aspect-ratio:420/640}
+.ab-w{grid-column:1/-1;font:700 13px/1 var(--f-head,system-ui);letter-spacing:.04em;text-transform:uppercase;opacity:.75;margin-top:8px}.ab-lvs{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+.ab-lvs{max-width:520px;margin:14px auto!important}
