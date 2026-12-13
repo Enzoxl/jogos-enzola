@@ -35,16 +35,30 @@ function tmCmp(name, ans) {
 const tmCodes = (name, ans) => tmCmp(name, ans).map(x => x.c).join("");
 let tm = null;
 const tmKey = () => "tm:" + (user ? user.id : "x") + ":" + spDay(0);
+const tmBlank = () => ({ rows: [], done: false, won: false, posted: false });
+function tmNormSrc(o) {   // aceita o formato antigo (um modo só) e o novo (um estado por modo)
+  const m = { word: tmBlank(), game: tmBlank() }; if (!o) return m;
+  const put = (k, v) => { if (v && m[k]) m[k] = { rows: v.rows || [], done: !!v.done, won: !!v.won, posted: !!v.posted } };
+  if (o.m) { put("word", o.m.word); put("game", o.m.game) } else if (o.mode) put(o.mode, o);
+  return m;
+}
 function tmLoad() {
   if (tm && tm.day === spDay(0) && tm.uid === (user && user.id)) return tm;
   let loc = null; try { loc = JSON.parse(localStorage.getItem(tmKey()) || "null") } catch (e) { }
   const st = profile && profile.settings && profile.settings.termo, rem = st && st.day === spDay(0) ? st : null;
-  const src = [loc, rem].filter(Boolean).sort((a, b) => (b.rows || []).length - (a.rows || []).length || (b.done ? 1 : 0) - (a.done ? 1 : 0))[0] || {};
-  tm = { day: spDay(0), uid: user && user.id, mode: src.mode || "word", rows: src.rows || [], cur: "", done: !!src.done, won: !!src.won, posted: !!(loc && loc.posted) || !!(rem && rem.posted), open: false, busy: false, bump: -1 };
-  return tm;
+  const A = tmNormSrc(loc), B = tmNormSrc(rem), m = {};
+  for (const k of ["word", "game"]) { const x = A[k], y = B[k]; m[k] = (y.rows.length > x.rows.length || (y.done && !x.done)) ? { ...y, posted: x.posted || y.posted } : { ...x, posted: x.posted || y.posted } }
+  const mode = (loc && loc.mode) || (rem && rem.mode) || "word";
+  tm = { day: spDay(0), uid: user && user.id, m, mode, rows: [], cur: "", done: false, won: false, posted: false, open: false, busy: false, bump: -1 };
+  tmUse(mode, true); return tm;
+}
+function tmSync() { tm.m[tm.mode] = { rows: tm.rows, done: tm.done, won: tm.won, posted: tm.posted } }
+function tmUse(mode, noSync) {
+  if (!noSync) tmSync(); const v = tm.m[mode] || tmBlank();
+  tm.mode = mode; tm.rows = v.rows; tm.done = v.done; tm.won = v.won; tm.posted = v.posted; tm.cur = ""; tm.q = "";
 }
 function tmSave(remote) {
-  const o = { mode: tm.mode, rows: tm.rows, done: tm.done, won: tm.won, posted: tm.posted };
+  tmSync(); const o = { mode: tm.mode, m: tm.m };
   try { localStorage.setItem(tmKey(), JSON.stringify(o)) } catch (e) { }
   if (remote) try { if (profile && typeof saveProfile === "function") saveProfile({ settings: { ...(profile.settings || {}), termo: { day: spDay(0), ...o } } }) } catch (e) { }
 }
@@ -58,15 +72,16 @@ function tmShareText() {
 /* ---------- cartão no feed ---------- */
 function hmTermo() {
   if (!user) return "";
-  const t = tmLoad(), n = tmNum();
-  if (t.done) return `<div class="tm-card panel done"><div class="tm-ico" aria-hidden="true">${t.won ? "🏆" : "😅"}</div><div class="tm-tx"><b>Termo do Enzola #${n}</b><span class="muted">${t.won ? `Você acertou em ${t.rows.length}/${tmMax(t.mode)}!` : "Não foi dessa vez. A resposta era " + esc(tmAnswer(t.mode).show) + "."} Volta amanhã!</span></div>
-    <div class="tm-btns"><button class="btn sm ghost" data-tm="open">Ver</button>${t.posted ? `<span class="au-done">${ic("check")}Publicado</span>` : `<button class="btn sm" data-tm="post">${ic("send")}Publicar</button>`}</div></div>`;
-  return `<div class="tm-card panel"><div class="tm-ico" aria-hidden="true"><i>T</i><i>E</i><i>R</i><i>M</i><i>O</i></div><div class="tm-tx"><b>Termo do Enzola #${n}</b><span class="muted">${t.rows.length ? `Você está na tentativa ${t.rows.length + 1} de ${tmMax(t.mode)}.` : "Adivinhe a palavra do dia ou o jogo do dia. Conta para a ofensiva!"}</span></div>
-    <div class="tm-btns"><button class="btn sm" data-tm="open">${t.rows.length ? "Continuar" : "Jogar"}</button></div></div>`;
+  const t = tmLoad(); tmSync(); const n = tmNum(), W_ = t.m.word, G = t.m.game, both = W_.done && G.done;
+  const line = (ic_, v, mx) => `${ic_} ${v.done ? (v.won ? "✔ " + v.rows.length + "/" + mx : "✖") : v.rows.length ? v.rows.length + "/" + mx + "…" : "—"}`;
+  const info = `${line("📝", W_, TM_ROWS)} · ${line("🎮", G, TM_GROWS)}`;
+  const tx = both ? "Você fez os dois de hoje. Volta amanhã!" : (W_.done || G.done) ? "Falta só um! Jogue o outro e ganhe mais pontos." : "Adivinhe a palavra do dia e o jogo do dia. Conta para a ofensiva!";
+  return `<div class="tm-card panel${both ? " done" : ""}"><div class="tm-ico" aria-hidden="true">${both ? "🏆" : "<i>T</i><i>E</i><i>R</i><i>M</i><i>O</i>"}</div><div class="tm-tx"><b>Termo do Enzola #${n}</b><span class="muted">${tx}</span><span class="muted">${info}</span></div>
+    <div class="tm-btns"><button class="btn sm${both ? " ghost" : ""}" data-tm="open">${both ? "Ver" : (W_.rows.length || G.rows.length) ? "Continuar" : "Jogar"}</button></div></div>`;
 }
 /* ---------- tela do jogo ---------- */
 function tmOpen() {
-  if (!user) return; tmLoad(); tm.open = true; tm.cur = ""; tm.q = ""; tm.focusQ = false;
+  if (!user) return; tmLoad(); tm.open = true; tm.cur = ""; tm.q = ""; tm.focusQ = false; if (tm.done) { const o = tm.mode === "word" ? "game" : "word"; if (!tm.m[o].done) tmUse(o) }
   let ov = $("#tm-ov"); if (!ov) { ov = document.createElement("div"); ov.id = "tm-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Termo do Enzola"); document.body.appendChild(ov) }
   document.body.classList.add("tm-on"); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); tmRender();
 }
@@ -96,10 +111,10 @@ function tmRender(reveal) {
   const res = over ? `<div class="tm-res"><b>${tm.won ? "🎉 Você acertou em " + tm.rows.length + "/" + tmMax() + "!" : "A resposta era " + esc(a.show)}</b>
       <pre class="tm-pre">${esc(tmShareText())}</pre>
       <div class="tm-btns">${tm.posted ? `<span class="au-done">${ic("check")}Publicado no feed</span>` : `<button class="btn" data-tm="post"${tm.busy ? " disabled" : ""}>${ic("send")}Publicar no feed</button>`}<button class="btn ghost" data-tm="copy">Copiar</button></div>
-      <p class="muted">🔥 Ofensiva: ${tmStreak()} dia${tmStreak() === 1 ? "" : "s"} · Palavra nova amanhã</p></div>` : "";
+      <p class="muted">🔥 Ofensiva: ${tmStreak()} dia${tmStreak() === 1 ? "" : "s"} · Novo desafio amanhã</p></div>` : "";
   ov.innerHTML = `<div class="tm-box" style="--tz:${sz}px"><div class="tm-hd"><button class="btn ghost sm" data-tm="close">← Voltar</button><b>Termo do Enzola #${tmNum()}</b><span class="tm-fire">🔥 ${tmStreak()}</span></div>
-    <div class="tm-modes" role="group" aria-label="O que adivinhar"><button class="chip" aria-pressed="${tm.mode === "word"}" data-tm="mode:word"${tm.rows.length ? " disabled" : ""}>📝 Palavra</button><button class="chip" aria-pressed="${tm.mode === "game"}" data-tm="mode:game"${tm.rows.length ? " disabled" : ""}>🎮 Jogo do dia</button></div>
-    <p class="tm-sub muted">${game ? "Procure um jogo na lista: mostro quais dos 5 atributos batem com o jogo do dia (🟩 igual, 🟨 ano próximo). Acertou todos, ganhou!" : "Adivinhe a palavra de 5 letras."} ${tm.rows.length ? "" : "Escolha uma opção: depois da primeira tentativa não dá para trocar."}</p>
+    <div class="tm-modes" role="group" aria-label="O que adivinhar"><button class="chip" aria-pressed="${tm.mode === "word"}" data-tm="mode:word">📝 Palavra${tm.mode !== "word" && tm.m.word.done ? " ✔" : ""}</button><button class="chip" aria-pressed="${tm.mode === "game"}" data-tm="mode:game">🎮 Jogo do dia${tm.mode !== "game" && tm.m.game.done ? " ✔" : ""}</button></div>
+    <p class="tm-sub muted">${game ? "Procure um jogo na lista: mostro quais dos 5 atributos batem com o jogo do dia (🟩 igual, 🟨 ano próximo). Acertou todos, ganhou!" : "Adivinhe a palavra de 5 letras."}</p>
     <div class="tm-board">${game ? gameBoard() : Array.from({ length: TM_ROWS }, (_, i) => rowHTML(i)).join("")}</div>${res}
     ${over ? "" : game ? gameSearch() : `<div class="tm-kb">${rows.map((r, i) => `<div class="tm-kr">${i === 2 ? `<button class="tm-k wide" data-tm="enter">ENTER</button>` : ""}${r.split("").map(keyBtn).join("")}${i === 2 ? `<button class="tm-k wide" data-tm="del" aria-label="Apagar">⌫</button>` : ""}</div>`).join("")}</div>`}</div>`;
   tm.bump = -1;
@@ -115,7 +130,7 @@ function tmPick(name) {
   const a = tmAnswer("game"); tm.rows.push(name); tm.q = ""; tm.focusQ = true; const idx = tm.rows.length - 1;
   const win = name === a.show || tmCodes(name, a.row) === "ggggg"; tm.won = win; tm.done = win || tm.rows.length >= TM_GROWS;
   tmSave(false);
-  if (tm.done) { const was = tm.done; tm.done = false; tmRender(idx); tm.done = was; setTimeout(() => { tmFinish(); tmRender() }, 1300) } else tmRender(idx);
+  if (tm.done) { const was = tm.done; tm.done = false; tmRender(idx); tm.done = was; tm.fin = true; setTimeout(() => { tm.fin = false; tmFinish(); tmRender() }, 1300) } else tmRender(idx);
 }
 function tmType(l) { if (!tm.open || tm.done || tm.mode === "game") return; const a = tmAnswer(tm.mode); if (tm.cur.length < a.n) { tm.cur += l; tmRender() } }
 function tmDel() { if (!tm.open || tm.done || tm.mode === "game") return; tm.cur = tm.cur.slice(0, -1); tmRender() }
@@ -127,7 +142,7 @@ function tmEnter() {
   tmSave(false);
   if (tm.done) {   // revela a última linha e só depois mostra o resultado
     const was = tm.done; tm.done = false; tmRender(idx); tm.done = was;
-    setTimeout(() => { tmFinish(); tmRender() }, 1250);
+    tm.fin = true; setTimeout(() => { tm.fin = false; tmFinish(); tmRender() }, 1250);
   } else tmRender(idx);
 }
 function tmFinish() {
@@ -153,7 +168,7 @@ document.addEventListener("click", e => {
   if (a === "open") tmOpen(); else if (a === "close") tmClose(); else if (a === "post") tmPost();
   else if (a === "pick") tmPick(b.dataset.n); else if (a === "k") tmType(b.dataset.l); else if (a === "del") tmDel(); else if (a === "enter") tmEnter();
   else if (a === "copy") { const t = tmShareText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copiado!"), () => toast("Não deu para copiar.")) }
-  else if (a.startsWith("mode:")) { if (!tm.rows.length) { tm.mode = a.slice(5); tm.cur = ""; tm.q = ""; tm.focusQ = false; tmRender() } }
+  else if (a.startsWith("mode:")) { if (tm.fin) return; tmUse(a.slice(5)); tm.focusQ = false; tmRender() }
 });
 document.addEventListener("keydown", e => {
   if (!tm || !tm.open || e.ctrlKey || e.metaKey || e.altKey) return;
