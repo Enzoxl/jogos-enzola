@@ -226,7 +226,7 @@ function renderHome() {
   if (!hm.loaded) { el.innerHTML = hmPromo() + hippoLoad("Carregando o feed…"); hmLoad(); return }
   const kc = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-hm-form]");
   if (kc && kc.querySelector("input").value) return;      // não apaga o comentário que a pessoa está digitando
-  el.innerHTML = `${hmPromo()}${hmStoryBar()}${hmAura()}
+  el.innerHTML = `${hmPromo()}${hmStoryBar()}${hmAura()}${typeof hmTermo === "function" ? hmTermo() : ""}
     <div class="hm-compose panel"><div class="hm-cr">${hmAv(user.id, "md")}<textarea id="hm-text" rows="2" maxlength="2000" placeholder="O que você está jogando ou pensando, ${esc(nick())}?" aria-label="Nova publicação"></textarea></div>
       ${hm.imgUrl ? `<div class="hm-prev"><img src="${hm.imgUrl}" alt="Prévia"><button class="iconbtn" data-hm="rmimg" aria-label="Remover foto">${ic("x")}</button></div>` : ""}
       ${hm.tags.length ? `<div class="hm-chips">${hm.tags.map(t => `<button class="hm-chip" data-hm="tag" data-id="${t}" aria-label="Remover marcação">${esc(pName(hmWho(t)))} ${ic("x")}</button>`).join("")}</div>` : ""}

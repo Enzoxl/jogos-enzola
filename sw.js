@@ -1,7 +1,7 @@
 /* Jogos Enzola — service worker: abre rápido, funciona com internet ruim e recebe notificações no celular.
    Só guarda os arquivos do próprio site; dados do Supabase e preços sempre vêm da rede. */
-const CACHE = "jogos-enzola-v3-130";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "jogo.js", "social.js", "lingo-banco.js", "lingo.js", "loja.js","album.js","troca.js","cards.js","corrida.js","procure.js","quebra.js","salas.js","tiers.js","desenho.js","agenda.js","memoria.js","flappy.js","angry.js","pet.js","arfull.js","ia.js","loja/ff-mascara.png","pecas/cavalo.webp","pecas/padre.webp","pecas/galo.webp","pecas/gato.webp","pecas/leao.webp","pecas/cj.webp","pecas/lata.webp","pecas/picapau.webp","pecas/hamster.webp","xadrez.js","bingo.js","arcade.js","polish.js","show-banco.js", "show.js","home.js", "extras.js", "config.js", "logo.png", "hipopotamo.webp", "manifest.webmanifest",
+const CACHE = "jogos-enzola-v3-132";
+const SHELL = ["./", "index.html", "styles.css", "app.js", "jogo.js", "social.js", "lingo-banco.js", "lingo.js", "loja.js","album.js","troca.js","cards.js","corrida.js","procure.js","quebra.js","salas.js","tiers.js","desenho.js","agenda.js","memoria.js","flappy.js","angry.js","pet.js","arfull.js","ia.js","termo.js","loja/ff-mascara.png","pecas/cavalo.webp","pecas/padre.webp","pecas/galo.webp","pecas/gato.webp","pecas/leao.webp","pecas/cj.webp","pecas/lata.webp","pecas/picapau.webp","pecas/hamster.webp","xadrez.js","bingo.js","arcade.js","polish.js","show-banco.js", "show.js","home.js", "extras.js", "config.js", "logo.png", "hipopotamo.webp", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png", "icons/notif.png", "icons/badge.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });
 self.addEventListener("activate", e => {

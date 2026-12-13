@@ -2407,3 +2407,35 @@ body[data-ar-game="flappy"] .fl-stage{height:calc(100dvh - 150px);max-height:980
   body[data-ar-game="angry"] .ab-stage canvas{position:absolute;left:50%;top:50%;width:min(calc(100dvh - 120px),calc((100vw - 8px)*1.7778))!important;height:auto!important;max-width:none!important;transform:translate(-50%,-50%) rotate(90deg)}
 }
 body[data-ar-game="flappy"] .fl-stage{height:auto!important;aspect-ratio:auto!important;width:min(100%,calc((100dvh - 150px)*.65625))!important;margin-inline:auto}body[data-ar-game="flappy"] .fl-stage canvas{width:100%;height:auto;display:block}
+
+/* ---- Termo do Enzola ---- */
+.tm-card{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:10px 0;flex-wrap:wrap}
+.tm-ico{display:flex;gap:3px;flex:none;font-size:30px;line-height:1}
+.tm-ico i{display:grid;place-items:center;width:24px;height:28px;border-radius:5px;background:#3a9d5d;color:#fff;font:800 14px/1 system-ui;font-style:normal}
+.tm-ico i:nth-child(2){background:#c9a227}.tm-ico i:nth-child(3){background:#4a4f66}.tm-ico i:nth-child(4){background:#3a9d5d}.tm-ico i:nth-child(5){background:#c9a227}
+.tm-card.done .tm-ico{font-size:34px}
+.tm-tx{flex:1;min-width:150px;display:grid;gap:2px}.tm-tx span{font-size:13px}
+.tm-btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+body.tm-on{overflow:hidden}
+#tm-ov{position:fixed;inset:0;z-index:85;overflow:auto;background:var(--bg,#0f1020);color:var(--fg,#fff);display:flex;justify-content:center;padding:max(10px,env(safe-area-inset-top,0px)) 10px max(12px,env(safe-area-inset-bottom,0px));animation:tmin .18s ease-out}
+@keyframes tmin{from{opacity:0;transform:translateY(10px)}}
+.tm-box{width:min(100%,480px);display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto 0}
+.tm-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}.tm-hd b{font-size:16px}.tm-fire{font-weight:800;min-width:56px;text-align:right}
+.tm-modes{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.tm-modes .chip[disabled]{opacity:.5}
+.tm-sub{margin:0;text-align:center;font-size:13px}
+.tm-board{display:grid;gap:6px;margin:4px 0}
+.tm-r{display:flex;gap:6px;justify-content:center}
+.tm-gap{width:14px;flex:none}
+.tm-t{width:var(--tz);height:var(--tz);display:grid;place-items:center;border:2px solid var(--line-2,#4a4f66);border-radius:8px;font:800 calc(var(--tz)*.5)/1 system-ui;text-transform:uppercase;transition:transform .1s}
+.tm-t.fill{border-color:var(--fg,#fff);transform:scale(1.04)}.tm-t.cur{border-color:#8a63e8}
+.tm-t.g{background:#3a9d5d;border-color:#3a9d5d;color:#fff}.tm-t.y{background:#c9a227;border-color:#c9a227;color:#fff}.tm-t.x{background:#4a4f66;border-color:#4a4f66;color:#fff}
+.tm-r.rv .tm-t:is(.g,.y,.x){animation:tmflip .5s both;animation-delay:var(--d)}
+@keyframes tmflip{0%{transform:rotateX(0);background:transparent;color:inherit}49%{transform:rotateX(90deg);background:transparent}100%{transform:rotateX(0)}}
+.tm-r.bump{animation:tmbump .3s}
+@keyframes tmbump{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.tm-kb{display:grid;gap:6px;width:100%;margin-top:6px}.tm-kr{display:flex;gap:5px;justify-content:center}
+.tm-k{flex:1;max-width:42px;height:50px;border:0;border-radius:7px;background:var(--tile,#2b2f48);color:inherit;font:700 14px system-ui;cursor:pointer;padding:0}
+.tm-k.wide{flex:1.6;max-width:66px;font-size:12px}.tm-k.g{background:#3a9d5d;color:#fff}.tm-k.y{background:#c9a227;color:#fff}.tm-k.x{background:#1f2237;color:#778;opacity:.8}
+.tm-res{width:100%;display:grid;gap:10px;justify-items:center;text-align:center;margin-top:6px}
+.tm-pre{margin:0;padding:12px 16px;border-radius:12px;background:var(--tile,#2b2f48);font:15px/1.35 system-ui,"Apple Color Emoji","Segoe UI Emoji";white-space:pre-wrap;text-align:left}
+@media (prefers-reduced-motion:reduce){.tm-r.rv .tm-t,.tm-r.bump,#tm-ov{animation:none}}
