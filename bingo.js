@@ -100,7 +100,7 @@ function bgMyCard() { const S = bg.S; if (!S || !S.seed) return null; if (!bg.ca
 function bgRender() {
   const root = $("#bg-root"); if (!root) return;
   if (bg.view === "menu") {
-    root.innerHTML = `<div class="ar-game dg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b>🎱 Bingo em Grupo</b></div>
+    root.innerHTML = `<div class="ar-game dg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b>🎱 Bingo em Grupo</b></div>
       <div class="panel dg-box"><h3>Jogue com seus amigos</h3><p class="muted">Cada um recebe uma cartela. O anfitrião sorteia os números, você marca os que tem e grita BINGO! quando completar uma linha.</p>
       <div class="acts"><button class="btn" data-bg="create">Criar sala</button></div>
       <form id="bg-joinf" class="dg-join"><input id="bg-code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="CÓDIGO" aria-label="Código da sala"><button class="btn ghost" type="submit">Entrar</button></form>

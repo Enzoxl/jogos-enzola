@@ -147,7 +147,7 @@ const CH_R = {
   lendario: { name: "Baú lendário", price: 1250, draws: 5, odds: [26, 32, 42], coins: [[100, 30], [200, 34], [300, 24], [500, 12]],                    skinExp: -.4, w: ["#ffd04a", "#e8920f", "#a35a00"], m: ["#fff6c0", "#ffe27a", "#d9a21a"], band: ["#ff8aa0", "#ff3d66", "#b3123a"], col: "#ffb000", guaranteeSkin: true },
 };
 const chR = r => CH_R[r] || CH_R.comum;
-let mgTab = "game";
+let mgTab = "hub";   // a aba Minigames abre na tela de seleção (hub.js)
 let chestUid = 0;
 const chestSvg = (cls = "", rar = "comum") => { const u = "c" + (++chestUid), K = chR(rar); return `<svg class="chest ${cls}" viewBox="0 0 140 120" aria-hidden="true"><defs>
   <linearGradient id="${u}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${K.w[0]}"/><stop offset=".55" stop-color="${K.w[1]}"/><stop offset="1" stop-color="${K.w[2]}"/></linearGradient>
@@ -218,6 +218,9 @@ function chestDraw(rar = "comum", forceSkin = false) {
 }
 async function chestBuy(rar) {
   albumLoad(); const K = chR(rar);
+  if (chestBuy.busy) return; chestBuy.busy = true;
+  const go = typeof buyConfirm === "function" ? await buyConfirm({ title: "Comprar baú", name: K.name, art: chestSvg("sm", rar), price: K.price, note: chestOddsTxt(rar) }) : true;
+  chestBuy.busy = false; if (!go) return;
   if ((lg.goiabas || 0) < K.price) { toast(`Faltam ${K.price - (lg.goiabas || 0)} Enzola Coins.`); return }
   if (!W.missing) { if (chestBuy.busy) return; chestBuy.busy = true; const d = await walletCall("wallet_buy_chest", { p_rar: rar }); chestBuy.busy = false; if (!d) return; toast(`${K.name} comprado! 🎁`); if (typeof lgShopRender === "function" && $("#lgs-ovl")) lgShopRender(); return }
   lg.goiabas -= K.price; lg.cx[rar] = (lg.cx[rar] || 0) + 1; lgSave(true);

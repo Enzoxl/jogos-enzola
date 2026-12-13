@@ -39,6 +39,7 @@ function snSkin(c, u) {
 const snStats = () => { lg = lg || lgLoad(); const s = lg.snake = lg.snake || { best: 0, day: "", earned: 0, plays: 0 }; if (s.day !== spDay(0)) { s.day = spDay(0); s.earned = 0 } return s };
 
 function arcadeHTML() {
+  if (typeof AR_EXT !== "undefined" && AR_EXT[arSel]) return `<div id="x-root" class="x-root"></div>`;   // jogos novos (hub.js)
   if (arSel === "cards") return `<div id="cg-root"></div>`;
   if (arSel === "race") return `<div id="rc-root"></div>`;
   if (arSel === "find") return `<div id="fh-root"></div>`;
@@ -52,7 +53,7 @@ function arcadeHTML() {
   if (arSel === "snake") {
     const st = snStats();
     return `<div class="ar-game">
-      <div class="ar-hud"><button class="btn ghost sm" data-ar="back" aria-label="Voltar à lista de jogos">← Jogos</button>
+      <div class="ar-hud"><button class="btn ghost sm" data-ar="back" aria-label="Voltar aos minigames">← Minigames</button>
         <div class="ar-sc"><span>Pontos</span><b id="sn-score">0</b></div><div class="ar-sc"><span>Nível</span><b id="sn-lv">0</b></div><div class="ar-sc"><span>Recorde</span><b id="sn-best">${st.best}</b></div>
         <button class="iconbtn" data-sn="pause" aria-label="Pausar">⏸</button></div>
       <div class="ar-stage"><canvas id="sn-cv" aria-label="Jogo da cobra do hipopótamo" role="img"></canvas><div class="ar-ov" id="sn-ov"></div></div>
@@ -62,7 +63,10 @@ function arcadeHTML() {
   return `<div class="sec-head"><div><h2 class="h">Outros jogos</h2><p class="muted">Escolha um minigame para jogar e ganhar Enzola Coins.</p></div></div>
     <div class="ar-grid">${AR_GAMES.map(g => g.soon ? `<div class="ar-card soon"><span class="ar-em" aria-hidden="true">${g.emoji}</span><b>${g.name}</b><small>${g.desc}</small></div>` : `<div class="ar-card"><span class="ar-em" aria-hidden="true">${g.emoji}</span><b>${g.name}</b><small>${g.desc}</small><div class="ar-cacts"><button class="btn sm" data-ar="${g.id}">Jogar ▶</button><button class="btn ghost sm" data-ar-how="${g.id}">❓ Como jogar</button></div></div>`).join("")}</div>`;
 }
-function arcadeMount() { if (arSel === "draw") { snStop(); if (typeof dgMount === "function") dgMount(); return } if (typeof dgLeave === "function" && dg.ch) dgLeave(); if (arSel === "bingo") { snStop(); if (typeof bgMount === "function") bgMount(); return } if (typeof bgLeave === "function" && bg.ch) bgLeave(); if (arSel === "flappy") { snStop(); flMount(); return } if (arSel === "angry") { snStop(); abMount(); return } if (arSel === "memory") { snStop(); mmMount(); return } if (arSel === "chess") { snStop(); xdMount(); return } if (arSel === "snake") { if (!sn) snNew(); snFit(); snUI(); snLoop() } else { snStop(); if (arSel === "cards" && typeof cgMount === "function") cgMount(); if (arSel === "race" && typeof rcMount === "function") rcMount(); if (arSel === "find" && typeof fhMount === "function") fhMount(); if (arSel === "puzzle" && typeof pzMount === "function") pzMount() } }
+function arcadeMount() {
+  if (typeof AR_EXT !== "undefined" && AR_EXT[arSel]) { snStop(); if (typeof dgLeave === "function" && dg.ch) dgLeave(); if (typeof bgLeave === "function" && bg.ch) bgLeave(); hub.cur = arSel; AR_EXT[arSel].mount($("#x-root")); return }
+  arcadeMount0() }
+function arcadeMount0() { if (arSel === "draw") { snStop(); if (typeof dgMount === "function") dgMount(); return } if (typeof dgLeave === "function" && dg.ch) dgLeave(); if (arSel === "bingo") { snStop(); if (typeof bgMount === "function") bgMount(); return } if (typeof bgLeave === "function" && bg.ch) bgLeave(); if (arSel === "flappy") { snStop(); flMount(); return } if (arSel === "angry") { snStop(); abMount(); return } if (arSel === "memory") { snStop(); mmMount(); return } if (arSel === "chess") { snStop(); xdMount(); return } if (arSel === "snake") { if (!sn) snNew(); snFit(); snUI(); snLoop() } else { snStop(); if (arSel === "cards" && typeof cgMount === "function") cgMount(); if (arSel === "race" && typeof rcMount === "function") rcMount(); if (arSel === "find" && typeof fhMount === "function") fhMount(); if (arSel === "puzzle" && typeof pzMount === "function") pzMount() } }
 
 /* ---------- lógica ---------- */
 function snNew() {
@@ -112,6 +116,7 @@ function snTick() {
 function snOver(won) {
   sn.state = "over"; sn.shake = 1; const st = snStats(); st.plays = (st.plays || 0) + 1;
   sn.newBest = sn.score > (st.best || 0); if (sn.newBest) st.best = sn.score;
+  if (typeof hubScore === "function") hubScore("snake", sn.score);   // ranking entre amigos
   sn.level = snLevel(sn.score); const want = snCoinsFor(sn.score), room = Math.max(0, SN.dayCap - (st.earned || 0)); sn.coins = Math.min(want, room); sn.capped = want > room;
   if (sn.coins > 0 && typeof lgAward === "function" && user) { st.earned += sn.coins; lgAward(sn.coins, "snake") } else lgSave(true);
   sn.won = !!won; snUI();

@@ -17,9 +17,9 @@ const flGap = s => Math.max(118, 166 - s * 1.2);
 function flReset(state) {
   fl = { state: state || "ready", y: FL.H / 2 - 20, vy: 0, rot: 0, pipes: [], score: 0, t: 0, last: 0, nextX: FL.W + 40, gx: 0, best: false, hit: 0, wing: 0, fx: [], banner: 0, wn: 0, shake: 0 };
 }
-function flImage() { if (!flImg) { flImg = new Image(); flImg.src = "hipopotamo.webp" } return flImg }
+function flImage() { if (!flImg) { flImg = new Image(); flImg.src = "jogos/enzola.webp" } return flImg }
 function flHTML() {
-  return `<div class="ar-game fl"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button>
+  return `<div class="ar-game fl"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button>
     <div class="ar-sc"><span>Pontos</span><b id="fl-sc">0</b></div><div class="ar-sc"><span>Mundo</span><b id="fl-w">1</b></div><div class="ar-sc"><span>Recorde</span><b id="fl-best">${flBest()}</b></div></div>
     <div class="ar-stage fl-stage"><canvas id="fl-cv" width="${FL.W}" height="${FL.H}" aria-label="Flappy Enzola: toque para voar" role="img"></canvas></div>
     <div class="ar-how-row"><button class="btn ghost sm" data-ar-how="flappy">❓ Como jogar</button></div>
@@ -63,6 +63,7 @@ function flStep(dt) {
 }
 function flDie() {
   fl.state = "over"; fl.hit = Date.now(); fl.vy = Math.max(fl.vy, 0); fl.shake = .3;
+  if (typeof hubScore === "function") hubScore("flappy", fl.score);   // ranking entre amigos
   if (fl.score > flBest()) { fl.best = true; try { localStorage.setItem("fl-best", String(fl.score)) } catch { } const b = $("#fl-best"); if (b) b.textContent = fl.score }
 }
 function flDraw(cx) {
@@ -95,7 +96,8 @@ function flDraw(cx) {
   for (const q of fl.fx) { cx.globalAlpha = Math.max(0, q.t * 2); cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(q.x, q.y, q.r, 0, 7); cx.fill() } cx.globalAlpha = 1;
   const img = flImage();
   cx.save(); cx.translate(96, fl.y); cx.rotate(fl.rot);
-  const sw = FL.r * 2.8, sh2 = sw * 562 / 480, flap = fl.wing > 0 ? 1 : 0;
+  const sw = FL.r * 2.8, sh2 = sw * 570 / 488, flap = fl.wing > 0 ? 1 : 0;
+  { const k = fl.wing > 0 ? Math.sin(Math.min(1, fl.wing / .18) * Math.PI) * .12 : 0; cx.scale(1 - k * .6, 1 + k) }   // estica um pouco a cada batida de asa
   cx.fillStyle = "#fff"; cx.strokeStyle = "#2b2160"; cx.lineWidth = 1.5;
   for (const sx of [-1, 1]) { cx.save(); cx.translate(sx * (sw / 2 - 2), 2); cx.rotate(sx * (flap ? -.95 : -.25)); cx.beginPath(); cx.ellipse(0, -6, 6.5, 13, 0, 0, 7); cx.fill(); cx.stroke(); cx.restore() }
   cx.shadowColor = "rgba(0,0,0,.4)"; cx.shadowBlur = 7; cx.shadowOffsetY = 2;
@@ -120,8 +122,10 @@ function flLoop() {
   const f = now => {
     const cv = $("#fl-cv"); if (!cv || !fl) { flRaf = 0; return }
     flRaf = requestAnimationFrame(f);
-    const dt = Math.min(.033, ((now - (fl.last || now)) / 1000) || 0); fl.last = now;
-    flStep(dt); flDraw(cv.getContext("2d"));
+    // passos fixos de 1/120 s: o pulo tem sempre a mesma altura, em qualquer tela
+    const dt = Math.min(.1, ((now - (fl.last || now)) / 1000) || 0); fl.last = now; fl.acc = (fl.acc || 0) + dt;
+    let n = 0; while (fl.acc >= 1 / 120 && n++ < 12) { flStep(1 / 120); fl.acc -= 1 / 120 } if (n >= 12) fl.acc = 0;
+    flDraw(cv.getContext("2d"));
   };
   flRaf = requestAnimationFrame(f);
 }

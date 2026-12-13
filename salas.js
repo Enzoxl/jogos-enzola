@@ -6,15 +6,15 @@
    CFG.ICE_SERVERS do config.js: [{urls:"turn:...", username:"...", credential:"..."}].
    Celular: os navegadores de Android e iPhone não permitem transmitir a tela; lá o botão oferece a câmera. */
 const SL = {
-  max: Infinity,
+  max: 10,   // por sala: em malha cada um manda áudio/vídeo para todos os outros; acima disso o celular não aguenta
   rooms: [{ id: "v1", name: "Sala 1" }, { id: "v2", name: "Sala 2" }, { id: "v3", name: "Sala 3" }],
-  stun: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }],
+  stun: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }, { urls: "stun:stun.cloudflare.com:3478" }],
   turn: null, turnAt: 0,
   grace: 12000,   // quem some da presença com a conexão ainda ativa ganha esse tempo para voltar (queda rápida de internet)
   ice(relay) { return { iceServers: [...this.stun, ...((typeof CFG !== "undefined" && CFG.ICE_SERVERS) || []), ...(this.turn || [])], ...(relay && this.turn ? { iceTransportPolicy: "relay" } : {}) } },
 };
 const SL_DEV = Math.random().toString(36).slice(2, 10);   // identifica esta aba/aparelho
-const slNew = () => ({ cd: {}, glv: {}, gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null, home: false });
+const slNew = () => ({ heal: {}, healing: {}, cd: {}, glv: {}, gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null, home: false });
 let sl = slNew();
 
 const slMe = () => ({ user_id: user.id, nickname: nick(), username: uname(), avatar: profile && profile.avatar });
@@ -242,13 +242,45 @@ function slChan(gid) {
     .on("broadcast", { event: "rx" }, ({ payload }) => slRxEv(gid, payload))
     .on("broadcast", { event: "chs" }, () => slLoadChans(gid));
   ch.subscribe(st => {
+    if (sl.chans[gid] !== ch) return;   // canal antigo, já substituído
     sl.chst[gid] = st;
     // a cada (re)conexão o servidor esquece a presença: anuncia de novo quem está na chamada
-    if (st === "SUBSCRIBED" && sl.call && sl.call.gid === gid) slTrack();
+    if (st === "SUBSCRIBED") { sl.heal[gid] = 0; if (sl.call && sl.call.gid === gid) slTrack() }
+    else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") slHeal(gid);
     if (sl.open && sl.gid === gid && !slIsText(sl.ch)) slRenderVoice();
   });
   return sl.chans[gid] = ch;
 }
+/* refaz o canal do grupo quando ele cai. Causa comum: a aba ficou em segundo plano, o login (token de 1 h) venceu
+   e o servidor fechou o canal privado. Renova a sessão primeiro e recria o canal com espera crescente. */
+async function slHeal(gid, now) {
+  if (!sl.chans[gid] || sl.healing[gid]) return;
+  const inCall = sl.call && sl.call.gid === gid; if (!inCall && !(sl.open && sl.gid === gid)) return;
+  sl.healing[gid] = true;
+  const n = sl.heal[gid] = (sl.heal[gid] || 0) + 1;
+  slLog("canal caiu, refazendo", gid, "tentativa", n);
+  await new Promise(r => setTimeout(r, now ? 0 : Math.min(15000, 800 * 2 ** Math.min(n - 1, 4))));
+  try { const { data } = await sb.auth.getSession(); if (data && data.session && data.session.expires_at * 1000 - Date.now() < 120e3) await sb.auth.refreshSession() } catch (e) { }
+  sl.healing[gid] = false;
+  const old = sl.chans[gid]; if (!old || ["joined", "joining"].includes(old.state) && !now) return;
+  delete sl.chans[gid]; try { sb.removeChannel(old) } catch (e) { }
+  slChan(gid);
+  if (sl.open && sl.gid === gid && !slIsText(sl.ch)) slRenderVoice();
+}
+const slLog = (...a) => { try { if (localStorage.getItem("slDebug")) console.log("[salas]", ...a) } catch (e) { } };
+/* vigia da chamada (a cada 10 s e ao voltar para a aba / à internet): canal de pé, presença anunciada, conexões vivas */
+function slCheck(reason) {
+  const c = sl.call; if (!c) return;
+  const ch = sl.chans[c.gid];
+  if (!navigator.onLine) return;
+  if (!ch || ch.state !== "joined") { slLog("vigia:", reason, "canal", ch && ch.state); return slHeal(c.gid, reason === "online" || reason === "visible") }
+  const me = (ch.presenceState()[user.id] || []).some(m => m.t === c.t);
+  if (!me) { slLog("vigia: presença sumiu, anunciando de novo"); slTrack() }
+  if (reason === "online") for (const uid in c.pcs) { const p = c.pcs[uid]; if (p.pc.connectionState !== "connected") { try { p.pc.restartIce() } catch (e) { } } }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) slCheck("visible") });
+window.addEventListener("online", () => setTimeout(() => slCheck("online"), 800));
+if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", () => setTimeout(() => slCheck("online"), 1200));
 function slDrop(gid) { if (sl.call && sl.call.gid === gid) return; const c = sl.chans[gid]; if (c) { sb.removeChannel(c); delete sl.chans[gid]; delete sl.roster[gid]; delete sl.chst[gid] } }
 function slSync(gid) {
   const st = sl.chans[gid] ? sl.chans[gid].presenceState() : {}, ro = {}, c = sl.call && sl.call.gid === gid ? sl.call : null;
@@ -310,39 +342,51 @@ function slKicked(gid, d) {
 /* ---------- servidores de conexão (TURN) ---------- */
 async function slLoadTurn() {
   if (SL.turn && Date.now() - SL.turnAt < 6 * 3600e3) return;
-  if (typeof FN !== "function" || !FN()) return;
-  try {
-    const r = await Promise.race([sb.functions.invoke(FN(), { body: { action: "turn" } }), new Promise(res => setTimeout(() => res({ error: "tempo" }), 4000))]);
-    const s = r && r.data && r.data.iceServers;
-    if (Array.isArray(s) && s.length) { SL.turn = s; SL.turnAt = Date.now() }
-  } catch (e) { }
+  if ((typeof FN !== "function" || !FN()) && !(typeof CFG !== "undefined" && CFG.ICE_SERVERS && CFG.ICE_SERVERS.length)) { SL.noTurn = true; return }
+  if (SL.turnP) return SL.turnP;
+  // a função pode demorar para "acordar": espera até 9 s e tenta de novo uma vez antes de seguir só com STUN
+  SL.turnP = (async () => {
+    for (let i = 0; i < 2 && !(SL.turn && Date.now() - SL.turnAt < 6 * 3600e3); i++) {
+      try {
+        const r = await Promise.race([sb.functions.invoke(FN(), { body: { action: "turn" } }), new Promise(res => setTimeout(() => res({ error: "tempo" }), 9000))]);
+        const s = r && r.data && r.data.iceServers;
+        if (Array.isArray(s) && s.length) { SL.turn = s; SL.turnAt = Date.now(); SL.noTurn = false; break }
+        if (r && r.data && Array.isArray(r.data.iceServers)) { SL.noTurn = !(typeof CFG !== "undefined" && CFG.ICE_SERVERS && CFG.ICE_SERVERS.length); break }   // a função respondeu, mas sem TURN configurado
+      } catch (e) { }
+    }
+  })().finally(() => { SL.turnP = null });
+  return SL.turnP;
 }
 
 /* ---------- chamada de voz ---------- */
-async function slJoin(room, gidArg) {
-  if (!slSupported()) { toast("Seu navegador não suporta chamadas de voz."); return }
-  if (sl.joining) return;
-  const gid = gidArg || sl.gid; if (sl.call) { if (sl.call.gid === gid && sl.call.room === room) return; slLeave(true) }
-  if ((slRoster(gid)[room] || []).filter(m => m.uid !== user.id).length >= SL.max) { toast(`Sala cheia (máx. ${SL.max} pessoas).`); return }
+async function slJoin(room, gidArg, o = {}) {
+  if (!slSupported()) { toast("Seu navegador não suporta chamadas de voz."); return false }
+  if (sl.joining) return false;
+  const gid = gidArg || sl.gid; if (sl.call) { if (sl.call.gid === gid && sl.call.room === room) return true; slLeave(true) }
+  if ((slRoster(gid)[room] || []).filter(m => m.uid !== user.id).length >= SL.max) { toast(`Sala cheia (máx. ${SL.max} pessoas).`); return false }
   sl.joining = true;
   // o áudio do navegador precisa ser criado no próprio toque (Safari/iPhone), antes de esperar o microfone
   let ac = null; try { ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.resume) ac.resume().catch(() => { }) } catch (e) { }
   let mic;
   try { mic = await navigator.mediaDevices.getUserMedia({ audio: slAudioCons(), video: false }).catch(e => e && e.name === "OverconstrainedError" ? navigator.mediaDevices.getUserMedia({ audio: slAudioCons(true), video: false }) : Promise.reject(e)) }
-  catch (e) { sl.joining = false; slClearSaved(); try { ac && ac.close() } catch (er) { } toast(e && e.name === "NotAllowedError" ? "Permita o uso do microfone no navegador para entrar na sala." : "Não encontrei um microfone."); return }
+  catch (e) { sl.joining = false; if (!o.resume) slClearSaved(); try { ac && ac.close() } catch (er) { } if (!o.resume) toast(e && e.name === "NotAllowedError" ? "Permita o uso do microfone no navegador para entrar na sala." : "Não encontrei um microfone."); return false }
   await slLoadTurn();
   sl.joining = false;
   if (sl.call) slLeave(true);
-  sl.call = { gid, room, local: mic, vid: null, vidKind: null, facing: "user", pcs: {}, muted: false, deaf: false, ac, an: {}, t: Date.now(), v: 0, gone: {} };
+  sl.call = { gid, room, local: mic, vid: null, vidKind: null, facing: "user", pcs: {}, muted: !!o.muted, deaf: !!o.deaf, ac, an: {}, t: Date.now(), v: 0, gone: {} };
   slWatch(user.id, mic);
   const ch = slChan(gid);
   if (ch.state === "joined") slTrack();   // senão o track sai no SUBSCRIBED
   try { ch.send({ type: "broadcast", event: "kick", payload: { from: user.id, dev: SL_DEV } }) } catch (e) { }   // encerra a chamada desta conta em outro aparelho
   if (!sl.speakT) sl.speakT = setInterval(slSpeakTick, 140);
   if (!sl.recT) sl.recT = setInterval(slReconcile, 2000);
+  if (!sl.chkT) sl.chkT = setInterval(() => slCheck("tick"), 10000);
+  // o supabase-js para de renovar o login quando a aba fica escondida; numa chamada isso derruba o canal depois de ~1 h
+  try { sb.auth.startAutoRefresh && sb.auth.startAutoRefresh() } catch (e) { }
   if (typeof musicPause === "function") musicPause();   // música de fundo para enquanto estiver na chamada
   slSave(); slSync(gid); slRender(); slPill();
-  slAdmInit(); slPttApply(); slSfx("join");
+  slAdmInit(); slPttApply(); if (!o.resume) slSfx("join");
+  return true;
 }
 /* moderação: o dono do grupo, quem ele nomeou moderador e os administradores do site podem tirar alguém da chamada
    ou silenciar o microfone da pessoa para todos. Níveis: 3 admin do site, 2 dono, 1 moderador, 0 membro.
@@ -371,7 +415,7 @@ async function slAdm(gid, d) {
   else { c.muted = true; slApply(); toast("Seu microfone foi silenciado por quem modera o grupo.") }
 }
 /* a chamada sobrevive a recarregar a página: guardamos onde você estava e voltamos sozinhos */
-function slSave() { const c = sl.call; if (!c) return; try { sessionStorage.setItem("sl-call", JSON.stringify({ gid: c.gid, room: c.room, uid: user.id, at: Date.now() })) } catch (e) { } }
+function slSave() { const c = sl.call; if (!c) return; try { sessionStorage.setItem("sl-call", JSON.stringify({ gid: c.gid, room: c.room, uid: user.id, at: Date.now(), muted: !!c.muted, deaf: !!c.deaf })) } catch (e) { } }
 function slClearSaved() { try { sessionStorage.removeItem("sl-call") } catch (e) { } }
 async function slResume() {
   if (sl.resumed || !user || !sb || sl.call) return; sl.resumed = true;
@@ -382,7 +426,26 @@ async function slResume() {
   if (!slRoomName(r.room) || sl.call) { slClearSaved(); return }
   sl.home = false; sl.gid = r.gid; sl.ch = r.room; sl.pane = "main";
   toast("Voltando para a chamada…");
-  slJoin(r.room, r.gid);
+  const ok = await slJoin(r.room, r.gid, { muted: r.muted, deaf: r.deaf, resume: true });
+  // o navegador pode exigir um toque para liberar o microfone ou o som depois de recarregar: oferece um botão grande
+  if (!ok) slResumeAsk(r);
+  else if (sl.blocked || (sl.call && sl.call.ac && sl.call.ac.state === "suspended")) slResumeAsk(null);
+}
+function slResumeAsk(r) {
+  let b = $("#sl-back"); if (b) b.remove();
+  b = document.createElement("div"); b.id = "sl-back"; b.className = "sl-back"; b.setAttribute("role", "alert");
+  const g = r ? fr.groups.find(x => x.id === r.gid) : sl.call && fr.groups.find(x => x.id === sl.call.gid);
+  b.innerHTML = `<span class="sl-back-i">🔊</span><div><b>${r ? "Voltar para a chamada" : "Você voltou para a chamada"}</b><small>${esc(g ? g.name : "")} · ${esc(slRoomName(r ? r.room : sl.call.room) || "")}</small></div><button class="btn sm" data-slb="go">${r ? "Entrar de novo" : "Ativar o som"}</button><button class="iconbtn" data-slb="x" aria-label="Fechar">✕</button>`;
+  document.body.appendChild(b);
+  const close = () => { b.remove(); document.removeEventListener("pointerdown", any, true) };
+  const any = e => { if (!r && !e.target.closest("[data-slb=x]")) { slUnblock(); close() } };   // som bloqueado: qualquer toque libera
+  if (!r) document.addEventListener("pointerdown", any, true);
+  b.addEventListener("click", async e => {
+    const t = e.target.closest("[data-slb]"); if (!t) return;
+    if (t.dataset.slb === "x") { if (r) slClearSaved(); close(); return }
+    close();
+    if (r) { const ok = await slJoin(r.room, r.gid, { muted: r.muted, deaf: r.deaf }); if (ok && sl.open) slRender() } else slUnblock();
+  });
 }
 function slLeave(silent, keep) {
   const c = sl.call; if (!c) return;
@@ -398,7 +461,7 @@ function slLeave(silent, keep) {
   for (const uid in c.pcs) slClosePeer(c, uid);
   c.local.getTracks().forEach(t => t.stop()); if (c.vid) c.vid.getTracks().forEach(t => t.stop());
   try { if (c.ac) c.ac.close() } catch (e) { }
-  clearInterval(sl.speakT); sl.speakT = 0; clearInterval(sl.recT); sl.recT = 0; sl.speak = {};
+  clearInterval(sl.speakT); sl.speakT = 0; clearInterval(sl.recT); sl.recT = 0; clearInterval(sl.chkT); sl.chkT = 0; sl.speak = {};
   for (const el of Object.values(sl.vel)) { try { el.pause(); el.srcObject = null; el.remove() } catch (e) { } }
   const box = $("#sl-audio"); if (box) box.innerHTML = "";
   sl.vel = {}; sl.blocked = false; sl.botEl = null;
@@ -412,7 +475,12 @@ function slReconcile() {
   const room = slRoster(c.gid)[c.room] || [], owner = room.find(m => m.uid !== user.id && m.bot && m.bot.url);
   if (!c.bot && owner && (!c.botEnded || c.botEnded !== owner.bot.id)) slBotStart({ ...owner.bot }, true);   // entrou depois: pega a música onde ela está
   else if (c.bot && c.bot.by !== user.id && !room.some(m => m.uid === c.bot.by && m.bot && m.bot.id === c.bot.id)) { const n = slBotAge(c.bot); if (n > 4) slBotStop() }   // quem pediu saiu ou parou
-  const here = room.map(m => m.uid).filter(u => u !== user.id);
+  // limite por sala garantido por todos: quem entrou por último além do limite não recebe conexão de ninguém e sai sozinho
+  if (room.length > SL.max) {
+    const pos = room.findIndex(m => m.uid === user.id);
+    if (pos >= SL.max && Date.now() - c.t > 2500) { slLeave(); toast(`Sala cheia (máx. ${SL.max} pessoas). Tente outra sala.`); return }
+  }
+  const here = room.slice(0, SL.max).map(m => m.uid).filter(u => u !== user.id);
   for (const uid of here) { delete c.gone[uid]; if (!c.pcs[uid]) slPeer(uid) }
   for (const uid of Object.keys(c.pcs)) {
     if (here.includes(uid)) continue;
@@ -605,7 +673,7 @@ function slRenderVoice() {
 function slTile(m, p, act) {
   const pr = slP(m.uid), st = p ? p.pc.connectionState : "";
   return `<div class="sl-t${sl.speak[m.uid] ? " speaking" : ""}" data-uid="${m.uid}">${act && m.uid !== user.id ? `<button class="sl-tm" data-sl="user:${m.uid}" aria-label="Opções de ${esc(slName(pr))}" title="Volume, silenciar e amizade">⋯</button>` : ""}<span class="av lg">${avatar(pr.avatar)}</span><b>${esc(slName(pr))}${m.uid === user.id ? " (você)" : ""}</b>
-    <small>${m.mic === false ? "🔇 mudo" : ""}${act && m.uid !== user.id ? (slVolOf(m.uid).m ? " 🔕 silenciado por você" : slVolOf(m.uid).v < 1 ? " 🔉 " + Math.round(slVolOf(m.uid).v * 100) + "%" : "") : ""}${m.share ? " 🖥 ao vivo" : m.cam ? " 📷 câmera" : ""}${st === "connecting" || st === "new" && sl.call && sl.call.pcs[m.uid] ? " conectando…" : st === "disconnected" ? " reconectando…" : st === "failed" ? " ⚠ sem conexão" : ""}</small></div>`;
+    <small>${m.mic === false ? "🔇 mudo" : ""}${act && m.uid !== user.id ? (slVolOf(m.uid).m ? " 🔕 silenciado por você" : slVolOf(m.uid).v < 1 ? " 🔉 " + Math.round(slVolOf(m.uid).v * 100) + "%" : "") : ""}${m.share ? " 🖥 ao vivo" : m.cam ? " 📷 câmera" : ""}${st === "connecting" || st === "new" && sl.call && sl.call.pcs[m.uid] ? " conectando…" : st === "disconnected" ? " reconectando…" : st === "failed" ? ` <span class="sl-fail" title="${SL.noTurn ? "O site está sem servidor de apoio (TURN): em 4G ou redes com firewall a conexão direta não passa." : "Tentando de novo. Se não conectar, use Ajustes › Testar conexão."}">⚠ sem conexão${SL.noTurn ? " (rede bloqueia)" : ""}</span>` : ""}</small></div>`;
 }
 
 /* ---------- ajustes por pessoa (só para você) + adicionar amigo pela chamada ---------- */
@@ -725,7 +793,8 @@ async function slCfgMenu() {
       ${f.ptt ? `<button class="btn ghost" data-cf="key">Tecla: <b>${esc(kn)}</b> (clique para trocar)</button><small class="muted">Funciona com o site em primeiro plano.</small>` : ""}
       <label class="sl-cf-c"><input type="checkbox" data-cf="sfx"${f.sfx ? " checked" : ""}> Sons de entrar, sair e mutar</label>
       <small class="muted">Atalhos na chamada: <b>Alt+Shift+M</b> muta · <b>Alt+Shift+D</b> ensurdece.</small>
-      <div class="acts"><button class="btn ghost" data-cf="test">Testar som</button><button class="btn" data-cf="close">Pronto</button></div></div>`;
+      <div class="sl-net" id="sl-net" aria-live="polite"></div>
+      <div class="acts"><button class="btn ghost" data-cf="test">Testar som</button><button class="btn ghost" data-cf="net">Testar conexão</button><button class="btn" data-cf="close">Pronto</button></div></div>`;
   };
   draw();
   d.addEventListener("change", e => {
@@ -744,6 +813,7 @@ async function slCfgMenu() {
     const b = e.target.closest("button[data-cf]"); if (!b) return; const k = b.dataset.cf;
     if (k === "close") d.remove();
     else if (k === "test") slSfx("join", true);
+    else if (k === "net") slNetTest(d.querySelector("#sl-net"), b);
     else if (k === "key") {
       b.textContent = "Aperte uma tecla…";
       const on = ev => { ev.preventDefault(); ev.stopPropagation(); document.removeEventListener("keydown", on, true); if (ev.code !== "Escape") slCfgSet({ key: ev.code }); draw() };
@@ -928,7 +998,7 @@ function slApply() {
   const c = sl.call;
   slPttApply();
   Object.entries(sl.vel).forEach(([k, e]) => { if (k !== "me:vid") e.muted = c.deaf || slVolOf(k.split(":")[0]).m });
-  slBotApplyVol(); slPill(); slTrack(); slSync(c.gid); if (sl.open) { slRenderVoice(); slRenderBar() }
+  slBotApplyVol(); slPill(); slTrack(); slSync(c.gid); slSave(); if (sl.open) { slRenderVoice(); slRenderBar() }
 }
 async function slShare() {
   const c = sl.call; if (!c) return;
@@ -1026,4 +1096,39 @@ function slReset() {
   if (sl.tch) { try { sb.removeChannel(sl.tch.c) } catch (e) { } }
   const p = $("#sl-pill"); if (p) p.remove();
   sl = slNew(); document.documentElement.classList.remove("on-salas");
+}
+
+/* ---------- teste de conexão (Ajustes de voz) ----------
+   Mostra, em linguagem simples, se o microfone funciona, se o servidor do site responde e por quais caminhos
+   a chamada consegue passar: rede local, internet (STUN) e servidor de apoio (TURN, o que salva 4G e redes com firewall). */
+async function slNetTest(box, btn) {
+  if (!box) return; btn.disabled = true;
+  const row = (ok, t, d) => `<div class="sl-nt ${ok === null ? "wait" : ok ? "ok" : "bad"}"><i>${ok === null ? "…" : ok ? "✓" : "!"}</i><div><b>${t}</b>${d ? `<small>${d}</small>` : ""}</div></div>`;
+  const out = { mic: null, srv: null, net: null, turn: null }, txt = {};
+  const paint = () => { box.innerHTML = row(out.mic, "Microfone", txt.mic) + row(out.srv, "Servidor do site", txt.srv) + row(out.net, "Internet (conexão direta)", txt.net) + row(out.turn, "Servidor de apoio (TURN)", txt.turn) };
+  paint();
+  // microfone: abre e mede o volume por 1,5 s
+  try {
+    const s = sl.call ? sl.call.local : await navigator.mediaDevices.getUserMedia({ audio: slAudioCons() });
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(); ac.createMediaStreamSource(s).connect(an);
+    const buf = new Uint8Array(an.fftSize); let peak = 0; const t0 = Date.now();
+    while (Date.now() - t0 < 1500) { an.getByteTimeDomainData(buf); for (const v of buf) peak = Math.max(peak, Math.abs(v - 128)); await new Promise(r => setTimeout(r, 60)) }
+    ac.close(); if (!sl.call) s.getTracks().forEach(t => t.stop());
+    out.mic = true; txt.mic = peak > 6 ? "Funcionando — captamos sua voz." : "Ligado. Fale algo durante o teste para conferir o volume.";
+  } catch (e) { out.mic = false; txt.mic = e && e.name === "NotAllowedError" ? "O navegador bloqueou o microfone. Libere no cadeado ao lado do endereço do site." : "Não encontrei um microfone." }
+  paint();
+  const ch = sl.gid && sl.chans[sl.gid]; out.srv = !!(ch && ch.state === "joined"); txt.srv = out.srv ? "Conectado." : "Sem conexão com o servidor agora. Confira a internet e tente de novo."; paint();
+  await slLoadTurn();
+  let host = 0, srflx = 0, relay = 0;
+  try {
+    const pc = new RTCPeerConnection(SL.ice()); pc.createDataChannel("t");
+    pc.onicecandidate = e => { const c = e.candidate && e.candidate.candidate; if (!c) return; if (/ typ relay/.test(c)) relay++; else if (/ typ srflx/.test(c)) srflx++; else if (/ typ host/.test(c)) host++ };
+    await pc.setLocalDescription(await pc.createOffer());
+    await new Promise(r => { const t = setTimeout(r, 6000); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); r() } } });
+    pc.close();
+  } catch (e) { }
+  out.net = srflx > 0; txt.net = out.net ? "Sua rede permite chamadas diretas." : host ? "Sua rede bloqueia o caminho direto; a chamada depende do servidor de apoio." : "Não consegui testar a rede.";
+  out.turn = relay > 0;
+  txt.turn = relay > 0 ? "Disponível — funciona até em 4G e redes com firewall." : SL.noTurn ? "Não configurado no site. Quem estiver em 4G ou atrás de firewall pode não conectar. (Administrador: configure CF_TURN_KEY_ID e CF_TURN_API_TOKEN na função enzola.)" : "Não respondeu agora. Se a chamada não conectar, tente pelo Wi-Fi.";
+  paint(); btn.disabled = false;
 }

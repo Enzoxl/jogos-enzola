@@ -70,14 +70,14 @@ function rcDeal() {
 const rcStar = n => "★".repeat(n) + `<i>${"★".repeat(5 - n)}</i>`;
 function rcHTML() {
   if (!rc.runners && !rc.dealing && !rc.failed) rcDeal();
-  if (!rc.runners) return `<div class="rc"><div class="ar-hud"><button class="btn ghost sm" data-ar="back" aria-label="Voltar à lista de jogos">← Jogos</button></div>${rc.failed ? `<p class="muted ar-tip">Não foi possível sortear os corredores agora.</p><div class="cg-menu-a"><button class="btn" data-rcg="new">Tentar de novo</button></div>` : (typeof hippoLoad === "function" ? hippoLoad("Sorteando os corredores…") : "<p>Sorteando…</p>")}</div>`;
+  if (!rc.runners) return `<div class="rc"><div class="ar-hud"><button class="btn ghost sm" data-ar="back" aria-label="Voltar à lista de jogos">← Minigames</button></div>${rc.failed ? `<p class="muted ar-tip">Não foi possível sortear os corredores agora.</p><div class="cg-menu-a"><button class="btn" data-rcg="new">Tentar de novo</button></div>` : (typeof hippoLoad === "function" ? hippoLoad("Sorteando os corredores…") : "<p>Sorteando…</p>")}</div>`;
   const st = rcStats(), bal = rcBal();
   if (bal >= RC.min) rc.bet = Math.max(RC.min, Math.min(rc.bet, RC.max, bal));
   if (rc.view === "race") return `<div class="rc"><div class="ar-hud"><button class="btn ghost sm" data-rcg="skip">⏭ Pular</button><div class="ar-sc"><span>Aposta</span><b>${rc.bet}</b></div><div class="ar-sc"><span>Seu hipopótamo</span><b>#${rc.runners[rc.pick].num}</b></div></div>
     <div class="rc-stage"><canvas id="rc-cv" aria-label="Corrida de hipopótamos" role="img"></canvas></div><p class="cg-msg" id="rc-msg" aria-live="polite">Preparar…</p>${rc.res && rc.view === "race" ? "" : ""}</div>`;
   const R = rc.runners, ok = rc.pick !== null && rc.bet >= RC.min && rc.bet <= bal;
   const res = rc.res ? rcResHTML() : "";
-  return `<div class="rc"><div class="ar-hud"><button class="btn ghost sm" data-ar="back" aria-label="Voltar à lista de jogos">← Jogos</button><div class="ar-sc"><span>Seu saldo</span><b>${gbI()} ${bal}</b></div><button class="iconbtn" data-ar-how="race" aria-label="Como jogar">❓</button></div>
+  return `<div class="rc"><div class="ar-hud"><button class="btn ghost sm" data-ar="back" aria-label="Voltar à lista de jogos">← Minigames</button><div class="ar-sc"><span>Seu saldo</span><b>${gbI()} ${bal}</b></div><button class="iconbtn" data-ar-how="race" aria-label="Como jogar">❓</button></div>
     <h3 class="rc-h">1. Escolha o vencedor</h3>
     <div class="rc-list">${R.map((r, i) => `<button class="rc-r${rc.pick === i ? " on" : ""}" data-rcg="pick:${i}" aria-pressed="${rc.pick === i}"><span class="rc-n">${r.num}</span><img src="${r.img}" alt=""><span class="rc-i"><b>${esc(r.name)}</b><small class="rc-f" aria-label="Forma ${r.form} de 5">${rcStar(r.form)}</small></span><span class="rc-p"><b>${Math.round(r.chance * 100)}%</b><small>chance</small></span></button>`).join("")}</div>
     <h3 class="rc-h">2. Quanto apostar?</h3>

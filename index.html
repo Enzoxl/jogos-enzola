@@ -45,6 +45,8 @@
   <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+  <symbol id="i-joy" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="15.5" cy="11.6" r="1" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13.8" r="1" fill="currentColor" stroke="none"/><path d="M12 7V4.5"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></symbol>
   <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><circle cx="15" cy="12" r=".8"/><circle cx="18" cy="10" r=".8"/><path d="M17.3 5H6.7a4 4 0 0 0-3.9 3.2L2 15a3 3 0 0 0 5 2.2L9 15h6l2 2.2a3 3 0 0 0 5-2.2l-.8-6.8A4 4 0 0 0 17.3 5z"/></symbol>
   <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.2A8 8 0 1 1 21 12z"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4"/><path d="m16 17 5-5-5-5M21 12H9"/></symbol>
@@ -167,11 +169,9 @@
       </a>
       <nav class="tabs" role="tablist" aria-label="Seções">
         <button role="tab" data-tab="inicio"><svg class="ic"><use href="#i-home"/></svg><span>Início</span></button>
-        <button role="tab" data-tab="catalogo"><svg class="ic"><use href="#i-list"/></svg><span>Catálogo</span></button>
-        <button role="tab" data-tab="galeria"><svg class="ic"><use href="#i-grid"/></svg><span>Galeria</span></button>
-        <button role="tab" data-tab="tier"><svg class="ic"><use href="#i-layers"/></svg><span data-short="Tier">Tier List</span></button>
+        <button role="tab" data-tab="catalogo" data-jogos><svg class="ic"><use href="#i-gamepad"/></svg><span>Jogos</span></button>
+        <button role="tab" data-tab="idiomas"><svg class="ic"><use href="#i-joy"/></svg><span>Minigames</span></button>
         <button role="tab" data-tab="salas"><svg class="ic"><use href="#i-users"/></svg><span>Grupos</span><i class="nb" id="fr-badge" hidden></i></button>
-        <button role="tab" data-tab="idiomas"><svg class="ic"><use href="#i-lingo"/></svg><span data-short="Jogar">Minigames</span></button>
       </nav>
       <div class="who">
         <div class="clk" id="clk" hidden><button class="clk-t" id="clk-time" aria-label="Abrir calendário" title="Calendário, feriados e agenda"><b id="clk-h">--:--</b><span id="clk-d"></span><i class="clk-b" id="clk-b" hidden title="Aniversário hoje">🎂</i></button><button class="clk-w" id="clk-wx" aria-label="Previsão do tempo" title="Previsão do tempo"><span id="clk-ic">🌡️</span><span id="clk-tp">--°</span></button></div>
@@ -197,10 +197,13 @@
     <section id="inicio" hidden></section>
     <section id="movimento" hidden></section>
     <section id="perfil"></section>
-    <nav class="subnav" id="cat-nav" aria-label="Catálogo" hidden>
-      <button data-go="catalogo" data-sub="catalogo"><svg class="ic"><use href="#i-list"/></svg>Jogos</button>
-      <button data-go="desejos" data-sub="desejos"><svg class="ic"><use href="#i-bookmark"/></svg>Lista de desejos<i class="sn-n" id="sn-wish"></i></button>
+    <nav class="subnav" id="cat-nav" aria-label="Jogos" hidden>
+      <button data-go="catalogo" data-sub="catalogo"><svg class="ic"><use href="#i-list"/></svg>Catálogo</button>
+      <button data-go="galeria" data-sub="galeria"><svg class="ic"><use href="#i-grid"/></svg>Galeria</button>
+      <button data-go="tier" data-sub="tier"><svg class="ic"><use href="#i-layers"/></svg>Tier List</button>
+      <button data-go="desejos" data-sub="desejos"><svg class="ic"><use href="#i-bookmark"/></svg><span data-short="Desejos">Lista de desejos</span><i class="sn-n" id="sn-wish"></i></button>
       <button data-go="resumo" data-sub="resumo"><svg class="ic"><use href="#i-chart"/></svg>Resumo</button>
+      <button data-go="pc" data-sub="pc"><svg class="ic"><use href="#i-cpu"/></svg><span data-short="Montar PC">Montador de PC</span></button>
     </nav>
 
     <section id="catalogo" hidden>
@@ -264,6 +267,7 @@
     <section id="jogo" hidden></section>
     <section id="config" hidden></section>
     <section id="resumo" hidden></section>
+    <section id="pc" hidden></section>
     <section id="idiomas" hidden></section>
   </main>
 
@@ -319,20 +323,18 @@
 <script src="salas.js"></script>
 <script src="tiers.js"></script>
 <script src="arcade.js"></script>
-<script src="desenho.js"></script>
 <script src="agenda.js"></script>
-<script src="memoria.js"></script>
-<script src="flappy.js"></script>
-<script src="angry.js"></script>
 <script src="pet.js"></script>
 <script src="arfull.js"></script>
-<script src="xadrez.js"></script>
-<script src="bingo.js"></script>
 <script src="polish.js" defer></script>
 <script src="show-banco.js"></script>
 <script src="show.js"></script>
 <script src="extras.js"></script>
 <script src="ia.js"></script>
 <script src="termo.js"></script>
+<script src="hub.js"></script>
+<script src="online.js"></script>
+<script src="labum.js"></script>
+<script src="pc.js"></script>
 </body>
 </html>

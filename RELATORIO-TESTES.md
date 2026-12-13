@@ -1,3 +1,65 @@
+# Relatório de testes — Jogos Enzola 4.0 (dezembro de 2026)
+
+Ambiente: Chrome automatizado (Playwright) no computador (1366 px) e no celular (390 px), com um Supabase simulado no
+navegador (banco, login, Realtime com presença/broadcast entre abas, funções). Chamadas WebRTC reais entre duas abas com
+microfone e câmera falsos. O `migracao-dez-2026.sql` rodou **duas vezes seguidas** num **PostgreSQL 16 de verdade**.
+Resultado: **todas as verificações abaixo passaram, 0 erros no console** (PC e celular).
+
+## Banco (`migracao-dez-2026.sql` no PostgreSQL 16)
+| Verificação | Resultado |
+|---|---|
+| Roda 2 vezes seguidas sem erro e sem duplicar | ✅ |
+| Recorde só é gravado se for melhor (500 → 300 recusado → 900 aceito) | ✅ |
+| Pontuação impossível (Flappy 99.999) é recusada | ✅ |
+| Gravar recorde direto na tabela (sem a função) é bloqueado | ✅ |
+| Amiga vê o ranking da amiga; quem não é amigo não vê | ✅ |
+| Curtir story: amigo pode; quem não é amigo é bloqueado; a dona vê quem curtiu e quem viu | ✅ |
+| Canais online: `mg:stop:XXXXX` liberado; tópico inventado (`mg:hack:…`) bloqueado | ✅ |
+| Moedas dos 9 jogos novos com limite por jogada e por dia | ✅ |
+
+## Salas / chamadas (2 pessoas, chamada real)
+| Verificação | Resultado |
+|---|---|
+| Conecta e fica "connected" | ✅ |
+| F5 no meio da chamada: volta sozinho para a mesma sala, com o mudo como estava | ✅ |
+| Canal cai (token vencido/servidor fecha): refaz sozinho e a chamada continua | ✅ |
+| Mudo aparece para o outro; ensurdecer; câmera chega para o outro | ✅ |
+| Mensagem no #geral chega para o outro | ✅ |
+| Ajustes > Testar conexão: microfone, servidor, rede e TURN (avisa "não configurado") | ✅ |
+| Janela de ajustes com o resultado do teste cabia fora da tela (botão "Pronto" sumia) | 🐞 corrigido |
+
+## Minigames
+| Verificação | Resultado |
+|---|---|
+| Os 31 jogos abrem pela tela de Minigames, no PC e no celular, sem erro | ✅ |
+| Jogos baixados só ao abrir (e também quando abertos por outro caminho) | ✅ |
+| Stop online: letra, STOP!, conferência com votação, pontos (único 10 / repetido 5 / reprovado 0) | ✅ |
+| Truco online e contra o computador (300 partidas CPU × CPU simuladas até o fim, 0 erros) | ✅ |
+| Damas: regras conferidas (lei da maioria, peão captura para trás, dama voadora, promoção) + online | ✅ |
+| Xadrez online: lances conferidos dos dois lados, tabuleiro virado para quem joga de pretas | ✅ |
+| Batalha Naval online: tiros, "acertou joga de novo", vez passando | ✅ |
+| Termo Duelo online: mesma palavra, vencedor certo nos dois aparelhos | ✅ |
+| Termo Quarteto/Dueto, Treino, Inglês, Espanhol, da Turma; Contexto (com IA simulada) | ✅ |
+| 2048, Runner e Torre: controles por toque e teclado, recorde, moedas | ✅ |
+| Enzola Furioso: força máxima alcançável no PC e no celular (em pé, com o cenário girado) | ✅ |
+| Ranking entre amigos abre para cada jogo com recorde | ✅ |
+
+## Resto do site
+| Verificação | Resultado |
+|---|---|
+| Menu novo (Início · Jogos · Minigames · Grupos) e submenu de Jogos | ✅ |
+| Anúncio do LABUM Awards: X bloqueado 5 s, fecha, não reaparece no mesmo dia | ✅ |
+| Montador de PC: modelos, "Montar para R$ 8.000" (compatível, nota 80), aviso de soquete errado, desempenho | ✅ |
+| Stories: curtir, responder (pausa enquanto digita), encaminhar, cartão no chat, dona vê quem viu | ✅ |
+| Loja: confirmação de compra (cancelar não gasta; confirmar desconta) | ✅ |
+| Previsão do tempo: cidade fixa continua depois do F5 | ✅ |
+| IA do Enzola: conversa continua depois de fechar/abrir o app; botão "nova conversa" | ✅ |
+
+Observação: a parte que depende de serviços de fora (TURN da Cloudflare, Gemini, KaBuM) não pôde ser acessada daqui;
+o site foi testado com respostas simuladas e trata a falta de cada um com aviso claro.
+
+---
+
 # Relatório de testes — Jogos Enzola 3.5
 
 Ambiente: Chrome automatizado (Playwright), no computador (1280 px) e no celular (Pixel 7 e 360 px), com um Supabase

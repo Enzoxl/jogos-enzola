@@ -1,0 +1,222 @@
+/* Jogos Enzola — aba "Minigames": tela única de seleção de TODOS os jogos (Enzolingo, Bichinho, Álbum, Termo e variações,
+   arcade, tabuleiro e jogos online com amigos), com destaque do dia, "Continuar jogando", busca, categorias, recordes
+   e ranking entre amigos.
+   Também guarda o registro dos jogos novos (AR_EXT): cada um diz como montar (mount) e como parar (stop), e o arquivo do
+   jogo só é baixado quando a pessoa abre (hubNeed) — o site abre mais rápido. */
+const AR_EXT = {};   // id -> { mount(el), stop(), src }
+const HUB_CATS = [
+  { id: "dia", name: "Diários", icon: "📅", sub: "Um desafio novo todo dia, igual para todo mundo." },
+  { id: "amigos", name: "Com amigos online", icon: "🌐", sub: "Crie uma sala, mande o código e jogue junto." },
+  { id: "arcade", name: "Arcade", icon: "🕹️", sub: "Partidas rápidas para bater recorde." },
+  { id: "mesa", name: "Tabuleiro e cartas", icon: "♟️", sub: "Clássicos contra o computador ou um amigo." },
+  { id: "palavras", name: "Palavras", icon: "🔤", sub: "Termo do Enzola e todas as variações." },
+  { id: "aprender", name: "Aprender e colecionar", icon: "🎓", sub: "Idiomas, quiz, bichinho e álbum." },
+];
+/* c1/c2: cores da capa · tag: selo · rank: tem ranking (maior é melhor; low = menor é melhor) */
+const HUB = [
+  { id: "termo", cat: "dia", e: "🟩", name: "Termo do Enzola", d: "Palavra do dia e jogo do dia. Vale ofensiva!", c1: "#16a34a", c2: "#065f46", tag: "Diário" },
+  { id: "contexto", cat: "dia", e: "🧭", name: "Contexto do Enzola", d: "Chute palavras: quanto mais perto do sentido da secreta, mais quente.", c1: "#f97316", c2: "#9a3412", tag: "Novo", src: "termo-mais.js" },
+  { id: "pet", cat: "aprender", e: "🐣", name: "Meu Bichinho", d: "Cuide do Enzola: comida, banho, roupas e brincadeiras.", c1: "#f59e0b", c2: "#b45309" },
+  { id: "lingo", cat: "aprender", e: "🦛", name: "Enzolingo", d: "Inglês e espanhol em lições de 2 minutos.", c1: "#22c55e", c2: "#15803d" },
+  { id: "show", cat: "aprender", e: "🎤", name: "Show do Enzolão", d: "Quiz de 20 perguntas valendo prêmios.", c1: "#eab308", c2: "#a16207" },
+  { id: "album", cat: "aprender", e: "📖", name: "Álbum de Figurinhas", d: "Abra baús, complete o álbum e troque com amigos.", c1: "#ec4899", c2: "#9d174d" },
+  { id: "dueto", cat: "palavras", e: "2️⃣", name: "Termo Dueto", d: "Duas palavras ao mesmo tempo, 7 tentativas.", c1: "#0ea5e9", c2: "#1e40af", tag: "Novo", src: "termo-mais.js" },
+  { id: "quarteto", cat: "palavras", e: "4️⃣", name: "Termo Quarteto", d: "Quatro palavras ao mesmo tempo, 9 tentativas.", c1: "#6366f1", c2: "#3730a3", tag: "Novo", src: "termo-mais.js" },
+  { id: "treino", cat: "palavras", e: "♾️", name: "Termo Treino", d: "Partidas sem limite, fora da palavra do dia.", c1: "#14b8a6", c2: "#115e59", tag: "Novo", src: "termo-mais.js" },
+  { id: "termo-en", cat: "palavras", e: "🇺🇸", name: "Termo em Inglês", d: "Palavras de 5 letras em inglês. Treine o vocabulário!", c1: "#3b82f6", c2: "#1e3a8a", tag: "Novo", src: "termo-mais.js" },
+  { id: "termo-es", cat: "palavras", e: "🇪🇸", name: "Termo em Espanhol", d: "Palavras de 5 letras em espanhol.", c1: "#ef4444", c2: "#a16207", tag: "Novo", src: "termo-mais.js" },
+  { id: "termo-turma", cat: "palavras", e: "🦛", name: "Termo da Turma", d: "Palavras do universo do Enzola, hipopótamos e jogos.", c1: "#8b5cf6", c2: "#581c87", tag: "Novo", src: "termo-mais.js" },
+  { id: "termo-duelo", cat: "amigos", e: "⚔️", name: "Termo Duelo", d: "Você contra um amigo, mesma palavra, ao vivo.", c1: "#e11d48", c2: "#7f1d1d", tag: "Online", src: "termo-mais.js" },
+  { id: "draw", cat: "amigos", e: "🎨", name: "Desenha & Adivinha", d: "Um desenha, os outros adivinham no chat.", c1: "#f43f5e", c2: "#9f1239", tag: "Online" , src: "desenho.js" },
+  { id: "bingo", cat: "amigos", e: "🎱", name: "Bingo em Grupo", d: "Cada um com sua cartela; o primeiro a completar ganha.", c1: "#a855f7", c2: "#6b21a8", tag: "Online" , src: "bingo.js" },
+  { id: "stop", cat: "amigos", e: "✋", name: "Stop (Adedanha)", d: "Letra sorteada, categorias e muita discussão.", c1: "#06b6d4", c2: "#155e75", tag: "Online", src: "stop.js" },
+  { id: "truco", cat: "mesa", e: "🃏", name: "Truco do Enzola", d: "Truco paulista contra o computador ou um amigo.", c1: "#dc2626", c2: "#14532d", tag: "Online", src: "truco.js" },
+  { id: "naval", cat: "mesa", e: "🚢", name: "Batalha Naval", d: "Esconda sua frota e afunde a do adversário.", c1: "#0284c7", c2: "#0c4a6e", tag: "Online", src: "naval.js" },
+  { id: "chess", cat: "mesa", e: "♟️", name: "Xadrez dos Personagens", d: "Contra o computador, no mesmo aparelho ou online.", c1: "#475569", c2: "#0f172a", tag: "Online" , src: "xadrez.js" },
+  { id: "damas", cat: "mesa", e: "⚪", name: "Damas do Enzola", d: "Regras brasileiras. CPU, 2 jogadores ou online.", c1: "#b45309", c2: "#451a03", tag: "Online", src: "damas.js" },
+  { id: "cards", cat: "mesa", e: "🎴", name: "Duelo de Cartas", d: "55 cartas: escolha o atributo certo e vença.", c1: "#7c3aed", c2: "#312e81" },
+  { id: "flappy", cat: "arcade", e: "🐤", name: "Flappy Enzola", d: "Voe entre os canos e bata seu recorde.", c1: "#38bdf8", c2: "#0369a1", rank: 1 , src: "flappy.js" },
+  { id: "angry", cat: "arcade", e: "🎯", name: "Enzola Furioso", d: "Lance o Enzola e derrube as máscaras. 20 fases.", c1: "#fb923c", c2: "#9a3412", rank: 1 , src: "angry.js" },
+  { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, pule e desvie. Até onde você chega?", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
+  { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
+  { id: "torre", cat: "arcade", e: "🗼", name: "Torre de Hipopótamos", d: "Empilhe no tempo certo e suba até as nuvens.", c1: "#a3e635", c2: "#3f6212", tag: "Novo", rank: 1, src: "torre.js" },
+  { id: "snake", cat: "arcade", e: "🍉", name: "Cobra do Hipopótamo", d: "Coma melancias e cresça sem bater.", c1: "#4ade80", c2: "#166534", rank: 1 },
+  { id: "memory", cat: "arcade", e: "🧠", name: "Jogo da Memória", d: "Encontre os pares de fotos do álbum.", c1: "#c084fc", c2: "#6d28d9" , src: "memoria.js" },
+  { id: "find", cat: "arcade", e: "🔎", name: "Cadê o Enzola?", d: "Ache o hipopótamo escondido antes do tempo acabar.", c1: "#facc15", c2: "#854d0e" },
+  { id: "puzzle", cat: "arcade", e: "🧩", name: "Quebra-cabeça", d: "Monte as fotos do álbum em 3 tamanhos.", c1: "#2dd4bf", c2: "#134e4a" },
+  { id: "race", cat: "arcade", e: "🏁", name: "Corrida de Hipopótamos", d: "Aposte no vencedor e dobre suas moedas.", c1: "#f87171", c2: "#7f1d1d" },
+];
+const HUB_ARCADE = new Set(["snake", "cards", "race", "find", "puzzle", "draw", "flappy", "angry", "memory", "chess", "bingo"]);
+const hubGame = id => HUB.find(g => g.id === id);
+const hub = { q: "", cat: "todos", cur: null };
+
+/* ---------- recordes (local + ranking entre amigos no servidor) ---------- */
+const hubBestKey = id => "hub-best:" + id + ":" + (user ? user.id : "x");
+function hubBest(id) { const v = lsGet(hubBestKey(id)); return typeof v === "number" ? v : null }
+/* chamado pelos jogos ao terminar uma partida. Devolve true se for recorde pessoal. */
+function hubScore(id, score, opts = {}) {
+  if (!user || typeof score !== "number" || !isFinite(score)) return false;
+  const old = hubBest(id), better = old == null || (opts.low ? score < old : score > old);
+  if (better) lsSet(hubBestKey(id), score);
+  if (better && sb) sb.rpc("score_submit", { p_game: id, p_score: Math.round(score), p_low: !!opts.low }).then(() => { }, () => { });
+  return better;
+}
+async function hubRanking(id) {
+  const g = hubGame(id); if (!g) return;
+  modalShell(`<h2>🏆 Ranking · ${esc(g.name)}</h2><p class="sub">Você e seus amigos</p><div class="hub-rk" id="hub-rk"><div class="muted">Carregando…</div></div>`, false);
+  const ids = [user.id, ...(typeof frAccepted === "function" ? frAccepted().map(other) : [])];
+  let rows = [];
+  const r = await sb.from("game_scores").select("*").eq("game", id).in("user_id", ids);
+  if (!r.error) rows = r.data || [];
+  const mine = hubBest(id); if (mine != null && !rows.some(x => x.user_id === user.id)) rows.push({ user_id: user.id, score: mine });
+  rows.sort((a, b) => b.score - a.score);
+  const box = $("#hub-rk"); if (!box) return;
+  if (!rows.length) { box.innerHTML = `<div class="hub-rk-empty">Ninguém jogou ainda. Seja o primeiro! 🦛</div>`; return }
+  box.innerHTML = rows.slice(0, 30).map((x, i) => { const p = x.user_id === user.id ? { nickname: nick(), avatar: profile && profile.avatar } : (typeof pOf === "function" ? pOf(x.user_id) : {}) || {};
+    return `<div class="hub-rk-r${x.user_id === user.id ? " me" : ""}"><b class="hub-rk-n">${i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</b><span class="av xs">${avatar(p.avatar)}</span><span>${esc(p.nickname || p.username || "amigo")}${x.user_id === user.id ? " (você)" : ""}</span><b>${x.score}</b></div>` }).join("")
+    + (r.error ? `<p class="muted" style="margin-top:10px;font-size:13px">O ranking entre amigos aparece quando o banco estiver atualizado (migracao-dez-2026.sql). Por enquanto, este é o seu recorde neste aparelho.</p>` : "");
+}
+
+/* ---------- carregar o arquivo do jogo só quando abrir ---------- */
+const hubLoaded = {};
+function hubNeed(src) {
+  if (!src) return Promise.resolve();
+  if (hubLoaded[src]) return hubLoaded[src];
+  return hubLoaded[src] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = src + "?v=" + (window.APP_V || "1"); s.onload = () => { hubReady[src] = 1; res() }; s.onerror = () => { delete hubLoaded[src]; rej(new Error("load")) }; document.head.appendChild(s) });
+}
+
+/* se algum caminho abrir um jogo cujo arquivo ainda não foi baixado, baixa e desenha de novo */
+const hubReady = {};
+function hubLazy(id) {
+  const g = hubGame(id); if (!g || !g.src || hubReady[g.src]) return false;
+  const el = $("#idiomas"); if (el) el.innerHTML = `<div class="hub-load"><span class="hub-spin"></span>Abrindo ${esc(g.name)}…</div>`;
+  hubNeed(g.src).then(() => { hubReady[g.src] = 1; if (mgTab === "arcade" && arSel === id) renderLingo() }, () => { toast("Não consegui abrir o jogo. Confira a internet."); hubHome() });
+  return true;
+}
+/* ---------- abrir / voltar ---------- */
+function hubRecent(id) { const a = (lsGet("hub-recent") || []).filter(x => x !== id); a.unshift(id); lsSet("hub-recent", a.slice(0, 8)) }
+function hubStopExt() { const c = hub.cur; if (c && AR_EXT[c] && AR_EXT[c].stop) try { AR_EXT[c].stop() } catch (e) { console.error(e) } hub.cur = null }
+async function hubGo(id, fromRoute) {
+  const g = hubGame(id); if (!g) return;
+  hubRecent(id);
+  if (id === "termo") { if (typeof tmOpen === "function") tmOpen(); return }
+  if (id === "show") { if (!user || !loaded) return; shIntro(); try { musicPause(false) } catch (e) { } if (typeof shMusic === "function") shMusic(.3); return }
+  hubStopExt();
+  if (g.src) {
+    try { await hubNeed(g.src) } catch (e) { toast("Não consegui abrir o jogo. Confira a internet e tente de novo."); return }
+  }
+  if (id === "lingo") mgTab = "game";
+  else if (id === "pet") mgTab = "pet";
+  else if (id === "album") mgTab = "album";
+  else {
+    mgTab = "arcade"; arSel = id; hub.cur = AR_EXT[id] ? id : null;
+    if (id === "snake" && typeof snNew === "function") snNew();
+    if (id === "cards" && typeof cg !== "undefined") cg.view = "menu";
+    if (id === "find" && typeof fh !== "undefined") fh.view = "menu";
+    if (id === "puzzle" && typeof pz !== "undefined") { pz.view = "menu"; pz.state = "idle" }
+    if (id === "race" && typeof rc !== "undefined") { rc.view = "bet"; rc.runners = null; rc.res = null }
+    if (AR_EXT[id] && AR_EXT[id].mode) AR_EXT[id].mode(id);
+  }
+  if (fromRoute) return;
+  if (location.hash.replace("#", "").split("/")[0] !== "idiomas") location.hash = "#idiomas"; else renderLingo();
+  window.scrollTo({ top: 0 });
+}
+function hubHome() {
+  hubStopExt();
+  if (typeof snStop === "function") snStop();
+  if (typeof ptListenStop === "function") ptListenStop();
+  mgTab = "hub"; if (typeof arSel !== "undefined") arSel = null;
+  if (location.hash.replace("#", "").split("/")[0] !== "idiomas") location.hash = "#idiomas"; else renderLingo();
+  window.scrollTo({ top: 0 });
+}
+addEventListener("hashchange", () => { if (location.hash.replace("#", "").split("/")[0] !== "idiomas") hubStopExt() });
+
+/* ---------- desenho da tela ---------- */
+const hubDaily = () => { const pool = HUB.filter(g => g.cat !== "dia" && g.id !== "lingo"); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
+function hubCover(g, big) {
+  return `<div class="hub-cv" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><i class="hub-cv-p"></i><span class="hub-cv-e${big ? " big" : ""}">${g.e}</span></div>`;
+}
+function hubCard(g) {
+  const best = g.rank ? hubBest(g.id) : null;
+  return `<article class="hub-card" data-hub="${g.id}" tabindex="0" role="button" aria-label="Jogar ${esc(g.name)}">
+    ${hubCover(g)}${g.tag ? `<em class="hub-tag t-${g.tag === "Online" ? "on" : g.tag === "Diário" ? "dia" : "new"}">${g.tag}</em>` : ""}
+    <div class="hub-ct"><b>${esc(g.name)}</b><small>${esc(g.d)}</small>
+      <div class="hub-meta">${best != null ? `<span class="hub-best">🏆 ${best}</span>` : ""}${g.rank ? `<button class="hub-mini" data-hub-rk="${g.id}" aria-label="Ranking de ${esc(g.name)}" title="Ranking entre amigos">Ranking</button>` : ""}${HUB_ARCADE.has(g.id) || AR_HELP_X(g.id) ? `<button class="hub-mini" data-hub-how="${g.id}" aria-label="Como jogar ${esc(g.name)}">Como jogar</button>` : ""}</div></div>
+  </article>`;
+}
+const AR_HELP_X = id => typeof AR_HELP !== "undefined" && !!AR_HELP[id];
+function hubRender(el) {
+  const coins = (typeof W !== "undefined" && W.data && typeof W.data.coins === "number") ? W.data.coins : (typeof lg !== "undefined" && lg ? lg.goiabas || 0 : 0);
+  const q = hub.q.trim().toLowerCase(), norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const list = HUB.filter(g => (hub.cat === "todos" || g.cat === hub.cat) && (!q || norm(g.name + " " + g.d).includes(norm(q))));
+  const rec = (lsGet("hub-recent") || []).map(hubGame).filter(Boolean).slice(0, 6);
+  const day = hubDaily(), tm = typeof tmLoad === "function" && user ? tmLoad() : null;
+  const tmDone = tm && tm.m && tm.m.word.done && tm.m.game.done;
+  const sections = hub.cat === "todos" && !q
+    ? HUB_CATS.map(c => { const gs = list.filter(g => g.cat === c.id); return gs.length ? `<section class="hub-sec"><div class="hub-sh"><h3>${c.icon} ${c.name}</h3><small>${c.sub}</small></div><div class="hub-row">${gs.map(hubCard).join("")}</div></section>` : "" }).join("")
+    : `<section class="hub-sec"><div class="hub-grid">${list.map(hubCard).join("") || `<div class="hub-none">Nenhum jogo encontrado para “${esc(hub.q)}”.</div>`}</div></section>`;
+  el.innerHTML = `<div class="hub">
+    <div class="hub-head"><div><h2 class="h">Minigames</h2><p class="muted">${HUB.length} jogos para jogar sozinho ou com a turma.</p></div>
+      <button class="hub-coins" data-hub="album" title="Suas Enzola Coins"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${coins}</b><span>Enzola Coins</span></button></div>
+    ${!q && hub.cat === "todos" ? `<div class="hub-hero">
+      <article class="hub-feat" data-hub="${day.id}" style="--c1:${day.c1};--c2:${day.c2}" role="button" tabindex="0" aria-label="Destaque do dia: ${esc(day.name)}">
+        <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="btn hub-play">Jogar agora ▶</span></div><span class="hub-feat-e" aria-hidden="true">${day.e}</span></article>
+      <article class="hub-feat tm" data-hub="termo" role="button" tabindex="0" aria-label="Termo do Enzola">
+        <div class="hub-tm" aria-hidden="true">${"TERMO".split("").map((l, i) => `<i class="${["g", "y", "x", "g", "y"][i]}">${l}</i>`).join("")}</div>
+        <div class="hub-feat-t"><em>📅 Termo de hoje #${typeof tmNum === "function" ? tmNum() : ""}</em><b>${tmDone ? "Feito! Volte amanhã" : "Palavra e jogo do dia"}</b><p>${tmDone ? "Que tal o Dueto ou o Quarteto?" : "Mantenha sua ofensiva acertando hoje."}</p><span class="btn hub-play">${tmDone ? "Ver resultado" : "Jogar"} ▶</span></div>
+</article>
+    </div>` : ""}
+    ${rec.length && !q && hub.cat === "todos" ? `<section class="hub-sec"><div class="hub-sh"><h3>⏯️ Continuar jogando</h3></div><div class="hub-rec">${rec.map(g => `<button class="hub-rc" data-hub="${g.id}" style="--c1:${g.c1};--c2:${g.c2}"><span>${g.e}</span><b>${esc(g.name)}</b></button>`).join("")}</div></section>` : ""}
+    <div class="hub-tools"><label class="inp hub-q"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="hub-q" placeholder="Procurar um jogo" value="${esc(hub.q)}" aria-label="Procurar um jogo" autocomplete="off"></label>
+      <div class="hub-cats" role="tablist" aria-label="Categorias"><button role="tab" aria-selected="${hub.cat === "todos"}" data-hub-cat="todos">Todos</button>${HUB_CATS.map(c => `<button role="tab" aria-selected="${hub.cat === c.id}" data-hub-cat="${c.id}">${c.icon} ${c.name.split(" ")[0] === "Com" ? "Online" : c.name.split(" e ")[0]}</button>`).join("")}</div></div>
+    ${sections}
+  </div>`;
+  if (hub.focusQ) { const i = $("#hub-q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length) } hub.focusQ = false }
+}
+/* barra fina de volta nas telas que não têm HUD próprio (Enzolingo, Álbum) */
+function hubBar(title) { return `<div class="hub-bar"><button class="btn ghost sm" data-hub-home>← Minigames</button><b>${esc(title)}</b></div>` }
+
+document.addEventListener("click", e => {
+  const t = e.target; let b;
+  if ((b = t.closest("[data-hub-rk]"))) { e.stopPropagation(); hubRanking(b.dataset.hubRk); return }
+  if ((b = t.closest("[data-hub-how]"))) { e.stopPropagation(); if (typeof arHow === "function") arHow(b.dataset.hubHow); return }
+  if ((b = t.closest("[data-hub-cat]"))) { hub.cat = b.dataset.hubCat; renderLingo(); return }
+  if ((b = t.closest("[data-hub-home]"))) { hubHome(); return }
+  if ((b = t.closest("[data-hub]"))) { hubGo(b.dataset.hub); return }
+});
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-hub][role=button]")) { e.preventDefault(); hubGo(e.target.dataset.hub) } });
+document.addEventListener("input", e => { if (e.target.id === "hub-q") { hub.q = e.target.value; hub.focusQ = true; renderLingo() } });
+
+/* ---------- ajudantes dos jogos novos ---------- */
+/* moedas por partida (limite por jogada e por dia no servidor: earn_rules) */
+async function mgEarn(source, coins, ref) {
+  coins = Math.round(coins || 0); if (coins <= 0 || typeof walletCall !== "function" || !user) return 0;
+  const r = await walletCall("wallet_earn", { p_source: source, p_coins: coins, p_ref: ref || null }, { quiet: true });
+  const got = (r && r.got) || 0; if (got > 0) toast(`+${got} Enzola Coins 🪙`); return got;
+}
+const mgImgs = {};
+function mgImg(src) { let i = mgImgs[src]; if (!i) { i = mgImgs[src] = new Image(); i.decoding = "async"; i.src = src } return i }
+const mgReduce = () => typeof reduceMotion === "function" ? reduceMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* cabeçalho padrão dos jogos novos */
+function mgHud(title, stats, extra) {
+  return `<div class="ar-hud"><button class="btn ghost sm" data-ar="back" aria-label="Voltar aos minigames">← Minigames</button><b class="cg-ttl">${title}</b>${(stats || []).map(([k, id, v]) => `<div class="ar-sc"><span>${k}</span><b id="${id}">${v}</b></div>`).join("")}${extra || ""}</div>`;
+}
+/* laço de animação com passo fixo (fluido em 60 e 120 Hz) que para sozinho quando o canvas sai da tela */
+function mgLoop(cv, step, draw, hz = 120) {
+  let raf = 0, last = 0, acc = 0, alive = true; const dt = 1 / hz;
+  const f = now => {
+    if (!alive || !cv.isConnected) { alive = false; return }
+    raf = requestAnimationFrame(f);
+    if (document.hidden) { last = now; return }
+    const el = Math.min(.1, ((now - (last || now)) / 1000) || 0); last = now; acc += el;
+    while (acc >= dt) { step(dt); acc -= dt }
+    draw(acc / dt);
+  };
+  raf = requestAnimationFrame(f);
+  return () => { alive = false; cancelAnimationFrame(raf) };
+}
+/* canvas nítido em qualquer tela (usa a densidade de pixels do aparelho) */
+function mgFitCanvas(cv, w, h) {
+  const dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const cx = cv.getContext("2d"); cx.setTransform(dpr, 0, 0, dpr, 0, 0); return cx;
+}

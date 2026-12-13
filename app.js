@@ -12,8 +12,11 @@ const labCls = n => n.length > 8 ? " xl" : n.length > 5 ? " md" : n.length > 3 ?
 const TIERS = [["S", "#F28B82"], ["A", "#F6B26B"], ["B", "#F5DC78"], ["C", "#A8D5A2"], ["D", "#9CC0F5"]];
 const PLATS = ["PC", "PlayStation", "Xbox", "Switch", "Outro"];
 const PLATCOL = { "PC": "#6C93FF", "PlayStation": "#4F8BE8", "Xbox": "#4ADE9B", "Switch": "#FF7A7A", "Outro": "#A88BFA" };
-const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "resumo", "idiomas", "config"];
-const CAT_SUBS = ["catalogo", "desejos", "resumo"];   // Lista de desejos e Resumo agora ficam dentro do Catálogo
+const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "resumo", "idiomas", "config", "pc"];
+// aba "Jogos": Catálogo, Galeria, Tier List, Lista de desejos, Resumo e Montador de PC ficam juntos, com submenu
+const CAT_SUBS = ["catalogo", "galeria", "tier", "desejos", "resumo", "pc"];
+// endereços amigáveis (#jogos, #minigames, #grupos) — os ids internos continuam os mesmos para não quebrar links antigos
+const TAB_ALIAS = { jogos: () => lsGet("jogos-sub") || "catalogo", minigames: () => "idiomas", grupos: () => "salas", galeria: () => "galeria", tierlist: () => "tier" };
 const NEW_COLS = ["hours", "metacritic", "playtime", "rawg_id", "steam_id", "target_price", "price", "price_checked_at"];
 const PRICE_TTL = 12 * 3600 * 1000;
 const PRESETS = [
@@ -1008,6 +1011,7 @@ async function onSession(session, ev) {
   if (!user) { games = []; profile = null; settingsBase = null; loaded = false; if (typeof walletReset === "function") walletReset(); if (typeof lg !== "undefined") lg = null; socialReset(); route(); return }
   if (was === user.id) return;
   loaded = false; route(); await loadAll(); socialStart();
+  if (typeof lbAdMaybe === "function") setTimeout(lbAdMaybe, 700);   // anúncio do LABUM Awards logo depois de entrar
   if (newSignup) { newSignup = false; setTimeout(() => offerRecoveryCode(true), 600) }
   maybeShowInstallBar();
 }
@@ -1023,6 +1027,7 @@ function route() {
 }
 function show(h) {
   let [t, ...rest] = h.split("/"); routeArg = rest.join("/");
+  if (TAB_ALIAS[t] && !TABS.includes(t)) { const to = TAB_ALIAS[t](); if (t === "minigames" && routeArg && typeof hubGo === "function") { hubGo(routeArg, true); routeArg = "" } t = to }
   if (t === "post" && /^[0-9a-f-]{36}$/i.test(routeArg)) { if (typeof hm !== "undefined") hm.focus = routeArg; t = "inicio"; routeArg = "" }   // link de notificação: abre o post
   if (t === "trocas") { mgTab = "album"; window.xfOpenInbox = true; t = "idiomas" }
   if (t === "duelo") { mgTab = "arcade"; if (typeof arSel !== "undefined") arSel = "cards"; if (typeof cg !== "undefined") { cg.view = "menu"; cg.pv = null } t = "idiomas" }
@@ -1031,10 +1036,12 @@ function show(h) {
   tab = (t === "jogo" && routeArg) || (t === "amigo" && routeArg) ? t : TABS.includes(t) ? t : "inicio";
   const hl = tab === "movimento" ? "inicio" : tab === "amigo" || tab === "amigos" ? "salas" : CAT_SUBS.includes(tab) ? "catalogo" : tab;
   const cn = $("#cat-nav"); cn.hidden = !CAT_SUBS.includes(tab);
-  for (const b of cn.querySelectorAll("[data-sub]")) { const on = b.dataset.sub === tab; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current") }
+  for (const b of cn.querySelectorAll("[data-sub]")) { const on = b.dataset.sub === tab; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); if (on && !cn.hidden) requestAnimationFrame(() => { try { b.scrollIntoView({ block: "nearest", inline: "center" }) } catch (e) { } }) }
   for (const b of $$("nav.tabs button")) b.setAttribute("aria-selected", b.dataset.tab === hl);
   $("#who-btn").classList.toggle("on", tab === "perfil" || tab === "config");
   for (const s of $$("main.wrap > section")) s.hidden = s.id !== tab;
+  if (CAT_SUBS.includes(tab)) lsSet("jogos-sub", tab);
+  if (tab === "pc") { closeMenus(); if (typeof pcRender === "function") pcRender(); window.scrollTo({ top: 0 }); return }
   if (tab === "idiomas") { renderLingo(); window.scrollTo({ top: 0 }); if (window.xfOpenInbox) { window.xfOpenInbox = false; if (typeof xfStart === "function") { xf.st = { step: "inbox" }; xfRender(); xfLoad() } } return }
   closeMenus();
   if (tab !== "salas" && typeof slLeaveTab === "function") slLeaveTab();
@@ -1066,7 +1073,12 @@ document.addEventListener("click", async e => {
   const t = e.target, c = s => t.closest(s); let b;
   if (!c("#menu") && !c("#who-btn") && !$("#menu").hidden) { $("#menu").hidden = true; $("#who-btn").setAttribute("aria-expanded", "false") }
   if (!c("#npanel") && !c("#bell") && !$("#npanel").hidden) { $("#npanel").hidden = true; $("#bell").setAttribute("aria-expanded", "false") }
-  if (b = c("nav.tabs button")) { location.hash = b.dataset.tab; return }
+  if (b = c("nav.tabs button")) {
+    // "Jogos" volta para a última seção usada (Catálogo, Galeria, Tier List…); tocar de novo leva ao Catálogo
+    if (b.hasAttribute("data-jogos")) { const last = lsGet("jogos-sub"); location.hash = CAT_SUBS.includes(tab) ? "catalogo" : (CAT_SUBS.includes(last) ? last : "catalogo"); return }
+    // "Minigames": estando dentro de um jogo, volta para a tela de seleção
+    if (b.dataset.tab === "idiomas" && tab === "idiomas" && typeof hubHome === "function") { hubHome(); return }
+    location.hash = b.dataset.tab; return }
   if (c("#who-btn")) { const m = $("#menu"); m.hidden = !m.hidden; $("#who-btn").setAttribute("aria-expanded", String(!m.hidden)); return }
   if (c("#theme-btn")) { closeMenus(); setTheme(curTheme() === "light" ? "dark" : "light"); return }
   if (c("#logout")) { closeMenus(); await pushLogout(); await sb.auth.signOut(); location.hash = ""; return }
@@ -1189,6 +1201,15 @@ function boot() {
     // procura versão nova do site ao abrir e ao voltar para o app (ícones, notificações e correções chegam mais rápido)
     r.update().catch(() => { });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update().catch(() => { }) });
+    // versão nova do site publicada com o app aberto: oferece atualizar (sem perder o que está na tela de surpresa)
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!had || document.getElementById("upd-bar")) return;
+      const b = document.createElement("div"); b.id = "upd-bar"; b.className = "upd-bar"; b.setAttribute("role", "status");
+      b.innerHTML = `<span>✨ Saiu uma versão nova do site.</span><button class="btn sm" type="button">Atualizar</button><button class="iconbtn" type="button" aria-label="Agora não">✕</button>`;
+      b.querySelector(".btn").onclick = () => location.reload(); b.querySelector(".iconbtn").onclick = () => b.remove();
+      document.body.appendChild(b);
+    });
   }).catch(() => { });
   if (!window.supabase || !CFG.SUPABASE_URL || CFG.SUPABASE_URL.includes("COLE_AQUI")) {
     sessionKnown = true; showAuth(true, "Configure o endereço e a chave do Supabase no arquivo config.js."); return;

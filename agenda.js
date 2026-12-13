@@ -77,11 +77,14 @@ setInterval(agTick, 1000);
 const WMO = c => c === 0 ? ["☀️", "Céu limpo"] : c === 1 ? ["🌤️", "Quase limpo"] : c === 2 ? ["⛅", "Parcialmente nublado"] : c === 3 ? ["☁️", "Nublado"] : c === 45 || c === 48 ? ["🌫️", "Neblina"]
   : c >= 51 && c <= 57 ? ["🌦️", "Garoa"] : c >= 61 && c <= 65 ? ["🌧️", c === 65 ? "Chuva forte" : "Chuva"] : c === 66 || c === 67 ? ["🌧️", "Chuva congelante"] : c >= 71 && c <= 77 ? ["❄️", "Neve"]
     : c >= 80 && c <= 82 ? ["🌦️", c === 82 ? "Pancadas fortes" : "Pancadas de chuva"] : c === 85 || c === 86 ? ["❄️", "Pancadas de neve"] : c === 95 ? ["⛈️", "Trovoada"] : c >= 96 ? ["⛈️", "Trovoada com granizo"] : ["🌡️", "—"];
+/* cidade fixa da previsão: vale a escolha MAIS RECENTE entre a do perfil (outros aparelhos) e a deste aparelho.
+   Assim, se o salvamento no perfil falhar ou uma versão antiga voltar do servidor, a cidade escolhida aqui não some. */
 function agLoc() {
+  const ok = x => x && typeof x.lat === "number" && typeof x.lon === "number";
   const s = profile && profile.settings && profile.settings.wx;
-  if (s && typeof s.lat === "number" && typeof s.lon === "number") return s;
-  try { const j = JSON.parse(agLS("wx-loc") || "null"); if (j && typeof j.lat === "number") return j } catch { }
-  return AG_LOC0;
+  let j = null; try { j = JSON.parse(agLS("wx-loc") || "null") } catch { }
+  if (ok(s) && ok(j)) return (j.at || 0) > (s.at || 0) ? j : s;
+  return ok(s) ? s : ok(j) ? j : AG_LOC0;
 }
 async function agWeather(force) {
   if (AG.wxBusy) return; const loc = agLoc(), key = `wx:${loc.lat.toFixed(2)},${loc.lon.toFixed(2)}`;
@@ -112,12 +115,12 @@ function agWxHTML() {
   const days = d.time.map((x, k) => { const dt = new Date(x + "T12:00:00"); const nm = k === 0 ? "Hoje" : k === 1 ? "Amanhã" : AG_DIAS[dt.getDay()].split("-")[0].replace(/^./, s => s.toUpperCase()); return `<button class="wx-d${k === di ? " on" : ""}" data-ag="wx-day" data-i="${k}"><span class="wd">${nm}<small>${dt.getDate()}/${p2(dt.getMonth() + 1)}</small></span><i title="${WMO(d.weather_code[k])[1]}">${WMO(d.weather_code[k])[0]}</i><span class="wr">${d.precipitation_probability_max[k] != null ? "💧" + d.precipitation_probability_max[k] + "%" : ""}</span><span class="wt"><b>${Math.round(d.temperature_2m_max[k])}°</b> <em>${Math.round(d.temperature_2m_min[k])}°</em></span></button>` }).join("");
   el.innerHTML = `<div class="wx-now"><div class="wx-big">${(c.is_day === 0 && c.weather_code <= 1) ? "🌙" : e}</div><div><div class="wx-t">${Math.round(c.temperature_2m)}°C</div><div class="wx-s">${t} · sensação ${Math.round(c.apparent_temperature)}°</div><div class="wx-s">💧 ${c.relative_humidity_2m}% · 💨 ${Math.round(c.wind_speed_10m)} km/h${d.sunrise ? ` · 🌅 ${d.sunrise[0].slice(11, 16)} · 🌇 ${d.sunset[0].slice(11, 16)}` : ""}</div></div></div>
   <div class="wx-hl">Hora a hora · ${di === 0 ? "hoje" : di === 1 ? "amanhã" : AG_DIAS[new Date(d.time[di] + "T12:00:00").getDay()]}</div><div class="wx-hrs" id="wx-hrs">${hrs}</div><div class="wx-days">${days}</div>
-  <div class="wx-foot"><span>${esc(loc.name || "")}</span><span class="muted">Dados: Open-Meteo</span></div>`;
+  <div class="wx-foot"><span class="wx-pin" title="Cidade fixa: continua escolhida mesmo depois de atualizar o site">📌 ${esc(loc.name || "")}</span><span class="muted">Dados: Open-Meteo</span></div>`;
   const hb = $("#wx-hrs"), cur0 = hb && hb.querySelector(".now"); if (hb) hb.scrollLeft = cur0 ? Math.max(0, cur0.offsetLeft - 60) : 0;
 }
 function agOpenWeather() {
   modalShell(`<h2 class="ag-h">${ic("globe")}Previsão do tempo</h2>
-  <form class="wx-find" id="wx-form"><input class="inp" id="wx-q" type="search" placeholder="Buscar outra cidade…" maxlength="60" autocomplete="off"><button class="btn sm" type="submit">Buscar</button><button class="btn ghost sm" type="button" data-ag="wx-geo" title="Usar minha localização">📍</button></form>
+  <form class="wx-find" id="wx-form"><input class="inp" id="wx-q" type="search" placeholder="Fixar outra cidade…" maxlength="60" autocomplete="off"><button class="btn sm" type="submit">Buscar</button><button class="btn ghost sm" type="button" data-ag="wx-geo" title="Usar minha localização">📍</button></form>
   <div id="wx-res" class="wx-res"></div><div id="ag-wx"><div class="muted" style="padding:20px">Carregando…</div></div>`, true);
   agWxHTML(); if (!AG.wx) agWeather(true).then(agWxHTML); else if (Date.now() - AG.wxAt > 10 * 60e3) agWeather(true);
   $("#wx-form").addEventListener("submit", async e => {
@@ -130,8 +133,10 @@ function agOpenWeather() {
   });
 }
 async function agSetLoc(loc) {
+  loc = { ...loc, at: Date.now() };
   agLS("wx-loc", JSON.stringify(loc)); AG.wx = null;
-  saveProfile({ settings: { ...((profile && profile.settings) || {}), wx: loc } });
+  saveProfile({ settings: { ...((profile && profile.settings) || {}), wx: loc } }).then(ok => { if (ok === false) toast("A cidade ficou salva neste aparelho. Não consegui guardar na sua conta agora.") });
+  toast(`📌 Previsão fixada em ${loc.name}.`);
   await agWeather(true); agWxHTML(); const r = $("#wx-res"); if (r) r.innerHTML = "";
 }
 

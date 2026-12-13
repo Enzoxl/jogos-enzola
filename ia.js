@@ -13,8 +13,11 @@
 <ellipse cx="27" cy="58" rx="5" ry="3" fill="#f59cc2" opacity=".55"/><ellipse cx="73" cy="58" rx="5" ry="3" fill="#f59cc2" opacity=".55"/></svg>`;
   const OI = "Oi! Eu sou o Enzola 🦛 Me pergunte do site, dos jogos e do bichinho, ou peça uma piada!";
   let open = false, busy = false, hist = [], root;
-  try { hist = JSON.parse(sessionStorage.getItem("ia-h") || "[]").slice(-14) } catch (e) { }
-  const save = () => { try { sessionStorage.setItem("ia-h", JSON.stringify(hist.slice(-14))) } catch (e) { } };
+  // a conversa fica guardada no aparelho (por conta) e volta quando o app é aberto de novo
+  const HK = () => "ia-h:" + (typeof user !== "undefined" && user ? user.id : "x");
+  const loadH = () => { try { hist = JSON.parse(localStorage.getItem(HK()) || sessionStorage.getItem("ia-h") || "[]").slice(-30) } catch (e) { hist = [] } };
+  loadH();
+  const save = () => { try { localStorage.setItem(HK(), JSON.stringify(hist.slice(-30))) } catch (e) { } };
   const E = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const fmt = s => E(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>");
 
@@ -68,16 +71,17 @@
   function build() {
     root = document.createElement("div"); root.id = "ia-root";
     root.innerHTML = `<button class="ia-fab" type="button" aria-label="Falar com a IA do Enzola"><span class="ia-av">${HIPPO}</span><span class="ia-tip">Precisa de ajuda?</span></button>
-<section class="ia-pan" hidden role="dialog" aria-label="Chat com a IA do Enzola"><header><span class="ia-av">${HIPPO}</span><div><b>IA do Enzola</b><small>pergunte qualquer coisa</small></div><button type="button" class="ia-x" aria-label="Fechar">✕</button></header>
+<section class="ia-pan" hidden role="dialog" aria-label="Chat com a IA do Enzola"><header><span class="ia-av">${HIPPO}</span><div><b>IA do Enzola</b><small>pergunte qualquer coisa</small></div><button type="button" class="ia-new" aria-label="Nova conversa" title="Nova conversa">🧹</button><button type="button" class="ia-x" aria-label="Fechar">✕</button></header>
 <div class="ia-log"></div><form class="ia-f"><input maxlength="500" placeholder="Escreva aqui…" autocomplete="off"><button type="submit" aria-label="Enviar">➤</button></form></section>`;
     document.body.appendChild(root);
     const fab = root.querySelector(".ia-fab"), pan = root.querySelector(".ia-pan"), f = root.querySelector("form"), inp = f.querySelector("input");
     const toggle = v => {
       open = v; pan.hidden = !v; root.classList.toggle("on", v);
-      if (v) { paint(); setTimeout(() => inp.focus({ preventScroll: true }), 50) }
+      if (v) { const k = HK(); if (k !== root.dataset.k) { root.dataset.k = k; loadH() } paint(); setTimeout(() => inp.focus({ preventScroll: true }), 50); try { localStorage.setItem("ia-tip", "9") } catch (e) { } }
     };
     fab.onclick = () => toggle(!open);
     root.querySelector(".ia-x").onclick = () => toggle(false);
+    root.querySelector(".ia-new").onclick = () => { hist = []; save(); paint(); inp.focus() };
     document.addEventListener("keydown", e => { if (e.key === "Escape" && open) toggle(false) });
     const send = async () => {
       const t = inp.value.trim(); if (!t || busy) return;
@@ -86,7 +90,9 @@
     f.onsubmit = e => { e.preventDefault(); send() };
     inp.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); send() } });
     f.querySelector("button").onclick = e => { e.preventDefault(); send() };
-    setTimeout(() => root.classList.add("tip"), 2500); setTimeout(() => root.classList.remove("tip"), 9000);
+    // o balão "Precisa de ajuda?" aparece só nas primeiras visitas (e nunca por cima de um jogo)
+    let seen = 0; try { seen = +localStorage.getItem("ia-tip") || 0 } catch (e) { }
+    if (seen < 2) { try { localStorage.setItem("ia-tip", String(seen + 1)) } catch (e) { } setTimeout(() => { if (!document.body.dataset.arGame) root.classList.add("tip") }, 4000); setTimeout(() => root.classList.remove("tip"), 9500) }
   }
   function paint() {
     const log = root.querySelector(".ia-log");
@@ -109,6 +115,7 @@
         const c = e && e.code;
         if (c === "sem_chave" || c === "chave_invalida") noAI = true;
         if (c === "calma") out = "Calma, tô lendo suas mensagens! Espera uns segundinhos e manda de novo.";
+        if (c === "limite_dia") out = "Hoje eu já conversei demais e preciso descansar na lama 🦛 Volta amanhã que eu te respondo!";
       }
     }
     await new Promise(r => setTimeout(r, 350 + Math.random() * 450));

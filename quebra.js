@@ -13,7 +13,7 @@ const pzFmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 function pzHTML() {
   if (pz.view === "game") return pzGameHTML();
   const st = pzStats(), N = ALBUM.length;
-  return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Jogos</button><b class="cg-ttl">Quebra-cabeça</b></div>
+  return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b class="cg-ttl">Quebra-cabeça</b></div>
     <p class="muted ar-tip">Escolha o tamanho e uma foto. ${pzDoneN()}/${N} fotos já montadas · Moedas hoje: ${st.earned}/${PZ.dayCap}</p>
     <div class="cg-diff" role="group" aria-label="Tamanho">${Object.keys(PZ_NAME).map(d => `<button class="chip" aria-pressed="${pz.diff === d}" data-pz="diff:${d}">${PZ_NAME[d]}<small> ${PZ.cols[d]}×${Math.max(2, Math.round(PZ.cols[d] / 1.5))} · ${PZ.coins[d]}🪙</small></button>`).join("")}</div>
     <div class="cg-menu-a"><button class="btn" data-pz="rand">🎲 Foto aleatória</button><button class="btn ghost" data-ar-how="puzzle">❓ Como jogar</button></div>
