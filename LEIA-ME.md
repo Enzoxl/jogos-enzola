@@ -1,4 +1,38 @@
-# Jogos Enzola 3.5 — como publicar
+# Jogos Enzola 4.0 — como publicar
+
+## ⭐ Novidades de dezembro de 2026 — o que fazer para publicar (nesta ordem)
+1. **Banco:** Supabase > SQL Editor > New query > cole o `migracao-dez-2026.sql` inteiro > Run (depois do `migracao.sql`,
+   que continua igual). Pode rodar de novo sem problema. Ele cria o ranking dos minigames, as curtidas/visualizações
+   dos stories, as moedas dos jogos novos e libera as salas online (Stop, Truco, Batalha Naval, Damas, Xadrez, Termo Duelo).
+2. **Arquivos:** suba todos os arquivos (inclusive a pasta nova `jogos/`). A Vercel publica sozinha.
+3. **IA do Enzola (grátis):** Supabase > Edge Functions > **enzola-ia** > Code > cole `supabase/functions/enzola-ia/index.ts` > Deploy.
+   Depois, em Edge Functions > Secrets, crie **`GEMINI_API_KEY`** (chave grátis em aistudio.google.com > *Get API key*,
+   sem cartão). Opcional, como reserva: `GROQ_API_KEY` (console.groq.com) e/ou `OPENROUTER_API_KEY` (openrouter.ai).
+   A mesma chave do Gemini liga o minigame **Contexto do Enzola**. Limite padrão: 120 mensagens por pessoa por dia
+   (mude com o segredo `IA_LIMITE_DIA`). Aviso: no plano grátis o Google pode usar o texto das conversas para treinar modelos.
+4. **Chamadas (importante):** confira se os segredos do TURN existem na função **enzola** (seção 9 abaixo). Sem eles,
+   quem usa 4G ou rede com firewall **não conecta de jeito nenhum**. Agora o próprio site avisa: em Salas > ⚙ Ajustes >
+   **Testar conexão** aparece "Servidor de apoio (TURN): não configurado" quando falta.
+
+O que mudou (resumo):
+- **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,
+  Resumo e o novo **Montador de PC**. Endereços antigos (#galeria, #tier…) continuam funcionando; novos: #jogos, #minigames, #grupos.
+- **Minigames:** tela única com todos os 31 jogos, destaque do dia, "Continuar jogando", busca, categorias, recordes e
+  ranking entre amigos. Jogos novos: Runner, 2048 dos Hipopótamos, Torre, Damas, Truco, Batalha Naval, Stop, Termo Dueto,
+  Quarteto, Treino, em Inglês, em Espanhol, da Turma, Duelo (online) e Contexto. Xadrez ganhou modo online.
+  Os arquivos dos jogos só são baixados quando a pessoa abre o jogo (o site abre mais rápido).
+- **Anúncio do LABUM Awards** logo depois de entrar (1 vez por dia, X liberado após 5 s). Para desligar ou trocar o
+  link/data: edite `LB_AD` no topo de `labum.js`.
+- **Montador de PC:** os preços de referência ficam em `PC_DB` no topo de `pc.js` (atualize quando quiser).
+- **Stories:** curtir, responder (vai para o chat), reagir com emoji, encaminhar e ver quem viu.
+- **Lojas:** toda compra com Enzola Coins pede confirmação (item, preço, saldo agora e depois).
+- **Chamadas:** reconecta sozinha quando a internet oscila ou a aba fica em segundo plano; F5 mantém na chamada
+  (inclusive mudo/ensurdecido); limite de **10 pessoas por sala** (mude em `SL.max` no `salas.js`).
+- **Previsão do tempo:** a cidade escolhida fica fixa (📌), mesmo depois de atualizar o site.
+- **Enzola Furioso:** puxe de qualquer lugar da tela; barra de força; estica até o máximo no celular.
+- **Hipopótamo dos jogos:** versão com luz de dia e contorno (`jogos/enzola.webp`), sombra no chão e animações.
+
+---
 
 Faça na ordem. **O passo 1 vem antes do 2**: o banco precisa estar pronto quando o site novo entrar no ar
 (ele importa as Enzola Coins, skins, fotos e baús de cada um para a carteira no servidor).
