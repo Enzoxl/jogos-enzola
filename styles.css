@@ -2396,3 +2396,5 @@ body[data-ar-game] #ia-root{display:none}
 .xd-p.cut i{z-index:2}
 .xd-p.cut,.xd-p.cut.b,.xd-p.cut.w{background:none!important}
 .xd-p,.xd-p.b,.xd-p.w{left:0!important;top:0!important;right:auto!important;bottom:auto!important;box-shadow:none!important;background:none!important;padding:0!important}
+body[data-ar-game="flappy"] .fl-stage{height:calc(100dvh - 150px);max-height:980px;aspect-ratio:420/640}
+.fl-stage canvas{aspect-ratio:420/640}
