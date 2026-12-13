@@ -2381,3 +2381,9 @@ body[data-ar-game="pet"] .pt-stage{width:min(100%,calc(max(300px,100dvh - 360px)
 .ia-f button{width:42px;height:42px;flex:none;border:0;border-radius:50%;background:#6a4bd6;color:#fff;font-size:16px;cursor:pointer}
 @media (max-width:860px){#ia-root{bottom:calc(76px + env(safe-area-inset-bottom,0px))}.ia-pan{height:min(520px,calc(100dvh - 170px))}}
 body[data-ar-game] #ia-root{display:none}
+
+/* celular: marca à esquerda, relógio/busca/sino/conta à direita (o ajuste do PC tinha deslocado tudo) */
+@media (max-width:860px){
+  .top-in{grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:8px 10px}
+  .top-in>.who{justify-self:end;min-width:0}
+}
