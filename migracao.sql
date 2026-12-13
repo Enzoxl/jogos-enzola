@@ -591,7 +591,7 @@ insert into public.shop_chests (rar, price, draws, p_photo, p_coins, p_skin, coi
   ('epico',500,4,30,40,30,'[[35,26],[60,30],[100,26],[200,14],[300,4]]',0,false,2),
   ('lendario',1250,5,26,32,42,'[[100,30],[200,34],[300,24],[500,12]]',-0.4,true,3)
 on conflict (rar) do update set price = excluded.price, draws = excluded.draws, p_photo = excluded.p_photo, p_coins = excluded.p_coins, p_skin = excluded.p_skin, coins = excluded.coins, skin_exp = excluded.skin_exp, guarantee_skin = excluded.guarantee_skin, ord = excluded.ord;
-insert into public.shop_skins (id, price, buyable) values ('ff', 0, false), ('ave', 0, false), ('colecionador', 0, false)
+insert into public.shop_skins (id, price, buyable) values ('ff', 0, false), ('ave', 0, false), ('colecionador', 0, false), ('presidente', 0, false)
 on conflict (id) do update set price = excluded.price, buyable = excluded.buyable;
 -- moedas por origem: máximo por jogada e por dia (dia de Brasília)
 insert into public.earn_rules (source, per_call, per_day) values
@@ -779,6 +779,10 @@ begin
     select count(*) into done from public.profiles p, jsonb_each(case when jsonb_typeof(p.settings -> 'lingo' -> 'done') = 'object' then p.settings -> 'lingo' -> 'done' else '{}' end) e(k, v)
       where p.user_id = uid and v = 'true'::jsonb;
     ok := done >= 112;
+  elsif p_id = 'presidente' then
+    -- ofensiva de 7 dias (guardada no perfil junto do progresso do Enzolingo)
+    select coalesce((p.settings -> 'lingo' ->> 'streak')::integer, 0) >= 7 into ok from public.profiles p where p.user_id = uid;
+    ok := coalesce(ok, false);
   end if;
   if not ok then raise exception 'Conquista ainda não liberada'; end if;
   update public.wallets set skins = skins || jsonb_build_object(p_id, true), updated_at = now() where user_id = uid;
