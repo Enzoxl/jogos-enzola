@@ -432,10 +432,10 @@ async function slResume() {
   else if (sl.blocked || (sl.call && sl.call.ac && sl.call.ac.state === "suspended")) slResumeAsk(null);
 }
 function slResumeAsk(r) {
-  let b = $("#sl-back"); if (b) b.remove();
-  b = document.createElement("div"); b.id = "sl-back"; b.className = "sl-back"; b.setAttribute("role", "alert");
+  let b = $("#sl-resume"); if (b) b.remove();
+  b = document.createElement("div"); b.id = "sl-resume"; b.className = "sl-resume"; b.setAttribute("role", "alert");
   const g = r ? fr.groups.find(x => x.id === r.gid) : sl.call && fr.groups.find(x => x.id === sl.call.gid);
-  b.innerHTML = `<span class="sl-back-i">🔊</span><div><b>${r ? "Voltar para a chamada" : "Você voltou para a chamada"}</b><small>${esc(g ? g.name : "")} · ${esc(slRoomName(r ? r.room : sl.call.room) || "")}</small></div><button class="btn sm" data-slb="go">${r ? "Entrar de novo" : "Ativar o som"}</button><button class="iconbtn" data-slb="x" aria-label="Fechar">✕</button>`;
+  b.innerHTML = `<span class="sl-resume-i">🔊</span><div><b>${r ? "Voltar para a chamada" : "Você voltou para a chamada"}</b><small>${esc(g ? g.name : "")} · ${esc(slRoomName(r ? r.room : sl.call.room) || "")}</small></div><button class="btn sm" data-slb="go">${r ? "Entrar de novo" : "Ativar o som"}</button><button class="iconbtn" data-slb="x" aria-label="Fechar">✕</button>`;
   document.body.appendChild(b);
   const close = () => { b.remove(); document.removeEventListener("pointerdown", any, true) };
   const any = e => { if (!r && !e.target.closest("[data-slb=x]")) { slUnblock(); close() } };   // som bloqueado: qualquer toque libera

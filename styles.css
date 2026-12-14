@@ -2466,12 +2466,12 @@ body.tm-on{overflow:hidden}
 .sl-nt b{display:block;font-size:14px}.sl-nt small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35;margin-top:2px}
 @keyframes slntp{to{opacity:.4}}
 .sl-fail{color:#fbbf24}
-.sl-back{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:18px;background:linear-gradient(135deg,#1e293b,#312e81);color:#fff;box-shadow:0 20px 50px -12px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12);width:min(460px,calc(100vw - 24px));animation:slback .35s cubic-bezier(.2,.9,.3,1.2)}
-.sl-back-i{font-size:22px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.12);flex:none}
-.sl-back>div{flex:1;min-width:0}.sl-back b{display:block;font-size:15px}.sl-back small{display:block;opacity:.75;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sl-back .iconbtn{color:#fff}
+.sl-resume{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:18px;background:linear-gradient(135deg,#1e293b,#312e81);color:#fff;box-shadow:0 20px 50px -12px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.12);width:min(460px,calc(100vw - 24px));animation:slback .35s cubic-bezier(.2,.9,.3,1.2)}
+.sl-resume-i{font-size:22px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.12);flex:none}
+.sl-resume>div{flex:1;min-width:0}.sl-resume b{display:block;font-size:15px}.sl-resume small{display:block;opacity:.75;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-resume .iconbtn{color:#fff}
 @keyframes slback{from{opacity:0;transform:translate(-50%,16px)}}
-@media (min-width:900px){.sl-back{bottom:24px}}
+@media (min-width:900px){.sl-resume{bottom:24px}}
 .wx-pin{font-weight:600}
 
 /* ===== Navegação: 4 abas (Início · Jogos · Minigames · Grupos) e submenu de Jogos ===== */
