@@ -3017,3 +3017,20 @@ html.lbad-on,html.lbad-on body{overflow:hidden}
 .sl-yt-h{display:none}
 .sl-yt-p{position:fixed;right:0;bottom:0;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:-1;background:transparent}
 .sl-yt-go{position:fixed;left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(130px + env(safe-area-inset-bottom,0px));pointer-events:auto;z-index:950;width:auto}
+/* hub: coluna com carrossel + caixa do álbum; Diários ao lado de Aprender */
+.hub-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.hub-col .hub-car{flex:1}
+.hub-alb{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#ec4899,#9d174d);box-shadow:0 10px 24px -14px #9d174d,inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s}
+.hub-alb:hover,.hub-alb:focus-visible{transform:translateY(-2px)}
+.hub-alb-e{font-size:28px;line-height:1}.hub-alb-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.hub-alb-t b{font-size:14px}.hub-alb-t small{font-size:11.5px;opacity:.9}
+.hub-alb-b{height:7px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden}.hub-alb-b i{display:block;height:100%;border-radius:99px;background:#fff}
+.hub-alb-go{font-size:22px;opacity:.85}
+.hub-duo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.hub-duo>.hub-sec{min-width:0}
+@media (max-width:980px){.hub-duo{grid-template-columns:1fr}}
+/* feed: Aura e Termo separados */
+.hm-div{display:flex;align-items:center;gap:10px;margin:18px 2px 8px;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.hm-div::before,.hm-div::after{content:"";height:1px;flex:1;background:var(--line)}.hm-div::before{max-width:14px}
+.hm-div-end{margin:18px 0 6px}.hm-div-end::before{max-width:none}.hm-div-end::after{display:none}
+.hm-div:first-child{margin-top:4px}
+.tm-card.compact{border-left:4px solid #16a34a}

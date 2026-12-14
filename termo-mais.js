@@ -43,7 +43,7 @@
     X.ans.forEach((a, i) => { if (X.solved[i] == null && norm(X.rows[X.rows.length - 1]) === norm(a)) X.solved[i] = X.rows.length - 1 });
     const all = X.ans.every((_, i) => X.solved[i] != null);
     if (all || X.rows.length >= M.max) {
-      X.over = true; X.won = all; if (MODES[X.mode]) record(all, X.rows.length);
+      X.over = true; X.won = all; if (MODES[X.mode]) record(all, X.rows.length); if (typeof lgStreakTick === "function") lgStreakTick();
       if (all && MODES[X.mode]) mgEarn(M.src || "termo_mais", X.mode === "quarteto" ? 25 : X.mode === "dueto" ? 18 : 10, X.mode + ":" + X.day + ":" + (X.extra ? Date.now() : "d"));
     }
     if (MODES[X.mode]) save(); paint();
@@ -150,7 +150,7 @@
       const { data, error } = await sb.functions.invoke("enzola-ia", { body: { action: "contexto", day: day(), guess: w } });
       if (error || !data || typeof data.p !== "number") throw new Error((data && data.error) || "off");
       C.guesses.push({ w, p: Math.max(0, Math.min(100, Math.round(data.p))) });
-      if (data.p >= 100) { C.won = data.word || w; mgEarn("termo_mais", 20, "ctx:" + day()) }
+      if (data.p >= 100) { C.won = data.word || w; mgEarn("termo_mais", 20, "ctx:" + day()); if (typeof lgStreakTick === "function") lgStreakTick() }
       ctxSave();
     } catch (e) { C.err = /off|not found|500|501/.test(String(e.message)) ? "O Contexto precisa da IA do Enzola ligada no servidor (veja o LEIA-ME). Tente mais tarde." : "Não consegui medir agora. Tente de novo." }
     C.busy = false; ctxPaint();

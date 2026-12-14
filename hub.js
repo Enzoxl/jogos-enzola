@@ -166,7 +166,9 @@ function hubRender(el) {
   const tmDone = tm && tm.m && tm.m.word.done && tm.m.game.done;
   let lgXp = 0; try { lg = lg || lgLoad(); lgXp = lg.dayXp || 0 } catch (e) { } const lgDone = lgXp >= (typeof LG_GOAL !== "undefined" ? LG_GOAL : 30);
   const sections = hub.cat === "todos" && !q
-    ? HUB_CATS.map(c => { const gs = list.filter(g => g.cat === c.id); return gs.length ? `<section class="hub-sec"><div class="hub-sh"><h3>${c.icon} ${c.name}</h3><small>${c.sub}</small></div><div class="hub-row">${gs.map(hubCard).join("")}</div></section>` : "" }).join("")
+    ? (() => { const sec = c => { const gs = list.filter(g => g.cat === c.id); return gs.length ? `<section class="hub-sec"><div class="hub-sh"><h3>${c.icon} ${c.name}</h3><small>${c.sub}</small></div><div class="hub-row">${gs.map(hubCard).join("")}</div></section>` : "" },
+        dia = HUB_CATS.find(c => c.id === "dia"), apr = HUB_CATS.find(c => c.id === "aprender");
+      return `<div class="hub-duo">${sec(dia)}${sec(apr)}</div>` + HUB_CATS.filter(c => c !== dia && c !== apr).map(sec).join("") })()
     : `<section class="hub-sec"><div class="hub-grid">${list.map(hubCard).join("") || `<div class="hub-none">Nenhum jogo encontrado para “${esc(hub.q)}”.</div>`}</div></section>`;
   el.innerHTML = `<div class="hub">
     <div class="hub-head"><div><h2 class="h">Minigames</h2><p class="muted">${HUB.length} jogos para jogar sozinho ou com a turma.</p></div>
@@ -174,6 +176,7 @@ function hubRender(el) {
     ${!q && hub.cat === "todos" ? `<div class="hub-hero">
       <article class="hub-feat" data-hub="${day.id}" style="--c1:${day.c1};--c2:${day.c2}" role="button" tabindex="0" aria-label="Destaque do dia: ${esc(day.name)}">
         <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="hub-gold${hubBonusGot() ? " got" : ""}">${hubBonusGot() ? "✔ Bônus de hoje recebido" : "🪙 +" + HUB_BONUS + " de bônus no 1º ganho de moedas hoje"}</span><span class="btn hub-play">Jogar agora ▶</span></div><span class="hub-feat-e" aria-hidden="true">${day.e}</span></article>
+      <div class="hub-col">
       <div class="hub-car" data-i="${hub.slide || 0}" aria-roledescription="carrossel" aria-label="Termo e Enzolingo">
         <article class="hub-feat tm hub-sl" data-hub="termo" role="button" tabindex="0" aria-label="Termo do Enzola">
           <div class="hub-tm" aria-hidden="true">${"TERMO".split("").map((l, i) => `<i class="${["g", "y", "x", "g", "y"][i]}">${l}</i>`).join("")}</div>
@@ -186,6 +189,8 @@ function hubRender(el) {
         <button class="hub-ar l" data-hub-car="-1" aria-label="Anterior">‹</button><button class="hub-ar r" data-hub-car="1" aria-label="Próximo">›</button>
         <div class="hub-dots" aria-hidden="true"><i></i><i></i></div>
       </div>
+      ${hubAlbumBox()}
+      </div>
     </div>` : ""}
     ${rec.length && !q && hub.cat === "todos" ? `<section class="hub-sec"><div class="hub-sh"><h3>⏯️ Continuar jogando</h3></div><div class="hub-rec">${rec.map(g => `<button class="hub-rc" data-hub="${g.id}" style="--c1:${g.c1};--c2:${g.c2}"><span>${g.e}</span><b>${esc(g.name)}</b></button>`).join("")}</div></section>` : ""}
     <div class="hub-tools"><label class="inp hub-q"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="hub-q" placeholder="Procurar um jogo" value="${esc(hub.q)}" aria-label="Procurar um jogo" autocomplete="off"></label>
@@ -194,6 +199,14 @@ function hubRender(el) {
   </div>`;
   hubCarStart();
   if (hub.focusQ) { const i = $("#hub-q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length) } hub.focusQ = false }
+}
+/* caixa pequena: complete seu álbum */
+function hubAlbumBox() {
+  let own = 0, tot = 0, chests = 0; try { own = typeof albumOwned === "function" ? albumOwned() : 0; tot = typeof ALBUM !== "undefined" ? ALBUM.length : 0; lg = lg || lgLoad(); chests = lg.chests || 0 } catch (e) { }
+  if (!tot) return "";
+  const pct = Math.round(own / tot * 100), done = own >= tot;
+  return `<article class="hub-alb" data-hub="album" role="button" tabindex="0" aria-label="Complete seu álbum: ${own} de ${tot} figurinhas"><span class="hub-alb-e" aria-hidden="true">📖</span>
+    <div class="hub-alb-t"><b>${done ? "Álbum completo! 🏆" : "Complete seu álbum"}</b><div class="hub-alb-b" role="meter" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${own}"><i style="width:${pct}%"></i></div><small>${own}/${tot} figurinhas${chests ? ` · 🎁 ${chests} baú${chests > 1 ? "s" : ""} para abrir` : ""}</small></div><span class="hub-alb-go" aria-hidden="true">›</span></article>`;
 }
 /* cartão Termo / Enzolingo: setinhas e troca automática */
 hub.slide = 0;

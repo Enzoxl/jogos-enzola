@@ -17,6 +17,10 @@ const LG_LANGS = {
 const LG_LESSONS = 4;          // lições por unidade
 const LG_Q = 10;               // perguntas por lição
 const LG_LIVES = 3;
+/* qualquer Termo do app (palavra, jogo, dueto, quarteto, treino, contexto, duelo) conta como o dia da ofensiva */
+function lgStreakTick() {
+  try { lg = lg || lgLoad(); if (lg.last !== lgToday()) { lg.streak = (lg.streak || 0) + 1; lg.last = lgToday(); lgSave(true); if (typeof rewardsCheck === "function") rewardsCheck() } } catch (e) { }
+}
 const LG_GOAL = 30;            // meta diária de XP
 const LG_CHEERS = ["Mandou bem!", "Isso aí!", "Perfeito!", "Boa!", "Show!", "Arrasou!"];
 const LG_IDX = { en: 1, es: 2 };
