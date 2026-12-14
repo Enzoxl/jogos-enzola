@@ -97,7 +97,7 @@ do $$ begin
   if to_regclass('public.earn_rules') is not null then
     insert into public.earn_rules (source, per_call, per_day) values
       ('runner', 40, 80), ('g2048', 40, 80), ('torre', 40, 80), ('termo_mais', 25, 80),
-      ('damas', 20, 60), ('chess', 25, 60), ('truco', 18, 60), ('naval', 18, 60), ('stop', 15, 45)
+      ('damas', 20, 60), ('chess', 25, 60), ('truco', 18, 60), ('naval', 18, 60), ('stop', 15, 45), ('destaque', 40, 40)
     on conflict (source) do update set per_call = excluded.per_call, per_day = excluded.per_day;
   else
     raise notice 'Tabela earn_rules não existe: moedas dos jogos novos puladas.';

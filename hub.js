@@ -132,7 +132,19 @@ function hubHome() {
 addEventListener("hashchange", () => { if (location.hash.replace("#", "").split("/")[0] !== "idiomas") hubStopExt() });
 
 /* ---------- desenho da tela ---------- */
-const hubDaily = () => { const pool = HUB.filter(g => g.cat !== "dia" && g.id !== "lingo"); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
+/* destaque do dia: só entram jogos que dão moedas; a primeira vez do dia que você ganha moedas nele rende um bônus de ouro */
+const HUB_SRC = { snake: "snake", cards: "cards", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
+const HUB_BONUS = 40;
+const hubBonusKey = () => "hub-bonus:" + (user ? user.id : "anon"), hubDay = () => typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10);
+const hubBonusGot = () => lsGet(hubBonusKey()) === hubDay();
+function hubBonus(source) {
+  if (!user || hubBonusGot() || typeof lgAward !== "function") return;
+  const d = hubDaily(); if (!d || HUB_SRC[d.id] !== source) return;
+  lsSet(hubBonusKey(), hubDay()); lgAward(HUB_BONUS, "destaque", { group: false });
+  toast(`⭐ Bônus do destaque do dia: +${HUB_BONUS} Enzola Coins 🪙`);
+  try { if (typeof renderLingo === "function" && tab === "idiomas" && !$("#lg-lesson")) renderLingo() } catch (e) { }
+}
+const hubDaily = () => { const pool = HUB.filter(g => HUB_SRC[g.id]); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
 function hubCover(g, big) {
   return `<div class="hub-cv" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><i class="hub-cv-p"></i><span class="hub-cv-e${big ? " big" : ""}">${g.e}</span></div>`;
 }
@@ -152,6 +164,7 @@ function hubRender(el) {
   const rec = (lsGet("hub-recent") || []).map(hubGame).filter(Boolean).slice(0, 6);
   const day = hubDaily(), tm = typeof tmLoad === "function" && user ? tmLoad() : null;
   const tmDone = tm && tm.m && tm.m.word.done && tm.m.game.done;
+  let lgXp = 0; try { lg = lg || lgLoad(); lgXp = lg.dayXp || 0 } catch (e) { } const lgDone = lgXp >= (typeof LG_GOAL !== "undefined" ? LG_GOAL : 30);
   const sections = hub.cat === "todos" && !q
     ? HUB_CATS.map(c => { const gs = list.filter(g => g.cat === c.id); return gs.length ? `<section class="hub-sec"><div class="hub-sh"><h3>${c.icon} ${c.name}</h3><small>${c.sub}</small></div><div class="hub-row">${gs.map(hubCard).join("")}</div></section>` : "" }).join("")
     : `<section class="hub-sec"><div class="hub-grid">${list.map(hubCard).join("") || `<div class="hub-none">Nenhum jogo encontrado para “${esc(hub.q)}”.</div>`}</div></section>`;
@@ -160,24 +173,41 @@ function hubRender(el) {
       <button class="hub-coins" data-hub="album" title="Suas Enzola Coins"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${coins}</b><span>Enzola Coins</span></button></div>
     ${!q && hub.cat === "todos" ? `<div class="hub-hero">
       <article class="hub-feat" data-hub="${day.id}" style="--c1:${day.c1};--c2:${day.c2}" role="button" tabindex="0" aria-label="Destaque do dia: ${esc(day.name)}">
-        <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="btn hub-play">Jogar agora ▶</span></div><span class="hub-feat-e" aria-hidden="true">${day.e}</span></article>
-      <article class="hub-feat tm" data-hub="termo" role="button" tabindex="0" aria-label="Termo do Enzola">
-        <div class="hub-tm" aria-hidden="true">${"TERMO".split("").map((l, i) => `<i class="${["g", "y", "x", "g", "y"][i]}">${l}</i>`).join("")}</div>
-        <div class="hub-feat-t"><em>📅 Termo de hoje #${typeof tmNum === "function" ? tmNum() : ""}</em><b>${tmDone ? "Feito! Volte amanhã" : "Palavra e jogo do dia"}</b><p>${tmDone ? "Que tal o Dueto ou o Quarteto?" : "Mantenha sua ofensiva acertando hoje."}</p><span class="btn hub-play">${tmDone ? "Ver resultado" : "Jogar"} ▶</span></div>
-</article>
+        <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="hub-gold${hubBonusGot() ? " got" : ""}">${hubBonusGot() ? "✔ Bônus de hoje recebido" : "🪙 +" + HUB_BONUS + " de bônus no 1º ganho de moedas hoje"}</span><span class="btn hub-play">Jogar agora ▶</span></div><span class="hub-feat-e" aria-hidden="true">${day.e}</span></article>
+      <div class="hub-car" data-i="${hub.slide || 0}" aria-roledescription="carrossel" aria-label="Termo e Enzolingo">
+        <article class="hub-feat tm hub-sl" data-hub="termo" role="button" tabindex="0" aria-label="Termo do Enzola">
+          <div class="hub-tm" aria-hidden="true">${"TERMO".split("").map((l, i) => `<i class="${["g", "y", "x", "g", "y"][i]}">${l}</i>`).join("")}</div>
+          <div class="hub-feat-t"><em>📅 Termo de hoje #${typeof tmNum === "function" ? tmNum() : ""}</em><b>${tmDone ? "Feito! Volte amanhã" : "Palavra e jogo do dia"}</b><p>${tmDone ? "Que tal o Dueto ou o Quarteto?" : "Mantenha sua ofensiva acertando hoje."}</p><span class="btn hub-play">${tmDone ? "Ver resultado" : "Jogar"} ▶</span></div>
+        </article>
+        <article class="hub-feat lgs hub-sl" data-hub="lingo" role="button" tabindex="0" aria-label="Enzolingo">
+          <span class="hub-feat-e" aria-hidden="true">🦛</span>
+          <div class="hub-feat-t"><em>🌎 Enzolingo</em><b>${lgDone ? "Meta de hoje batida!" : "Lição de 2 minutos"}</b><p>${lgDone ? "Continue treinando e mantenha a ofensiva 🔥" : `Meta de hoje: ${lgXp}/${typeof LG_GOAL !== "undefined" ? LG_GOAL : 30} XP · inglês e espanhol.`}</p><span class="btn hub-play">${lgDone ? "Treinar mais" : "Estudar"} ▶</span></div>
+        </article>
+        <button class="hub-ar l" data-hub-car="-1" aria-label="Anterior">‹</button><button class="hub-ar r" data-hub-car="1" aria-label="Próximo">›</button>
+        <div class="hub-dots" aria-hidden="true"><i></i><i></i></div>
+      </div>
     </div>` : ""}
     ${rec.length && !q && hub.cat === "todos" ? `<section class="hub-sec"><div class="hub-sh"><h3>⏯️ Continuar jogando</h3></div><div class="hub-rec">${rec.map(g => `<button class="hub-rc" data-hub="${g.id}" style="--c1:${g.c1};--c2:${g.c2}"><span>${g.e}</span><b>${esc(g.name)}</b></button>`).join("")}</div></section>` : ""}
     <div class="hub-tools"><label class="inp hub-q"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="hub-q" placeholder="Procurar um jogo" value="${esc(hub.q)}" aria-label="Procurar um jogo" autocomplete="off"></label>
       <div class="hub-cats" role="tablist" aria-label="Categorias"><button role="tab" aria-selected="${hub.cat === "todos"}" data-hub-cat="todos">Todos</button>${HUB_CATS.map(c => `<button role="tab" aria-selected="${hub.cat === c.id}" data-hub-cat="${c.id}">${c.icon} ${c.name.split(" ")[0] === "Com" ? "Online" : c.name.split(" e ")[0]}</button>`).join("")}</div></div>
     ${sections}
   </div>`;
+  hubCarStart();
   if (hub.focusQ) { const i = $("#hub-q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length) } hub.focusQ = false }
+}
+/* cartão Termo / Enzolingo: setinhas e troca automática */
+hub.slide = 0;
+function hubCarSet(i) { hub.slide = (i + 2) % 2; const c = $(".hub-car"); if (c) c.dataset.i = hub.slide }
+function hubCarStart() {
+  clearInterval(hub.carT); hub.carT = 0; if (!$(".hub-car") || mgReduce()) return;
+  hub.carT = setInterval(() => { const c = $(".hub-car"); if (!c || tab !== "idiomas") { clearInterval(hub.carT); hub.carT = 0; return } if (c.matches(":hover") || document.hidden) return; hubCarSet(hub.slide + 1) }, 5000);
 }
 /* barra fina de volta nas telas que não têm HUD próprio (Enzolingo, Álbum) */
 function hubBar(title) { return `<div class="hub-bar"><button class="btn ghost sm" data-hub-home>← Minigames</button><b>${esc(title)}</b></div>` }
 
 document.addEventListener("click", e => {
   const t = e.target; let b;
+  if ((b = t.closest("[data-hub-car]"))) { e.stopPropagation(); hubCarSet(hub.slide + (+b.dataset.hubCar)); hubCarStart(); return }
   if ((b = t.closest("[data-hub-rk]"))) { e.stopPropagation(); hubRanking(b.dataset.hubRk); return }
   if ((b = t.closest("[data-hub-how]"))) { e.stopPropagation(); if (typeof arHow === "function") arHow(b.dataset.hubHow); return }
   if ((b = t.closest("[data-hub-cat]"))) { hub.cat = b.dataset.hubCat; renderLingo(); return }
@@ -191,6 +221,7 @@ document.addEventListener("input", e => { if (e.target.id === "hub-q") { hub.q =
 /* moedas por partida (limite por jogada e por dia no servidor: earn_rules) */
 async function mgEarn(source, coins, ref) {
   coins = Math.round(coins || 0); if (coins <= 0 || typeof walletCall !== "function" || !user) return 0;
+  try { hubBonus(source) } catch (e) { }
   const r = await walletCall("wallet_earn", { p_source: source, p_coins: coins, p_ref: ref || null }, { quiet: true });
   const got = (r && r.got) || 0; if (got > 0) toast(`+${got} Enzola Coins 🪙`); return got;
 }
