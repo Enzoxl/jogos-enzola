@@ -34,7 +34,7 @@
     [/(catalogo|biblioteca|adicionar jogo|meus jogos|zerei)/, ["Na aba **Catálogo** você busca jogos, abre a ficha (sinopse, requisitos, preço em reais) e marca como jogando, zerado ou na lista de desejos."]],
     [/(galeria|capas)/, ["A **Galeria** mostra as capas dos jogos que você já zerou. Marque jogos como zerados no Catálogo e eles aparecem lá."]],
     [/(tier|ranking|tierlist|tier list)/, ["Na aba **Tier list** você monta seu ranking arrastando os jogos entre S, A, B… e pode compartilhar como imagem!"]],
-    [/(amigo|grupo|chamada|call|voz|sala|salas)/, ["Na aba **Grupos** você adiciona amigos, conversa, faz chamadas de voz e até tem bot de música na call. Se a call ficar 'reconectando', espere uns segundos ou saia e entre de novo."]],
+    [/(amigo|grupo|chamada|call|voz|sala|salas)/, ["Na aba **Grupos** você adiciona amigos, conversa, faz chamadas de voz e até tem o DJ Enzola (bot de música) na call. Se a call ficar 'reconectando', espere uns segundos ou saia e entre de novo."]],
     [/(bichinho|pet|alimentar|comida|fome|dormir)/, ["O **Bichinho** fica em Minigames → 🐣 Bichinho. Dê nome, alimente na cozinha, dê banho, brinque na sala (fale no microfone que ele repete!) e deixe dormir no quarto. Subindo de nível você libera roupas na loja!"]],
     [/(roupa|skin|loja|vestir)/, ["As roupas do bichinho ficam na **Loja** dele (🛍️). Cada uma libera num nível: festeiro no 2, chef no 3 e por aí vai até o dourado no 20. Cuide bem dele pra subir de nível!"]],
     [/(moeda|coin|goiaba|dinheiro|ganhar)/, ["As **Enzola Coins** vêm de estudar no Enzolingo, de metas diárias e de alguns minigames. Dá pra gastar na loja de skins."]],

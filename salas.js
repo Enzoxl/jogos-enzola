@@ -99,12 +99,17 @@ function slPill() {
   if (!on) { if (b) b.remove(); return }
   const g = fr.groups.find(x => x.id === sl.call.gid);
   if (!b) { b = document.createElement("div"); b.id = "sl-pill"; document.body.appendChild(b) }
-  b.innerHTML = `${sl.blocked ? `<button class="sl-pill-snd" data-slp="sound">🔈 Ativar som</button>` : ""}<button class="sl-pill-go" data-slp="go">🟢 Em chamada · ${esc(g ? g.name : "")}</button>${slMicBtns("slp", "sl-pill-b")}<button class="sl-pill-x" data-slp="leave" aria-label="Sair da chamada" title="Sair da chamada">${SL_HANG}<span>Sair</span></button>`;
+  let min = false; try { min = localStorage.getItem("sl-pill-min") === "1" } catch (e) { }
+  if (sl.blocked) min = false;   // precisa tocar em "Ativar som"
+  b.classList.toggle("min", min);
+  b.innerHTML = min ? `<button class="sl-pill-dot" data-slp="max" aria-label="Mostrar controles da chamada" title="Em chamada · ${esc(g ? g.name : "")}">🟢</button>`
+    : `${sl.blocked ? `<button class="sl-pill-snd" data-slp="sound">🔈 Ativar som</button>` : ""}<button class="sl-pill-go" data-slp="go" title="Voltar para a chamada">🟢 ${esc(g ? g.name : "Chamada")}</button>${slMicBtns("slp", "sl-pill-b")}<button class="sl-pill-x" data-slp="leave" aria-label="Sair da chamada" title="Sair da chamada">${SL_HANG}</button><button class="sl-pill-m" data-slp="min" aria-label="Minimizar" title="Minimizar">–</button>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-slp]"); if (!b) return;
   const a = b.dataset.slp;
   if (a === "leave") slLeave();
+  else if (a === "min" || a === "max") { try { localStorage.setItem("sl-pill-min", a === "min" ? "1" : "0") } catch (e) { } slPill() }
   else if (a === "sound") slUnblock();
   else if (a === "mute") slMute();
   else if (a === "deaf") slDeaf();
@@ -823,7 +828,7 @@ async function slCfgMenu() {
   document.body.appendChild(d);
 }
 
-/* ---------- bot de música ----------
+/* ---------- DJ Enzola (bot de música) ----------
    Não existe servidor de áudio: quando alguém da chamada digita /tocar, todo mundo da sala recebe o aviso e cada aparelho
    toca a música sozinho (volume e mudo do bot são só seus). /sair (ou /parar) manda o bot embora para todos.
    Fontes: busca por nome no Audius (músicas completas, catálogo independente), senão prévia de 30 s do iTunes; ou link
@@ -859,7 +864,7 @@ function slBotStart(b, late) {
   if (sl.open) slRenderVoice();
 }
 /* YouTube: cada aparelho toca o vídeo pelo player oficial (IFrame API), sincronizado pelo horário do pedido.
-   O player precisa ficar visível (regra do YouTube), então ele aparece num quadradinho no canto da tela enquanto o bot toca. */
+   O player fica invisível (só o áudio toca); só aparece o botão "Toque para ouvir" se o navegador bloquear o som automático. */
 function slYtBox() {
   let b = document.getElementById("sl-yt");
   if (!b) {
@@ -915,11 +920,11 @@ function slBotRender(force) {
   const b = c.bot, pf = slBotPref(), k = b ? b.id + "|" + pf.m : "";
   if (!force && bx.dataset.d === "1" && bx.dataset.k === k) return;
   bx.dataset.k = k; bx.dataset.d = "1";
-  bx.innerHTML = b ? `<span class="sl-bot-i">🤖</span><div class="sl-bot-t"><b>🎵 ${esc(b.title)}</b><small>Bot de música · pedido por ${esc(b.by === user.id ? "você" : b.byName)}</small></div>
-      <input type="range" min="0" max="100" step="5" value="${Math.round(pf.v * 100)}" data-bot="vol" aria-label="Volume do bot (só para você)">
-      <button class="iconbtn${pf.m ? " off" : ""}" data-sl="botmute" aria-pressed="${pf.m}" title="${pf.m ? "Ouvir o bot" : "Silenciar o bot (só para você)"}">${pf.m ? "🔇" : "🔊"}</button>
-      <button class="btn ghost sm" data-sl="botstop" title="Mandar o bot embora (/sair)">Sair</button>`
-    : `<small class="muted">🤖 Bot de música: num canal de texto digite <b>/tocar nome da música</b>, <b>/tocar link do YouTube</b> ou <b>/tocar link.mp3</b> · <b>/sair</b> para parar</small>`;
+  bx.innerHTML = b ? `<span class="sl-bot-i">🎧</span><div class="sl-bot-t"><b>🎵 ${esc(b.title)}</b><small>DJ Enzola · pedido por ${esc(b.by === user.id ? "você" : b.byName)}</small></div>
+      <input type="range" min="0" max="100" step="5" value="${Math.round(pf.v * 100)}" data-bot="vol" aria-label="Volume do DJ Enzola (só para você)">
+      <button class="iconbtn${pf.m ? " off" : ""}" data-sl="botmute" aria-pressed="${pf.m}" title="${pf.m ? "Ouvir o DJ Enzola" : "Silenciar o DJ Enzola (só para você)"}">${pf.m ? "🔇" : "🔊"}</button>
+      <button class="btn ghost sm" data-sl="botstop" title="Mandar o DJ Enzola embora (/sair)">Sair</button>`
+    : `<small class="muted">🎧 <b>DJ Enzola</b>: num canal de texto digite <b>/tocar nome da música</b>, <b>/tocar link do YouTube</b> ou <b>/tocar link.mp3</b> · <b>/sair</b> para parar</small>`;
 }
 function slYtId(u) {
   try {
@@ -959,13 +964,13 @@ async function slBotResolve(q) {
 }
 async function slBotCmd(kind, arg) {
   const c = sl.call;
-  if (!c || c.gid !== sl.gid) { toast("Entre numa sala de voz deste grupo para usar o bot de música."); return }
+  if (!c || c.gid !== sl.gid) { toast("Entre numa sala de voz deste grupo para usar o DJ Enzola."); return }
   const ch = sl.chans[c.gid];
   if (kind === "stop") {
-    if (!c.bot) { toast("O bot não está tocando nada."); return }
+    if (!c.bot) { toast("O DJ Enzola não está tocando nada."); return }
     const id = c.bot.id; slBotStop(); slTrack();
     try { ch.send({ type: "broadcast", event: "bot", payload: { from: user.id, room: c.room, t: c.t, act: "stop", id } }) } catch (e) { }
-    toast("🤖 O bot saiu da sala."); return
+    toast("🎧 O DJ Enzola saiu da sala."); return
   }
   if (!arg) { toast("Digite o nome da música ou um link: /tocar nome da música"); return }
   toast("🔎 Procurando…");
@@ -981,7 +986,7 @@ async function slBotCmd(kind, arg) {
 function slBotEv(gid, d) {
   const c = sl.call; if (!c || !d || d.from === user.id || c.gid !== gid || d.room !== c.room) return;
   if (d.act === "play" && d.bot) slBotStart({ ...d.bot, by: d.from }, false);
-  else if (d.act === "stop" && c.bot && (!d.id || d.id === c.bot.id)) { slBotStop(); toast("🤖 O bot saiu da sala.") }
+  else if (d.act === "stop" && c.bot && (!d.id || d.id === c.bot.id)) { slBotStop(); toast("🎧 O DJ Enzola saiu da sala.") }
 }
 
 /* ---------- controles ---------- */

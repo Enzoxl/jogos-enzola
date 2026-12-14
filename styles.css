@@ -3003,3 +3003,17 @@ html.lbad-on,html.lbad-on body{overflow:hidden}
 .hm-rp{display:block;width:100%;margin:0 0 8px;padding:10px;border:0;border-radius:12px;background:var(--grad);color:var(--accent-fg,#fff);font-weight:800;cursor:pointer}
 .hm-rp:disabled{opacity:.75;cursor:default;background:rgba(255,255,255,.18);color:#fff}
 .hm-rp{grid-area:rp}.hm-svf:has(.hm-rp){grid-template-areas:"rp rp rp" "rx rx rx" "in lk sh"}
+/* chamada: pílula compacta e minimizável; DJ Enzola toca só o áudio (sem janela do vídeo) */
+#sl-pill{padding:3px;gap:2px;bottom:calc(70px + env(safe-area-inset-bottom,0px));opacity:.96}
+#sl-pill button{font-size:12px;padding:6px 9px;max-width:38vw}
+#sl-pill .sl-pill-b{width:28px;height:28px;font-size:14px}
+#sl-pill .sl-pill-x{padding:6px 9px}#sl-pill .sl-pill-x svg{width:15px;height:15px}
+#sl-pill .sl-pill-m{width:26px;padding:0;font-size:16px;font-weight:800;background:rgba(255,255,255,.14)}
+#sl-pill.min{left:12px;right:auto;transform:none;padding:0;background:#14532d;bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+#sl-pill .sl-pill-dot{width:34px;height:34px;padding:0;font-size:15px;display:grid;place-items:center;animation:slpulse 2.4s ease-in-out infinite}
+@keyframes slpulse{50%{box-shadow:0 0 0 6px rgba(46,204,113,.25)}}
+@media (min-width:861px){#sl-pill.min{bottom:20px}}
+.sl-yt{background:none;border:0;box-shadow:none;width:0;height:0;overflow:visible;pointer-events:none}
+.sl-yt-h{display:none}
+.sl-yt-p{position:fixed;right:0;bottom:0;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:-1;background:transparent}
+.sl-yt-go{position:fixed;left:50%;right:auto;top:auto;transform:translateX(-50%);bottom:calc(130px + env(safe-area-inset-bottom,0px));pointer-events:auto;z-index:950;width:auto}
