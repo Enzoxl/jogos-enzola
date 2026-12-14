@@ -2960,3 +2960,19 @@ html.lbad-on,html.lbad-on body{overflow:hidden}
 /* janelas das Salas nunca passam da altura da tela (rolam por dentro) */
 .sl-ask{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
 .sl-cfg .acts{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:10px 20px 20px;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;z-index:1}
+/* Montador de PC: arte, simulação, busca e peças próprias */
+.pca-viz svg{width:100%;height:auto;display:block;max-height:430px}
+.pc-th svg.pc-ps{width:100%;height:auto}
+.pcp.new{animation:pcdrop .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pcdrop{0%{opacity:0;transform:translateY(-26px) scale(1.06);filter:drop-shadow(0 0 10px #6C93FF)}60%{opacity:1}100%{opacity:1;transform:none;filter:none}}
+.pc-case.anim .pcp:not(.new){animation:none}
+@media (prefers-reduced-motion:reduce){.pcp.new{animation:none}}
+.pca-box{margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.pca-t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pca-t div{background:var(--tile);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.pca-t small{font-size:.7rem;color:var(--muted)}.pca-t b{font-size:.95rem}
+.pca-orc{margin:10px 0;font-size:.85rem}
+.pc-sr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 8px}.pc-q{flex:1 1 220px;min-width:0}
+.pc-est{display:block;font-size:.7rem;color:var(--muted);font-style:italic}.pc-est.mine{color:var(--accent)}
+.pc-add{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.pc-af{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.pc-af label{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--muted);min-width:0}
+.pc-af input,.pc-af select{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--tile);color:var(--fg);font:inherit;min-width:0}
+@media (max-width:520px){.pca-t{grid-template-columns:1fr}}
