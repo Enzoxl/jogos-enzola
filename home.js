@@ -108,7 +108,7 @@ async function hmLoad(force) {
       (l.data || []).forEach(x => (hm.likes[x.post_id] = hm.likes[x.post_id] || []).push(x.user_id));
       (c.data || []).filter(x => hmAdm || !hateCheck(x.body)).forEach(x => (hm.comments[x.post_id] = hm.comments[x.post_id] || []).push(x));
     }
-    await loadProfiles([...hm.posts.flatMap(x => x.tags || []), ...hm.posts.map(x => x.user_id), ...hm.stories.map(x => x.user_id), ...Object.values(hm.comments).flat().map(x => x.user_id)]);
+    await loadProfiles([...hm.posts.flatMap(x => x.tags || []), ...hm.posts.map(x => x.user_id), ...hm.stories.map(x => x.user_id), ...hm.stories.flatMap(x => (x.tags || []).concat(x.via ? [x.via] : [])), ...Object.values(hm.comments).flat().map(x => x.user_id)]);
     hm.loaded = true;
   } catch (e) { toast("Não foi possível carregar o feed.") }
   hm.loading = false; if (tab === "inicio") renderHome();
@@ -288,12 +288,22 @@ async function hmDelPost(id) {
 function hmOvl() { let b = $("#hm-ovl"); if (!b) { b = document.createElement("div"); b.id = "hm-ovl"; b.className = "hm-ovl"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); document.body.append(b); document.documentElement.classList.add("lg-open") } return b }
 function hmCloseOvl() { if (hm.sv && hm.sv.t) clearTimeout(hm.sv.t); hm.sv = null; hm.sc = null; const b = $("#hm-ovl"); if (b) b.remove(); document.documentElement.classList.remove("lg-open"); if (tab === "inicio") renderHome() }
 function hmNewStory() {
-  hm.sc = { img: null, url: "", bg: 0, busy: false };
+  hm.sc = { img: null, url: "", bg: 0, busy: false, tags: [], tagOpen: false };
   hmOvl().innerHTML = `<div class="hm-sc"><button class="iconbtn hm-x" data-hm="close" aria-label="Fechar">${ic("x")}</button><h3>Novo story</h3><p class="muted">Some em 24 horas. Só seus amigos veem.</p>
     <div class="hm-scv" id="hm-scv" style="background:${HM_BG[0]}"><textarea id="hm-sct" maxlength="300" rows="4" placeholder="Escreva algo…" aria-label="Texto do story"></textarea></div>
     <div class="hm-bgs">${HM_BG.map((b, i) => `<button class="hm-bg${i ? "" : " on"}" style="background:${b}" data-hm="bg" data-i="${i}" aria-label="Cor ${i + 1}"></button>`).join("")}</div>
+    <div class="hm-stg" id="hm-stg">${hmScTags()}</div>
     <div class="hm-cb2"><label class="btn ghost sm hm-file">${ic("camera")}Usar foto<input type="file" id="hm-sfile" accept="image/*" hidden></label><button class="btn" data-hm="poststory" id="hm-sgo">Postar story</button></div></div>`;
 }
+/* marcar amigos no story */
+function hmScTags() {
+  const sc = hm.sc || { tags: [], tagOpen: false }, fr_ = typeof frAccepted === "function" ? frAccepted().map(other) : [];
+  return `<button class="btn ghost sm" data-hm="stagtoggle" aria-expanded="${!!sc.tagOpen}">${ic("userplus")}Marcar amigos${sc.tags.length ? " (" + sc.tags.length + ")" : ""}</button>
+    ${sc.tags.length ? `<div class="hm-chips">${sc.tags.map(t => `<button class="hm-chip" data-hm="stag" data-id="${t}" aria-label="Remover marcação">${esc(pName(hmWho(t)))} ${ic("x")}</button>`).join("")}</div>` : ""}
+    ${sc.tagOpen ? `<div class="hm-pick" role="group" aria-label="Marcar amigos no story">${fr_.length ? fr_.map(id => { const on = sc.tags.includes(id); return `<button class="hm-pk${on ? " on" : ""}" data-hm="stag" data-id="${id}" aria-pressed="${on}">${hmAv(id, "xs")}<span>${esc(pName(pOf(id)))}</span>${on ? ic("check") : ""}</button>` }).join("") : `<span class="muted">Adicione amigos para poder marcá-los.</span>`}</div>` : ""}
+    ${sc.tags.length ? `<p class="muted hm-stn">Quem for marcado recebe um aviso no chat e pode repostar o story.</p>` : ""}`;
+}
+function hmScTagsPaint() { const b = $("#hm-stg"); if (b) b.innerHTML = hmScTags() }
 function hmScPaint() {
   const v = $("#hm-scv"), s = hm.sc; if (!v) return;
   v.style.background = s.url ? `#000 url('${s.url}') center/cover` : HM_BG[s.bg];
@@ -305,8 +315,12 @@ async function hmPostStory() {
   s.busy = true; const g = $("#hm-sgo"); if (g) { g.disabled = true; g.textContent = "Postando…" }
   try {
     const image = s.img ? await hmUpload(s.img) : null;
-    const { data, error } = await sb.from("stories").insert({ image, caption: cap.trim(), bg: s.bg }).select().single();
-    if (error) throw error; hm.stories.push(data); toast("Story publicado por 24 horas!");
+    const row = { image, caption: cap.trim(), bg: s.bg }; let tagsOk = true;
+    let r = await sb.from("stories").insert(s.tags.length ? { ...row, tags: s.tags } : row).select().single();
+    if (r.error && s.tags.length && /tags|schema cache|column/i.test(r.error.message || "")) { tagsOk = false; r = await sb.from("stories").insert(row).select().single() }
+    const { data, error } = r; if (error) throw error; hm.stories.push(data);
+    if (tagsOk && s.tags.length) { await loadProfiles(s.tags); s.tags.forEach(t => hmStorySend(t, data, "", "t")) }
+    toast(!tagsOk ? "Story publicado, mas as marcações precisam da atualização do banco (migracao-dez-2026.sql)." : s.tags.length ? `Story publicado! ${s.tags.length} amigo(s) avisado(s) 🏷️` : "Story publicado por 24 horas!");
     hmCloseOvl();
   } catch (e) { s.busy = false; if (g) { g.disabled = false; g.textContent = "Postar story" } toast("Não foi possível postar agora.") }
 }
@@ -322,7 +336,7 @@ function hmShowStory() {
   const w = hmWho(v.uid);
   hmOvl().innerHTML = `<div class="hm-sv"><div class="hm-bars">${v.list.map((_, j) => `<i class="${j < v.i ? "done" : j === v.i ? "run" : ""}"><b style="${j === v.i ? `animation-duration:${HM_STORY_MS}ms` : ""}"></b></i>`).join("")}</div>
     <div class="hm-svh">${hmAv(v.uid, "sm")}<div><b>${esc(pName(w))}</b><span>${rel(s.created_at)}</span></div><span class="grow"></span>${v.uid === user.id ? `<button class="iconbtn" data-hm="delstory" aria-label="Apagar story">${ic("trash")}</button>` : ""}<button class="iconbtn" data-hm="close" aria-label="Fechar">${ic("x")}</button></div>
-    <div class="hm-svb" style="background:${s.image ? "#000" : HM_BG[s.bg % HM_BG.length]}">${s.image ? `<img src="${esc(s.image)}" alt="Story">` : ""}${s.caption ? `<p class="${s.image ? "cap" : "txt"}">${esc(s.caption)}</p>` : ""}</div>
+    <div class="hm-svb" style="background:${s.image ? "#000" : HM_BG[s.bg % HM_BG.length]}">${s.image ? `<img src="${esc(s.image)}" alt="Story">` : ""}${s.caption ? `<p class="${s.image ? "cap" : "txt"}">${esc(s.caption)}</p>` : ""}${hmStoryTagsHTML(s)}</div>
     <button class="hm-prevz" data-hm="sprev" aria-label="Anterior"></button><button class="hm-nextz" data-hm="snext" aria-label="Próximo"></button>${hmStoryFoot(s, v.uid)}</div>`;
   v.st = Date.now(); v.left = HM_STORY_MS; v.t = setTimeout(hmStoryNext, HM_STORY_MS);
   hmStoryView(s);
@@ -336,7 +350,8 @@ function hmStoryFoot(s, uid) {
     return `<div class="hm-svf own"><button class="hm-svw" data-hm="sviews" data-id="${s.id}">👁️ <b>${vw}</b> visualizaç${vw === 1 ? "ão" : "ões"}${lk ? ` · ❤️ <b>${lk}</b>` : ""}</button></div>`;
   }
   const liked = (hm.sl[s.id] || []).includes(user.id);
-  return `<div class="hm-svf"><div class="hm-rx">${HM_RX.map(r => `<button data-hm="srx" data-r="${r}" aria-label="Reagir com ${r}">${r}</button>`).join("")}</div>
+  const rp = (s.tags || []).includes(user.id) ? `<button class="hm-rp" data-hm="srepost"${hmReposted(s) ? " disabled" : ""}>${hmReposted(s) ? "✔ Repostado no seu story" : "🔁 Repostar no meu story"}</button>` : "";
+  return `<div class="hm-svf">${rp}<div class="hm-rx">${HM_RX.map(r => `<button data-hm="srx" data-r="${r}" aria-label="Reagir com ${r}">${r}</button>`).join("")}</div>
     <form class="hm-svr" id="hm-svr"><input id="hm-svi" maxlength="500" autocomplete="off" placeholder="Responder a ${esc(pName(hmWho(uid)))}…" aria-label="Responder ao story"><button class="hm-svs" aria-label="Enviar resposta">➤</button></form>
     <button class="hm-svl${liked ? " on" : ""}" data-hm="slike" aria-pressed="${liked}" aria-label="${liked ? "Descurtir" : "Curtir"} story">${liked ? "❤️" : "🤍"}</button>
     <button class="hm-svsh" data-hm="sfwd" aria-label="Encaminhar story">✈️</button></div>`;
@@ -368,10 +383,24 @@ async function hmStoryLike() {
   const r = on ? await sb.from("story_likes").insert({ story_id: s.id }) : await sb.from("story_likes").delete().eq("story_id", s.id).eq("user_id", user.id);
   if (r.error && !/duplicate/i.test(r.error.message || "")) { toast(/does not exist|schema cache|relation/i.test(r.error.message || "") ? "Curtir stories precisa da atualização do banco (migracao-dez-2026.sql)." : "Não deu para curtir agora."); if (on) L.splice(L.indexOf(user.id), 1); else L.push(user.id) }
 }
+function hmStoryTagsHTML(s) {
+  const tg = (s.tags || []).filter(t => t !== s.user_id), via = s.via && s.via !== s.user_id ? s.via : "";
+  if (!tg.length && !via) return "";
+  return `<div class="hm-stt">${via ? `<span>🔁 Repostado de <b>${esc(pName(hmWho(via)))}</b></span>` : ""}${tg.length ? `<span>${ic("users")} com ${tg.map(t => `<b>${t === user.id ? "você" : esc(pName(hmWho(t)))}</b>`).join(", ")}</span>` : ""}</div>`;
+}
+const hmReposted = s => hm.stories.some(x => x.user_id === user.id && x.via === s.user_id && x.caption === s.caption && x.image === s.image);
+async function hmRepost() {
+  const v = hm.sv; if (!v) return; const s = v.list[v.i]; if (!s || !(s.tags || []).includes(user.id) || hmReposted(s)) return;
+  const b = $(".hm-rp"); if (b) { b.disabled = true; b.textContent = "Repostando…" }
+  const { data, error } = await sb.from("stories").insert({ image: s.image, caption: s.caption, bg: s.bg, via: s.user_id }).select().single();
+  if (error) { if (b) { b.disabled = false; b.textContent = "🔁 Repostar no meu story" } toast(/via|schema cache|column|row-level|violat/i.test(error.message || "") ? "Não deu para repostar (confira a atualização do banco: migracao-dez-2026.sql)." : "Não foi possível repostar agora."); return }
+  hm.stories.push(data); toast("Repostado no seu story por 24 horas! 🔁");
+  if (b) { b.disabled = true; b.textContent = "✔ Repostado no seu story" }
+}
 const hmStoryMark = (s, k) => `⟦story:${s.id}|${k}⟧`;
 async function hmStorySend(to, s, text, kind) {
   const owner = pName(hmWho(s.user_id)), cap = (s.caption || "").slice(0, 60);
-  const head = kind === "f" ? `📤 Te encaminhei um story de ${owner}${cap ? `: “${cap}”` : ""}` : kind.startsWith("x:") ? `${kind.slice(2)} Reagiu ao seu story` : `↩️ Respondeu ao seu story${cap ? ` (“${cap}”)` : ""}`;
+  const head = kind === "f" ? `📤 Te encaminhei um story de ${owner}${cap ? `: “${cap}”` : ""}` : kind === "t" ? `🏷️ Te marquei no meu story${cap ? ` (“${cap}”)` : ""}. Abra para repostar!` : kind.startsWith("x:") ? `${kind.slice(2)} Reagiu ao seu story` : `↩️ Respondeu ao seu story${cap ? ` (“${cap}”)` : ""}`;
   const body = `${head}${text ? `
 ${text}` : ""} ${hmStoryMark(s, kind)}`.slice(0, 1000);
   const { error } = await sb.from("messages").insert({ recipient: to, body });
@@ -452,6 +481,9 @@ document.addEventListener("click", e => {
   else if (a === "post") hmPost(); else if (a === "delp") hmDelPost(id); else if (a === "delc") hmDelComment(id, b.dataset.p);
   else if (a === "rmimg") { hm.img = null; hm.imgUrl = ""; renderHome() }
   else if (a === "newstory") hmNewStory(); else if (a === "story") hmOpenStory(b.dataset.u);
+  else if (a === "stagtoggle") { if (hm.sc) { hm.sc.tagOpen = !hm.sc.tagOpen; hmScTagsPaint() } }
+  else if (a === "stag") { const sc = hm.sc; if (sc) { sc.tags = sc.tags.includes(id) ? sc.tags.filter(x => x !== id) : sc.tags.length < 10 ? [...sc.tags, id] : sc.tags; hmScTagsPaint() } }
+  else if (a === "srepost") hmRepost();
   else if (a === "bg") { if (hm.sc) { hm.sc.bg = +b.dataset.i; hmScPaint() } }
   else if (a === "poststory") hmPostStory(); else if (a === "close") hmCloseOvl();
   else if (a === "snext") hmStoryNext(); else if (a === "sprev") hmStoryPrev(); else if (a === "delstory") hmDelStory();

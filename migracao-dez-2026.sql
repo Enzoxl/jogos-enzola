@@ -113,3 +113,22 @@ create policy "minigames: salas enviam" on realtime.messages for insert to authe
   realtime.topic() ~ '^mg:(stop|truco|naval|damas|chess|termo-duelo):[A-Z0-9]{5}$');
 
 commit;
+
+-- 4) Stories: marcar amigos e repostar quando for marcado -------------------
+alter table public.stories add column if not exists tags uuid[] not null default '{}' check (cardinality(tags) <= 10);
+alter table public.stories add column if not exists via uuid references auth.users(id) on delete set null;
+create or replace function public.stories_clean() returns trigger language plpgsql security invoker set search_path = public as $$
+begin
+  -- só amigos podem ser marcados (e nunca você mesmo)
+  new.tags := coalesce((select array_agg(distinct t) from unnest(new.tags) t where t <> new.user_id and public.is_friend(new.user_id, t)), '{}');
+  -- repost: só vale se você estiver marcado num story ainda ativo de quem é o "via"
+  if new.via is not null then
+    if not exists (select 1 from public.stories o where o.user_id = new.via and o.expires_at > now() and new.user_id = any(o.tags)) then
+      raise exception 'repost não permitido';
+    end if;
+    new.tags := '{}';
+  end if;
+  return new;
+end $$;
+drop trigger if exists stories_clean on public.stories;
+create trigger stories_clean before insert on public.stories for each row execute function public.stories_clean();
