@@ -6,11 +6,11 @@
 const AR_EXT = {};   // id -> { mount(el), stop(), src }
 const HUB_CATS = [
   { id: "dia", name: "Diários", icon: "📅", sub: "Um desafio novo todo dia, igual para todo mundo." },
+  { id: "aprender", name: "Aprender e colecionar", icon: "🎓", sub: "Idiomas, quiz, bichinho e álbum." },
   { id: "amigos", name: "Com amigos online", icon: "🌐", sub: "Crie uma sala, mande o código e jogue junto." },
   { id: "arcade", name: "Arcade", icon: "🕹️", sub: "Partidas rápidas para bater recorde." },
   { id: "mesa", name: "Tabuleiro e cartas", icon: "♟️", sub: "Clássicos contra o computador ou um amigo." },
   { id: "palavras", name: "Palavras", icon: "🔤", sub: "Termo do Enzola e todas as variações." },
-  { id: "aprender", name: "Aprender e colecionar", icon: "🎓", sub: "Idiomas, quiz, bichinho e álbum." },
 ];
 /* c1/c2: cores da capa · tag: selo · rank: tem ranking (maior é melhor; low = menor é melhor) */
 const HUB = [
