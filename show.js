@@ -140,7 +140,8 @@ function shBuild() {
   const g = shGameQs().slice(0, 5), l = shLangQs();
   const hip = shFresh(SH_HIPPO, 3, x => x[0]).map(([q, a, w]) => shMC("🦛 Hipopótamos", q, a, w));
   const mov = shFresh(SH_MOV, 2, x => x[0]).map(([q, a, w]) => shMC("Movimento Enzola", q, a, w));
-  const gen = shFresh(SH_GEN, 12, x => x[0]).map(([q, a, w]) => shMC("Conhecimentos gerais", q, a, w));
+  const hasGames = typeof games !== "undefined" && games.length > 0;
+  const gen = shFresh(hasGames && typeof SH_GAMEQ !== "undefined" ? [...SH_GEN, ...SH_GAMEQ] : SH_GEN, 14, x => x[0]).map(([q, a, w]) => shMC("Conhecimentos gerais", q, a, w));
   const need = SH_TOTAL - SH_FINAL.length - l.length - g.length - hip.length - mov.length;
   const main = shShuffle([...l, ...g, ...hip, ...mov, ...gen.slice(0, need)]);
   return { qs: [...main, ...SH_FINAL.map(q => ({ ...q }))], games: g.length };
@@ -181,7 +182,7 @@ function shIntro() {
     <div class="sh-ban" style="background-image:url('${R.banner}')"></div>
     <h2>Show do Enzolão</h2>
     <p class="sh-sub">${SH_TOTAL} perguntas valendo um prêmio. ${SH_TIME} segundos para cada uma. Escolha a alternativa e confirme.</p>
-    <ul class="sh-rules"><li><b>5</b> sobre os jogos que você zerou</li><li><b>3</b> de conhecimentos gerais</li><li><b>3</b> de inglês e <b>2</b> de espanhol</li><li><b>3</b> sobre hipopótamos 🦛</li><li><b>2</b> sobre o Movimento Enzola</li><li><b>2</b> perguntas finais… diferentes</li></ul>
+    <ul class="sh-rules">${games.some(g => g.status === "Finalizado") ? `<li><b>5</b> sobre os jogos que você zerou</li><li><b>3</b> de conhecimentos gerais</li>` : `<li><b>8</b> de conhecimentos gerais (Brasil, ciência, música, filmes, esportes…)</li>`}<li><b>3</b> de inglês e <b>2</b> de espanhol</li><li><b>3</b> sobre hipopótamos 🦛</li><li><b>2</b> sobre o Movimento Enzola</li><li><b>2</b> perguntas finais… diferentes</li></ul>
     <div class="sh-prize"><img src="${R.avatar}" alt="" width="72" height="72"><div><b>Prêmio: ${esc(R.name)}</b><span>${has ? "Você já ganhou! Pode jogar de novo por diversão." : "Acertou todas? Avatar e banner exclusivos para o seu perfil."}</span></div></div>
     <div class="sh-acts"><button class="btn sh-go" data-sh-start>${ic("play")}Começar o show</button>${has ? `<button class="btn ghost" data-sh-equip="both">Equipar o prêmio</button>` : ""}</div></div>`;
 }
@@ -275,7 +276,7 @@ async function shEnd() {
   shBox().innerHTML = `<div class="sh-end ${perfect ? "win" : ""}">
     ${perfect ? `<div class="sh-rays win" aria-hidden="true"></div><div class="lg-confetti" aria-hidden="true">${conf(60)}</div>` : ""}
     <div class="sh-score"><b>${s.right}</b><span>/ ${total}</span></div>${gb ? `<div class="sh-gb">${gbI()}<b>+${gb}</b> Enzola Coins${owned ? " (em dobro: você já tem o prêmio)" : ""}</div>` : ""}<h2>${perfect ? "Gabaritou!" : "Fim do show"}</h2><p>${msg}</p>
-    ${s.games < 5 ? `<p class="sh-note">Dica: marque mais jogos como Finalizado para ganhar perguntas só sobre eles.</p>` : ""}
+    ${s.games < 5 && games.length ? `<p class="sh-note">Dica: marque mais jogos como Finalizado para ganhar perguntas só sobre eles.</p>` : ""}
     ${perfect ? `<div class="sh-win"><div class="sh-medal"><img src="${R.avatar}" alt="" width="96" height="96"></div><div class="sh-winb" style="background-image:url('${R.banner}')"></div></div>
       <div class="sh-acts"><button class="btn sh-go" data-sh-equip="both">Equipar avatar e banner</button></div>` : ""}
     <div class="sh-acts"><button class="btn ghost" data-sh-start>Jogar de novo</button><button class="btn ghost" data-sh-close>Voltar ao Enzolingo</button></div></div>`;
