@@ -41,6 +41,7 @@ const HUB = [
   { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, pule e desvie. Até onde você chega?", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
   { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
   { id: "torre", cat: "arcade", e: "🗼", name: "Torre de Hipopótamos", d: "Empilhe no tempo certo e suba até as nuvens.", c1: "#a3e635", c2: "#3f6212", tag: "Novo", rank: 1, src: "torre.js" },
+  { id: "eleicao", cat: "arcade", e: "🗳️", name: "Enzola Presidente", d: "Campanha, debate do SBT, eleição e 4 anos de governo. Cada escolha muda tudo.", c1: "#16a34a", c2: "#1e3a8a", tag: "Novo", rank: 1, src: "eleicao.js" },
   { id: "cidade", cat: "arcade", e: "🏙️", name: "Prefeito de Enzópolis", d: "A cidade está pronta: cuide dela por 1 ano sem falir e com o povo feliz.", c1: "#0ea5e9", c2: "#14532d", tag: "Novo", rank: 1, src: "cidade.js" },
   { id: "snake", cat: "arcade", e: "🍉", name: "Cobra do Hipopótamo", d: "Coma melancias e cresça sem bater.", c1: "#4ade80", c2: "#166534", rank: 1 },
   { id: "memory", cat: "arcade", e: "🧠", name: "Jogo da Memória", d: "Encontre os pares de fotos do álbum.", c1: "#c084fc", c2: "#6d28d9" , src: "memoria.js" },
