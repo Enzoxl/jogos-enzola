@@ -266,9 +266,10 @@ function openPrices(id) {
 }
 
 /* ---------- busca global (lupa no topo) ---------- */
-let gsTimer = null, gsItems = [], gsIdx = -1;
-function openGlobalSearch() {
-  closeMenus();
+let gsTimer = null, gsItems = [], gsIdx = -1, gsMode = "games";
+function openGlobalSearch(mode) {
+  closeMenus(); gsMode = mode === "site" ? "site" : "games";
+  if (gsMode === "site" && typeof gsOpenSite === "function") return gsOpenSite();
   const el = $("#gsearch"); el.hidden = false;
   el.innerHTML = `<div class="gs-box" role="dialog" aria-modal="true" aria-label="Pesquisar jogos">
     <div class="gs-in">${ic("search")}<input id="gs-q" type="search" placeholder="Pesquisar qualquer jogo…" autocomplete="off" enterkeyhint="search" aria-controls="gs-res"><button class="iconbtn" data-gs-close aria-label="Fechar">${ic("x")}</button></div>
@@ -298,22 +299,24 @@ function gsRow(go, openId, img, name, meta, mc) {
 document.addEventListener("input", e => {
   if (e.target.id !== "gs-q") return;
   clearTimeout(gsTimer); const q = e.target.value.trim();
+  if (gsMode === "site" && typeof gsRunSite === "function") { gsTimer = setTimeout(() => gsRunSite(q), 60); return }
   if (q.length < 2) { $("#gs-res").innerHTML = `<p class="gs-tip">Digite pelo menos 2 letras.</p>`; return }
   gsTimer = setTimeout(() => runGlobalSearch(q), 350);
 });
 document.addEventListener("keydown", e => {
-  if ((e.key === "/" || (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey))) && user && $("#gsearch").hidden && !/input|textarea|select/i.test(e.target.tagName)) { e.preventDefault(); openGlobalSearch(); return }
+  if ((e.key === "/" || (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey))) && user && $("#gsearch").hidden && !/input|textarea|select/i.test(e.target.tagName)) { e.preventDefault(); openGlobalSearch("site"); return }
   if ($("#gsearch").hidden) return;
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     gsItems = $$("#gs-res .gs-item"); if (!gsItems.length) return; e.preventDefault();
     gsIdx = (gsIdx + (e.key === "ArrowDown" ? 1 : -1) + gsItems.length) % gsItems.length;
     gsItems.forEach((x, i) => x.classList.toggle("on", i === gsIdx)); gsItems[gsIdx].scrollIntoView({ block: "nearest" });
   }
-  if (e.key === "Enter" && e.target.id === "gs-q") { e.preventDefault(); const it = gsItems[gsIdx] || $("#gs-res .gs-item"); if (it) it.click(); else if (e.target.value.trim().length >= 2) runGlobalSearch(e.target.value.trim()) }
+  if (e.key === "Enter" && e.target.id === "gs-q") { e.preventDefault(); const it = gsItems[gsIdx] || $("#gs-res .gs-item"); if (it) it.click(); else if (gsMode !== "site" && e.target.value.trim().length >= 2) runGlobalSearch(e.target.value.trim()) }
 });
 document.addEventListener("click", e => {
   const c = s => e.target.closest(s); let b;
-  if (c("#search-btn")) { openGlobalSearch(); return }
+  if (c("#search-btn")) { openGlobalSearch("site"); return }
+  if (c("[data-cat-search]")) { openGlobalSearch("games"); return }
   if (!$("#gsearch").hidden && (c("[data-gs-close]") || e.target.id === "gsearch")) { closeGlobalSearch(); return }
   if (b = c("[data-gs-go]")) { closeGlobalSearch(); location.hash = b.dataset.gsGo; return }
   if (b = c("[data-gs-open]")) { closeGlobalSearch(); openForm(b.dataset.gsOpen); return }

@@ -3902,3 +3902,8 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .mis-all{margin:10px 2px 0;font-size:.82rem}
 .gs-emo{display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .gs-emo .av{width:40px;height:40px}
+/* lupa de jogos dentro de Jogos (separada da lupa do site) */
+.subnav .sn-search{margin-left:6px;color:var(--text);background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
+.subnav .sn-search:hover{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+@media (min-width:901px){#catalogo .cat-gs{display:none}}
+@media (max-width:900px){.subnav .sn-search{display:none}}

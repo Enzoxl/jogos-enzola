@@ -172,7 +172,7 @@
       </nav>
       <div class="who">
         <div class="clk" id="clk" hidden><button class="clk-t" id="clk-time" aria-label="Abrir calendário" title="Calendário, feriados e agenda"><b id="clk-h">--:--</b><span id="clk-d"></span><i class="clk-b" id="clk-b" hidden title="Aniversário hoje">🎂</i></button><button class="clk-w" id="clk-wx" aria-label="Previsão do tempo" title="Previsão do tempo"><span id="clk-ic">🌡️</span><span id="clk-tp">--°</span></button></div>
-        <button class="search-pill" id="search-btn" aria-label="Pesquisar" title="Pesquisar jogos, minigames, pessoas e ferramentas (atalho: /)"><svg class="ic"><use href="#i-search"/></svg><span class="sp-t">Pesquisar jogos</span><kbd>/</kbd></button>
+        <button class="search-pill" id="search-btn" aria-label="Pesquisar" title="Pesquisar minigames, ferramentas, amigos e partes do site (atalho: /)"><svg class="ic"><use href="#i-search"/></svg><span class="sp-t">Pesquisar no site</span><kbd>/</kbd></button>
         <button class="iconbtn light" id="bell" aria-label="Notificações" title="Notificações" aria-expanded="false"><svg class="ic"><use href="#i-bell"/></svg><i class="nb" id="nt-badge" hidden></i></button>
         <button class="who-btn" id="who-btn" aria-label="Abrir menu da conta" aria-haspopup="menu" aria-expanded="false"><span id="who-av" class="av xs"></span><span id="who-name" class="who-n"></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       </div>
@@ -200,6 +200,7 @@
       <button data-go="tier" data-sub="tier"><svg class="ic"><use href="#i-layers"/></svg>Tier List</button>
       <button data-go="desejos" data-sub="desejos"><svg class="ic"><use href="#i-bookmark"/></svg><span data-short="Desejos">Lista de desejos</span><i class="sn-n" id="sn-wish"></i></button>
       <button data-go="pc" data-sub="pc"><svg class="ic"><use href="#i-cpu"/></svg><span data-short="Montar PC">Montador de PC</span></button>
+      <button class="sn-search" data-cat-search aria-label="Pesquisar jogos" title="Pesquisar qualquer jogo: ficha, avaliações, vídeos e preços"><svg class="ic"><use href="#i-search"/></svg><span data-short="Pesquisar">Pesquisar jogos</span></button>
     </nav>
 
     <section id="catalogo" hidden>
@@ -208,6 +209,7 @@
           <button class="btn ghost" id="csv-out" title="Baixar a biblioteca como planilha"><svg class="ic"><use href="#i-download"/></svg>Exportar</button>
           <button class="btn ghost" id="csv-in" title="Importar jogos de uma planilha CSV"><svg class="ic"><use href="#i-file"/></svg>Importar</button>
           <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+          <button class="btn ghost cat-gs" data-cat-search title="Pesquisar qualquer jogo: ficha, avaliações, vídeos e preços"><svg class="ic"><use href="#i-search"/></svg>Pesquisar jogos</button>
           <button class="btn" id="add"><svg class="ic"><use href="#i-plus"/></svg>Adicionar jogo</button>
         </div></div>
       <div class="bar">
