@@ -387,9 +387,26 @@ async function quickImage(kind) {
 }
 
 /* ---------- catálogo ---------- */
+/* resumo do catálogo: zerados (anel de progresso), jogando, horas e nota média */
+function catStats() {
+  let el = $("#cat-stats"); const head = $("#cat-sub") && $("#cat-sub").closest(".sec-head");
+  if (!el && head) { el = document.createElement("div"); el.id = "cat-stats"; el.className = "cst"; head.insertAdjacentElement("afterend", el) }
+  if (!el) return;
+  if (!loaded || !games.length) { el.hidden = true; return }
+  const fin = games.filter(g => g.status === "Finalizado").length, play = games.filter(g => g.status === "Jogando").length;
+  const hrs = games.reduce((a, g) => a + (Number(g.hours) || 0), 0), rated = games.filter(g => g.rating != null && g.rating !== "");
+  const avg = rated.length ? rated.reduce((a, g) => a + Number(g.rating), 0) / rated.length : null, pct = Math.round(fin / games.length * 100);
+  el.hidden = false;
+  el.innerHTML = `<div class="cst-ring" style="--p:${pct}"><b>${pct}%</b><small>zerados</small></div>
+    <div class="cst-t"><span>🏆</span><b>${fin}</b><small>finalizados</small></div>
+    <div class="cst-t"><span>🎮</span><b>${play}</b><small>jogando agora</small></div>
+    <div class="cst-t"><span>⏱️</span><b>${hrs >= 1000 ? (hrs / 1000).toFixed(1).replace(".", ",") + " mil" : Math.round(hrs)}</b><small>horas jogadas</small></div>
+    <div class="cst-t"><span>⭐</span><b>${avg == null ? "—" : avg.toFixed(1).replace(".", ",")}</b><small>nota média</small></div>`;
+}
 function renderCatalog() {
   $("#fchips").innerHTML = chipsHTML(fStatus, "f");
   $("#cat-sub").textContent = loaded ? `${games.length} jogos na sua biblioteca` : "";
+  catStats();
   const ps = $("#plat"), pv = ps.value, all = [...new Set([...PLATS, ...games.map(g => g.platform).filter(Boolean)])];
   const opts = `<option value="">Todas as plataformas</option>` + all.map(p => `<option${p === pv ? " selected" : ""}>${esc(p)}</option>`).join("");
   if (ps.dataset.sig !== opts) { ps.innerHTML = opts; ps.dataset.sig = opts }
@@ -397,7 +414,7 @@ function renderCatalog() {
   const list = sorted(games.filter(g => (!fStatus || g.status === fStatus) && (!pv || g.platform === pv) && (!q || norm(g.name).includes(q))), $("#sort").value);
   const box = $("#list");
   if (!loaded) { box.innerHTML = hippoLoad("Carregando sua biblioteca…"); return }
-  if (!games.length) { box.innerHTML = `<div class="empty"><b>Nenhum jogo ainda</b>Adicione o primeiro jogo ou importe uma planilha.<br><button class="btn sm" data-act="add">${ic("plus")}Adicionar jogo</button></div>`; return }
+  if (!games.length) { box.innerHTML = `<div class="empty cat-empty"><img src="hipopotamo.webp" alt="" class="cat-hippo"><b>Nenhum jogo ainda</b>Adicione o primeiro jogo ou importe uma planilha.<br><button class="btn sm" data-act="add">${ic("plus")}Adicionar jogo</button></div>`; return }
   if (!list.length) { box.innerHTML = `<div class="empty"><b>Nada encontrado</b>Tente outro nome ou filtro.<br><button class="btn ghost sm" data-act="clear-cat">Limpar filtros</button></div>`; return }
   box.innerHTML = `<div class="row head"><span>Nº</span><span></span><span>Jogo</span><span>Status</span><span>Experiência</span><span style="text-align:center">Nota</span><span></span></div>` +
     list.map(g => {

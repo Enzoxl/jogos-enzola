@@ -3800,3 +3800,20 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .hm-scv.has-media textarea{font:600 15px/1.35 var(--f-body,inherit);padding:8px 12px!important;border-radius:12px!important;background:rgba(0,0,0,.45)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .hm-scsnd{position:absolute;z-index:2;right:10px;top:10px;padding:6px 12px;border-radius:999px;border:0;background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
 .hm-scv.has-media textarea{height:auto;min-height:44px;max-height:90px;text-align:left;background:rgba(255,255,255,.14)!important}
+/* catálogo: resumo com anel de zerados */
+.cst{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px;padding:14px;border-radius:20px;background:linear-gradient(120deg,rgba(99,102,241,.16),rgba(168,85,247,.10) 55%,rgba(34,197,94,.08));border:1px solid var(--line)}
+.cst[hidden]{display:none}
+.cst-ring{--p:0;width:92px;height:92px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--surface) 76%,transparent 77% 100%),conic-gradient(#22c55e calc(var(--p) * 1%),rgba(255,255,255,.1) 0);box-shadow:0 8px 22px -10px rgba(34,197,94,.6)}
+.cst-ring b{font:900 22px/1 var(--f-head)}.cst-ring small{font-size:10.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.cst-t{display:grid;align-content:center;gap:1px;padding:8px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line);min-width:0}
+.cst-t span{font-size:18px}.cst-t b{font:800 22px/1.1 var(--f-head);white-space:nowrap}.cst-t small{color:var(--muted);font-size:12px}
+@media (max-width:760px){.cst{grid-template-columns:auto repeat(2,minmax(0,1fr));gap:8px;padding:10px}.cst-ring{grid-row:span 2;width:84px;height:84px;align-self:center}.cst-t{padding:6px 10px;grid-template-columns:auto 1fr;column-gap:6px;align-items:center}.cst-t span{grid-row:span 2;font-size:20px}.cst-t b{font-size:18px}.cst-t small{font-size:11px}}
+.cat-empty{display:grid;justify-items:center;gap:6px}.cat-hippo{width:110px;margin-bottom:4px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));animation:hip-bob 3s ease-in-out infinite}
+@keyframes hip-bob{50%{transform:translateY(-6px) rotate(-2deg)}}
+/* catálogo no celular: status, experiência e nota numa linha só */
+@media (max-width:760px){
+  .row{grid-template-columns:52px minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"c n n e" "c s x r";padding:12px 14px;gap:6px 8px;align-items:center}
+  .row>.mini{width:52px}.row .stsel,.row .exbox select{height:34px;font-size:12.5px;padding-top:0;padding-bottom:0}
+  .row>.rate{font-size:17px;min-width:32px}
+}
+@media (max-width:760px){.row .stsel{padding-left:10px;padding-right:22px;font-size:12px;letter-spacing:-.01em}}
