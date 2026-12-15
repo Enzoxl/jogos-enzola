@@ -261,6 +261,36 @@
     const best = hubScore("eleicao", s); mgEarn("eleicao", Math.min(40, Math.round(s / 6)), "e" + Date.now());
     E.end = { e, t, d, s, best }; E.f = "fim"; save(); draw();
     const b = $("#el-best"); if (b) b.textContent = Math.max(hubBest("eleicao") || 0, s);
+    if (kind === "fim" && E.aprov >= 50) win();
+  }
+  /* vitória: libera a skin Enzola Presidente e passa o vídeo da vitória */
+  function giveSkin() {
+    try {
+      lg = lg || lgLoad(); if (skinHas("presidente")) return false;
+      lg.skins = { ...(lg.skins || {}), presidente: true }; lg.cert = lg.cert || {}; lg.cert.pres = spDay(0); lgSave(true);
+      if (typeof W !== "undefined" && !W.missing && W.ok) walletCall("wallet_claim_skin", { p_id: "presidente" }, { quiet: true }).then(walletRefresh).catch(() => { });
+      return true;
+    } catch (e) { return false }
+  }
+  function win() {
+    const fresh = giveSkin();
+    const o = document.createElement("div"); o.className = "el-vic"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Você venceu");
+    o.innerHTML = `<div class="el-vic-in">
+      <video src="videos/presidente-vitoria.mp4" poster="videos/presidente-vitoria.jpg" playsinline autoplay></video>
+      <div class="el-vic-top"><span>🏆</span><b>VOCÊ VENCEU!</b><small>Enzola terminou o mandato com ${Math.round(E.aprov)}% de aprovação</small></div>
+      <button class="el-vic-snd" data-elv="snd" aria-label="Som">🔊</button>
+      <div class="el-vic-bot"><div class="el-vic-skin"><img src="loja/a-presidente.webp" alt=""><div><b>${fresh ? "Skin desbloqueada!" : "Skin Enzola Presidente"}</b><small>${fresh ? "Enzola Presidente, com a faixa. Equipe na loja de skins." : "Você já tem essa skin. Equipe na loja de skins."}</small></div></div>
+      <button class="btn" data-elv="ok">Continuar</button></div></div>`;
+    document.body.appendChild(o); confetti();
+    const v = o.querySelector("video");
+    v.play().catch(() => { v.muted = true; o.querySelector("[data-elv=snd]").textContent = "🔇"; v.play().catch(() => { }) });
+    o.addEventListener("click", e => {
+      const b = e.target.closest("[data-elv]");
+      if (!b) { if (e.target === v && v.paused) v.play().catch(() => { }); return }
+      if (b.dataset.elv === "snd") { v.muted = !v.muted; b.textContent = v.muted ? "🔇" : "🔊" }
+      else { v.pause(); o.remove() }
+    });
+    v.addEventListener("ended", () => o.classList.add("done"));
   }
   function minPick(k, i) {
     E.min[k] = i; const ty = MINIS[k][i][2];

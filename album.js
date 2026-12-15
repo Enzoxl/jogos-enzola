@@ -404,10 +404,10 @@ function rewardsCheck() {
   else if (srv && lg.cert.lingo && W.ok && !skinHas("ave") && !rewardsCheck.ave) { rewardsCheck.ave = 1; walletCall("wallet_claim_skin", { p_id: "ave" }, { quiet: true }).then(walletRefresh) }
   if (ALBUM.length && albumOwned() === ALBUM.length && !lg.cert.album) { lg.cert.album = spDay(0); lg.cert.albumN = ALBUM.length; ch = true; if (srv) walletCall("wallet_claim_skin", { p_id: "colecionador" }, { quiet: true }).then(walletRefresh); else lg.skins = { ...(lg.skins || {}), colecionador: true }; toast("📖 Álbum completo! Você ganhou a skin Colecionador e um certificado (aba Minigames).") }
   else if (srv && lg.cert.album && W.ok && !skinHas("colecionador") && !rewardsCheck.col) { rewardsCheck.col = 1; walletCall("wallet_claim_skin", { p_id: "colecionador" }, { quiet: true }).then(walletRefresh) }
-  // ofensiva de 7 dias: skin Enzola Presidente (a faixa presidencial)
-  if ((lg.streak || 0) >= 7 && !skinHas("presidente")) {
-    if (srv && W.ok) { if (!rewardsCheck.pres) { rewardsCheck.pres = 1; lgSave(true); setTimeout(() => walletCall("wallet_claim_skin", { p_id: "presidente" }, { quiet: true }).then(walletRefresh), 1500) } }
-    else if (!srv) { lg.skins = { ...(lg.skins || {}), presidente: true }; lg.cert.pres = spDay(0); ch = true; toast("🇧🇷 7 dias de ofensiva! Você ganhou a skin Enzola Presidente, com a faixa. Equipe na loja de skins.") }
+  // ofensiva de 7 dias: skin Enzola Palhaço (a Presidente agora é de quem vence o minigame Enzola Presidente)
+  if ((lg.streak || 0) >= 7 && !skinHas("palhaco")) {
+    if (srv && W.ok) { if (!rewardsCheck.pal) { rewardsCheck.pal = 1; lgSave(true); setTimeout(() => walletCall("wallet_claim_skin", { p_id: "palhaco" }, { quiet: true }).then(walletRefresh), 1500) } }
+    else if (!srv) { lg.skins = { ...(lg.skins || {}), palhaco: true }; lg.cert.pal = spDay(0); ch = true; toast("🤡 7 dias de ofensiva! Você ganhou a skin Enzola Palhaço. Equipe na loja de skins.") }
   }
   if (ch) lgSave(true);
 }
