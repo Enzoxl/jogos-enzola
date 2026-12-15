@@ -131,7 +131,7 @@
   function bars() {
     if (["camp", "ev", "debate"].includes(E.f)) {
       const u = und();
-      return `<div class="el-poll"><div class="el-pl"><span><img src="${ME}" alt="">Enzola <b>${f1(E.v)}%</b></span><span class="u">Indecisos ${f1(u)}%</span><span><b>${f1(E.o)}%</b> ${esc(A().n)}<img src="${A().img}" alt=""></span></div>
+      return `<div class="el-poll"><div class="el-pl"><span><img src="${ME}" alt="">Enzola <b>${f1(E.v)}%</b></span><span class="u">Indecisos ${f1(u)}%</span><span><b>${f1(E.o)}%</b> ${esc(A().n)}<img class="el-ai" src="${A().img}" alt=""></span></div>
         <div class="el-pb"><i class="me" style="width:${E.v}%"></i><i class="un" style="width:${u}%"></i><i class="op" style="width:${E.o}%"></i></div>
         <div class="el-mini"><span>💵 R$ ${Math.round(E.din)} mil</span><span>✨ Carisma ${Math.round(E.car)}</span><span>🛡️ Reputação ${Math.round(E.rep)}</span></div></div>`;
     }
@@ -144,14 +144,14 @@
   function phaseName() { return { setup: "Montando a chapa", camp: `Campanha · Semana ${E.sem} de 6`, ev: `Campanha · Semana ${E.sem} de 6`, debate: "📺 Debate do SBT", apur: "🗳️ Apuração", minis: "🏛️ Montando o governo", gov: `Mandato · Ano ${E.ano} de 4`, dec: `Mandato · Ano ${E.ano} de 4`, ano: `Mandato · Ano ${E.ano} de 4`, fim: "Fim de jogo" }[E.f] || "" }
   function shell(body) {
     return `<div class="ar-game el">${mgHud("Enzola Presidente", [["Recorde", "el-best", hubBest("eleicao") || 0]])}
-      <div class="el-card"><img class="el-me" src="${ME}" alt="Enzola"><div><b>Enzola ${E.f !== "setup" ? E.num : ""}</b><small>${E.f !== "setup" ? esc(PARTS[E.part]) : "Candidato(a) à Presidência"}</small><em>${phaseName()}</em></div>${E.adv && !["gov", "dec", "ano", "fim", "minis"].includes(E.f) ? `<span class="el-vs">VS</span><img class="el-adv" src="${A().img}" alt="${esc(A().n)}">` : ""}</div>
+      <div class="el-card"><img class="el-me" src="${ME}" alt="Enzola"><div><b>Enzola ${E.f !== "setup" ? E.num : ""}</b><small>${E.f !== "setup" ? esc(PARTS[E.part]) : "Candidato(a) à Presidência"}</small><em>${phaseName()}</em></div>${E.adv && !["gov", "dec", "ano", "fim", "minis"].includes(E.f) ? `<span class="el-vs">VS</span><img class="el-adv el-ai" src="${A().img}" alt="${esc(A().n)}">` : ""}</div>
       ${bars()}<div class="el-body">${body}</div></div>`;
   }
   function feed() { return `<div class="el-feed" id="el-feed">${E.log.slice(-14).map(([t, c]) => `<p class="${c}">${t}</p>`).join("")}</div>` }
   function draw() {
     if (!root) return; let b = "";
     if (E.f === "setup") {
-      b = `<h3 class="el-h">Escolha seu adversário</h3><div class="el-advs">${Object.keys(ADV).map(k => `<button class="el-ac" data-el-adv="${k}" aria-pressed="${E.adv === k}"><img src="${ADV[k].img}" alt=""><b>${ADV[k].n}</b><small>${ADV[k].st}</small></button>`).join("")}</div>
+      b = `<h3 class="el-h">Escolha seu adversário</h3><div class="el-advs">${Object.keys(ADV).map(k => `<button class="el-ac" data-el-adv="${k}" aria-pressed="${E.adv === k}"><img class="el-ai" src="${ADV[k].img}" alt=""><b>${ADV[k].n}</b><small>${ADV[k].st}</small></button>`).join("")}</div>
         <h3 class="el-h">Seu partido</h3><div class="el-chips">${PARTS.map((p, i) => `<button data-el-part="${i}" aria-pressed="${E.part === i}">${p}</button>`).join("")}</div>
         <h3 class="el-h">Seu número</h3><div class="el-chips">${[77, 88, 99, 69].map(n => `<button data-el-num="${n}" aria-pressed="${E.num === n}">${n}</button>`).join("")}</div>
         <h3 class="el-h">Sua bandeira principal</h3><div class="el-chips">${Object.keys(AREAS).map(k => `<button data-el-band="${k}" aria-pressed="${E.band === k}">${AREAS[k][0]} ${AREAS[k][1]}</button>`).join("")}</div>
@@ -166,14 +166,14 @@
       const r = debRounds()[E.dI] || debRounds()[0]; E._r = r;
       const who = { med: ["🎙️", "Mediador"], adv: ["", A().n], pla: ["🙋", "Plateia"], you: ["", "Sua pergunta"] }[r.who];
       b = `<div class="el-studio"><div class="el-logo">DEBATE <b>SBT</b> · Presidente</div>
-        <div class="el-pods"><div class="el-pod me ${r.who === "you" ? "on" : ""}"><img src="${ME}" alt=""><span>Enzola</span></div><div class="el-mod ${r.who === "med" || r.who === "pla" ? "on" : ""}">${r.who === "pla" ? "🙋" : "🎙️"}<span>${r.who === "pla" ? "Plateia" : "Mediador"}</span></div><div class="el-pod op ${r.who === "adv" ? "on" : ""}"><img src="${A().img}" alt=""><span>${esc(A().n)}</span></div></div>
+        <div class="el-pods"><div class="el-pod me ${r.who === "you" ? "on" : ""}"><img src="${ME}" alt=""><span>Enzola</span></div><div class="el-mod ${r.who === "med" || r.who === "pla" ? "on" : ""}">${r.who === "pla" ? "🙋" : "🎙️"}<span>${r.who === "pla" ? "Plateia" : "Mediador"}</span></div><div class="el-pod op ${r.who === "adv" ? "on" : ""}"><img class="el-ai" src="${A().img}" alt=""><span>${esc(A().n)}</span></div></div>
         <div class="el-meter"><span>Plateia</span><i><b style="width:${cl(50 + E.dS * 5)}%"></b></i></div>
         <div class="el-bub ${r.who}"><small>${who[0]} ${esc(who[1])} · Bloco ${E.dI + 1} de 6</small><p>${r.q}</p></div></div>
         <div class="el-ops">${r.o.map((o, i) => `<button class="el-op" data-el-deb="${i}">${o[0]}</button>`).join("")}</div>`;
     } else if (E.f === "apur") {
       b = `<div class="el-apur"><div class="el-logo">🗳️ APURAÇÃO · Presidente</div><p class="el-urn"><b id="el-urn">0,00%</b> das urnas apuradas</p>
         <div class="el-cand"><img src="${ME}" alt=""><div><b>Enzola ${E.num}</b><i><b id="el-bm"></b></i></div><strong id="el-pm">0%</strong></div>
-        <div class="el-cand"><img src="${A().img}" alt=""><div><b>${esc(A().n)}</b><i><b id="el-bo" class="o"></b></i></div><strong id="el-po">0%</strong></div>
+        <div class="el-cand"><img class="el-ai" src="${A().img}" alt=""><div><b>${esc(A().n)}</b><i><b id="el-bo" class="o"></b></i></div><strong id="el-po">0%</strong></div>
         <div id="el-ares"></div></div>`;
     } else if (E.f === "minis") {
       const k = Object.keys(MINIS).find(x => E.min[x] == null);
