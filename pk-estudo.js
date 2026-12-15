@@ -106,7 +106,7 @@
     try {
       lg = lg || lgLoad(); if (skinHas("formado")) return;
       lg.skins = { ...(lg.skins || {}), formado: true }; lg.cert = lg.cert || {}; lg.cert.formado = lv; lgSave(true);
-      if (typeof W !== "undefined" && !W.missing && W.ok) walletCall("wallet_claim_skin", { p_id: "formado" }, { quiet: true }).then(walletRefresh).catch(() => { });
+      if (typeof W !== "undefined" && !W.missing && W.ok) { clearTimeout(save.t); Promise.resolve(saveProfile({ settings: profile.settings })).then(() => walletCall("wallet_claim_skin", { p_id: "formado" }, { quiet: true })).then(walletRefresh).catch(() => { }) }
       gradShow(lv);
     } catch (e) { }
   }

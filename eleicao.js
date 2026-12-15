@@ -276,7 +276,7 @@
     try {
       lg = lg || lgLoad(); if (skinHas("presidente")) return false;
       lg.skins = { ...(lg.skins || {}), presidente: true }; lg.cert = lg.cert || {}; lg.cert.pres = spDay(0); lgSave(true);
-      if (typeof W !== "undefined" && !W.missing && W.ok) walletCall("wallet_claim_skin", { p_id: "presidente" }, { quiet: true }).then(walletRefresh).catch(() => { });
+      if (typeof W !== "undefined" && !W.missing && W.ok) setTimeout(() => walletCall("wallet_claim_skin", { p_id: "presidente" }, { quiet: true }).then(walletRefresh).catch(() => { }), 2500);   // espera o perfil salvar
       return true;
     } catch (e) { return false }
   }
