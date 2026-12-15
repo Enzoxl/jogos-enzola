@@ -6,29 +6,41 @@
   const shopAt = PT_ROOMS.findIndex(r => r[0] === "shop");
   PT_ROOMS.splice(shopAt < 0 ? PT_ROOMS.length : shopAt, 0, ["yard", "🌳", "Quintal"], ["garage", "🚗", "Garagem"]);
 
-  PT_SVG.yard = `<defs><linearGradient id="qy-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ec6ff"/><stop offset="1" stop-color="#d4f1ff"/></linearGradient>
- <pattern id="qy-gr" width="36" height="20" patternUnits="userSpaceOnUse"><rect width="36" height="20" fill="#5cb85c"/><rect width="18" height="20" fill="#54ad54"/></pattern></defs>
+  PT_SVG.yard = `<defs><linearGradient id="qy-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb4f5"/><stop offset=".7" stop-color="#bfe6ff"/><stop offset="1" stop-color="#e9f7ff"/></linearGradient>
+ <linearGradient id="qy-gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fae4f"/><stop offset="1" stop-color="#2f8f3a"/></linearGradient>
+ <linearGradient id="qy-fn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7c48d"/><stop offset="1" stop-color="#c79a5c"/></linearGradient></defs>
  <rect width="400" height="300" fill="url(#qy-sky)"/>
- <circle cx="338" cy="44" r="22" fill="#fff6a8"/><circle cx="338" cy="44" r="30" fill="#fff6a8" opacity=".35"/>
- <g fill="#fff" opacity=".92"><ellipse cx="70" cy="48" rx="34" ry="12"/><ellipse cx="92" cy="40" rx="22" ry="12"/><ellipse cx="250" cy="30" rx="30" ry="10"/><ellipse cx="270" cy="24" rx="18" ry="9"/></g>
- <path d="M0 150 Q60 112 120 140 T250 128 T400 142 V196 H0Z" fill="#8ed081"/>
- <g><rect x="18" y="104" width="14" height="86" fill="#8a5a2b"/><circle cx="25" cy="92" r="34" fill="#3e9a47"/><circle cx="8" cy="108" r="22" fill="#47a84f"/><circle cx="44" cy="106" r="22" fill="#47a84f"/></g>
- <g><rect x="364" y="110" width="12" height="80" fill="#8a5a2b"/><circle cx="370" cy="100" r="30" fill="#3e9a47"/><circle cx="352" cy="114" r="18" fill="#47a84f"/></g>
- <g fill="#f5e3b8" stroke="#d4b87a" stroke-width="2">${Array.from({ length: 14 }, (_, i) => `<rect x="${i * 30 - 6}" y="146" width="22" height="48" rx="3"/>`).join("")}</g>
- <rect y="186" width="400" height="114" fill="url(#qy-gr)"/>
- <g stroke="#fff" stroke-width="3" opacity=".7" fill="none"><rect x="20" y="206" width="360" height="84" rx="2"/><circle cx="200" cy="248" r="26"/></g>
- <g><circle cx="48" cy="226" r="3" fill="#ffd93d"/><circle cx="64" cy="232" r="3" fill="#ff6b9d"/><circle cx="350" cy="222" r="3" fill="#fff"/><circle cx="334" cy="230" r="3" fill="#ffd93d"/></g>`;
+ <circle cx="344" cy="40" r="34" fill="#fff6c0" opacity=".35"/><circle cx="344" cy="40" r="20" fill="#fff3a6"/>
+ <g fill="#fff"><g opacity=".95"><ellipse cx="66" cy="42" rx="30" ry="10"/><ellipse cx="86" cy="35" rx="20" ry="11"/><ellipse cx="52" cy="38" rx="14" ry="8"/></g><g opacity=".8"><ellipse cx="236" cy="26" rx="26" ry="8"/><ellipse cx="252" cy="21" rx="15" ry="8"/></g></g>
+ <path d="M0 118 Q50 92 110 108 T230 100 T400 110 V170 H0Z" fill="#a7d99a"/><path d="M0 132 Q70 110 150 126 T300 118 T400 128 V170 H0Z" fill="#8ccb7d"/>
+ <g><rect x="10" y="78" width="12" height="80" rx="3" fill="#7a4b22"/><circle cx="16" cy="70" r="30" fill="#2f8a3c"/><circle cx="-2" cy="86" r="20" fill="#38994a"/><circle cx="34" cy="84" r="20" fill="#38994a"/><circle cx="20" cy="60" r="14" fill="#3fa453" opacity=".8"/></g>
+ <g><rect x="372" y="86" width="11" height="74" rx="3" fill="#7a4b22"/><circle cx="378" cy="76" r="27" fill="#2f8a3c"/><circle cx="360" cy="92" r="17" fill="#38994a"/><circle cx="396" cy="90" r="17" fill="#38994a"/></g>
+ <g>${Array.from({ length: 21 }, (_, i) => `<path d="M${i * 20 - 4} 172 V128 l8 -7 l8 7 V172Z" fill="url(#qy-fn)" stroke="#a87a3f" stroke-width="1.2"/>`).join("")}<rect y="138" width="400" height="5" fill="#b58449"/><rect y="160" width="400" height="5" fill="#b58449"/></g>
+ <path d="M0 168 Q30 158 60 168 T120 166 T180 168 T240 165 T300 168 T360 165 T400 168 V178 H0Z" fill="#3c9a45"/>
+ <rect y="172" width="400" height="128" fill="url(#qy-gr)"/>
+ ${[[172, 8], [180, 10], [190, 13], [203, 16], [219, 20], [239, 25], [264, 36]].map(([y, h], i) => i % 2 ? `<rect y="${y}" width="400" height="${h}" fill="#fff" opacity=".07"/>` : "").join("")}
+ <g fill="#ffd93d"><circle cx="40" cy="250" r="2.4"/><circle cx="364" cy="236" r="2.4"/></g><g fill="#fff"><circle cx="54" cy="258" r="2"/><circle cx="350" cy="246" r="2"/></g>`;
 
-  PT_SVG.garage = `<defs><linearGradient id="qg-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5563"/><stop offset="1" stop-color="#6b7280"/></linearGradient>
- <pattern id="qg-f" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#9ca3af"/><rect width="20" height="20" fill="#8b929e"/><rect x="20" y="20" width="20" height="20" fill="#8b929e"/></pattern></defs>
+  PT_SVG.garage = `<defs><linearGradient id="qg-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2433"/><stop offset="1" stop-color="#323b50"/></linearGradient>
+ <linearGradient id="qg-fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4256"/><stop offset="1" stop-color="#1b2030"/></linearGradient>
+ <linearGradient id="qg-spot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7d6" stop-opacity=".32"/><stop offset="1" stop-color="#fff7d6" stop-opacity="0"/></linearGradient>
+ <filter id="qg-glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="qg-peg" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#8a6a45"/><circle cx="4" cy="4" r="1.1" fill="#5e472d"/></pattern></defs>
  <rect width="400" height="300" fill="url(#qg-w)"/>
- <g fill="#3f4752">${Array.from({ length: 7 }, (_, i) => `<rect x="30" y="${20 + i * 24}" width="340" height="18" rx="2"/>`).join("")}</g>
- <g stroke="#2d333b" stroke-width="2" fill="none"><line x1="30" y1="20" x2="30" y2="188"/><line x1="370" y1="20" x2="370" y2="188"/></g>
- <rect x="150" y="6" width="100" height="10" rx="5" fill="#fff6c8"/><path d="M150 16 L100 190 H300 L250 16Z" fill="#fff6c8" opacity=".10"/>
- <g><rect x="40" y="30" width="62" height="56" rx="4" fill="#2d333b"/><rect x="46" y="36" width="50" height="44" rx="3" fill="#1f242b"/><rect x="54" y="44" width="34" height="6" fill="#f97316"/><rect x="54" y="58" width="24" height="6" fill="#38bdf8"/>
- <g transform="translate(300 34)"><rect width="60" height="40" rx="4" fill="#dc2626"/><rect y="12" width="60" height="4" fill="#991b1b"/><circle cx="18" cy="28" r="5" fill="#fbbf24"/><circle cx="40" cy="28" r="5" fill="#fbbf24"/></g></g>
- <rect y="186" width="400" height="114" fill="url(#qg-f)"/><rect y="184" width="400" height="6" fill="#3f4752"/>
- <g stroke="#facc15" stroke-width="4" opacity=".75"><line x1="30" y1="270" x2="100" y2="270"/><line x1="300" y1="270" x2="370" y2="270"/></g>`;
+ <g stroke="#ffffff" stroke-opacity=".05">${Array.from({ length: 9 }, (_, i) => `<line x1="0" y1="${14 + i * 20}" x2="400" y2="${14 + i * 20}"/>`).join("")}</g>
+ <g filter="url(#qg-glow)"><rect x="128" y="64" width="144" height="40" rx="9" fill="#0b0f1a" stroke="#f472b6" stroke-width="2.4"/>
+  <text x="200" y="84" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="15" fill="#fbcfe8" letter-spacing="2">GARAGEM</text>
+  <text x="200" y="98" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="9" fill="#67e8f9" letter-spacing="4">ENZOLA</text></g>
+ <g><rect x="20" y="40" width="78" height="92" rx="4" fill="url(#qg-peg)" stroke="#5e472d" stroke-width="2"/>
+  <g fill="#cbd5e1" stroke="#64748b" stroke-width="1"><path d="M32 52 h6 v30 h-6Z"/><circle cx="35" cy="50" r="6"/><path d="M50 50 h18 v6 h-6 v28 h-6 v-28 h-6Z"/><path d="M76 52 l8 0 l2 34 l-12 0Z"/></g>
+  <g fill="#ef4444"><rect x="30" y="98" width="24" height="7" rx="2"/><rect x="60" y="96" width="5" height="26" rx="2"/></g><rect x="70" y="100" width="20" height="20" rx="3" fill="#facc15"/></g>
+ <g><ellipse cx="350" cy="176" rx="26" ry="9" fill="#0b0f14"/><rect x="324" y="152" width="52" height="24" fill="#111827"/><ellipse cx="350" cy="152" rx="26" ry="9" fill="#1f2937"/><ellipse cx="350" cy="152" rx="11" ry="4" fill="#0b0f14"/>
+  <rect x="324" y="128" width="52" height="24" fill="#111827"/><ellipse cx="350" cy="128" rx="26" ry="9" fill="#1f2937"/><ellipse cx="350" cy="128" rx="11" ry="4" fill="#0b0f14"/></g>
+ <g><rect x="306" y="62" width="74" height="46" rx="5" fill="#dc2626"/><rect x="306" y="76" width="74" height="3" fill="#991b1b"/><rect x="306" y="91" width="74" height="3" fill="#991b1b"/><rect x="336" y="68" width="14" height="4" rx="2" fill="#fca5a5"/></g>
+ <rect y="184" width="400" height="116" fill="url(#qg-fl)"/><rect y="184" width="400" height="4" fill="#0b0f14" opacity=".6"/>
+ <g stroke="#ffffff" stroke-opacity=".06">${Array.from({ length: 11 }, (_, i) => `<line x1="${200 + (i - 5) * 30}" y1="188" x2="${200 + (i - 5) * 120}" y2="300"/>`).join("")}${[200, 220, 250, 290].map(y => `<line x1="0" y1="${y}" x2="400" y2="${y}"/>`).join("")}</g>
+ <g stroke="#facc15" stroke-width="5" opacity=".7"><line x1="18" y1="290" x2="80" y2="214"/><line x1="382" y1="290" x2="320" y2="214"/></g>
+ <path d="M168 0 L120 300 H280 L232 0Z" fill="url(#qg-spot)"/><rect x="170" y="0" width="60" height="7" rx="3" fill="#fff7d6"/>`;
 
   /* ---------- estado do carro ---------- */
   const QC_DEF = { model: "hatch", body: "#ef4444", roof: "#ef4444", accent: "#ffffff", paint: "solid", wheel: "std", rim: "#d1d5db", tire: "#1f2937", tint: "#7dd3fc", spoiler: 0, neon: "", roofItem: "none", trail: "none", plate: "ENZOLA", art: "", artOn: true, coins: 60, own: { hatch: 1 }, up: { motor: 0, susp: 0, tank: 0, nitro: 0, grip: 0 } };
@@ -156,62 +168,95 @@
   }
 
   /* ---------- Garagem ---------- */
-  let qcTab = "model", qcInk = "r", qcPaint = false;
-  const QC_TABS = [["model", "🚗", "Modelo"], ["color", "🎨", "Cores"], ["wheel", "🛞", "Rodas"], ["art", "✏️", "Arte"], ["extra", "✨", "Extras"], ["up", "🔧", "Upgrades"]];
+  let qcTab = "model", qcInk = "r", qcPaint = false, qcPart = "body";
+  const QC_TABS = [["model", "🚗", "Modelo"], ["color", "🎨", "Pintura"], ["wheel", "🛞", "Rodas"], ["art", "✏️", "Arte"], ["extra", "✨", "Extras"], ["up", "🔧", "Upgrades"]];
+  const QC_PARTS = [["body", "Carroceria"], ["roof", "Teto"], ["accent", "Detalhes"], ["tint", "Vidros"]];
+  const QC_TINTS = ["#7dd3fc", "#0f172a", "#334155", "#fca5a5", "#bef264", "#c4b5fd", "#fde68a", "#f0abfc"];
+  const QC_TIRES = ["#1f2937", "#0b0f14", "#7c2d12", "#f1f5f9", "#1e3a8a", "#14532d", "#7f1d1d", "#4c1d95"];
+  const qcUpSum = c => Object.values(c.up).reduce((a, b) => a + (b || 0), 0);
   function qcScene() {
-    const c = qcCar();
-    return `${ptBg("garage")}<div class="qc-stage" id="qc-stage"><div class="qc-car" id="qc-car">${carSVG(c)}</div><div class="qc-plate" id="qc-plate">${esc(c.plate || "ENZOLA")}</div></div><div class="pt-say" id="pt-say" style="display:none"></div><div class="qc-coins" id="qc-coins" title="Moedas do carro">🪙 <b>${c.coins}</b></div><div class="pt-fx" id="pt-fx"></div>`;
+    const c = qcCar(), m = QC_MODELS[c.model];
+    return `${ptBg("garage")}<div class="qc-stage" id="qc-stage">
+      <div class="qc-carw"><div class="qc-plat" id="qc-plat" style="--glow:${c.neon || c.accent}"><i></i></div><div class="qc-car" id="qc-car">${carSVG(c)}</div></div>
+      <div class="qc-plate" id="qc-plate"><small>BRASIL</small><b>${esc(c.plate || "ENZOLA")}</b></div></div>
+      <div class="qc-name" id="qc-name"><b>${m.e} ${m.n}</b><small>🔧 ${qcUpSum(c)}/20 upgrades</small></div>
+      <div class="pt-say" id="pt-say" style="display:none"></div><div class="qc-coins" id="qc-coins" title="Moedas do carro">🪙 <b>${c.coins}</b></div><div class="pt-fx" id="pt-fx"></div>`;
   }
   function qcRefresh() {
-    const c = qcCar(), el = $("#qc-car"); if (el) el.innerHTML = carSVG(c);
-    const p = $("#qc-plate"); if (p) p.textContent = c.plate || "ENZOLA";
+    const c = qcCar(), m = QC_MODELS[c.model], el = $("#qc-car"); if (el) el.innerHTML = carSVG(c);
+    const p = $("#qc-plate"); if (p) p.querySelector("b").textContent = c.plate || "ENZOLA";
     const k = $("#qc-coins"); if (k) k.innerHTML = `🪙 <b>${c.coins}</b>`;
+    const n = $("#qc-name"); if (n) n.innerHTML = `<b>${m.e} ${m.n}</b><small>🔧 ${qcUpSum(c)}/20 upgrades</small>`;
+    const pl = $("#qc-plat"); if (pl) pl.style.setProperty("--glow", c.neon || c.accent);
   }
-  const qcSw = (key, cur) => QC_COLORS.map(x => `<button class="qc-sw${cur === x ? " on" : ""}" style="background:${x}" data-qc="${key}:${x}" aria-label="${x}"></button>`).join("") + `<label class="qc-sw custom" title="Outra cor"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(cur) ? cur : "#ff0000"}" data-qcc="${key}"><span>+</span></label>`;
+  function qcPop() { const el = $("#qc-car"); if (!el) return; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop") }
+  /* peças da interface */
+  const mini = (c, extra) => carSVG({ ...c, ...extra, neon: "" }, { cls: "qc-svg" });
+  const tile = (act, prev, label, on, price, cls = "") => `<button class="qc-tile${on ? " on" : ""}${price ? " lock" : ""} ${cls}" data-qc="${act}"><span class="qc-tp">${prev}</span><small>${label}</small>${price ? `<em>🪙 ${price}</em>` : on ? `<em class="ok">✓</em>` : ""}</button>`;
+  const swatches = (list, act, cur) => list.map(x => `<button class="qc-sw${cur === x ? " on" : ""}" style="--c:${x}" data-qc="${act}:${x}" aria-label="Cor ${x}"></button>`).join("");
+  const custom = (key, cur) => `<label class="qc-sw custom" title="Escolher outra cor"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(cur) ? cur : "#ff0000"}" data-qcc="${key}"><span>+</span></label>`;
+  const wheelPrev = (c, w) => `<svg viewBox="-20 -20 40 40" class="qc-wp">${wheelSVG({ ...c, wheel: w }, 18)}</svg>`;
+  const sec = (title, body, note) => `<section class="qc-card"><header><h4>${title}</h4>${note ? `<small>${note}</small>` : ""}</header>${body}</section>`;
   function qcTrayHTML() {
     const c = qcCar(), t = qcTab;
-    const tabs = `<div class="qc-tabs" role="tablist">${QC_TABS.map(([id, e, n]) => `<button class="${t === id ? "on" : ""}" data-qc="tab:${id}" role="tab"><span>${e}</span><small>${n}</small></button>`).join("")}</div>`;
+    const tabs = `<div class="qc-tabs" role="tablist">${QC_TABS.map(([id, e, n]) => `<button class="${t === id ? "on" : ""}" data-qc="tab:${id}" role="tab" aria-selected="${t === id}"><span>${e}</span><small>${n}</small></button>`).join("")}</div>`;
     let b = "";
-    if (t === "model") b = `<div class="qc-models">${Object.entries(QC_MODELS).map(([id, m]) => { const own = !!c.own[id]; return `<button class="qc-md${c.model === id ? " on" : ""}${own ? "" : " lock"}" data-qc="model:${id}"><div class="qc-mini">${carSVG({ ...c, model: id, neon: "" }, { cls: "qc-svg" })}</div><b>${m.n}</b><small>${own ? (c.model === id ? "Usando" : "Usar") : "🪙 " + m.price}</small></button>` }).join("")}</div>`;
-    else if (t === "color") b = `<div class="qc-sec"><h4>Corpo</h4><div class="qc-sws">${qcSw("body", c.body)}</div><h4>Teto</h4><div class="qc-sws"><button class="qc-sw match${c.roof === c.body ? " on" : ""}" data-qc="roof:same" title="Igual ao corpo">=</button>${qcSw("roof", c.roof)}</div><h4>Pintura</h4><div class="qc-chips">${QC_PAINTS.map(([id, n]) => `<button class="${c.paint === id ? "on" : ""}" data-qc="paint:${id}">${n}</button>`).join("")}</div><h4>Cor da pintura / detalhes</h4><div class="qc-sws">${qcSw("accent", c.accent)}</div><h4>Vidros</h4><div class="qc-sws">${["#7dd3fc", "#0f172a", "#fca5a5", "#bef264", "#c4b5fd", "#fde68a"].map(x => `<button class="qc-sw${c.tint === x ? " on" : ""}" style="background:${x}" data-qc="tint:${x}"></button>`).join("")}</div></div>`;
-    else if (t === "wheel") b = `<div class="qc-sec"><h4>Estilo da roda</h4><div class="qc-chips">${QC_WHEELS.map(([id, n]) => `<button class="${c.wheel === id ? "on" : ""}" data-qc="wheel:${id}">${n}</button>`).join("")}</div><h4>Cor da roda</h4><div class="qc-sws">${qcSw("rim", c.rim)}</div><h4>Pneu</h4><div class="qc-sws">${["#1f2937", "#111827", "#7c2d12", "#f1f5f9", "#1e3a8a", "#14532d"].map(x => `<button class="qc-sw${c.tire === x ? " on" : ""}" style="background:${x}" data-qc="tire:${x}"></button>`).join("")}</div></div>`;
-    else if (t === "art") {
-      const cur = qcArtCells(c.art), pal = QC_PALK.map(k => `<button class="qc-sw${qcInk === k ? " on" : ""}" style="background:${QC_PAL[k]}" data-qc="ink:${k}" aria-label="cor"></button>`).join("") + `<button class="qc-sw eraser${qcInk === "." ? " on" : ""}" data-qc="ink:." title="Borracha">⌫</button>`;
-      b = `<div class="qc-sec"><p class="pt-hint">Desenhe na grade 16×8: ela é estampada na lateral do carro. Arraste para pintar.</p>
-        <div class="qc-grid" id="qc-grid">${Array.from({ length: 128 }, (_, i) => { const col = QC_PAL[cur[i]]; return `<i data-cell="${i}"${col ? ` style="background:${col}"` : ""}></i>` }).join("")}</div>
-        <div class="qc-sws">${pal}</div>
-        <div class="qc-chips"><button class="${c.artOn ? "on" : ""}" data-qc="artOn">${c.artOn ? "👁 Mostrando" : "🚫 Escondida"}</button><button data-qc="artClear">🗑 Limpar</button><button data-qc="artFlip">↔ Espelhar</button></div>
-        <h4>Modelos prontos</h4><div class="qc-chips">${Object.keys(QC_ARTS).map(k => `<button data-qc="art:${k}">${({ estrela: "⭐ Estrela", raio: "⚡ Raio", chama: "🔥 Chama", caveira: "💀 Caveira", xadrez: "🏁 Xadrez", coracao: "❤️ Coração", hipopo: "🦛 Hipopótamo", numero: "7️⃣ Número" })[k]}</button>`).join("")}</div></div>`;
+    if (t === "model") b = sec("Escolha o modelo", `<div class="qc-tiles big">${Object.entries(QC_MODELS).map(([id, m]) => tile(`model:${id}`, mini(c, { model: id }), m.n, c.model === id, c.own[id] ? 0 : m.price)).join("")}</div>`, "Compre com as 🪙 do carro");
+    else if (t === "color") {
+      const cur = c[qcPart], list = qcPart === "tint" ? QC_TINTS : QC_COLORS;
+      b = sec("Cores", `<div class="qc-seg">${QC_PARTS.map(([id, n]) => `<button class="${qcPart === id ? "on" : ""}" data-qc="part:${id}"><i style="background:${c[id]}"></i>${n}</button>`).join("")}</div>
+          <div class="qc-sws">${qcPart === "roof" ? `<button class="qc-sw same${c.roof === c.body ? " on" : ""}" data-qc="col:same" title="Igual à carroceria">=</button>` : ""}${swatches(list, "col", cur)}${qcPart === "tint" ? "" : custom(qcPart, cur)}</div>`)
+        + sec("Estilo da pintura", `<div class="qc-tiles">${QC_PAINTS.map(([id, n]) => tile(`paint:${id}`, mini(c, { paint: id, art: "" }), n, c.paint === id)).join("")}</div>`, "Usa a cor dos detalhes");
     }
-    else if (t === "extra") b = `<div class="qc-sec"><h4>Aerofólio</h4><div class="qc-chips">${["Nenhum", "Pequeno", "Esportivo", "Gigante"].map((n, i) => `<button class="${c.spoiler === i ? "on" : ""}" data-qc="spoiler:${i}">${n}</button>`).join("")}</div>
-        <h4>Acessório no teto</h4><div class="qc-chips">${QC_ROOF.map(([id, n]) => `<button class="${c.roofItem === id ? "on" : ""}" data-qc="roofItem:${id}">${n}</button>`).join("")}</div>
-        <h4>Neon embaixo do carro</h4><div class="qc-chips">${QC_NEON.map(([id, n, p]) => { const own = !p || c.own["neon" + id]; return `<button class="${c.neon === id ? "on" : ""}" data-qc="neon:${id}">${id ? `<i class="qc-dot" style="background:${id}"></i>` : ""}${n}${own ? "" : " · 🪙" + p}</button>` }).join("")}</div>
-        <h4>Rastro</h4><div class="qc-chips">${QC_TRAIL.map(([id, n, p]) => { const own = !p || c.own["trail" + id]; return `<button class="${c.trail === id ? "on" : ""}" data-qc="trail:${id}">${n}${own ? "" : " · 🪙" + p}</button>` }).join("")}</div>
-        <h4>Placa</h4><div class="qc-plt"><input class="inp" id="qc-plate-i" maxlength="8" value="${esc(c.plate || "")}" placeholder="ENZOLA" autocomplete="off"></div></div>`;
-    else b = `<div class="qc-sec"><p class="pt-hint">Ganhe 🪙 jogando <b>Enzola Car</b> e marcando gols no <b>Quintal</b>. Os upgrades valem no Enzola Car.</p><div class="qc-ups">${QC_UP.map(([k, n, e, d]) => { const lv = c.up[k] || 0, cost = QC_UPCOST[lv + 1]; return `<div class="qc-up"><span class="qc-ue">${e}</span><div><b>${n}</b><small>${d}</small><div class="qc-lvl">${[1, 2, 3, 4].map(i => `<i class="${i <= lv ? "on" : ""}"></i>`).join("")}</div></div>${lv >= 4 ? `<span class="qc-max">MÁX</span>` : `<button class="btn sm${c.coins >= cost ? "" : " ghost"}" data-qc="up:${k}">🪙 ${cost}</button>`}</div>` }).join("")}</div></div>`;
-    return `${tabs}<div class="qc-body">${b}</div><div class="pt-tools"><button data-qc="play">🏁 Jogar Enzola Car</button><button data-qc="random">🎲 Aleatório</button></div>`;
+    else if (t === "wheel") b = sec("Rodas", `<div class="qc-tiles wheels">${QC_WHEELS.map(([id, n]) => tile(`wheel:${id}`, wheelPrev(c, id), n, c.wheel === id)).join("")}</div>`)
+      + sec("Cor da roda", `<div class="qc-sws">${swatches(QC_COLORS, "rim", c.rim)}${custom("rim", c.rim)}</div>`)
+      + sec("Pneu", `<div class="qc-sws">${swatches(QC_TIRES, "tire", c.tire)}</div>`);
+    else if (t === "art") {
+      const cur = qcArtCells(c.art), pal = QC_PALK.map(k => `<button class="qc-sw${qcInk === k ? " on" : ""}" style="--c:${QC_PAL[k]}" data-qc="ink:${k}" aria-label="Tinta"></button>`).join("") + `<button class="qc-sw eraser${qcInk === "." ? " on" : ""}" data-qc="ink:." title="Borracha">⌫</button>`;
+      const pv = rows => `<span class="qc-px">${qcArtFromRows(rows).split("").map(ch => `<i${QC_PAL[ch] ? ` style="background:${QC_PAL[ch]}"` : ""}></i>`).join("")}</span>`;
+      b = sec("Desenhe sua arte", `<div class="qc-art"><div><div class="qc-grid" id="qc-grid">${Array.from({ length: 128 }, (_, i) => { const col = QC_PAL[cur[i]]; return `<i data-cell="${i}"${col ? ` style="background:${col}"` : ""}></i>` }).join("")}</div>
+          <div class="qc-tools"><button class="${c.artOn ? "on" : ""}" data-qc="artOn">${c.artOn ? "👁 Visível" : "🚫 Oculta"}</button><button data-qc="artFlip">↔ Espelhar</button><button data-qc="artClear">🗑 Limpar</button></div></div>
+          <div><p class="qc-note">Tinta</p><div class="qc-sws sm">${pal}</div></div></div>`, "Arraste o dedo na grade · vai para a lateral do carro")
+        + sec("Prontas", `<div class="qc-tiles arts">${Object.keys(QC_ARTS).map(k => tile(`art:${k}`, pv(QC_ARTS[k]), ({ estrela: "Estrela", raio: "Raio", chama: "Chama", caveira: "Caveira", xadrez: "Xadrez", coracao: "Coração", hipopo: "Hipopótamo", numero: "Número 7" })[k], c.art === qcArtFromRows(QC_ARTS[k]))).join("")}</div>`);
+    }
+    else if (t === "extra") {
+      const neonPrev = col => `<span class="qc-neon" style="--n:${col || "transparent"}">${col ? "" : "🚫"}</span>`;
+      const TR = { none: "🚫", smoke: "💨", fire: "🔥", bubbles: "🫧", rainbow: "🌈", stars: "⭐" };
+      b = sec("Aerofólio", `<div class="qc-tiles">${["Nenhum", "Pequeno", "Esportivo", "Gigante"].map((n, i) => tile(`spoiler:${i}`, mini(c, { spoiler: i }), n, c.spoiler === i)).join("")}</div>`)
+        + sec("No teto", `<div class="qc-tiles">${QC_ROOF.map(([id, n]) => tile(`roofItem:${id}`, mini(c, { roofItem: id }), n, c.roofItem === id)).join("")}</div>`)
+        + sec("Neon embaixo", `<div class="qc-tiles sm">${QC_NEON.map(([id, n, p]) => tile(`neon:${id}`, neonPrev(id), n, c.neon === id, p && !c.own["neon" + id] ? p : 0)).join("")}</div>`, "Aparece no jogo também")
+        + sec("Rastro no Enzola Car", `<div class="qc-tiles sm">${QC_TRAIL.map(([id, n, p]) => tile(`trail:${id}`, `<span class="qc-emo">${TR[id]}</span>`, n, c.trail === id, p && !c.own["trail" + id] ? p : 0)).join("")}</div>`)
+        + sec("Placa", `<label class="qc-plt"><small>BRASIL</small><input id="qc-plate-i" maxlength="8" value="${esc(c.plate || "")}" placeholder="ENZOLA" autocomplete="off" aria-label="Texto da placa"></label>`, "Até 8 letras ou números");
+    }
+    else {
+      const P = (k, base, per) => Math.round((base + per * (c.up[k] || 0)) * 100);
+      b = sec("Upgrades", `<div class="qc-ups">${QC_UP.map(([k, n, e, d]) => { const lv = c.up[k] || 0, cost = QC_UPCOST[lv + 1]; return `<div class="qc-up"><span class="qc-ue">${e}</span><div><b>${n} <small class="qc-lv">nível ${lv}/4</small></b><small>${d}</small><div class="qc-lvl">${[1, 2, 3, 4].map(i => `<i class="${i <= lv ? "on" : ""}"></i>`).join("")}</div></div>${lv >= 4 ? `<span class="qc-max">MÁX</span>` : `<button class="qc-buy${c.coins >= cost ? "" : " no"}" data-qc="up:${k}">🪙 ${cost}</button>`}</div>` }).join("")}</div>`, "Ganhe 🪙 no Enzola Car e no pênalti do Quintal");
+    }
+    return `${tabs}<div class="qc-body">${b}</div><div class="qc-cta"><button class="qc-go" data-qc="play">🏁 Acelerar no Enzola Car</button><button class="qc-rnd" data-qc="random" title="Visual aleatório" aria-label="Visual aleatório">🎲</button></div>`;
   }
   function qcBuy(cost, key) {
     const c = qcCar(); if (c.coins < cost) { toast(`Faltam ${cost - c.coins} 🪙. Jogue Enzola Car ou o pênalti para ganhar.`); return false }
     c.coins -= cost; if (key) c.own[key] = 1; ptSave(); return true;
   }
-  function qcTrayRender() { const t = $("#pt-tray"); if (t && ptRoom === "garage") t.innerHTML = ptTray() }
+  function qcTrayRender() { const t = $("#pt-tray"); if (!t || ptRoom !== "garage") return; const y = t.querySelector(".qc-body") ? t.querySelector(".qc-body").scrollTop : 0; t.innerHTML = ptTray(); const b = t.querySelector(".qc-body"); if (b) b.scrollTop = y }
   function qcAct(a, v) {
-    const c = qcCar(), done = (sync) => { ptSave(sync); qcRefresh(); qcTrayRender() };
+    const c = qcCar(), done = (sync, pop) => { ptSave(sync); qcRefresh(); qcTrayRender(); if (pop) qcPop() };
     if (a === "tab") { qcTab = v; qcTrayRender(); return }
-    if (a === "model") { const m = QC_MODELS[v]; if (!c.own[v]) { if (!qcBuy(m.price, v)) return; toast(`🚗 ${m.n} é seu!`) } c.model = v; return done() }
-    if (["body", "roof", "accent", "tint", "rim", "tire"].includes(a)) { if (a === "roof" && v === "same") c.roof = c.body; else c[a] = v; return done(false) }
-    if (a === "paint" || a === "wheel" || a === "roofItem") { c[a] = v; return done(false) }
-    if (a === "spoiler") { c.spoiler = +v; return done(false) }
-    if (a === "neon") { const p = (QC_NEON.find(x => x[0] === v) || [0, 0, 0])[2]; if (p && !c.own["neon" + v] && !qcBuy(p, "neon" + v)) return; c.neon = v; return done() }
-    if (a === "trail") { const p = (QC_TRAIL.find(x => x[0] === v) || [0, 0, 0])[2]; if (p && !c.own["trail" + v] && !qcBuy(p, "trail" + v)) return; c.trail = v; return done() }
+    if (a === "part") { qcPart = v; qcTrayRender(); return }
+    if (a === "model") { const m = QC_MODELS[v]; if (!c.own[v]) { if (!qcBuy(m.price, v)) return; toast(`🚗 ${m.n} é seu!`) } c.model = v; return done(true, 1) }
+    if (a === "col") { if (v === "same") c.roof = c.body; else { const same = c.roof === c.body; c[qcPart] = v; if (qcPart === "body" && same) c.roof = v } return done(false) }
+    if (a === "rim" || a === "tire") { c[a] = v; return done(false) }
+    if (a === "paint" || a === "wheel" || a === "roofItem") { c[a] = v; return done(false, 1) }
+    if (a === "spoiler") { c.spoiler = +v; return done(false, 1) }
+    if (a === "neon") { const p = (QC_NEON.find(x => x[0] === v) || [0, 0, 0])[2]; if (p && !c.own["neon" + v] && !qcBuy(p, "neon" + v)) return; c.neon = v; return done(true, 1) }
+    if (a === "trail") { const p = (QC_TRAIL.find(x => x[0] === v) || [0, 0, 0])[2]; if (p && !c.own["trail" + v] && !qcBuy(p, "trail" + v)) return; c.trail = v; return done(true) }
     if (a === "ink") { qcInk = v; qcTrayRender(); return }
     if (a === "artOn") { c.artOn = !c.artOn; return done(false) }
     if (a === "artClear") { c.art = ""; return done(false) }
     if (a === "artFlip") { const s = qcArtCells(c.art); let o = ""; for (let r = 0; r < 8; r++) o += s.slice(r * 16, r * 16 + 16).split("").reverse().join(""); c.art = o; c.artOn = true; return done(false) }
-    if (a === "art") { c.art = qcArtFromRows(QC_ARTS[v]); c.artOn = true; return done(false) }
-    if (a === "up") { const lv = c.up[v] || 0; if (lv >= 4) return; if (!qcBuy(QC_UPCOST[lv + 1])) return; c.up[v] = lv + 1; toast("🔧 Upgrade instalado!"); return done() }
-    if (a === "random") { const own = Object.keys(c.own).filter(k => QC_MODELS[k]), rc = () => QC_COLORS[Math.floor(Math.random() * QC_COLORS.length)]; c.model = own[Math.floor(Math.random() * own.length)]; c.body = rc(); c.roof = Math.random() < .5 ? c.body : rc(); c.accent = rc(); c.paint = QC_PAINTS[Math.floor(Math.random() * QC_PAINTS.length)][0]; c.wheel = QC_WHEELS[Math.floor(Math.random() * QC_WHEELS.length)][0]; c.rim = rc(); c.spoiler = Math.floor(Math.random() * 4); return done() }
+    if (a === "art") { c.art = qcArtFromRows(QC_ARTS[v]); c.artOn = true; return done(false, 1) }
+    if (a === "up") { const lv = c.up[v] || 0; if (lv >= 4) return; if (!qcBuy(QC_UPCOST[lv + 1])) return; c.up[v] = lv + 1; toast("🔧 Upgrade instalado!"); return done(true, 1) }
+    if (a === "random") { const own = Object.keys(c.own).filter(k => QC_MODELS[k]), rc = () => QC_COLORS[Math.floor(Math.random() * QC_COLORS.length)]; c.model = own[Math.floor(Math.random() * own.length)]; c.body = rc(); c.roof = Math.random() < .5 ? c.body : rc(); c.accent = rc(); c.paint = QC_PAINTS[Math.floor(Math.random() * QC_PAINTS.length)][0]; c.wheel = QC_WHEELS[Math.floor(Math.random() * QC_WHEELS.length)][0]; c.rim = rc(); c.spoiler = Math.floor(Math.random() * 4); return done(true, 1) }
     if (a === "play") { if (typeof hubGo === "function") hubGo("car") }
   }
   function qcPaintCell(i) {
@@ -220,65 +265,86 @@
     qcRefresh();
   }
 
-  /* ---------- Quintal: pênalti ---------- */
-  const qy = { n: 0, g: 0, streak: 0, busy: false, done: false };
+  /* ---------- Quintal: pênalti (câmera atrás da bola, o Enzola no gol) ---------- */
+  const qy = { n: 0, g: 0, streak: 0, busy: false, done: false, res: [] };
   const QY_ROUND = 5;
   const qyBest = () => (pt && pt.qyBest) || 0;
   function qyGoal() {
-    return `<div class="qy-goal" id="qy-goal">${Array.from({ length: 6 }, (_, i) => `<button class="qy-z" data-qy="shoot:${i}" aria-label="Chutar no canto ${i + 1}"></button>`).join("")}</div>
-      <div class="qy-ball" id="qy-ball">⚽</div><div class="qy-hud" id="qy-hud"></div><div class="qy-msg" id="qy-msg"></div>`;
+    return `<svg class="qy-pitch" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2" vector-effect="non-scaling-stroke">
+        <line x1="-200" y1="0" x2="300" y2="0" vector-effect="non-scaling-stroke"/><path d="M-12 0 L-24 30 L124 30 L112 0" vector-effect="non-scaling-stroke"/><path d="M-60 0 L-110 100 M160 0 L210 100" vector-effect="non-scaling-stroke"/><path d="M28 100 Q50 86 72 100" vector-effect="non-scaling-stroke"/></g></svg>
+      <div class="qy-goal" id="qy-goal" aria-hidden="true"><div class="qy-net" id="qy-net"></div><i class="qy-post l"></i><i class="qy-post r"></i><i class="qy-bar"></i></div>
+      <div class="qy-zones" id="qy-zones">${Array.from({ length: 6 }, (_, i) => `<button class="qy-z" data-qy="shoot:${i}" aria-label="Chutar no canto ${["superior esquerdo", "superior do meio", "superior direito", "inferior esquerdo", "inferior do meio", "inferior direito"][i]}"><i></i></button>`).join("")}</div>
+      <div class="qy-spot"></div><div class="qy-bsh" id="qy-bsh"></div><div class="qy-ball" id="qy-ball">⚽</div>
+      <div class="qy-sb" id="qy-sb"></div><div class="qy-msg" id="qy-msg"></div>`;
   }
   function qyHud() {
-    const h = $("#qy-hud"); if (!h) return;
-    h.innerHTML = `<span>Pênalti <b>${Math.min(qy.n + (qy.done ? 0 : 1), QY_ROUND)}/${QY_ROUND}</b></span><span>⚽ <b>${qy.g}</b></span><span>🔥 <b>${qy.streak}</b></span>`;
+    const h = $("#qy-sb"); if (!h) return;
+    h.innerHTML = `<span class="qy-lbl">PÊNALTIS</span><span class="qy-dots">${Array.from({ length: QY_ROUND }, (_, i) => { const r = qy.res[i]; return `<i class="${r === 1 ? "g" : r === 0 ? "s" : i === qy.n && !qy.done ? "cur" : ""}">${r === 1 ? "✓" : r === 0 ? "✕" : ""}</i>` }).join("")}</span><b class="qy-sc">${qy.g}</b>${qy.streak > 1 ? `<span class="qy-fire">🔥${qy.streak}</span>` : ""}`;
   }
   function qyReset() {
-    qy.n = 0; qy.g = 0; qy.streak = 0; qy.busy = false; qy.done = false;
-    const b = $("#qy-ball"); if (b) { b.style.cssText = ""; b.className = "qy-ball" }
+    qy.n = 0; qy.g = 0; qy.streak = 0; qy.busy = false; qy.done = false; qy.res = [];
+    const b = $("#qy-ball"); if (b) { b.getAnimations().forEach(a => a.cancel()); b.style.cssText = "" }
+    const s = $("#qy-bsh"); if (s) s.style.cssText = "";
     const hw = document.querySelector(".pt-hipw"); if (hw) { hw.style.transform = ""; hw.classList.remove("qy-dive") }
     const m = $("#qy-msg"); if (m) { m.className = "qy-msg"; m.innerHTML = "" }
+    const z = $("#qy-zones"); if (z) z.classList.remove("off");
     qyHud();
   }
   function qyShoot(z) {
     if (qy.busy || qy.done || !pt) return; if (!ptAwake()) return;
     if (pt.en < 8) { ptSay("Tô cansado! 😮‍💨", 1800); toast("O Enzola está cansado. Coloque-o para dormir."); return }
-    const st = $("#pt-stage"), b = $("#qy-ball"), hw = document.querySelector(".pt-hipw"), gl = $("#qy-goal"); if (!st || !b || !hw || !gl) return;
-    qy.busy = true;
+    const st = $("#pt-stage"), b = $("#qy-ball"), sh = $("#qy-bsh"), hw = document.querySelector(".pt-hipw"), gl = $("#qy-goal"); if (!st || !b || !hw || !gl) return;
+    qy.busy = true; const zs = $("#qy-zones"); if (zs) zs.classList.add("off");
     const sr = st.getBoundingClientRect(), gr = gl.getBoundingClientRect(), col = z % 3, row = Math.floor(z / 3);
-    let kz = Math.floor(Math.random() * 6); if (Math.random() < Math.min(.42, qy.streak * .08)) kz = z;   // quanto maior a sequência, mais esperto o goleiro
+    let kz = Math.floor(Math.random() * 6); if (Math.random() < Math.min(.42, qy.streak * .08)) kz = z;   // em sequência, o goleiro fica mais esperto
     const kc = kz % 3, kr = Math.floor(kz / 3);
     const saved = kz === z || (kr === row && Math.abs(kc - col) === 1 && Math.random() < .3);
-    const tx = gr.left - sr.left + gr.width * (col + .5) / 3, ty = gr.top - sr.top + gr.height * (row ? .78 : .26);
-    const fx = saved ? gr.left - sr.left + gr.width * (kc + .5) / 3 : tx, fy = saved ? gr.top - sr.top + gr.height * (kr ? .74 : .3) : ty;
-    const bx = st.offsetWidth * .5, by = st.offsetHeight * .92;
-    b.style.transition = "none"; b.style.left = bx + "px"; b.style.top = by + "px"; b.style.transform = "translate(-50%,-50%) scale(1)"; b.classList.add("on"); void b.offsetWidth;
-    b.style.transition = "left .5s cubic-bezier(.2,.7,.3,1), top .5s cubic-bezier(.3,.7,.3,1), transform .5s ease-in";
-    b.style.left = fx + "px"; b.style.top = fy + "px"; b.style.transform = "translate(-50%,-50%) scale(.62) rotate(540deg)";
-    const dx = (kc - 1) * gr.width * .27, dy = kr ? 0 : -gr.height * .16, rot = (kc - 1) * 34;
-    hw.classList.add("qy-dive"); hw.style.transform = `translateX(calc(-50% + ${dx}px)) translateY(${dy}px) rotate(${rot}deg)`;
+    const gx = gr.left - sr.left, gy = gr.top - sr.top;
+    const tx = gx + gr.width * (col * .34 + .16), ty = gy + gr.height * (row ? .72 : .28);
+    const kx = gx + gr.width * (kc * .34 + .16), ky = gy + gr.height * (kr ? .7 : .34);
+    const fx = saved ? (tx + kx) / 2 : tx, fy = saved ? Math.min(ty, ky) : ty;
+    const bx = sr.width * .5, by = sr.height * .87, peak = Math.min(by, fy) - sr.height * (row ? .08 : .16);
+    const path = [{ left: bx + "px", top: by + "px", transform: "translate(-50%,-50%) scale(1) rotate(0)" }, { left: (bx + fx) / 2 + "px", top: peak + "px", transform: "translate(-50%,-50%) scale(.72) rotate(300deg)", offset: .5 }, { left: fx + "px", top: fy + "px", transform: "translate(-50%,-50%) scale(.48) rotate(620deg)" }];
+    b.getAnimations().forEach(a => a.cancel());
+    b.animate(path, { duration: 520, easing: "cubic-bezier(.25,.6,.35,1)", fill: "forwards" });
+    if (sh) sh.animate([{ opacity: .45, transform: "translate(-50%,-50%) scale(1)" }, { opacity: 0, transform: "translate(-50%,-50%) scale(.4)" }], { duration: 300, fill: "forwards" });
+    // o goleiro mergulha
+    const dx = (kc - 1) * gr.width * .3, dy = kr ? 0 : -gr.height * .32, rot = (kc - 1) * (kr ? 70 : 42);
+    setTimeout(() => { hw.classList.add("qy-dive"); hw.style.transform = `translateX(calc(-50% + ${dx}px)) translateY(${dy}px) rotate(${rot}deg)${kc === 1 && kr ? " scaleY(.86)" : ""}` }, 90);
     setTimeout(() => {
       if (!$("#qy-ball")) { qy.busy = false; return }
-      qy.n++;
-      const msg = $("#qy-msg");
-      if (saved) { qy.streak = 0; ptSay("Defendi! 🧤", 1400); ptFx("🧤"); if (msg) { msg.className = "qy-msg on bad"; msg.textContent = "DEFENDEU! 🧤" } b.style.transition = "top .3s,left .3s"; b.style.top = (by - sr.height * .06) + "px"; b.style.left = (fx + (col - 1) * 30) + "px" }
-      else { qy.g++; qy.streak++; ptFx("⚽", "ball"); ptSay(["Gooool! 🙌", "Que golaço!", "Nem vi a bola!"][Math.floor(Math.random() * 3)], 1500); ptAnim("shake", 700); if (msg) { msg.className = "qy-msg on goal"; msg.textContent = "GOOOL! ⚽" } qcCar().coins += 5; ptGain(2) }
+      const msg = $("#qy-msg"); qy.res[qy.n] = saved ? 0 : 1; qy.n++;
+      if (saved) {
+        qy.streak = 0; ptSay("Defendi! 🧤", 1400); ptFx("🧤");
+        if (msg) { msg.className = "qy-msg on bad"; msg.innerHTML = "<b>DEFENDEU!</b>" }
+        b.animate([{ left: fx + "px", top: fy + "px", transform: "translate(-50%,-50%) scale(.48)" }, { left: fx + (col - 1 || 1) * sr.width * .22 + "px", top: sr.height * .8 + "px", transform: "translate(-50%,-50%) scale(.8) rotate(-200deg)" }], { duration: 420, easing: "ease-out", fill: "forwards" });
+      } else {
+        qy.g++; qy.streak++; ptFx("🎉"); ptSay(["Ah, não! 😩", "Que golaço!", "Nem vi a bola!"][Math.floor(Math.random() * 3)], 1500);
+        const net = $("#qy-net"); if (net) { net.style.setProperty("--hx", (col * 34 + 16) + "%"); net.style.setProperty("--hy", (row ? 72 : 28) + "%"); net.classList.remove("hit"); void net.offsetWidth; net.classList.add("hit") }
+        if (msg) { msg.className = "qy-msg on goal"; msg.innerHTML = `<b>GOOOL!</b>${qy.streak > 1 ? `<small>${qy.streak} seguidos 🔥</small>` : ""}` }
+        qcCar().coins += 5; ptGain(2);
+      }
       pt.fun = Math.min(100, pt.fun + 2); qyHud();
       setTimeout(() => {
-        const mm = $("#qy-msg"); if (mm) mm.className = "qy-msg";
-        hw.style.transform = ""; hw.classList.remove("qy-dive");
-        const bb = $("#qy-ball"); if (bb) { bb.classList.remove("on"); bb.style.cssText = "" }
-        if (qy.n >= QY_ROUND) qyEnd(); else qy.busy = false;
-      }, 750);
-    }, 560);
+        const mm = $("#qy-msg"); if (mm && !qy.done) mm.className = "qy-msg";
+        hw.style.transform = ""; setTimeout(() => hw.classList.remove("qy-dive"), 400);
+        const bb = $("#qy-ball"); if (bb) bb.getAnimations().forEach(a => a.cancel());
+        const s2 = $("#qy-bsh"); if (s2) s2.getAnimations().forEach(a => a.cancel());
+        if (qy.n >= QY_ROUND) qyEnd(); else { qy.busy = false; const z2 = $("#qy-zones"); if (z2) z2.classList.remove("off") }
+      }, 900);
+    }, 540);
   }
   function qyEnd() {
     qy.done = true; qy.busy = false; const rec = qy.g > qyBest(); if (rec) pt.qyBest = qy.g;
+    pt.qyGoals = (pt.qyGoals || 0) + qy.g; pt.qyRounds = (pt.qyRounds || 0) + 1;
     pt.en = Math.max(0, pt.en - 8); pt.fun = Math.min(100, pt.fun + 8); const bonus = qy.g === QY_ROUND ? 25 : 0; if (bonus) qcCar().coins += bonus; ptGain(qy.g === QY_ROUND ? 10 : 3); ptSave(); ptBars();
-    const m = $("#qy-msg"); if (m) { m.className = "qy-msg on end"; m.innerHTML = `<b>${qy.g === QY_ROUND ? "🏆 Perfeito!" : qy.g >= 3 ? "👏 Bom jogo!" : "💪 Quase!"}</b><span>${qy.g} de ${QY_ROUND} gols${rec && qy.g ? " · novo recorde!" : ""}${bonus ? " · +25 🪙" : ""}</span><button class="btn sm" data-qy="again">Bater de novo</button>` }
+    const coins = qy.g * 5 + bonus, stars = qy.g >= 5 ? 3 : qy.g >= 3 ? 2 : qy.g >= 1 ? 1 : 0;
+    const m = $("#qy-msg"); if (m) { m.className = "qy-msg on end"; m.innerHTML = `<div class="qy-card"><div class="qy-stars">${[1, 2, 3].map(i => `<span class="${i <= stars ? "on" : ""}">★</span>`).join("")}</div><b>${qy.g === QY_ROUND ? "Perfeito!" : qy.g >= 3 ? "Boa, artilheiro!" : qy.g ? "Quase lá!" : "O Enzola fechou o gol!"}</b><p>${qy.g} de ${QY_ROUND} gols${rec && qy.g ? " · <em>novo recorde</em>" : ""}</p><p class="qy-coins">+${coins} 🪙 para o carro</p><button class="btn" data-qy="again">⚽ Bater de novo</button></div>` }
     qyHud(); ptRoomTray();
   }
-  const qyTrayHTML = () => `<p class="pt-hint">Toque num canto do gol para chutar! O Enzola é o goleiro. Cada gol rende +5 🪙 para o carro.</p>
-      <div class="pt-tools"><button data-qy="again">🔁 Recomeçar</button><button data-qc="play">🏁 Enzola Car</button><span class="qy-rec">🏆 Recorde: <b>${qyBest()}</b>/${QY_ROUND}</span></div>`;
+  const qyTrayHTML = () => `<div class="qy-tray"><p class="pt-hint">Toque num canto do gol para chutar. O ${esc((pt && pt.name) || "Enzola")} é o goleiro e fica mais esperto quando você acerta seguido. Cada gol vale <b>+5 🪙</b> para o carro.</p>
+      <div class="qy-stats"><div><span>Recorde</span><b>${qyBest()}/${QY_ROUND}</b></div><div><span>Gols no total</span><b>${(pt && pt.qyGoals) || 0}</b></div><div><span>Moedas do carro</span><b>🪙 ${qcCar().coins}</b></div></div>
+      <div class="pt-tools"><button data-qy="again">🔁 Nova rodada</button><button data-qc="play">🏁 Enzola Car</button><button data-pt="room:garage">🚗 Garagem</button></div></div>`;
 
   /* ---------- liga tudo ao pet.js ---------- */
   const _scene = ptScene, _tray = ptTray, _go = ptGoRoom, _render = ptRender;
