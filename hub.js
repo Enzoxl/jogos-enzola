@@ -37,6 +37,7 @@ const HUB = [
   { id: "cards", cat: "mesa", e: "🎴", name: "Duelo de Cartas", d: "55 cartas: escolha o atributo certo e vença.", c1: "#7c3aed", c2: "#312e81" },
   { id: "flappy", cat: "arcade", e: "🐤", name: "Flappy Enzola", d: "Voe entre os canos e bata seu recorde.", c1: "#38bdf8", c2: "#0369a1", rank: 1 , src: "flappy.js" },
   { id: "angry", cat: "arcade", e: "🎯", name: "Enzola Furioso", d: "Lance o Enzola e derrube as máscaras. 20 fases.", c1: "#fb923c", c2: "#9a3412", rank: 1 , src: "angry.js" },
+  { id: "car", cat: "arcade", e: "🚗", name: "Enzola Car", d: "Suba ladeiras com o seu carro personalizado sem deixar o Enzola capotar.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "car.js" },
   { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, pule e desvie. Até onde você chega?", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
   { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
   { id: "torre", cat: "arcade", e: "🗼", name: "Torre de Hipopótamos", d: "Empilhe no tempo certo e suba até as nuvens.", c1: "#a3e635", c2: "#3f6212", tag: "Novo", rank: 1, src: "torre.js" },
