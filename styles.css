@@ -3638,3 +3638,4 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 @keyframes sp-mq{to{transform:translateX(calc(-50% - 7px))}}
 @media (prefers-reduced-motion:reduce){.sponsors .sp-mq .sp-list{animation:none;flex-wrap:wrap;justify-content:center;width:auto}.sp-mq .sp-list li[aria-hidden]{display:none}}
 @media (max-width:560px){.sponsors .sp-mq .sp-list{gap:10px}.sp-mq .spn{width:118px;padding:12px 6px 10px}}
+.sp-logo.emo{background:none;-webkit-mask:none;mask:none;display:grid;place-items:center;font-size:46px;line-height:1;opacity:1}
