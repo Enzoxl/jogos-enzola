@@ -148,7 +148,10 @@ function hubBonus(source) {
   try { if (typeof renderLingo === "function" && tab === "idiomas" && !$("#lg-lesson")) renderLingo() } catch (e) { }
 }
 const hubDaily = () => { const pool = HUB.filter(g => HUB_SRC[g.id]); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
+/* capas ilustradas (pasta capas/, uma por jogo). Se faltar a imagem, fica o emoji no gradiente. */
+const HUB_ART = new Set(["album", "angry", "bingo", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
 function hubCover(g, big) {
+  if (HUB_ART.has(g.id)) return `<div class="hub-cv art" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><img src="capas/${g.id}.webp" alt="" loading="lazy" decoding="async"></div>`;
   return `<div class="hub-cv" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><i class="hub-cv-p"></i><span class="hub-cv-e${big ? " big" : ""}">${g.e}</span></div>`;
 }
 function hubCard(g) {
@@ -178,7 +181,7 @@ function hubRender(el) {
       <button class="hub-coins" data-hub="album" title="Suas Enzola Coins"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${coins}</b><span>Enzola Coins</span></button></div>
     ${!q && hub.cat === "todos" ? `<div class="hub-hero">
       <article class="hub-feat" data-hub="${day.id}" style="--c1:${day.c1};--c2:${day.c2}" role="button" tabindex="0" aria-label="Destaque do dia: ${esc(day.name)}">
-        <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="hub-gold${hubBonusGot() ? " got" : ""}">${hubBonusGot() ? "✔ Bônus de hoje recebido" : "🪙 +" + HUB_BONUS + " de bônus no 1º ganho de moedas hoje"}</span><span class="btn hub-play">Jogar agora ▶</span></div><span class="hub-feat-e" aria-hidden="true">${day.e}</span></article>
+        <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="hub-gold${hubBonusGot() ? " got" : ""}">${hubBonusGot() ? "✔ Bônus de hoje recebido" : "🪙 +" + HUB_BONUS + " de bônus no 1º ganho de moedas hoje"}</span><span class="btn hub-play">Jogar agora ▶</span></div>${HUB_ART.has(day.id) ? `<img class="hub-feat-img" src="capas/${day.id}.webp" alt="" aria-hidden="true">` : `<span class="hub-feat-e" aria-hidden="true">${day.e}</span>`}</article>
       <div class="hub-col">
       <div class="hub-car" data-i="${hub.slide || 0}" aria-roledescription="carrossel" aria-label="Termo e Enzolingo">
         <article class="hub-feat tm hub-sl" data-hub="termo" role="button" tabindex="0" aria-label="Termo do Enzola">
