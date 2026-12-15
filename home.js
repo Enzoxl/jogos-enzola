@@ -224,10 +224,10 @@ async function auPost() {
 }
 function renderHome() {
   const el = $("#inicio"); if (!el || !user) return;
-  if (!hm.loaded) { el.innerHTML = hmPromo() + hmPlay() + hippoLoad("Carregando o feed…"); hmLoad(); return }
+  if (!hm.loaded) { el.innerHTML = hmPromo() + hmTrailer() + hmPlay() + hippoLoad("Carregando o feed…"); hmLoad(); return }
   const kc = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-hm-form]");
   if (kc && kc.querySelector("input").value) return;      // não apaga o comentário que a pessoa está digitando
-  el.innerHTML = `${hmPromo()}${hmPlay()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
+  el.innerHTML = `${hmPromo()}${hmTrailer()}${hmPlay()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
     <div class="hm-compose panel"><div class="hm-cr">${hmAv(user.id, "md")}<textarea id="hm-text" rows="2" maxlength="2000" placeholder="O que você está jogando ou pensando, ${esc(nick())}?" aria-label="Nova publicação"></textarea></div>
       ${hm.imgUrl ? `<div class="hm-prev"><img src="${hm.imgUrl}" alt="Prévia"><button class="iconbtn" data-hm="rmimg" aria-label="Remover foto">${ic("x")}</button></div>` : ""}
       ${hm.tags.length ? `<div class="hm-chips">${hm.tags.map(t => `<button class="hm-chip" data-hm="tag" data-id="${t}" aria-label="Remover marcação">${esc(pName(hmWho(t)))} ${ic("x")}</button>`).join("")}</div>` : ""}
@@ -243,6 +243,22 @@ function hmFocusRun() {
   if (!hm.open.has(id)) { hm.open.add(id); renderHome() }
   requestAnimationFrame(() => { const el = document.querySelector(`.hm-post[data-pid="${id}"]`); if (!el) return; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hm-hl"); setTimeout(() => el.classList.remove("hm-hl"), 2600) });
 }
+/* trailer do site: card no Início, botão na tela de login e player em tela cheia */
+function hmTrailer() {
+  return `<button class="hm-trl" data-trailer><span class="hm-trl-th"><img src="videos/trailer.jpg" alt="" loading="lazy"><i>▶</i></span><span class="hm-trl-t"><b>🎬 Trailer do Jogos Enzola</b><small>Veja tudo o que dá para fazer no site em 40 segundos</small></span></button>`;
+}
+function trailerOpen() {
+  if ($("#trl-ov")) return;
+  const o = document.createElement("div"); o.id = "trl-ov"; o.className = "trl-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Trailer do Jogos Enzola");
+  o.innerHTML = `<div class="trl-box"><video src="videos/trailer.mp4" poster="videos/trailer.jpg" controls autoplay playsinline></video><button class="trl-x" data-trl-x aria-label="Fechar">✕</button></div>`;
+  document.body.appendChild(o);
+  const v = o.querySelector("video"); v.play().catch(() => { });
+  const close = () => { v.pause(); o.remove(); document.removeEventListener("keydown", esc_) };
+  const esc_ = e => { if (e.key === "Escape") close() };
+  document.addEventListener("keydown", esc_);
+  o.addEventListener("click", e => { if (e.target === o || e.target.closest("[data-trl-x]")) close() });
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-trailer]")) { e.preventDefault(); trailerOpen() } });
 /* faixa "Jogue agora" no Início: o destaque do dia, os últimos jogados e alguns novos, com as capas ilustradas */
 function hmPlay() {
   if (typeof HUB === "undefined" || typeof HUB_ART === "undefined") return "";
