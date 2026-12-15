@@ -25,18 +25,18 @@ const slGroup = () => fr.groups.find(g => g.id === sl.gid);
 const SL_DEFCH = () => ({ text: [{ id: "geral", name: "geral" }], voice: SL.rooms.map(r => ({ ...r })) });
 const slCh = gid => sl.cd[gid] || SL_DEFCH();
 const slIsText = id => slCh(sl.gid).text.some(c => c.id === id);
-function slRoomName(id) { for (const d of [...Object.values(sl.cd), SL_DEFCH()]) { const r = d.voice.find(x => x.id === id); if (r) return r.name } return "" }
+function slRoomName(id) { if (id === "cine") return "Cinema Enzola"; for (const d of [...Object.values(sl.cd), SL_DEFCH()]) { const r = d.voice.find(x => x.id === id); if (r) return r.name } return "" }
 const slTextName = () => (slCh(sl.gid).text.find(c => c.id === sl.ch) || slCh(sl.gid).text[0] || { name: "geral" }).name;
 const slMsgCh = (m, gid) => m.channel_id || (slCh(gid).text[0] || {}).id;
 const slCanMod = gid => slLvlGuess(gid, user.id) >= 1 || (sl.glv[gid] || 0) >= 1;
-function slFixCh() { const d = slCh(sl.gid); if (!d.text.some(c => c.id === sl.ch) && !d.voice.some(c => c.id === sl.ch)) sl.ch = d.text[0].id }
+function slFixCh() { if (sl.ch === "cine" && typeof cnOn === "function" && cnOn()) return; const d = slCh(sl.gid); if (!d.text.some(c => c.id === sl.ch) && !d.voice.some(c => c.id === sl.ch)) sl.ch = d.text[0].id }
 async function slLoadChans(gid) {
   const { data, error } = await sb.from("group_channels").select("id,kind,name,pos,created_at").eq("group_id", gid).order("pos").order("created_at");
   if (error || !data || !data.length) return;
   const prev = JSON.stringify(sl.cd[gid] || null);
   sl.cd[gid] = { text: data.filter(c => c.kind === "text"), voice: data.filter(c => c.kind === "voice") };
   const changed = prev !== JSON.stringify(sl.cd[gid]);
-  if (sl.call && sl.call.gid === gid && !sl.cd[gid].voice.some(v => v.id === sl.call.room)) { slLeave(); toast("Essa sala de voz foi excluída.") }
+  if (sl.call && sl.call.gid === gid && sl.call.room !== "cine" && !sl.cd[gid].voice.some(v => v.id === sl.call.room)) { slLeave(); toast("Essa sala de voz foi excluída.") }
   if (gid === sl.gid && changed) { slFixCh(); if (sl.open) { slRenderList(); slRenderMain() } }
 }
 /* criar / renomear / excluir canais (dono e moderadores) */
@@ -171,7 +171,8 @@ function slRenderList() {
     ${dc.text.map(c => `<div class="sl-cr"><button class="sl-c${sl.ch === c.id ? " on" : ""}" data-sl="ch:${c.id}"><span class="sl-hash">#</span> ${esc(c.name)}</button>${mod ? `<button class="sl-ce" data-sl="chedit:${c.id}" title="Renomear ou excluir" aria-label="Editar canal ${esc(c.name)}">✎</button>` : ""}</div>`).join("")}
     <div class="sl-cat"><span>Salas de voz</span>${mod ? `<button class="sl-add" data-sl="chadd:voice" title="Nova sala de voz" aria-label="Nova sala de voz">＋</button>` : ""}</div>
     ${dc.voice.map(r => { const ms = ro[r.id] || []; return `<div class="sl-cr"><button class="sl-c${sl.ch === r.id ? " on" : ""}${sl.call && sl.call.gid === g.id && sl.call.room === r.id ? " live" : ""}" data-sl="ch:${r.id}"><span class="sl-hash">🔊</span> ${esc(r.name)}${ms.length ? `<small>${ms.length}/${SL.max}</small>` : ""}</button>${mod ? `<button class="sl-ce" data-sl="chedit:${r.id}" title="Renomear ou excluir" aria-label="Editar sala ${esc(r.name)}">✎</button>` : ""}</div>
-      ${ms.length ? `<ul class="sl-who">${ms.map(m => { const p = slP(m.uid); return `<li${sl.speak[m.uid] ? ' class="speaking"' : ""} data-uid="${m.uid}"><span class="av xs">${avatar(p.avatar)}</span><span>${esc(slName(p))}</span>${m.share ? `<i class="sl-live">AO VIVO</i>` : m.cam ? `<i class="sl-live cam">CÂMERA</i>` : ""}${m.mic === false ? `<i title="Microfone desligado">🔇</i>` : ""}</li>` }).join("")}</ul>` : ""}` }).join("")}`;
+      ${ms.length ? `<ul class="sl-who">${ms.map(m => { const p = slP(m.uid); return `<li${sl.speak[m.uid] ? ' class="speaking"' : ""} data-uid="${m.uid}"><span class="av xs">${avatar(p.avatar)}</span><span>${esc(slName(p))}</span>${m.share ? `<i class="sl-live">AO VIVO</i>` : m.cam ? `<i class="sl-live cam">CÂMERA</i>` : ""}${m.mic === false ? `<i title="Microfone desligado">🔇</i>` : ""}</li>` }).join("")}</ul>` : ""}` }).join("")}
+    ${typeof cnListHTML === "function" ? cnListHTML(g.id, ro) : ""}`;
   slRenderBar();
 }
 function slRenderMain() {
@@ -183,7 +184,7 @@ function slRenderMain() {
       <form class="sl-form" id="sl-form"><input id="sl-in" type="text" maxlength="1000" autocomplete="off" placeholder="Mensagem em #${esc(slTextName())} · /tocar música ou link do YouTube" aria-label="Mensagem" value="${esc(sl.draft)}"><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`;
     slRenderMsgs(true); return;
   }
-  box.innerHTML = `${head}<div class="sl-voice" id="sl-voice"></div>`;
+  box.innerHTML = `${head.replace("🔊 " + esc(slRoomName(sl.ch)), sl.ch === "cine" ? "🎬 Cinema Enzola" : "🔊 " + esc(slRoomName(sl.ch)))}<div class="sl-voice${sl.ch === "cine" ? " cn-v" : ""}" id="sl-voice"></div>`;
   slRenderVoice();
 }
 function slRenderMsgs(scroll) {
@@ -629,6 +630,7 @@ function slVideoOf(uid) {
 function slRenderVoice() {
   const box = $("#sl-voice"); if (!box || slIsText(sl.ch)) return;
   const c = sl.call, inHere = !!(c && c.gid === sl.gid && c.room === sl.ch), ms = slRoster(sl.gid)[sl.ch] || [];
+  if (sl.ch === "cine" && typeof cnVoice === "function") { cnVoice(box, inHere, ms); return }
   const k = inHere ? "in" : "out";
   if (box.dataset.k !== k) {
     box.dataset.k = k;
