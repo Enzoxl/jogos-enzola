@@ -6,6 +6,7 @@
     pdfjs: ["https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js", "pdfjsLib"],
     mammoth: ["https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js", "mammoth"],
     zip: ["https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js", "JSZip"],
+    lame: ["https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js", "lamejs"],
   };
   const lib = async k => { const v = await pkLib(...LIB[k]); if (k === "pdfjs" && v && !v.GlobalWorkerOptions.workerSrc) v.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"; return v };
   const TOOLS = [
@@ -18,6 +19,7 @@
     { id: "pdf2txt", e: "📕➜📄", n: "PDF para texto", d: "Copie o texto de um PDF.", acc: ".pdf,application/pdf" },
     { id: "word2pdf", e: "📘➜📕", n: "Word para PDF", d: "Converta .docx em PDF (ou em texto).", acc: ".docx" },
     { id: "txt2pdf", e: "📝➜📕", n: "Texto para PDF", d: "Digite ou cole um texto e gere um PDF.", acc: "" },
+    { id: "vid2mp3", e: "🎬➜🎵", n: "Extrair áudio de vídeo (MP3)", d: "Tire a música ou a fala de um vídeo seu e salve em MP3. Dá para cortar o trecho.", acc: "video/*,audio/*,.mp4,.mov,.webm,.m4a" },
     { id: "imgconv", e: "🔄", n: "Converter e diminuir imagens", d: "JPG ⇄ PNG ⇄ WEBP, mudar tamanho e qualidade.", acc: "image/*", multi: 1 },
   ];
   const cv = { tool: null, files: [], out: null, busy: false, pages: [], opt: {} };
@@ -117,6 +119,35 @@
       }
       return [[pkSafeName(cv.opt.name || "texto") + ".pdf", pdfBlob(await doc.save())]];
     },
+    /* extrai o áudio de um vídeo (ou áudio) que a pessoa já tem no aparelho e gera MP3 — tudo no próprio aparelho */
+    async vid2mp3() {
+      const f = cv.files[0]; if (!f) throw new Error("Escolha um vídeo.");
+      if (f.size > 300 * 1024 * 1024) throw new Error("Arquivo grande demais (máximo 300 MB).");
+      prog("Lendo o vídeo…"); const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+      let buf; try { buf = await ac.decodeAudioData(await pkRead(f)) } catch (e) { ac.close && ac.close(); throw new Error("Não achei áudio nesse arquivo (ou o formato não é suportado pelo navegador). Tente um MP4.") }
+      ac.close && ac.close();
+      const sr = buf.sampleRate, a0 = Math.max(0, +(cv.opt.ini || 0)), a1 = Math.min(buf.duration, +(cv.opt.fim || 0) || buf.duration);
+      if (a1 - a0 < .5) throw new Error("O trecho escolhido ficou curto demais. Confira o começo e o fim.");
+      const i0 = Math.floor(a0 * sr), i1 = Math.floor(a1 * sr), mono = cv.opt.ch === "1" || buf.numberOfChannels < 2, vol = +(cv.opt.vol || 100) / 100, kbps = +(cv.opt.kbps || 192);
+      const ch = c => buf.getChannelData(Math.min(c, buf.numberOfChannels - 1)).subarray(i0, i1);
+      const L = ch(0), R = mono ? null : ch(1), n = L.length, fade = Math.min(Math.floor(sr * .03), n >> 2);
+      const conv = (src, other) => { const o = new Int16Array(n); for (let i = 0; i < n; i++) { let v = (other ? (src[i] + other[i]) / 2 : src[i]) * vol; if (i < fade) v *= i / fade; else if (i > n - fade) v *= (n - i) / fade; v = Math.max(-1, Math.min(1, v)); o[i] = v < 0 ? v * 32768 : v * 32767 } return o };
+      const l16 = mono ? conv(L, buf.numberOfChannels > 1 ? ch(1) : null) : conv(L), r16 = mono ? null : conv(R);
+      let parts = [], name = baseName(f) + (a0 || a1 < buf.duration ? "-trecho" : "");
+      try {
+        prog("Carregando o conversor de MP3…"); const lame = await lib("lame"), enc = new lame.Mp3Encoder(mono ? 1 : 2, sr, kbps), B = 1152 * 20;
+        for (let i = 0; i < n; i += B) { const e = mono ? enc.encodeBuffer(l16.subarray(i, i + B)) : enc.encodeBuffer(l16.subarray(i, i + B), r16.subarray(i, i + B)); if (e.length) parts.push(new Uint8Array(e)); if (i % (B * 20) === 0) { prog(`Convertendo para MP3… ${Math.round(i / n * 100)}%`); await new Promise(r => setTimeout(r)) } }
+        const end = enc.flush(); if (end.length) parts.push(new Uint8Array(end));
+        const out = new Blob(parts, { type: "audio/mpeg" }); cv.note = `${Math.round(a1 - a0)} s de áudio · ${mono ? "mono" : "estéreo"} · ${kbps} kbps · ${pkSize(out.size)}`; cv.audio = URL.createObjectURL(out);
+        return [[name + ".mp3", out]];
+      } catch (e) {   // sem o conversor de MP3: entrega em WAV
+        const ws = mono ? 1 : 2, dv = new DataView(new ArrayBuffer(44 + n * 2 * ws)), w = (o, t) => [...t].forEach((c, i) => dv.setUint8(o + i, c.charCodeAt(0)));
+        w(0, "RIFF"); dv.setUint32(4, 36 + n * 2 * ws, true); w(8, "WAVEfmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ws, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2 * ws, true); dv.setUint16(32, 2 * ws, true); dv.setUint16(34, 16, true); w(36, "data"); dv.setUint32(40, n * 2 * ws, true);
+        for (let i = 0, o = 44; i < n; i++) { dv.setInt16(o, l16[i], true); o += 2; if (!mono) { dv.setInt16(o, r16[i], true); o += 2 } }
+        const out = new Blob([dv.buffer], { type: "audio/wav" }); cv.note = "Não consegui carregar o conversor de MP3, então salvei em WAV (toca em qualquer lugar, mas é maior)."; cv.audio = URL.createObjectURL(out);
+        return [[name + ".wav", out]];
+      }
+    },
     async imgconv() {
       const fmt = cv.opt.fmt || "image/jpeg", q = +(cv.opt.q || 82) / 100, mw = +(cv.opt.max || 0) || 100000, ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[fmt], list = []; let before = 0, after = 0;
       for (let i = 0; i < cv.files.length; i++) { prog(`Imagem ${i + 1} de ${cv.files.length}…`); const r = await imgToJpegBytes(cv.files[i], mw, q, fmt); before += cv.files[i].size; after += r.blob.size; list.push([`${baseName(cv.files[i])}.${ext}`, r.blob]) }
@@ -136,6 +167,7 @@
     if (t === "compress") return `<label>Nível ${sel("level", [["media", "Médio (recomendado)"], ["alta", "Leve (mais qualidade)"], ["forte", "Forte (menor arquivo)"]])}</label><p class="muted">As páginas viram imagem: o texto deixa de ser selecionável.</p>`;
     if (t === "pdf2img") return `<label>Formato ${sel("fmt", [["jpg", "JPG"], ["png", "PNG"]])}</label>`;
     if (t === "imgconv") return `<label>Formato ${sel("fmt", [["image/jpeg", "JPG"], ["image/png", "PNG"], ["image/webp", "WEBP"]])}</label><label>Qualidade <input type="range" min="40" max="100" data-cv-opt="q" value="${o.q || 82}"> <output>${o.q || 82}%</output></label><label>Largura máxima ${sel("max", [["0", "Original"], ["2048", "2048 px"], ["1280", "1280 px"], ["800", "800 px"]])}</label>`;
+    if (t === "vid2mp3") return `<label>Começar em (segundos) <input data-cv-opt="ini" inputmode="decimal" value="${esc(o.ini || "")}" placeholder="0"></label><label>Terminar em (segundos) <input data-cv-opt="fim" inputmode="decimal" value="${esc(o.fim || "")}" placeholder="até o fim"></label><label>Qualidade ${sel("kbps", [["192", "Alta (192 kbps)"], ["128", "Normal (128 kbps)"], ["320", "Máxima (320 kbps)"], ["96", "Leve (96 kbps)"]])}</label><label>Canais ${sel("ch", [["2", "Estéreo"], ["1", "Mono (menor)"]])}</label><label>Volume <input type="range" min="50" max="200" step="10" data-cv-opt="vol" value="${o.vol || 100}"> <output>${o.vol || 100}%</output></label><p class="muted">Use só vídeos seus ou que você tem direito de usar. Funciona com vídeos salvos no celular (MP4, MOV, WEBM).</p>`;
     if (t === "txt2pdf") return `<label>Nome <input data-cv-opt="name" value="${esc(o.name || "texto")}"></label><label>Letra ${sel("fs", [["12", "12"], ["11", "11"], ["14", "14"], ["16", "16"]])}</label>`;
     return "";
   }
@@ -150,11 +182,11 @@
   }
   function files() {
     const b = $("#cv-files"); if (!b) return;
-    b.innerHTML = cv.files.map((f, i) => `<div class="cv-f"><span>${/pdf/i.test(f.type) || /\.pdf$/i.test(f.name) ? "📕" : /image/.test(f.type) ? "🖼️" : "📘"}</span><b>${esc(f.name)}</b><small>${pkSize(f.size)}</small>${T().multi && cv.files.length > 1 ? `<button class="iconbtn" data-cv-up="${i}" aria-label="Subir">↑</button><button class="iconbtn" data-cv-dn="${i}" aria-label="Descer">↓</button>` : ""}<button class="iconbtn" data-cv-rm="${i}" aria-label="Tirar">✕</button></div>`).join("");
+    b.innerHTML = cv.files.map((f, i) => `<div class="cv-f"><span>${/pdf/i.test(f.type) || /\.pdf$/i.test(f.name) ? "📕" : /image/.test(f.type) ? "🖼️" : /video/.test(f.type) ? "🎬" : /audio/.test(f.type) ? "🎵" : "📘"}</span><b>${esc(f.name)}</b><small>${pkSize(f.size)}</small>${T().multi && cv.files.length > 1 ? `<button class="iconbtn" data-cv-up="${i}" aria-label="Subir">↑</button><button class="iconbtn" data-cv-dn="${i}" aria-label="Descer">↓</button>` : ""}<button class="iconbtn" data-cv-rm="${i}" aria-label="Tirar">✕</button></div>`).join("");
     const g = $("#cv-go"); if (g) g.disabled = cv.tool !== "txt2pdf" && !cv.files.length;
   }
   async function add(list) {
-    const t = T(); list = list.filter(f => !t.acc || t.acc.split(",").some(a => a === "image/*" ? /^image\//.test(f.type) : a.startsWith(".") ? f.name.toLowerCase().endsWith(a) : f.type === a));
+    const t = T(); list = list.filter(f => !t.acc || t.acc.split(",").some(a => a.endsWith("/*") ? f.type.startsWith(a.slice(0, -1)) : a.startsWith(".") ? f.name.toLowerCase().endsWith(a) : f.type === a));
     if (!list.length) { toast("Esse tipo de arquivo não serve aqui."); return }
     cv.files = t.multi ? [...cv.files, ...list] : [list[0]]; cv.out = null; const o = $("#cv-out"); if (o) o.innerHTML = ""; files();
     if (cv.tool === "organize") thumbs();
@@ -173,14 +205,14 @@
   }
   async function run() {
     if (cv.busy) return; const t = T(); if (cv.tool !== "txt2pdf" && !cv.files.length) { toast("Escolha o arquivo primeiro."); return }
-    cv.busy = true; cv.note = ""; cv.text = ""; const g = $("#cv-go"); if (g) g.disabled = true; prog("Preparando…");
+    cv.busy = true; cv.note = ""; cv.text = ""; if (cv.audio) { URL.revokeObjectURL(cv.audio); cv.audio = "" } const g = $("#cv-go"); if (g) g.disabled = true; prog("Preparando…");
     try {
       cv.out = await RUN[t.id](); prog("");
       const o = $("#cv-out"); if (!o) return;
       const main = cv.out[0], extra = cv.out.slice(1);
       o.innerHTML = `<div class="cv-done"><b>✅ Pronto!</b>${cv.note ? `<p class="muted">${esc(cv.note)}</p>` : ""}
         ${t.id === "word2pdf" ? `<div class="cg-menu-a"><button class="btn" data-cv="print">📕 Gerar PDF</button><button class="btn ghost" data-cv-dl="0">📄 Baixar texto</button><button class="btn ghost" data-cv-drive="1">☁️ HTML no Drive</button></div>`
-          : `<div class="cv-res"><span>${/zip$/.test(main[0]) ? "🗜️" : /pdf$/.test(main[0]) ? "📕" : /txt$/.test(main[0]) ? "📄" : "🖼️"}</span><b>${esc(main[0])}</b><small>${pkSize(main[1].size)}</small></div><div class="cg-menu-a"><button class="btn" data-cv-dl="0">⬇️ Baixar</button><button class="btn ghost" data-cv-drive="0">☁️ Salvar no Drive</button></div>`}
+          : `<div class="cv-res"><span>${/zip$/.test(main[0]) ? "🗜️" : /pdf$/.test(main[0]) ? "📕" : /txt$/.test(main[0]) ? "📄" : /(mp3|wav)$/.test(main[0]) ? "🎵" : "🖼️"}</span><b>${esc(main[0])}</b><small>${pkSize(main[1].size)}</small></div>${cv.audio ? `<audio class="cv-aud" src="${cv.audio}" controls></audio>` : ""}<div class="cg-menu-a"><button class="btn" data-cv-dl="0">⬇️ Baixar</button><button class="btn ghost" data-cv-drive="0">☁️ Salvar no Drive</button></div>`}
         ${cv.text ? `<textarea class="cv-txt" rows="8" readonly>${esc(cv.text.slice(0, 100000))}</textarea><button class="btn ghost sm" data-cv="copy">📋 Copiar texto</button>` : ""}
         ${extra.length && t.id !== "word2pdf" ? `<details class="cv-more"><summary>Baixar um por um (${extra.length})</summary>${extra.map((x, i) => `<button class="pk-chip" data-cv-dl="${i + 1}">⬇️ ${esc(x[0])}</button>`).join("")}</details>` : ""}</div>`;
       o.scrollIntoView({ behavior: "smooth", block: "nearest" });

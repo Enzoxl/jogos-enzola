@@ -155,6 +155,6 @@ alter table public.posts add constraint posts_media_check check ((video is null 
 alter table public.stories drop constraint if exists stories_check;
 alter table public.stories add constraint stories_check check (image is not null or video is not null or char_length(caption) > 0 or music is not null);
 alter table public.stories add constraint stories_media_check check ((video is null or char_length(video) <= 500) and (music is null or pg_column_size(music) <= 1500));
-update storage.buckets set file_size_limit = 26214400,
+update storage.buckets set file_size_limit = 10485760,
   allowed_mime_types = array['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime','audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/x-m4a','audio/aac']
   where id = 'social';

@@ -9,9 +9,10 @@ function mdStopStream() { if (MD.stream) { MD.stream.getTracks().forEach(t => t.
 function mdOv(id, html) { let o = document.getElementById(id); if (!o) { o = document.createElement("div"); o.id = id; o.className = "md-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); document.body.appendChild(o) } o.innerHTML = html; return o }
 
 /* vídeo escolhido da galeria: tamanho e duração */
+const MD_MAXMB = 8;   // limite por vídeo (para não lotar o armazenamento grátis do Supabase)
 function mdCheckVideo(f, max) {
   return new Promise(res => {
-    if (f.size > 25 * 1024 * 1024) { toast("Vídeo grande demais (máximo 25 MB). Grave um mais curto ou use a câmera do site."); return res(false) }
+    if (f.size > MD_MAXMB * 1024 * 1024) { toast(`Vídeo grande demais (${(f.size / 1048576).toFixed(1)} MB). O máximo é ${MD_MAXMB} MB: grave pela câmera do site, que já sai leve, ou corte o vídeo.`); return res(false) }
     const v = document.createElement("video"), u = URL.createObjectURL(f); v.preload = "metadata"; v.muted = true;
     const done = ok => { URL.revokeObjectURL(u); res(ok) };
     v.onloadedmetadata = () => { if (isFinite(v.duration) && v.duration > max + 1) { toast(`O vídeo pode ter no máximo ${max} segundos (esse tem ${Math.round(v.duration)} s).`); done(false) } else done(true) };
@@ -36,7 +37,7 @@ function mdCamera({ max = 60 } = {}) {
     const live = o.querySelector(".md-live");
     const start = async () => {
       mdStopStream();
-      try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true }) }
+      try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 854 }, height: { ideal: 480 } }, audio: true }) }
       catch (e) { try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }) } catch (e2) { o.remove(); toast("Não consegui usar a câmera. Vou abrir a câmera do celular."); fallback(); return false } }
       live.srcObject = MD.stream; live.classList.toggle("mirror", facing === "user"); try { await live.play() } catch (e) { } return true;
     };
@@ -58,7 +59,7 @@ function mdCamera({ max = 60 } = {}) {
       } else if (a === "rec") {
         if (!recording) {
           const mime = mdPick(["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]);
-          try { MD.rec = new MediaRecorder(MD.stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 1600000, audioBitsPerSecond: 96000 }) } catch (er) { toast("Este navegador não grava vídeo. Use a câmera do celular."); finish(null); fallback(); return }
+          try { MD.rec = new MediaRecorder(MD.stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 900000, audioBitsPerSecond: 64000 }) } catch (er) { toast("Este navegador não grava vídeo. Use a câmera do celular."); finish(null); fallback(); return }
           MD.chunks = []; MD.rec.ondataavailable = ev => { if (ev.data && ev.data.size) MD.chunks.push(ev.data) };
           MD.rec.onstop = () => { const type = (MD.rec && MD.rec.mimeType || mime || "video/webm").split(";")[0]; const bl = new Blob(MD.chunks, { type }); if (bl.size) review("video", bl) };
           MD.rec.start(500); recording = true; MD.t0 = Date.now(); b.classList.add("on"); o.querySelector(".md-time").hidden = false; o.querySelector(".md-hint").textContent = "Gravando… toque de novo para parar";
@@ -74,7 +75,7 @@ function mdMic() {
   return new Promise(async resolve => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") { toast("Este navegador não grava áudio."); return resolve(null) }
     let result = null;
-    const o = mdOv("md-mic", `<div class="md-mic"><b>🎤 Gravar áudio</b><span class="md-mt" id="md-mt">0:00</span><div class="md-wave" id="md-wave">${"<i></i>".repeat(24)}</div><button class="md-rec big" data-mm="rec" aria-label="Gravar"><i></i></button><small class="muted" id="md-mh">Toque para começar (até 2 minutos)</small><div class="md-mr" id="md-mr"></div><button class="btn ghost sm" data-mm="x">Cancelar</button></div>`);
+    const o = mdOv("md-mic", `<div class="md-mic"><b>🎤 Gravar áudio</b><span class="md-mt" id="md-mt">0:00</span><div class="md-wave" id="md-wave">${"<i></i>".repeat(24)}</div><button class="md-rec big" data-mm="rec" aria-label="Gravar"><i></i></button><small class="muted" id="md-mh">Toque para começar (até 1 minuto)</small><div class="md-mr" id="md-mr"></div><button class="btn ghost sm" data-mm="x">Cancelar</button></div>`);
     const finish = r => { mdStopStream(); if (MD.rec && MD.rec.state !== "inactive") try { MD.rec.stop() } catch (e) { } MD.rec = null; cancelAnimationFrame(MD.raf); o.remove(); resolve(r) };
     let ac = null;
     o.addEventListener("click", async e => {
@@ -85,7 +86,7 @@ function mdMic() {
         if (MD.rec && MD.rec.state === "recording") { MD.rec.stop(); b.classList.remove("on"); clearInterval(MD.tick); return }
         try { MD.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }) } catch (er) { toast("Libere o microfone no navegador para gravar."); return }
         const mime = mdPick(["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"]);
-        MD.rec = new MediaRecorder(MD.stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 96000 }); MD.chunks = [];
+        MD.rec = new MediaRecorder(MD.stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 48000 }); MD.chunks = [];
         MD.rec.ondataavailable = ev => { if (ev.data && ev.data.size) MD.chunks.push(ev.data) };
         MD.rec.onstop = () => {
           mdStopStream(); cancelAnimationFrame(MD.raf); const type = (MD.rec.mimeType || mime || "audio/webm").split(";")[0], bl = new Blob(MD.chunks, { type }); result = { kind: "audio", blob: bl };
@@ -93,7 +94,7 @@ function mdMic() {
           const h = document.getElementById("md-mh"); if (h) h.textContent = "Ouça e escolha";
         };
         MD.rec.start(500); MD.t0 = Date.now(); b.classList.add("on"); const h = document.getElementById("md-mh"); if (h) h.textContent = "Gravando… toque para parar"; const r = document.getElementById("md-mr"); if (r) r.innerHTML = "";
-        MD.tick = setInterval(() => { const s = (Date.now() - MD.t0) / 1000, t = document.getElementById("md-mt"); if (t) t.textContent = mdFmt(s); if (s >= 120 && MD.rec && MD.rec.state === "recording") { MD.rec.stop(); b.classList.remove("on"); clearInterval(MD.tick) } }, 250);
+        MD.tick = setInterval(() => { const s = (Date.now() - MD.t0) / 1000, t = document.getElementById("md-mt"); if (t) t.textContent = mdFmt(s); if (s >= 60 && MD.rec && MD.rec.state === "recording") { MD.rec.stop(); b.classList.remove("on"); clearInterval(MD.tick) } }, 250);
         try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const an = ac.createAnalyser(); an.fftSize = 64; ac.createMediaStreamSource(MD.stream).connect(an); const d = new Uint8Array(an.frequencyBinCount), bars = [...o.querySelectorAll("#md-wave i")];
           const loop = () => { an.getByteFrequencyData(d); bars.forEach((x, i) => x.style.height = Math.max(6, d[i % d.length] / 255 * 46) + "px"); MD.raf = requestAnimationFrame(loop) }; loop() } catch (er) { }
       } else if (a === "rec2") { result = null; o.querySelector("[data-mm=rec]").click() }

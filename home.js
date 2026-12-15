@@ -289,7 +289,7 @@ async function hmPost() {
     const { data, error } = await sb.from("posts").insert(row).select().single();
     if (error) { if (med) hmRemoveFile(med); throw error }
     hm.posts.unshift(data); hm.img = null; hm.imgUrl = ""; if (hm.media) { URL.revokeObjectURL(hm.media.url); hm.media = null } hm.tags = []; hm.tagOpen = false; toast("Publicado!");
-  } catch (e) { toast(isHateErr(e) ? HATE_MSG : /payload|too large|size/i.test((e && e.message) || "") ? "Arquivo grande demais (máximo 25 MB)." : "Não foi possível publicar agora.") }
+  } catch (e) { toast(isHateErr(e) ? HATE_MSG : /payload|too large|size/i.test((e && e.message) || "") ? "Arquivo grande demais (máximo 8 MB)." : "Não foi possível publicar agora.") }
   hm.busy = false; renderHome();
 }
 async function hmLike(id) {
@@ -518,9 +518,9 @@ document.addEventListener("click", e => {
   else if (a === "post") hmPost(); else if (a === "delp") hmDelPost(id); else if (a === "delc") hmDelComment(id, b.dataset.p);
   else if (a === "rmimg") { hm.img = null; hm.imgUrl = ""; renderHome() }
   else if (a === "rmmedia") { hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = null; renderHome(); hmRestoreText() }
-  else if (a === "cam") mdCamera({ max: 60 }).then(r => { if (!r) return; hmKeepText(); if (r.kind === "image") { hm.img = r.blob; hm.imgUrl = URL.createObjectURL(r.blob) } else { if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "video", blob: r.blob, url: URL.createObjectURL(r.blob) } } renderHome(); hmRestoreText() })
+  else if (a === "cam") mdCamera({ max: 30 }).then(r => { if (!r) return; hmKeepText(); if (r.kind === "image") { hm.img = r.blob; hm.imgUrl = URL.createObjectURL(r.blob) } else { if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "video", blob: r.blob, url: URL.createObjectURL(r.blob) } } renderHome(); hmRestoreText() })
   else if (a === "mic") mdMic().then(r => { if (!r) return; hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "audio", blob: r.blob, url: URL.createObjectURL(r.blob) }; renderHome(); hmRestoreText() })
-  else if (a === "scam") mdCamera({ max: 30 }).then(r => { if (!r || !hm.sc) return; if (r.kind === "image") { hm.sc.img = r.blob; hm.sc.url = URL.createObjectURL(r.blob); hm.sc.vid = null } else { hm.sc.vid = r.blob; hm.sc.vurl = URL.createObjectURL(r.blob); hm.sc.img = null; hm.sc.url = "" } hmScPaint() })
+  else if (a === "scam") mdCamera({ max: 20 }).then(r => { if (!r || !hm.sc) return; if (r.kind === "image") { hm.sc.img = r.blob; hm.sc.url = URL.createObjectURL(r.blob); hm.sc.vid = null } else { hm.sc.vid = r.blob; hm.sc.vurl = URL.createObjectURL(r.blob); hm.sc.img = null; hm.sc.url = "" } hmScPaint() })
   else if (a === "smusic") mdMusicPick()
   else if (a === "smusicx") { if (hm.sc) { hm.sc.music = null; mdMusicStop(); mdMusicPaint() } }
   else if (a === "newstory") hmNewStory(); else if (a === "story") hmOpenStory(b.dataset.u);
@@ -539,7 +539,7 @@ document.addEventListener("submit", e => { const f = e.target.closest("[data-hm-
 document.addEventListener("change", async e => {
   if (e.target.id === "hm-vfile" || (e.target.id === "hm-sfile" && e.target.files && e.target.files[0] && /^video\//.test(e.target.files[0].type))) {
     const f = e.target.files[0], story = e.target.id === "hm-sfile"; e.target.value = ""; if (!f) return;
-    const ok = await mdCheckVideo(f, story ? 30 : 60); if (!ok) return;
+    const ok = await mdCheckVideo(f, story ? 20 : 30); if (!ok) return;
     if (story) { if (hm.sc) { hm.sc.vid = f; hm.sc.vurl = URL.createObjectURL(f); hm.sc.img = null; hm.sc.url = ""; hmScPaint() } }
     else { hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "video", blob: f, url: URL.createObjectURL(f) }; renderHome(); hmRestoreText() }
     return;

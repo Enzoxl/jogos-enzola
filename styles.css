@@ -3774,3 +3774,4 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .md-msr{display:flex;gap:8px}.md-msr input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--tile);color:var(--fg);font:inherit}
 .hm-smus{display:grid;gap:6px}.hm-smus:empty{display:none}
 .hm-scb{flex-wrap:wrap;gap:8px}
+.cv-aud{width:100%;margin:6px 0 10px}
