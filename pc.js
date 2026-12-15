@@ -358,21 +358,68 @@ function pcCheck(b = pcB.b) {
   return out;
 }
 /* ---------- desempenho ---------- */
+/* ---------- desempenho em jogos ----------
+   Modelo baseado em testes publicados (médias de review): o FPS é o MENOR entre o que a placa de vídeo entrega e o que o
+   processador consegue alimentar. Referências: RTX 4060 = 100 no índice de vídeo; Ryzen 7 9800X3D = 100 no índice de jogos do processador.
+   Valores em qualidade ALTA, sem ray tracing e sem DLSS/FSR/frame generation. */
+const PC_GI = { gtx1650: 38, rx6500xt: 40, "rtx3050-6": 45, "rtx3050-8": 58, a750: 82, rx6600: 82, rtx3060: 85, rx7600: 93, rtx5050: 95, b570: 98, rtx4060: 100, rx7600xt: 102, b580: 112, rtx5060: 122, rtx4060ti: 122, rx9060xt8: 135, rx9060xt: 140, rtx5060ti8: 142, rtx5060ti: 145, rx7700xt: 150, rx7800xt: 172, rx7900gre: 185, rtx4070s: 190, rtx5070: 200, rx9070: 212, rx7900xt: 225, rx9070xt: 238, rtx5070ti: 248, rx7900xtx: 262, rtx4080s: 272, rtx5080: 292, rtx4090: 348, rtx5090: 440 };
+const PC_IGI = { 6: 6, 8: 5, 10: 12, 12: 9, 14: 10, 18: 22, 24: 30, 30: 36 };
+/* nome → [FPS 1080p alto numa RTX 4060, teto do processador (FPS com 9800X3D), VRAM p/ 1080p alto (GB), limite do jogo (0 = sem), fator 1440p, fator 4K] */
+const PC_PERF = {
+  "Valorant": [420, 750, 2, 0, .85, .6], "League of Legends": [360, 520, 2, 0, .85, .6], "Counter-Strike 2": [240, 620, 3, 0, .72, .42], "Fortnite": [110, 320, 6, 0, .7, .4],
+  "Minecraft": [280, 420, 2, 0, .8, .55], "Roblox": [240, 380, 2, 0, .82, .58], "GTA V": [150, 185, 4, 188, .72, .44], "EA Sports FC 26": [170, 270, 6, 0, .75, .45],
+  "Call of Duty: Warzone": [105, 240, 7, 0, .72, .42], "Apex Legends": [160, 300, 6, 300, .72, .42], "Rocket League": [330, 520, 2, 0, .8, .55], "Free Fire (emulador)": [140, 120, 2, 120, .85, .7],
+  "Red Dead Redemption 2": [72, 160, 6, 0, .72, .42], "Cyberpunk 2077": [66, 170, 7, 0, .66, .32], "Elden Ring": [88, 160, 6, 60, .72, .42], "Baldur's Gate 3": [95, 140, 6, 0, .7, .42],
+  "Hogwarts Legacy": [62, 120, 8, 0, .7, .4], "Marvel Rivals": [82, 200, 6, 0, .7, .4], "Black Myth: Wukong": [52, 150, 7, 0, .68, .38], "Alan Wake 2": [44, 140, 8, 0, .66, .36],
+  "Starfield": [50, 110, 7, 0, .7, .42], "The Witcher 3": [118, 200, 4, 0, .7, .42], "Forza Horizon 5": [108, 230, 6, 0, .75, .48], "Hollow Knight": [400, 600, 1, 0, .9, .75],
+  "Celeste": [400, 600, 1, 0, .9, .75], "Stardew Valley": [380, 500, 1, 0, .9, .75], "Dota 2": [190, 300, 3, 0, .78, .5], "Rainbow Six Siege": [280, 520, 4, 0, .72, .45],
+  "The Sims 4": [170, 210, 3, 0, .78, .5], "Monster Hunter Wilds": [46, 100, 8, 0, .68, .38], "Assassin's Creed Shadows": [50, 115, 8, 0, .68, .38], "Indiana Jones e o Grande Círculo": [70, 150, 10, 0, .68, .38],
+  "Palworld": [76, 140, 6, 0, .7, .4], "Helldivers 2": [70, 125, 6, 0, .7, .42], "Ghost of Tsushima": [82, 165, 6, 0, .7, .42], "God of War Ragnarök": [80, 170, 7, 0, .7, .42],
+};
+const PC_AAA = ["Cyberpunk 2077", "Red Dead Redemption 2", "Hogwarts Legacy", "Black Myth: Wukong", "Alan Wake 2", "Call of Duty: Warzone", "Forza Horizon 5", "Assassin's Creed Shadows", "Fortnite", "Counter-Strike 2"];
+function pcGi(b = pcB.b) {
+  const cpu = pcOf("cpu", b.cpu), gpu = pcOf("gpu", b.gpu); if (!gpu) return 0;
+  if (gpu.id === "igpu") return cpu && cpu.igpu ? (PC_IGI[cpu.igpu] || cpu.igpu * 1.2) : 0;
+  return PC_GI[gpu.id] || (gpu.g || 0) * 2.9;
+}
+/* FPS de um jogo: [[res, fps]...] + avisos */
+function pcFpsRaw(name, b = pcB.b) {
+  const d = PC_PERF[name]; if (!d) return null;
+  const cpu = pcOf("cpu", b.cpu), gpu = pcOf("gpu", b.gpu), ram = pcOf("ram", b.ram), gi = pcGi(b);
+  if (!cpu || !gpu || !gi) return { res: [["1080p", 0], ["1440p", 0], ["4K", 0]], cpuLim: 0, vram: 0 };
+  const [base, cap, vram, lim, k2, k4] = d, vr = gpu.id === "igpu" ? 4 : gpu.vram || 8;
+  let cpuF = cap * Math.pow((cpu.g || 50) / 100, 1.1);
+  if (ram && ram.mods === 1) cpuF *= .87;                               // um pente só (single channel)
+  const g = ram ? ram.gb : 0, gm = PC_GAMES.find(x => x[0] === name) || [], rrec = gm[4] || 16, rmin = rrec >= 16 ? 8 : 4;
+  const ramF = g < rmin ? .55 : g < rrec ? .9 : 1;
+  let cpuLim = 0, lowV = 0, capped = 0;
+  const res = [["1080p", 1, 0], ["1440p", k2, 1], ["4K", k4, 2]].map(([r, k, add]) => {
+    let gf = base * (gi / 100) * k; if (vr < vram + add) { gf *= vr < vram + add - 2 ? .5 : .72; if (!lowV) lowV = r }
+    let f = Math.min(gf, cpuF) * ramF; if (cpuF < gf * .9 && r === "1080p") cpuLim = 1; if (lim && f >= lim) { f = lim; if (r === "1080p") { capped = 1; cpuLim = 0 } }
+    return [r, Math.max(0, Math.round(f))];
+  });
+  return { res, cpuLim, vram: lowV, ramF, rmin, rrec, g, capped: capped ? lim : 0 };
+}
 function pcScores(b = pcB.b) {
-  const cpu = pcOf("cpu", b.cpu) || { g: 0, w: 0, igpu: 0 }, gpu = pcOf("gpu", b.gpu) || { g: 0, vram: 0 }, ram = pcOf("ram", b.ram) || { gb: 0 }, ssd = pcOf("ssd", b.ssd) || { t: "" };
-  const gp = gpu.id === "igpu" ? (cpu.igpu || 0) : gpu.g, ramF = ram.gb >= 32 ? 1 : ram.gb >= 16 ? .94 : ram.gb >= 8 ? .75 : .4, ssdF = ssd.t === "nvme" ? 1 : ssd.t === "sata" ? .93 : ssd.t === "hd" ? .8 : .7;
-  const game = Math.round(Math.min(100, (Math.min(gp, 100) * .68 + cpu.g * .27 + ramF * 5) * ssdF * (gp > 100 ? 1.04 : 1)));
-  const work = Math.round(Math.min(100, (cpu.w * .6 + Math.min(gp, 100) * .2 + Math.min(1, ram.gb / 64) * 20) * ssdF));
+  const cpu = pcOf("cpu", b.cpu) || { g: 0, w: 0, igpu: 0 }, ram = pcOf("ram", b.ram) || { gb: 0 }, ssd = pcOf("ssd", b.ssd) || { t: "" };
+  const ramF = ram.gb >= 32 ? 1 : ram.gb >= 16 ? .94 : ram.gb >= 8 ? .75 : .4, ssdF = ssd.t === "nvme" ? 1 : ssd.t === "sata" ? .93 : ssd.t === "hd" ? .8 : .7;
+  // nota de jogos: FPS médio em 1440p nos jogos pesados comparado ao PC mais forte possível (RTX 5090 + 9800X3D)
+  const ref = { cpu: "r7-9800x3d", gpu: "rtx5090", ram: "d5-32" }, avg = bb => PC_AAA.reduce((s, n) => { const r = pcFpsRaw(n, bb); return s + (r ? r.res[1][1] : 0) }, 0);
+  const top = pcScores.top || (pcScores.top = avg(ref)), mine = avg(b);
+  const game = Math.round(Math.min(100, 100 * Math.pow(mine / top, .62)));
+  const work = Math.round(Math.min(100, (cpu.w * .6 + Math.min(100, pcGi(b) / 3) * .2 + Math.min(1, ram.gb / 64) * 20) * ssdF));
   const daily = Math.round(Math.min(100, (Math.min(100, cpu.w * .5 + cpu.g * .3) + 20 * ramF) * ssdF));
-  return { game, work, daily, gp, cpu: cpu.g };
+  return { game, work, daily, gp: pcGi(b), cpu: cpu.g };
 }
 function pcFps(g, b = pcB.b) {
-  const s = pcScores(b), [, need, ramMin, ramRec] = [g[0], g[1], g[3], g[4]];
-  const ram = (pcOf("ram", b.ram) || { gb: 0 }).gb, power = Math.min(s.gp * 1.06, s.cpu * 1.45 + 20), demand = Math.max(3, g[1]);
-  let f1080 = 60 * Math.pow(Math.max(0, power) / demand, 1.05) * (ram < ramMin ? .55 : 1); const cpuCap = s.cpu * 4.2 * Math.min(2.2, 30 / Math.max(10, demand)); f1080 = Math.min(f1080, cpuCap, 500);
-  const res = [["1080p", f1080], ["1440p", f1080 * .72], ["4K", f1080 * .43]].map(([r, v]) => [r, Math.round(v)]);
-  const v = res[0][1], verdict = need <= 4 && s.gp > 0 ? ["ok", "Roda liso"] : v >= 100 ? ["ok", "Roda liso no ultra"] : v >= 60 ? ["ok", "Roda bem (60 FPS ou mais)"] : v >= 35 ? ["mid", "Roda no médio/baixo"] : v >= 24 ? ["low", "Roda no mínimo, com quedas"] : ["no", "Não roda bem"];
-  return { res, verdict, ramWarn: ram < ramMin ? `Precisa de pelo menos ${ramMin} GB de RAM` : ram < ramRec ? `Recomendado ${ramRec} GB de RAM` : "" };
+  const r = pcFpsRaw(g[0], b) || { res: [["1080p", 0], ["1440p", 0], ["4K", 0]] };
+  const v = r.res[0][1], v2 = r.res[1][1], light = (PC_PERF[g[0]] || [0])[0] >= 300;
+  const verdict = !v ? ["no", "Não roda"] : v >= 144 && v2 >= 100 ? ["ok", light ? "Roda liso (alto FPS)" : "Roda liso no ultra"] : v >= 90 ? ["ok", "Roda muito bem"] : v >= 60 ? ["ok", "Roda bem (60 FPS+)"] : v >= 40 ? ["mid", "Roda, mas no médio"] : v >= 28 ? ["low", "Roda no mínimo, com quedas"] : ["no", "Não roda bem"];
+  const w = [];
+  if (r.g != null && r.g < r.rmin) w.push(`Precisa de pelo menos ${r.rmin} GB de RAM`); else if (r.g != null && r.g < r.rrec) w.push(`Recomendado ${r.rrec} GB de RAM`);
+  if (r.vram) w.push(`Memória de vídeo curta${r.vram === "1080p" ? "" : " em " + r.vram}: abaixe as texturas`);
+  if (r.capped) w.push(`O jogo trava em ${r.capped} FPS`); else if (r.cpuLim && v < 240) w.push("O processador segura o FPS aqui");
+  return { res: r.res, verdict, ramWarn: w.join(" · ") };
 }
 /* ---------- montar para um valor ---------- */
 function pcAuto(budget) {
@@ -460,7 +507,7 @@ function pcRender() {
     const q = pcB.game.trim().toLowerCase(), list = q ? PC_GAMES.filter(g => g[0].toLowerCase().includes(q)) : PC_GAMES;
     const row = g => { const f = pcFps(g); return `<div class="pc-gr ${f.verdict[0]}"><b>${esc(g[0])}</b><span class="pc-v">${f.verdict[1]}</span><span class="pc-fps">${f.res.map(([r, v]) => `<i><small>${r}</small>${v >= 500 ? "500+" : v}</i>`).join("")}</span>${f.ramWarn ? `<small class="pc-rw">⚠ ${esc(f.ramWarn)}</small>` : ""}</div>` };
     body = `<div class="pc-gauges">${gauge(sc.game, "Jogos", lvl(sc.game))}${gauge(sc.work, "Edição e render", lvl(sc.work))}${gauge(sc.daily, "Uso do dia a dia", lvl(sc.daily))}</div>
-      <p class="muted pc-note">Nota de 0 a 100 comparando com as peças atuais do mercado. FPS estimado em qualidade alta (média aproximada).</p>
+      <p class="muted pc-note">Nota de 0 a 100: 100 = RTX 5090 + Ryzen 7 9800X3D. FPS estimado em qualidade ALTA, sem ray tracing e sem DLSS/FSR (com eles sobe bastante). É uma média de testes publicados: varia com driver, mapa e versão do jogo.</p>
       ${mine.length ? `<h3 class="pc-h">📚 Jogos do seu catálogo</h3><div class="pc-games">${mine.map(row).join("")}</div>` : ""}
       <h3 class="pc-h">🎮 Roda ou não roda?</h3><label class="inp pc-gq"><svg class="ic"><use href="#i-search"/></svg><input id="pc-gq" placeholder="Procurar jogo…" value="${esc(pcB.game)}" autocomplete="off"></label>
       <div class="pc-games">${list.map(row).join("") || `<p class="muted">Não tenho esse jogo na lista ainda.</p>`}</div>`;

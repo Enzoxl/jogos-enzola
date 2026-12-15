@@ -265,6 +265,34 @@
     qcRefresh();
   }
 
+  /* ---------- sons do pênalti (gerados no navegador, sem arquivos) ---------- */
+  let qyAc = null; const qySndOn = () => lsGet("qy-snd") !== 0;
+  function qyCtx() { if (!qySndOn()) return null; try { if (!qyAc) { const AC = window.AudioContext || window.webkitAudioContext; qyAc = AC ? new AC() : null } if (qyAc && qyAc.state === "suspended") qyAc.resume() } catch (e) { qyAc = null } return qyAc }
+  function qyNoise(ac, dur) { const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(); s.buffer = b; return s }
+  function qyTone(ac, t, f0, f1, dur, type, vol) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .05) }
+  function qyCrowd(ac, t, dur, peak, fc, down) {   // torcida: ruído filtrado que cresce e some
+    const n = qyNoise(ac, dur), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = "bandpass"; bp.frequency.setValueAtTime(fc, t); bp.Q.value = .7; if (down) bp.frequency.exponentialRampToValueAtTime(fc * .45, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + dur * .18); g.gain.setValueAtTime(peak, t + dur * .45); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    n.connect(bp).connect(g).connect(ac.destination); n.start(t); n.stop(t + dur);
+  }
+  function qySnd(kind) {
+    const ac = qyCtx(); if (!ac) return; const t = ac.currentTime + .01;
+    if (kind === "kick") { qyTone(ac, t, 150, 45, .16, "sine", .55); const n = qyNoise(ac, .05), hp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = 1500; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); n.connect(hp).connect(g).connect(ac.destination); n.start(t); n.stop(t + .06) }
+    else if (kind === "goal") {
+      const n = qyNoise(ac, .12), bp = ac.createBiquadFilter(), g = ac.createGain(); bp.type = "bandpass"; bp.frequency.value = 600; g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); n.connect(bp).connect(g).connect(ac.destination); n.start(t); n.stop(t + .13);   // bola na rede
+      qyCrowd(ac, t + .05, 2.4, .5, 1100); qyCrowd(ac, t + .1, 2.2, .3, 2300);
+      [[523, 0], [659, .12], [784, .24], [1047, .38]].forEach(([f, d]) => { qyTone(ac, t + .15 + d, f, f, d === .38 ? .55 : .16, "square", .09); qyTone(ac, t + .15 + d, f / 2, f / 2, d === .38 ? .55 : .16, "triangle", .12) });   // fanfarra
+      qyTone(ac, t + .9, 2400, 2600, .18, "sine", .05); qyTone(ac, t + 1.1, 2500, 2400, .22, "sine", .05);   // assovio
+    }
+    else if (kind === "save") {
+      qyTone(ac, t, 220, 90, .14, "triangle", .5); const n = qyNoise(ac, .08), lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = "lowpass"; lp.frequency.value = 900; g.gain.setValueAtTime(.45, t); g.gain.exponentialRampToValueAtTime(.001, t + .08); n.connect(lp).connect(g).connect(ac.destination); n.start(t); n.stop(t + .09);   // luva na bola
+      qyCrowd(ac, t + .08, 1.4, .32, 700, 1);   // "ôôôh" da torcida
+      qyTone(ac, t + .2, 392, 392, .18, "square", .07); qyTone(ac, t + .38, 311, 311, .3, "square", .07);   // "que pena"
+    }
+    else if (kind === "end") { [[523, 0], [659, .14], [784, .28], [1047, .42], [1319, .56]].forEach(([f, d]) => qyTone(ac, t + d, f, f, .2, "triangle", .14)); qyCrowd(ac, t, 1.6, .25, 1400) }
+    else if (kind === "whistle") { qyTone(ac, t, 2600, 2750, .3, "sine", .07); qyTone(ac, t + .34, 2600, 2700, .5, "sine", .07) }
+  }
+
   /* ---------- Quintal: pênalti (câmera atrás da bola, o Enzola no gol) ---------- */
   const qy = { n: 0, g: 0, streak: 0, busy: false, done: false, res: [] };
   const QY_ROUND = 5;
@@ -305,7 +333,7 @@
     const fx = saved ? (tx + kx) / 2 : tx, fy = saved ? Math.min(ty, ky) : ty;
     const bx = sr.width * .5, by = sr.height * .87, peak = Math.min(by, fy) - sr.height * (row ? .08 : .16);
     const path = [{ left: bx + "px", top: by + "px", transform: "translate(-50%,-50%) scale(1) rotate(0)" }, { left: (bx + fx) / 2 + "px", top: peak + "px", transform: "translate(-50%,-50%) scale(.72) rotate(300deg)", offset: .5 }, { left: fx + "px", top: fy + "px", transform: "translate(-50%,-50%) scale(.48) rotate(620deg)" }];
-    b.getAnimations().forEach(a => a.cancel());
+    qySnd("kick"); b.getAnimations().forEach(a => a.cancel());
     b.animate(path, { duration: 520, easing: "cubic-bezier(.25,.6,.35,1)", fill: "forwards" });
     if (sh) sh.animate([{ opacity: .45, transform: "translate(-50%,-50%) scale(1)" }, { opacity: 0, transform: "translate(-50%,-50%) scale(.4)" }], { duration: 300, fill: "forwards" });
     // o goleiro mergulha
@@ -315,11 +343,11 @@
       if (!$("#qy-ball")) { qy.busy = false; return }
       const msg = $("#qy-msg"); qy.res[qy.n] = saved ? 0 : 1; qy.n++;
       if (saved) {
-        qy.streak = 0; ptSay("Defendi! 🧤", 1400); ptFx("🧤");
+        qy.streak = 0; qySnd("save"); ptSay("Defendi! 🧤", 1400); ptFx("🧤");
         if (msg) { msg.className = "qy-msg on bad"; msg.innerHTML = "<b>DEFENDEU!</b>" }
         b.animate([{ left: fx + "px", top: fy + "px", transform: "translate(-50%,-50%) scale(.48)" }, { left: fx + (col - 1 || 1) * sr.width * .22 + "px", top: sr.height * .8 + "px", transform: "translate(-50%,-50%) scale(.8) rotate(-200deg)" }], { duration: 420, easing: "ease-out", fill: "forwards" });
       } else {
-        qy.g++; qy.streak++; ptFx("🎉"); ptSay(["Ah, não! 😩", "Que golaço!", "Nem vi a bola!"][Math.floor(Math.random() * 3)], 1500);
+        qy.g++; qy.streak++; qySnd("goal"); ptFx("🎉"); ptSay(["Ah, não! 😩", "Que golaço!", "Nem vi a bola!"][Math.floor(Math.random() * 3)], 1500);
         const net = $("#qy-net"); if (net) { net.style.setProperty("--hx", (col * 34 + 16) + "%"); net.style.setProperty("--hy", (row ? 72 : 28) + "%"); net.classList.remove("hit"); void net.offsetWidth; net.classList.add("hit") }
         if (msg) { msg.className = "qy-msg on goal"; msg.innerHTML = `<b>GOOOL!</b>${qy.streak > 1 ? `<small>${qy.streak} seguidos 🔥</small>` : ""}` }
         qcCar().coins += 5; ptGain(2);
@@ -338,13 +366,14 @@
     qy.done = true; qy.busy = false; const rec = qy.g > qyBest(); if (rec) pt.qyBest = qy.g;
     pt.qyGoals = (pt.qyGoals || 0) + qy.g; pt.qyRounds = (pt.qyRounds || 0) + 1;
     pt.en = Math.max(0, pt.en - 8); pt.fun = Math.min(100, pt.fun + 8); const bonus = qy.g === QY_ROUND ? 25 : 0; if (bonus) qcCar().coins += bonus; ptGain(qy.g === QY_ROUND ? 10 : 3); ptSave(); ptBars();
+    setTimeout(() => qySnd(qy.g >= 3 ? "end" : "whistle"), 250);
     const coins = qy.g * 5 + bonus, stars = qy.g >= 5 ? 3 : qy.g >= 3 ? 2 : qy.g >= 1 ? 1 : 0;
     const m = $("#qy-msg"); if (m) { m.className = "qy-msg on end"; m.innerHTML = `<div class="qy-card"><div class="qy-stars">${[1, 2, 3].map(i => `<span class="${i <= stars ? "on" : ""}">★</span>`).join("")}</div><b>${qy.g === QY_ROUND ? "Perfeito!" : qy.g >= 3 ? "Boa, artilheiro!" : qy.g ? "Quase lá!" : "O Enzola fechou o gol!"}</b><p>${qy.g} de ${QY_ROUND} gols${rec && qy.g ? " · <em>novo recorde</em>" : ""}</p><p class="qy-coins">+${coins} 🪙 para o carro</p><button class="btn" data-qy="again">⚽ Bater de novo</button></div>` }
     qyHud(); ptRoomTray();
   }
   const qyTrayHTML = () => `<div class="qy-tray"><p class="pt-hint">Toque num canto do gol para chutar. O ${esc((pt && pt.name) || "Enzola")} é o goleiro e fica mais esperto quando você acerta seguido. Cada gol vale <b>+5 🪙</b> para o carro.</p>
       <div class="qy-stats"><div><span>Recorde</span><b>${qyBest()}/${QY_ROUND}</b></div><div><span>Gols no total</span><b>${(pt && pt.qyGoals) || 0}</b></div><div><span>Moedas do carro</span><b>🪙 ${qcCar().coins}</b></div></div>
-      <div class="pt-tools"><button data-qy="again">🔁 Nova rodada</button><button data-qc="play">🏁 Enzola Car</button><button data-pt="room:garage">🚗 Garagem</button></div></div>`;
+      <div class="pt-tools"><button data-qy="again">🔁 Nova rodada</button><button data-qy="snd" aria-pressed="${qySndOn()}">${qySndOn() ? "🔊 Som" : "🔇 Sem som"}</button><button data-qc="play">🏁 Enzola Car</button><button data-pt="room:garage">🚗 Garagem</button></div></div>`;
 
   /* ---------- liga tudo ao pet.js ---------- */
   const _scene = ptScene, _tray = ptTray, _go = ptGoRoom, _render = ptRender;
@@ -355,7 +384,7 @@
   document.addEventListener("click", e => {
     const root = $("#pt-root"); if (!root || !pt) return;
     const q = e.target.closest("[data-qc]"); if (q && root.contains(q)) { const [a, ...v] = q.dataset.qc.split(":"); qcAct(a, v.join(":")); return }
-    const y = e.target.closest("[data-qy]"); if (y && root.contains(y)) { const [a, v] = y.dataset.qy.split(":"); if (a === "shoot") qyShoot(+v); else if (a === "again") { qyReset(); ptRoomTray() } }
+    const y = e.target.closest("[data-qy]"); if (y && root.contains(y)) { const [a, v] = y.dataset.qy.split(":"); if (a === "shoot") qyShoot(+v); else if (a === "snd") { lsSet("qy-snd", qySndOn() ? 0 : 1); ptRoomTray(); if (qySndOn()) qySnd("kick") } else if (a === "again") { qyReset(); ptRoomTray() } }
   });
   document.addEventListener("input", e => {
     const t = e.target; if (!pt || !t) return;
