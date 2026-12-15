@@ -169,6 +169,25 @@
     for (let i = 0; i < N; i++) { const f = i / (N - 1) - .5, edge = i === 0 || i === N - 1; lay.push(`<i class="qc3-l${edge ? " e" : ""}" style="transform:translateZ(calc(${f.toFixed(3)} * var(--dp)))${i === 0 ? " rotateY(180deg) scaleX(-1)" : ""};${edge ? "" : `filter:brightness(.6)`}">${edge ? side : dark}</i>`) }
     // pneus: discos empilhados perto de cada lado (a banda de rodagem)
     for (const wx of m.wx) for (const sd of [-1, 1]) for (let k = 1; k <= 4; k++) { const f = sd * (.5 - k * .035); lay.push(`<i class="qc3-w" style="left:${(wx - m.r) / 2}%;top:${(92 - 2 * m.r)}%;width:${m.r}%;transform:translateZ(calc(${f.toFixed(3)} * var(--dp)));background:${c.tire}"></i>`) }
+    // frente e traseira (tampas nas pontas: farol, grade, para-choque, lanternas e placa)
+    const E = { hatch: [[186, 52, 78], [16, 50, 78]], sport: [[196, 57, 78], [8, 58, 78]], pickup: [[192, 47, 80], [12, 47, 80]], buggy: [[182, 56, 72], [30, 52, 72]], kombi: [[190, 50, 78], [14, 28, 78]], monster: [[184, 38, 62], [20, 34, 62]] }[c.model] || [[186, 52, 78], [16, 50, 78]];
+    const plate = `<span class="qc3-pl"><i>BRASIL</i>${esc((c.plate || "ENZOLA").slice(0, 7))}</span>`;
+    const cap = ([x, t, b], front) => `<i class="qc3-cap ${front ? "f" : "b"}" style="left:${x / 2}%;top:${t}%;height:${b - t}%;--bd:${c.body};--ac:${c.accent};--nn:${c.neon || "transparent"};transform:rotateY(${front ? 90 : -90}deg) translateZ(2px)">${front
+      ? `<span class="qc3-hl l"></span><span class="qc3-gr"></span><span class="qc3-hl r"></span>`
+      : `<span class="qc3-tl l"></span><span class="qc3-rw"></span><span class="qc3-tl r"></span>`}<span class="qc3-bp"></span>${plate}</i>`;
+    lay.push(cap(E[0], 1), cap(E[1], 0));
+    // para-brisa e vidro traseiro (para a cabine não parecer "fatiada" de frente/de trás)
+    const W = { hatch: [[144, 23, 52], [62, 23, 50]], sport: [[154, 31, 57], [86, 31, 56]], pickup: [[107, 22, 46], [62, 22, 46]], kombi: [[176, 24, 56], [16, 24, 30]], monster: [[138, 12, 38], [74, 12, 34]] }[c.model];
+    // teto, para-brisa e vidro traseiro inclinados (seguindo o desenho) e capô/porta-malas: fecham o bloco
+    const G = { hatch: [[124, 23, 150, 46], [90, 23, 56, 46]], sport: [[138, 31, 160, 46], [112, 31, 72, 52]], pickup: [[100, 22, 112, 46], [70, 22, 40, 46]], kombi: [[150, 24, 184, 56], [26, 24, 14, 32]], monster: [[122, 12, 146, 33], [82, 12, 58, 32]] }[c.model];
+    const plane = (x1, y1, x2, y2, bg, cls = "qc3-top", up = 2) => { const dx = (x2 - x1) * .5, dy = (y2 - y1) * .5, L = Math.hypot(dx, dy), a = Math.atan2(dy, dx) * 180 / Math.PI, cx = (x1 + x2) * .25, cy = (y1 + y2) * .25;
+      return `<i class="${cls}" style="left:calc(${(cx - L / 2).toFixed(2)}cqw);width:${L.toFixed(2)}cqw;top:calc(${cy.toFixed(2)}cqw - var(--dp) / 2);background:${bg};transform:rotateZ(${a.toFixed(1)}deg) rotateX(90deg) translateZ(${up}px)"></i>` };
+    const glassBg = `linear-gradient(90deg,${c.body} 0 6%,color-mix(in srgb,${c.tint} 75%,#fff) 6% 94%,${c.body} 94%)`;
+    if (G) {
+      const [F, B] = G;
+      lay.push(plane(B[0], B[1], F[0], F[1], c.roof || c.body), plane(F[0], F[1], F[2], F[3], glassBg, "qc3-top qc3-gl", 3), plane(B[2], B[3], B[0], B[1], glassBg, "qc3-top qc3-gl", 3),
+        plane(F[2], F[3], E[0][0], E[0][1], c.body), plane(E[1][0], E[1][1], B[2], B[3], c.body));
+    } else lay.push(plane(E[1][0], E[1][1], E[0][0], E[0][1], c.body));
     return `<div class="qc3"><div class="qc3-r">${lay.join("")}</div></div>`;
   }
   function carImages(c) {
@@ -410,5 +429,5 @@
   const stopPaint = () => { if (qcPaint) { qcPaint = false; if (pt) ptSave() } };
   document.addEventListener("pointerup", stopPaint); document.addEventListener("pointercancel", stopPaint);
 
-  window.QC = { car: qcCar, svg: carSVG, images: carImages, models: QC_MODELS, up: QC_UP, trails: QC_TRAIL };
+  window.QC = { car: qcCar, svg: carSVG, car3D, images: carImages, models: QC_MODELS, up: QC_UP, trails: QC_TRAIL };
 })();
