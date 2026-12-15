@@ -263,7 +263,7 @@ function ptTickle() {
 async function ptListenStart() {
   if (ptMic || !ptAwake()) return;
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast("Seu navegador não deixa usar o microfone aqui."); return }
-  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }) } catch (e) { toast("Não consegui usar o microfone. Libere a permissão no navegador."); return }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }) } catch (e) { toast("Não consegui usar o microfone. Libere a permissão no navegador."); return }
   if (!$("#pt-root") || ptRoom !== "living") { stream.getTracks().forEach(t => t.stop()); return }
   const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); try { await ac.resume() } catch (e) { }
   const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(2048, 1, 1), mute = ac.createGain(); mute.gain.value = 0;
@@ -272,7 +272,7 @@ async function ptListenStart() {
   proc.onaudioprocess = e => {
     const d = new Float32Array(e.inputBuffer.getChannelData(0)); let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i]; const rms = Math.sqrt(s / d.length); m.lvl = rms;
     if (m.busy) return;
-    const thr = Math.max(.03, m.floor * 3.2);
+    const thr = Math.max(.018, m.floor * 3);
     if (!m.rec) { m.floor = m.floor * .97 + rms * .03; m.pre.push(d); if (m.pre.length > 4) m.pre.shift(); if (rms > thr) { m.rec = { ch: [...m.pre], loud: 1 }; m.len = m.pre.length * 2048; m.quiet = 0; m.pre = []; const h = $("#pt-hip"); if (h) h.classList.add("listen") } }
     else { m.rec.ch.push(d); m.len += d.length; if (rms > thr) { m.quiet = 0; m.rec.loud++ } else m.quiet += d.length / ac.sampleRate; if (m.quiet > .75 || m.len > 6 * ac.sampleRate) ptVoiceDone() }
   };
@@ -281,13 +281,55 @@ async function ptListenStart() {
 function ptVoiceDone() {
   const m = ptMic; if (!m || !m.rec) return; const r = m.rec; m.rec = null; m.busy = true; const h = $("#pt-hip"); if (h) h.classList.remove("listen");
   if (r.loud < 3) { m.busy = false; return }
-  const n = r.ch.reduce((a, c) => a + c.length, 0), buf = m.ac.createBuffer(1, n, m.ac.sampleRate), ch = buf.getChannelData(0); let o = 0; for (const c of r.ch) { ch.set(c, o); o += c.length }
-  const s = m.ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = 1.75;   // voz mais aguda, de bichinho
-  const g = m.ac.createGain(); g.gain.value = 1.5; s.connect(g); g.connect(m.ac.destination);
-  ptAnim("talk", Math.ceil(n / m.ac.sampleRate / 1.75 * 1000) + 200);
-  s.onended = () => { try { s.disconnect(); g.disconnect() } catch (e) { } setTimeout(() => { if (ptMic === m) { m.busy = false; m.pre = []; m.quiet = 0 } }, 350) };
+  const n0 = r.ch.reduce((a, c) => a + c.length, 0), raw = new Float32Array(n0); let o = 0; for (const c of r.ch) { raw.set(c, o); o += c.length }
+  const sr = m.ac.sampleRate, RATE = 1.7, voice = ptVoiceFix(raw, sr, m.floor, RATE); if (!voice) { m.busy = false; return }
+  const n = voice.length, buf = m.ac.createBuffer(1, n, sr); buf.getChannelData(0).set(voice);
+  const s = m.ac.createBufferSource(); s.buffer = buf; s.playbackRate.value = RATE;   // voz mais aguda, de bichinho
+  // corta o ronco grave e o chiado agudo, e segura o volume sem estourar
+  const hp = m.ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 160;
+  const pk = m.ac.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 2600; pk.Q.value = .9; pk.gain.value = 3;
+  const lp = m.ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 9000;
+  const cp = m.ac.createDynamicsCompressor(); cp.threshold.value = -20; cp.knee.value = 12; cp.ratio.value = 4; cp.attack.value = .004; cp.release.value = .15;
+  const g = m.ac.createGain(); g.gain.value = 1.25;
+  s.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(cp); cp.connect(g); g.connect(m.ac.destination);
+  ptAnim("talk", Math.ceil(n / sr / RATE * 1000) + 200);
+  s.onended = () => { try { s.disconnect(); hp.disconnect(); pk.disconnect(); lp.disconnect(); cp.disconnect(); g.disconnect() } catch (e) { } setTimeout(() => { if (ptMic === m) { m.busy = false; m.pre = []; m.quiet = 0 } }, 350) };
   s.start();
   const now = Date.now(); if (!pt.lastTalk || now - pt.lastTalk > 15000) { pt.lastTalk = now; pt.fun = ptClamp(pt.fun + 4); if (pt.fun < 95) ptGain(2); ptSave(); ptBars() }
+}
+/* limpa a gravação antes do bichinho repetir:
+   tira o silêncio do começo e do fim, abaixa o ruído de fundo entre as palavras,
+   estica a fala (sem mudar o tom) para ela não sair rápida demais quando fica aguda,
+   iguala o volume e suaviza as pontas para não dar estalo */
+function ptVoiceFix(x, sr, floor, rate) {
+  const F = Math.round(sr * .01), nf = Math.floor(x.length / F); if (nf < 8) return null;
+  const e = new Float32Array(nf); for (let i = 0; i < nf; i++) { let s = 0; for (let j = i * F; j < (i + 1) * F; j++) s += x[j] * x[j]; e[i] = Math.sqrt(s / F) }
+  const sorted = Array.from(e).sort((a, b) => a - b), nz = Math.max(floor || 0, sorted[Math.floor(nf * .15)] || 0), pkE = sorted[nf - 1] || 0;
+  const gate = Math.max(nz * 2.2, pkE * .06, .004);
+  let a = 0, b = nf - 1; while (a < nf && e[a] < gate) a++; while (b > a && e[b] < gate) b--;
+  if (b - a < 6) return null;
+  a = Math.max(0, a - 4); b = Math.min(nf - 1, b + 8);
+  // portão de ruído suave (por janelas de 10 ms, com transição gradual)
+  let gl = 0; const y = new Float32Array((b - a + 1) * F);
+  for (let i = a; i <= b; i++) { const t = e[i] >= gate ? 1 : Math.max(.12, (e[i] / gate) ** 2); for (let j = 0; j < F; j++) { gl += (t - gl) * (t > gl ? .02 : .0015); y[(i - a) * F + j] = x[i * F + j] * gl } }
+  // estica o tempo (WSOLA simples): a fala fica só um pouco mais rápida que o normal depois de acelerar
+  const st = Math.max(1, rate / 1.2), W = Math.round(sr * .03) & ~1, H = W / 2, Hin = H / st, tol = Math.round(sr * .006);
+  const outN = Math.floor(y.length * st), out = new Float32Array(outN + W), win = new Float32Array(W); for (let i = 0; i < W; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / W);
+  let prev = 0;
+  for (let k = 0, po = 0; po + W < outN; k++, po += H) {
+    const c = Math.round(k * Hin); let best = c;
+    if (k > 0) { let bv = -1e9; const ref = prev + H; for (let d = -tol; d <= tol; d += 2) { const p = c + d; if (p < 0 || p + W >= y.length) continue; let v = 0; for (let i = 0; i < H; i += 4) v += y[p + i] * y[ref + i]; if (v > bv) { bv = v; best = p } } }
+    if (best + W >= y.length) break;
+    for (let i = 0; i < W; i++) out[po + i] += y[best + i] * win[i];
+    prev = best;
+  }
+  const z = out.subarray(0, outN);
+  // volume: normaliza o pico e limita suave
+  let pmax = 0; for (let i = 0; i < z.length; i++) pmax = Math.max(pmax, Math.abs(z[i]));
+  const gn = pmax > 0 ? Math.min(.85 / pmax, 12) : 1;
+  for (let i = 0; i < z.length; i++) z[i] = Math.tanh(z[i] * gn * 1.15) * .92;
+  const fd = Math.min(Math.round(sr * .02), z.length >> 2); for (let i = 0; i < fd; i++) { const f = i / fd; z[i] *= f; z[z.length - 1 - i] *= f }
+  return z;
 }
 function ptListenStop() {
   const m = ptMic; if (!m) return; ptMic = null;
