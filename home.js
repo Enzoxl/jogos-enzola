@@ -183,11 +183,10 @@ function hmAura() {
   const a = auGet();
   if (!a) return `<div class="au panel au-empty"><div class="au-orb" aria-hidden="true">🔮</div><div class="au-tx"><b>Medidor de aura diário</b><span class="muted">Descubra como está a sua sorte hoje.</span></div><button class="btn sm" data-hm="aura">Medir minha aura</button></div>`;
   const t = auTier(a.v), fresh = !!hm.auraFresh;
-  return `<div class="au panel" style="--c1:${t.c1};--c2:${t.c2}"><div class="au-h"><span class="au-e" aria-hidden="true">${t.emoji}</span><div><small>Sua aura de hoje</small><b>${t.name}</b></div><div class="au-v"><span id="au-n">${fresh ? 0 : a.v}</span><i>%</i></div></div>
+  return `<div class="au au-sm panel" style="--c1:${t.c1};--c2:${t.c2}"><div class="au-h"><span class="au-e" aria-hidden="true">${t.emoji}</span><div><small>Sua aura de hoje</small><b>${t.name}</b></div><div class="au-v"><span id="au-n">${fresh ? 0 : a.v}</span><i>%</i></div></div>
     <div class="au-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${a.v}" aria-label="Nível de aura"><i id="au-f" style="width:${fresh ? 0 : a.v}%"></i></div>
     <p class="au-m">${esc(t.msgs[a.m % t.msgs.length])}</p>
-    <div class="au-x"><span>🍀 Número da sorte: <b>${a.n}</b></span><span>🎨 Cor do dia: <b>${a.col}</b></span></div>
-    <div class="au-a">${a.posted ? `<span class="au-done">${ic("check")}Publicado para seus amigos</span>` : `<button class="btn sm" data-hm="aurapost"${hm.busy ? " disabled" : ""}>${ic("send")}Publique pra seus amigos</button>`}<small class="muted">Nova medição amanhã</small></div></div>`;
+    <div class="au-a"><span class="au-x">🍀 <b>${a.n}</b> · 🎨 <b>${a.col}</b></span>${a.posted ? `<span class="au-done">${ic("check")}Publicado</span>` : `<button class="btn sm" data-hm="aurapost"${hm.busy ? " disabled" : ""}>${ic("send")}Publicar</button>`}</div></div>`;
 }
 function auCard(a, t) {
   return new Promise(res => {
@@ -224,10 +223,10 @@ async function auPost() {
 }
 function renderHome() {
   const el = $("#inicio"); if (!el || !user) return;
-  if (!hm.loaded) { el.innerHTML = hmPromo() + hippoLoad("Carregando o feed…"); hmLoad(); return }
+  if (!hm.loaded) { el.innerHTML = hmPromo() + hmIntro() + hippoLoad("Carregando o feed…"); hmLoad(); return }
   const kc = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-hm-form]");
   if (kc && kc.querySelector("input").value) return;      // não apaga o comentário que a pessoa está digitando
-  el.innerHTML = `${hmPromo()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
+  el.innerHTML = `${hmPromo()}${hmIntro()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
     <div class="hm-compose panel"><div class="hm-cr">${hmAv(user.id, "md")}<textarea id="hm-text" rows="2" maxlength="2000" placeholder="O que você está jogando ou pensando, ${esc(nick())}?" aria-label="Nova publicação"></textarea></div>
       ${hm.imgUrl ? `<div class="hm-prev"><img src="${hm.imgUrl}" alt="Prévia"><button class="iconbtn" data-hm="rmimg" aria-label="Remover foto">${ic("x")}</button></div>` : ""}
       ${hm.tags.length ? `<div class="hm-chips">${hm.tags.map(t => `<button class="hm-chip" data-hm="tag" data-id="${t}" aria-label="Remover marcação">${esc(pName(hmWho(t)))} ${ic("x")}</button>`).join("")}</div>` : ""}
@@ -244,6 +243,7 @@ function hmFocusRun() {
   requestAnimationFrame(() => { const el = document.querySelector(`.hm-post[data-pid="${id}"]`); if (!el) return; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hm-hl"); setTimeout(() => el.classList.remove("hm-hl"), 2600) });
 }
 /* trailer do site: card no Início, botão na tela de login e player em tela cheia */
+function hmIntro() { return `<div class="hm-intro"><button class="hm-intro-b" data-trailer><i>▶</i> Veja como usar o site <small>· 40 s</small></button></div>` }
 function hmTrailer() {
   return `<button class="hm-trl" data-trailer><span class="hm-trl-th"><img src="videos/trailer.jpg" alt="" loading="lazy"><i>▶</i></span><span class="hm-trl-t"><b>🎬 Trailer do Jogos Enzola</b><small>Veja tudo o que dá para fazer no site em 40 segundos</small></span></button>`;
 }

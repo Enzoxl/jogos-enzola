@@ -3715,3 +3715,15 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 @keyframes qc3-spin{from{transform:rotateX(-12deg) rotateY(0deg)}to{transform:rotateX(-12deg) rotateY(360deg)}}
 .qc-car:has(.qc3){filter:drop-shadow(0 10px 6px rgba(0,0,0,.4))}
 @media (prefers-reduced-motion:reduce){.qc3-r{animation:none;transform:rotateX(-10deg) rotateY(-28deg)}}
+.hm-intro{max-width:640px;margin:-6px auto 14px;display:flex;justify-content:center}
+.hm-intro-b{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font-weight:700;font-size:13.5px;cursor:pointer;transition:background .2s,transform .2s}
+.hm-intro-b:hover{background:var(--tile);transform:translateY(-1px)}
+.hm-intro-b i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--grad);color:#fff;font-style:normal;font-size:11px;padding-left:2px;box-sizing:border-box}
+.hm-intro-b small{color:var(--muted);font-weight:600}
+/* aura do dia depois de revelar: caixa compacta */
+.au.au-sm{padding:12px 14px}
+.au-sm .au-h{gap:10px}.au-sm .au-e{font-size:26px}.au-sm .au-h b{font-size:15.5px}.au-sm .au-h small{font-size:11px}
+.au-sm .au-v{font-size:28px}.au-sm .au-v i{font-size:14px}
+.au-sm .au-bar{height:8px;margin:8px 0}
+.au-sm .au-m{font-size:13px;line-height:1.35;margin:0 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.au-sm .au-a{margin-top:0;gap:8px}.au-sm .au-x{font-size:12.5px;gap:0;display:inline}.au-sm .btn.sm{padding:6px 12px;font-size:12.5px}.au-sm .au-done{font-size:12.5px}
