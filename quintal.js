@@ -162,6 +162,15 @@
     if (o.wheels !== false) for (const wx of m.wx) { const cy = 92 - m.r; s += `<path d="M${wx - m.r - 4} ${cy} A${m.r + 4} ${m.r + 4} 0 0 1 ${wx + m.r + 4} ${cy}Z" fill="#0b0f14" opacity=".9"/><g transform="translate(${wx} ${cy})">${wheelSVG(c, m.r)}</g>` }
     return `<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg" class="${o.cls || "qc-svg"}" aria-hidden="true">${s}</svg>`;
   }
+  /* carro em 3D na garagem: o desenho de lado vira um "bloco" com profundidade (camadas em CSS 3D) e gira na plataforma */
+  function car3D(c) {
+    const m = QC_MODELS[c.model] || QC_MODELS.hatch, N = 34, dark = `<svg viewBox="0 0 200 100" class="qc-svg"><path d="${m.body}" fill="${c.body}"/>${m.bed ? `<path d="${m.bed}" fill="#111827"/>` : ""}${m.cage ? `<path d="${m.cage}" fill="none" stroke="${c.accent}" stroke-width="5"/>` : ""}</svg>`;
+    const side = carSVG(c), lay = [];
+    for (let i = 0; i < N; i++) { const f = i / (N - 1) - .5, edge = i === 0 || i === N - 1; lay.push(`<i class="qc3-l${edge ? " e" : ""}" style="transform:translateZ(calc(${f.toFixed(3)} * var(--dp)))${i === 0 ? " rotateY(180deg) scaleX(-1)" : ""};${edge ? "" : `filter:brightness(.6)`}">${edge ? side : dark}</i>`) }
+    // pneus: discos empilhados perto de cada lado (a banda de rodagem)
+    for (const wx of m.wx) for (const sd of [-1, 1]) for (let k = 1; k <= 4; k++) { const f = sd * (.5 - k * .035); lay.push(`<i class="qc3-w" style="left:${(wx - m.r) / 2}%;top:${(92 - 2 * m.r)}%;width:${m.r}%;transform:translateZ(calc(${f.toFixed(3)} * var(--dp)));background:${c.tire}"></i>`) }
+    return `<div class="qc3"><div class="qc3-r">${lay.join("")}</div></div>`;
+  }
   function carImages(c) {
     const m = QC_MODELS[c.model] || QC_MODELS.hatch;
     return { body: `<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg" width="400" height="200">${carBody(c, { neon: false })}</svg>`, wheel: `<svg viewBox="${-m.r} ${-m.r} ${m.r * 2} ${m.r * 2}" xmlns="http://www.w3.org/2000/svg" width="${m.r * 8}" height="${m.r * 8}">${wheelSVG(c, m.r)}</svg>`, m };
@@ -177,13 +186,13 @@
   function qcScene() {
     const c = qcCar(), m = QC_MODELS[c.model];
     return `${ptBg("garage")}<div class="qc-stage" id="qc-stage">
-      <div class="qc-carw"><div class="qc-plat" id="qc-plat" style="--glow:${c.neon || c.accent}"><i></i></div><div class="qc-car" id="qc-car">${carSVG(c)}</div></div>
+      <div class="qc-carw"><div class="qc-plat" id="qc-plat" style="--glow:${c.neon || c.accent}"><i></i></div><div class="qc-car" id="qc-car">${car3D(c)}</div></div>
       <div class="qc-plate" id="qc-plate"><small>BRASIL</small><b>${esc(c.plate || "ENZOLA")}</b></div></div>
       <div class="qc-name" id="qc-name"><b>${m.e} ${m.n}</b><small>🔧 ${qcUpSum(c)}/20 upgrades</small></div>
       <div class="pt-say" id="pt-say" style="display:none"></div><div class="qc-coins" id="qc-coins" title="Moedas do carro">🪙 <b>${c.coins}</b></div><div class="pt-fx" id="pt-fx"></div>`;
   }
   function qcRefresh() {
-    const c = qcCar(), m = QC_MODELS[c.model], el = $("#qc-car"); if (el) el.innerHTML = carSVG(c);
+    const c = qcCar(), m = QC_MODELS[c.model], el = $("#qc-car"); if (el) el.innerHTML = car3D(c);
     const p = $("#qc-plate"); if (p) p.querySelector("b").textContent = c.plate || "ENZOLA";
     const k = $("#qc-coins"); if (k) k.innerHTML = `🪙 <b>${c.coins}</b>`;
     const n = $("#qc-name"); if (n) n.innerHTML = `<b>${m.e} ${m.n}</b><small>🔧 ${qcUpSum(c)}/20 upgrades</small>`;

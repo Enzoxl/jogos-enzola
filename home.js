@@ -224,10 +224,10 @@ async function auPost() {
 }
 function renderHome() {
   const el = $("#inicio"); if (!el || !user) return;
-  if (!hm.loaded) { el.innerHTML = hmPromo() + hmTrailer() + hmPlay() + hippoLoad("Carregando o feed…"); hmLoad(); return }
+  if (!hm.loaded) { el.innerHTML = hmPromo() + hippoLoad("Carregando o feed…"); hmLoad(); return }
   const kc = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-hm-form]");
   if (kc && kc.querySelector("input").value) return;      // não apaga o comentário que a pessoa está digitando
-  el.innerHTML = `${hmPromo()}${hmTrailer()}${hmPlay()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
+  el.innerHTML = `${hmPromo()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
     <div class="hm-compose panel"><div class="hm-cr">${hmAv(user.id, "md")}<textarea id="hm-text" rows="2" maxlength="2000" placeholder="O que você está jogando ou pensando, ${esc(nick())}?" aria-label="Nova publicação"></textarea></div>
       ${hm.imgUrl ? `<div class="hm-prev"><img src="${hm.imgUrl}" alt="Prévia"><button class="iconbtn" data-hm="rmimg" aria-label="Remover foto">${ic("x")}</button></div>` : ""}
       ${hm.tags.length ? `<div class="hm-chips">${hm.tags.map(t => `<button class="hm-chip" data-hm="tag" data-id="${t}" aria-label="Remover marcação">${esc(pName(hmWho(t)))} ${ic("x")}</button>`).join("")}</div>` : ""}
