@@ -341,7 +341,10 @@ function hmScTags() {
 function hmScTagsPaint() { const b = $("#hm-stg"); if (b) b.innerHTML = hmScTags() }
 function hmScPaint() {
   const v = $("#hm-scv"), s = hm.sc; if (!v) return;
-  v.style.background = s.url ? `#000 url('${s.url}') center/cover` : s.vurl ? "#000" : HM_BG[s.bg];
+  v.style.background = s.url ? `#000 url('${s.url}') center/contain no-repeat` : s.vurl ? "#000" : HM_BG[s.bg];
+  const media = !!(s.url || s.vurl); v.classList.toggle("has-media", media);
+  const ta = $("#hm-sct"); if (ta) ta.placeholder = media ? "Legenda (opcional)…" : "Escreva algo…";
+  let sb_ = v.querySelector(".hm-scsnd"); if (s.vurl && !sb_) { sb_ = document.createElement("button"); sb_.type = "button"; sb_.className = "hm-scsnd"; sb_.textContent = "🔇 Ouvir"; sb_.onclick = () => { const pv2 = v.querySelector("video.hm-scvid"); if (!pv2) return; pv2.muted = !pv2.muted; if (!pv2.muted) pv2.play().catch(() => { }); sb_.textContent = pv2.muted ? "🔇 Ouvir" : "🔊 Som ligado" }; v.appendChild(sb_) } else if (!s.vurl && sb_) sb_.remove();
   let pv = v.querySelector("video.hm-scvid"); if (s.vurl) { if (!pv) { pv = document.createElement("video"); pv.className = "hm-scvid"; pv.muted = true; pv.loop = true; pv.playsInline = true; pv.autoplay = true; v.prepend(pv) } if (pv.src !== s.vurl) { pv.src = s.vurl; pv.play().catch(() => { }) } } else if (pv) pv.remove();
   document.querySelectorAll(".hm-bg").forEach((b, i) => b.classList.toggle("on", i === s.bg));
 }

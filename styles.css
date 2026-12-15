@@ -3794,3 +3794,9 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .qc3-gl{filter:none}
 .toast{z-index:2147483600}
 .md-pbar{width:100%;height:10px;border-radius:5px;background:var(--tile);overflow:hidden}.md-pbar i{display:block;height:100%;width:0;background:var(--grad);transition:width .3s}
+/* story: com foto/vídeo, a mídia aparece inteira e o texto vira legenda embaixo */
+.hm-scvid{object-fit:contain}
+.hm-scv.has-media{align-items:end;padding:12px}
+.hm-scv.has-media textarea{font:600 15px/1.35 var(--f-body,inherit);padding:8px 12px!important;border-radius:12px!important;background:rgba(0,0,0,.45)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.hm-scsnd{position:absolute;z-index:2;right:10px;top:10px;padding:6px 12px;border-radius:999px;border:0;background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
+.hm-scv.has-media textarea{height:auto;min-height:44px;max-height:90px;text-align:left;background:rgba(255,255,255,.14)!important}

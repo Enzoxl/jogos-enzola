@@ -29,7 +29,8 @@ function mdPrepVideo(f, max) {
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     const stream = c.captureStream(30);
     let ac = null;
-    try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); v.muted = false } catch (e) { }
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); try { await ac.resume() } catch (e) { } const src = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); v.muted = false; v.volume = 1 } catch (e) { ac = null }
+    if (!ac && v.captureStream) { try { v.muted = false; v.captureStream().getAudioTracks().forEach(t => stream.addTrack(t)) } catch (e) { } }
     const mime = mdPick(["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"]);
     let rec; try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: Math.min(1200000, Math.floor((MD_MAXMB * 8e6 * .85) / len) - 64000), audioBitsPerSecond: 64000 }) } catch (e) { box.remove(); URL.revokeObjectURL(u); toast("Não consegui preparar o vídeo neste navegador."); return res(null) }
     const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
