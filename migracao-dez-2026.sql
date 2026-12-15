@@ -276,3 +276,7 @@ create policy lr_del on public.lesson_requests for delete to authenticated using
 -- preço diário sorteado por crypto_today), bank_pix (1–500 por Pix, 1000/dia, gera notificação 'pix' com title/body/url).
 -- notifications_kind_check agora aceita também 'call' e 'pix'. A função "enzola" (push) usa payload.title/body/url
 -- para qualquer tipo de aviso novo.
+
+-- ===== Ligação entre amigos (migrações ligacao_amigo e aviso_ligacao) =====
+-- dm_topic_ok(t) + políticas dm_read/dm_write em realtime.messages para tópicos "dm:<id menor>:<id maior>" (só os dois amigos);
+-- ring_friend(p_to, p_video) cria o aviso 'ring' (title/body/url #ligar/<id>), com intervalo mínimo de 15 s.

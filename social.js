@@ -62,7 +62,7 @@ function renderFriends() {
   const incHTML = inc.length ? section(ic("userplus") + "Pedidos recebidos", inc.length, `<div class="flist">${inc.map(f => person(pOf(f.requester), `<button class="btn sm" data-fr="accept" data-id="${f.id}">${ic("check")}Aceitar</button><button class="btn ghost sm" data-fr="remove" data-id="${f.id}">Recusar</button>`)).join("")}</div>`) : "";
   const outHTML = out.length ? section(ic("clock") + "Pedidos enviados", out.length, `<div class="flist">${out.map(f => person(pOf(f.addressee), `<button class="btn ghost sm" data-fr="remove" data-id="${f.id}">Cancelar</button>`)).join("")}</div>`) : "";
   const v3 = caps.v3;
-  const friendsHTML = section(ic("users") + "Meus amigos", fl.length, fl.length ? `<div class="flist">${fl.map(f => { const p = pOf(other(f)); return person(p, `${v3 ? `<button class="iconbtn" data-fr="chat" data-id="${p.user_id}" aria-label="Mensagem para ${esc(pName(p))}" title="Mensagem">${ic("message")}</button><button class="iconbtn" data-fr="poke" data-id="${p.user_id}" aria-label="Cutucar ${esc(pName(p))}" title="Cutucar">${ic("hand")}</button><button class="iconbtn" data-fr="duel" data-id="${p.user_id}" aria-label="Desafiar ${esc(pName(p))} pro Duelo de Cartas" title="Duelo de Cartas">⚔️</button>` : ""}<a class="btn ghost sm" href="#amigo/${p.user_id}">Ver perfil</a>`) }).join("")}</div>` : `<div class="panel empty"><b>Nenhum amigo ainda</b>Busque pelo usuário ou pelo #ID de quem usa o site e envie um pedido.</div>`);
+  const friendsHTML = section(ic("users") + "Meus amigos", fl.length, fl.length ? `<div class="flist">${fl.map(f => { const p = pOf(other(f)); return person(p, `${v3 ? `<button class="iconbtn" data-fr="chat" data-id="${p.user_id}" aria-label="Mensagem para ${esc(pName(p))}" title="Mensagem">${ic("message")}</button><button class="iconbtn" data-ligar="${p.user_id}" aria-label="Ligar para ${esc(pName(p))}" title="Ligar">${ic("phone")}</button><button class="iconbtn" data-fr="poke" data-id="${p.user_id}" aria-label="Cutucar ${esc(pName(p))}" title="Cutucar">${ic("hand")}</button><button class="iconbtn" data-fr="duel" data-id="${p.user_id}" aria-label="Desafiar ${esc(pName(p))} pro Duelo de Cartas" title="Duelo de Cartas">⚔️</button>` : ""}<a class="btn ghost sm" href="#amigo/${p.user_id}">Ver perfil</a>`) }).join("")}</div>` : `<div class="panel empty"><b>Nenhum amigo ainda</b>Busque pelo usuário ou pelo #ID de quem usa o site e envie um pedido.</div>`);
   const groupsHTML = section(ic("layers") + "Grupos", fr.groups.length, (fr.groups.length ? `<div class="gwrap">${(typeof grpSorted === "function" ? grpSorted() : fr.groups).map(g => { const ms = fr.members.filter(m => m.group_id === g.id); return `<button class="gcard" data-fr="group" data-id="${g.id}"><div class="gn">${gPic(g, "sm")}${esc(g.name)}</div><div class="stackav">${ms.slice(0, 5).map(m => `<div class="av xs">${avatar(m.user_id === user.id ? profile && profile.avatar : pOf(m.user_id).avatar)}</div>`).join("")}</div><div class="muted">${ms.length} membro${ms.length === 1 ? "" : "s"}${g.owner === user.id ? " · você é o dono" : ""}</div>${gSummary(g.id)}</button>` }).join("")}</div>` : `<div class="panel empty"><b>Nenhum grupo</b>Crie um grupo e chame seus amigos.</div>`));
   el.innerHTML = `<div class="sec-head"><div><h2 class="h">Amigos</h2><p class="muted">${profile && profile.tag ? `Seu ID é <button class="idtag big" data-act="copy-id" title="Copiar">${esc(uname())}#${esc(profile.tag)}</button>. Passe para seus amigos te acharem.` : "Adicione quem também usa o Jogos Enzola."}</p></div><button class="btn" data-fr="newgroup">${ic("plus")}Novo grupo</button></div>
   <div class="panel fsearch"><div class="bar" style="margin:0"><span class="inp grow">${ic("search")}<input type="search" id="fq" placeholder="${v3 ? "Usuário ou #ID (ex.: enzola ou #0427)" : "Usuário do seu amigo (ex.: enzola)"}" value="${esc(fr.q)}"></span><button class="btn" data-fr="search">${ic("userplus")}Buscar</button></div>${found}</div>
@@ -145,7 +145,7 @@ async function openChat(uid) {
   if (!caps.v3) return toast("Rode a migracao.sql para ativar as mensagens.");
   const p = pOf(uid);
   chat = { uid, msgs: null };
-  modalShell(`<div class="chat-h"><a class="fhead" href="#amigo/${uid}" data-close><span class="av xs">${avatar(p.avatar)}</span><b>${esc(pName(p))}</b></a></div>
+  modalShell(`<div class="chat-h"><a class="fhead" href="#amigo/${uid}" data-close><span class="av xs">${avatar(p.avatar)}</span><b>${esc(pName(p))}</b></a><span class="grow"></span><button class="iconbtn" data-ligar="${uid}" aria-label="Ligar" title="Ligar">${ic("phone")}</button><button class="iconbtn" data-ligar="${uid}:v" aria-label="Chamada de vídeo" title="Chamada de vídeo">📹</button></div>
     <div class="chat-list" id="chat-list"><div class="sk" style="height:40px;width:60%;border-radius:14px"></div><div class="sk" style="height:40px;width:50%;border-radius:14px;margin-left:auto"></div></div>
     <form class="chat-form" id="chat-form"><textarea id="chat-in" rows="1" maxlength="1000" placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`, false);
   $(".modal").classList.add("chat");
@@ -199,14 +199,16 @@ const NTXT = {
   like: n => `<b>${esc(pName(pOf(n.actor)))}</b> curtiu sua publicação`,
   comment: n => `<b>${esc(pName(pOf(n.actor)))}</b> comentou na sua publicação${n.payload.text ? `<span class="nnote">“${esc(n.payload.text)}”</span>` : ""}`,
   transfer: n => { const w = `<b>${esc(pName(pOf(n.actor)))}</b>`, e = n.payload && n.payload.ev; return e === "accept" ? `${w} aceitou sua proposta 🎉` : e === "decline" ? `${w} recusou sua proposta` : e === "trade" ? `${w} propôs uma troca de fotos 🔁` : `${w} enviou um presente pra você 🎁` },
+  ring: n => `<b>${esc((n.payload && n.payload.who) || pName(pOf(n.actor)))}</b> ${n.payload && n.payload.video ? "fez uma chamada de vídeo" : "te ligou"} 📞`,
   pix: n => { const P = n.payload || {}, c = P.coins || 0, u = P.user ? "@" + P.user : pName(pOf(n.actor)); return `<span class="nt-pix"><b>Pix recebido</b><span>Pix no valor de <strong>${c} ${c === 1 ? "Enzola Coin" : "Enzola Coins"}</strong> recebido de <strong>${esc(u)}</strong>.</span>${P.msg ? `<span class="nnote">“${esc(P.msg)}”</span>` : ""}</span>` },
   call: n => `<b>${esc((n.payload && n.payload.who) || pName(pOf(n.actor)))}</b> entrou numa call no grupo <b>${esc((n.payload && n.payload.name) || "")}</b> 🎧`,
   duel: n => { const w = `<b>${esc(pName(pOf(n.actor)))}</b>`, e = n.payload && n.payload.ev; return e === "accept" ? `${w} aceitou seu duelo de cartas ⚔️` : e === "decline" ? `${w} recusou seu duelo de cartas` : `${w} desafiou você pro Duelo de Cartas ⚔️` },
 };
-const NICON = { pix: "gift", call: "headset", poke: "hand", suggest: "gift", message: "message", friend_request: "userplus", friend_accept: "users", tag: "userplus", like: "heart", comment: "message", duel: "layers", transfer: "gift" };
+const NICON = { ring: "phone", pix: "gift", call: "headset", poke: "hand", suggest: "gift", message: "message", friend_request: "userplus", friend_accept: "users", tag: "userplus", like: "heart", comment: "message", duel: "layers", transfer: "gift" };
 function nActions(n) {
   const a = n.actor;
   if (n.kind === "poke") return `<button class="btn ghost sm" data-fr="poke" data-id="${a}">${ic("hand")}Cutucar de volta</button>`;
+  if (n.kind === "ring") return `<button class="btn ghost sm" data-ligar="${a}">${ic("phone")}Ligar de volta</button>`;
   if (n.kind === "pix") return `<a class="btn ghost sm" href="#pacote/bank/extrato">Ver no Enzola Bank</a>`;
   if (n.kind === "call") return `<button class="btn ghost sm" data-go="salas">${ic("headset")}Ir para a call</button>`;
   if (n.kind === "message") return `<button class="btn ghost sm" data-fr="chat" data-id="${a}">${ic("message")}Responder</button>`;
@@ -256,6 +258,7 @@ async function onNotif(n) {
   const who = pName(pOf(n.actor));
   const txt = { poke: `${who} cutucou você! 👉`, suggest: `${who} sugeriu ${n.payload && n.payload.name || "um jogo"} para você`, message: `Nova mensagem de ${who}`, friend_request: `${who} quer ser seu amigo`, friend_accept: `${who} aceitou seu pedido de amizade`, tag: `${who} marcou você`, like: `${who} curtiu sua publicação`, transfer: n.payload && n.payload.ev === "accept" ? `${who} aceitou sua proposta 🎉` : n.payload && n.payload.ev === "decline" ? `${who} recusou sua proposta` : n.payload && n.payload.ev === "trade" ? `${who} propôs uma troca de fotos 🔁` : `${who} enviou um presente pra você 🎁`, duel: n.payload && n.payload.ev === "accept" ? `${who} aceitou seu duelo de cartas ⚔️` : n.payload && n.payload.ev === "decline" ? `${who} recusou o duelo` : `${who} desafiou você pro Duelo de Cartas ⚔️`, comment: `${who} comentou na sua publicação` }[n.kind];
   if (n.kind === "message" && chat && chat.uid === n.actor && $("#chat-list")) return;
+  if (n.kind === "ring") { if (typeof lgIncoming === "function") lgIncoming(n.actor, n.payload && n.payload.video, n.created_at); return }
   if (n.kind === "pix") { pixPop(n); if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() }); return }
   if (txt) { toast(txt); sysNotify("Jogos Enzola", txt) }
   if (n.kind === "transfer" && typeof xfLoad === "function") xfLoad();
@@ -378,7 +381,7 @@ function renderFriendPage() {
   </div>
   ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
   <div class="fp-acts">
-    ${v3 ? `<button class="btn" data-fr="chat" data-id="${uid}">${ic("message")}Mensagem${unread ? ` <span class="ubadge light">${unread}</span>` : ""}</button>
+    ${v3 ? `<button class="btn" data-fr="chat" data-id="${uid}">${ic("message")}Mensagem${unread ? ` <span class="ubadge light">${unread}</span>` : ""}</button><button class="btn ghost" data-ligar="${uid}">${ic("phone")}Ligar</button><button class="btn ghost" data-ligar="${uid}:v">📹 Vídeo</button>
     <button class="btn ghost" data-fr="poke" data-id="${uid}">${ic("hand")}Cutucar</button>
     <button class="btn ghost" data-fr="duel" data-id="${uid}">⚔️ Desafiar</button>
     <button class="btn ghost" data-fr="xfgift" data-id="${uid}">🎁 Presentear</button>
