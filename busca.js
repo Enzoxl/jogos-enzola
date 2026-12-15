@@ -3,7 +3,7 @@ const GS_PAGES = [
   ["inicio", "🏠", "Feed / Início", "publicações stories aura termo missões"], ["catalogo", "🎮", "Meu catálogo", "jogos zerados biblioteca nota"],
   ["desejos", "💸", "Lista de desejos", "preços promoção comprar"], ["tier", "🏆", "Tier list", "ranking s a b c d"], ["galeria", "🖼️", "Galeria", "capas imagem"],
   ["minigames", "🕹️", "Minigames", "jogos moedas arcade"], ["grupos", "💬", "Grupos e chamadas", "amigos chat call voz música"],
-  ["ferramentas", "🧰", "Ferramentas", "drive docs editor conversor calculadora"], ["pacote/estudo", "📚", "Matérias pra Estudo", "aulas escola estudar matemática português história geografia ciências inglês enem"], ["pc", "🖥️", "Montador de PC", "peças fps placa de vídeo processador"],
+  ["ferramentas", "🧰", "Ferramentas", "drive docs editor conversor calculadora"], ["pacote/bank", "🏦", "Enzola Bank", "banco moedas saldo extrato pix cripto cartão investir"], ["pacote/estudo", "📚", "Matérias pra Estudo", "aulas escola estudar matemática português história geografia ciências inglês enem"], ["pc", "🖥️", "Montador de PC", "peças fps placa de vídeo processador"],
   ["perfil", "👤", "Meu perfil", "avatar bio favoritos"], ["config", "⚙️", "Configurações", "senha tema privacidade notificações trailer tour"],
   ["trocas", "🔁", "Trocas do álbum", "figurinhas presente"],
 ];

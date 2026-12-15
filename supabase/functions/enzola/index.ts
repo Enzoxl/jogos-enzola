@@ -276,6 +276,7 @@ async function push(b: any) {
   else if (n.kind === "transfer") { const ev = P.ev || "gift"; title = ev === "gift" ? `${who} te mandou um presente 🎁` : ev === "trade" ? `${who} propôs uma troca 🔁` : ev === "accept" ? `${who} aceitou sua proposta` : `${who} recusou sua proposta`; body = ev === "gift" ? "Abra o Álbum para aceitar." : ev === "trade" ? "Troca de fotos do álbum: toque para ver." : ev === "accept" ? "Seu item foi trocado." : "O item voltou para você."; url = "#trocas"; tag = `xf-${P.tid || n.id}` }
   else if (n.kind === "call") { title = `${P.who || who} entrou numa call 🎧`; body = `No grupo ${P.name || "da galera"}. Bora entrar?`; url = "#salas"; tag = `call-${P.gid || ""}` }
   else if (n.kind === "friend_accept") { title = "Pedido aceito"; body = `${who} aceitou sua amizade.`; url = `#amigo/${n.actor}` }
+  else if (P.title) { title = String(P.title).slice(0, 90); body = String(P.body || "").slice(0, 160); url = /^#[\w\/-]*$/.test(String(P.url || "")) ? P.url : "#inicio"; tag = `${n.kind}-${n.id}` }   // avisos novos já chegam com título e texto prontos
   const keys = await vapidKeys();
   const res = await Promise.all(subs.map((s: any) => sendPush(s, { title, body, url, tag, nid: n.id }, keys).catch(() => 0)));
   return json({ sent: res.filter((x) => x >= 200 && x < 300).length });

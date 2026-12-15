@@ -270,3 +270,9 @@ alter table public.lesson_requests enable row level security;
 create policy lr_ins on public.lesson_requests for insert to authenticated with check (user_id = (select auth.uid()));
 create policy lr_sel on public.lesson_requests for select to authenticated using (is_site_admin() or user_id = (select auth.uid()));
 create policy lr_del on public.lesson_requests for delete to authenticated using (is_site_admin());
+
+-- ===== Enzola Bank (aplicado como migrações enzola_bank, aviso_pix e notif_kinds_call_pix) =====
+-- wallet_log.note, wallets.crypto; funções bank_statement, bank_summary, crypto_info/buy/sell (tabela crypto_prices,
+-- preço diário sorteado por crypto_today), bank_pix (1–500 por Pix, 1000/dia, gera notificação 'pix' com title/body/url).
+-- notifications_kind_check agora aceita também 'call' e 'pix'. A função "enzola" (push) usa payload.title/body/url
+-- para qualquer tipo de aviso novo.
