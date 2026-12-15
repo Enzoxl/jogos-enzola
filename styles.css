@@ -3558,3 +3558,7 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 /* adversários do Enzola Presidente: fotos quadradas inteiras no círculo */
 .el img.el-ai{object-fit:cover;object-position:50% 40%;background:#fff}
 .el .el-ac img.el-ai{width:72px;height:72px}
+.el-form{display:grid;grid-template-columns:1fr 92px;gap:8px}.el-f{display:grid;gap:4px;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.el-f.nm{grid-column:1/-1}
+.el-f input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid var(--line-2);background:rgba(0,0,0,.25);color:var(--fg);font:700 16px var(--f-body,inherit);text-transform:none;letter-spacing:0}.el-f input:focus{outline:2px solid #22c55e;border-color:transparent}
+.el-f.sig input{text-transform:uppercase;letter-spacing:.06em}.el-f.num input{text-align:center;font:900 20px var(--f-head)}
+.el-tip{margin:2px 0 0;font-size:12.5px;color:var(--muted)}

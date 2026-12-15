@@ -14,7 +14,11 @@
     hamster: { n: "Hamster", img: "cards/x-hamster.webp", p: "PRG — Partido da Rodinha Giratória", st: "Fofo e querido pelo povão", wk: 1.5, atk: "fofo" },
     galo: { n: "Galo de Casaco", img: "convite/c2.jpg", p: "PGC — Partido do Galo de Casaco", st: "Experiente e elegante", wk: 1.4, atk: "elegante", deb: 1.3 },
   };
-  const PARTS = ["PHE — Partido dos Hipopótamos Enzolas", "MEN — Movimento Enzola Nacional", "PAZ — Partido da Alegria e da Zoeira"];
+  const PARTS = ["PHE — Partido dos Hipopótamos Enzolas", "MEN — Movimento Enzola Nacional", "PAZ — Partido da Alegria e da Zoeira", "PDB — Partido do Biscoito (não é bolacha)", "PCM — Partido do Café com Moranguinho"];
+  /* partido e número livres: a pessoa digita o que quiser (as sugestões só preenchem os campos) */
+  function partFix() { if (E.sig == null) { const p = PARTS[E.part || 0].split(" — "); E.sig = p[0]; E.pn = p[1] } if (E.num == null || E.num === "") E.num = "77"; E.num = String(E.num) }
+  const SIG = () => (E.sig || "").trim() || "PHE";
+  const PART = () => SIG() + ((E.pn || "").trim() ? " — " + E.pn.trim() : "");
   const AREAS = { eco: ["💰", "Economia"], sau: ["🏥", "Saúde"], edu: ["📚", "Educação"], seg: ["🚓", "Segurança"], amb: ["🌳", "Meio ambiente"] };
   const CITIES = ["Salvador", "Recife", "Belo Horizonte", "Manaus", "Porto Alegre", "Fortaleza", "Curitiba", "Belém", "Goiânia", "São Luís", "Natal", "Cuiabá", "Florianópolis", "Campo Grande", "Teresina", "Maceió", "Vitória", "Aracaju", "Palmas", "Boa Vista", "Macapá", "Porto Velho", "Rio Branco", "João Pessoa", "Brasília", "Rio de Janeiro", "São Paulo"];
   const KEY = () => "eleicao:" + (user ? user.id : "x");
@@ -144,7 +148,7 @@
   function phaseName() { return { setup: "Montando a chapa", camp: `Campanha · Semana ${E.sem} de 6`, ev: `Campanha · Semana ${E.sem} de 6`, debate: "📺 Debate do SBT", apur: "🗳️ Apuração", minis: "🏛️ Montando o governo", gov: `Mandato · Ano ${E.ano} de 4`, dec: `Mandato · Ano ${E.ano} de 4`, ano: `Mandato · Ano ${E.ano} de 4`, fim: "Fim de jogo" }[E.f] || "" }
   function shell(body) {
     return `<div class="ar-game el">${mgHud("Enzola Presidente", [["Recorde", "el-best", hubBest("eleicao") || 0]])}
-      <div class="el-card"><img class="el-me" src="${ME}" alt="Enzola"><div><b>Enzola ${E.f !== "setup" ? E.num : ""}</b><small>${E.f !== "setup" ? esc(PARTS[E.part]) : "Candidato(a) à Presidência"}</small><em>${phaseName()}</em></div>${E.adv && !["gov", "dec", "ano", "fim", "minis"].includes(E.f) ? `<span class="el-vs">VS</span><img class="el-adv el-ai" src="${A().img}" alt="${esc(A().n)}">` : ""}</div>
+      <div class="el-card"><img class="el-me" src="${ME}" alt="Enzola"><div><b>Enzola ${E.f !== "setup" ? esc(E.num) : ""}</b><small>${E.f !== "setup" ? esc(PART()) : "Candidato(a) à Presidência"}</small><em>${phaseName()}</em></div>${E.adv && !["gov", "dec", "ano", "fim", "minis"].includes(E.f) ? `<span class="el-vs">VS</span><img class="el-adv el-ai" src="${A().img}" alt="${esc(A().n)}">` : ""}</div>
       ${bars()}<div class="el-body">${body}</div></div>`;
   }
   function feed() { return `<div class="el-feed" id="el-feed">${E.log.slice(-14).map(([t, c]) => `<p class="${c}">${t}</p>`).join("")}</div>` }
@@ -152,8 +156,12 @@
     if (!root) return; let b = "";
     if (E.f === "setup") {
       b = `<h3 class="el-h">Escolha seu adversário</h3><div class="el-advs">${Object.keys(ADV).map(k => `<button class="el-ac" data-el-adv="${k}" aria-pressed="${E.adv === k}"><img class="el-ai" src="${ADV[k].img}" alt=""><b>${ADV[k].n}</b><small>${ADV[k].st}</small></button>`).join("")}</div>
-        <h3 class="el-h">Seu partido</h3><div class="el-chips">${PARTS.map((p, i) => `<button data-el-part="${i}" aria-pressed="${E.part === i}">${p}</button>`).join("")}</div>
-        <h3 class="el-h">Seu número</h3><div class="el-chips">${[77, 88, 99, 69].map(n => `<button data-el-num="${n}" aria-pressed="${E.num === n}">${n}</button>`).join("")}</div>
+        <h3 class="el-h">Seu partido e número</h3>
+        <div class="el-form"><label class="el-f sig"><span>Sigla</span><input id="el-sig" maxlength="6" autocomplete="off" autocapitalize="characters" value="${esc(E.sig || "")}" placeholder="PHE"></label>
+          <label class="el-f num"><span>Número</span><input id="el-num" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(E.num || "")}" placeholder="77"></label>
+          <label class="el-f nm"><span>Nome do partido</span><input id="el-pn" maxlength="44" autocomplete="off" value="${esc(E.pn || "")}" placeholder="Partido dos Hipopótamos Enzolas"></label></div>
+        <p class="el-tip">Digite o que quiser, ou toque numa ideia:</p>
+        <div class="el-chips">${PARTS.map((p, i) => `<button data-el-part="${i}">${p}</button>`).join("")}</div>
         <h3 class="el-h">Sua bandeira principal</h3><div class="el-chips">${Object.keys(AREAS).map(k => `<button data-el-band="${k}" aria-pressed="${E.band === k}">${AREAS[k][0]} ${AREAS[k][1]}</button>`).join("")}</div>
         <button class="btn el-go" data-el="start" ${E.adv ? "" : "disabled"}>${E.adv ? "🚀 Lançar candidatura" : "Escolha um adversário"}</button>`;
     } else if (E.f === "camp") {
@@ -172,7 +180,7 @@
         <div class="el-ops">${r.o.map((o, i) => `<button class="el-op" data-el-deb="${i}">${o[0]}</button>`).join("")}</div>`;
     } else if (E.f === "apur") {
       b = `<div class="el-apur"><div class="el-logo">🗳️ APURAÇÃO · Presidente</div><p class="el-urn"><b id="el-urn">0,00%</b> das urnas apuradas</p>
-        <div class="el-cand"><img src="${ME}" alt=""><div><b>Enzola ${E.num}</b><i><b id="el-bm"></b></i></div><strong id="el-pm">0%</strong></div>
+        <div class="el-cand"><img src="${ME}" alt=""><div><b>Enzola ${esc(E.num)}</b><i><b id="el-bm"></b></i></div><strong id="el-pm">0%</strong></div>
         <div class="el-cand"><img class="el-ai" src="${A().img}" alt=""><div><b>${esc(A().n)}</b><i><b id="el-bo" class="o"></b></i></div><strong id="el-po">0%</strong></div>
         <div id="el-ares"></div></div>`;
     } else if (E.f === "minis") {
@@ -322,7 +330,7 @@
     E.anoTxt = txt; E.f = "ano"; save(); draw();
   }
   function mount(el) {
-    root = el; if (!load()) fresh(); busy = 0;
+    root = el; if (!load()) fresh(); partFix(); busy = 0;
     if (E.f === "apur" && E.end) E.f = "fim";
     draw();
   }
@@ -330,8 +338,7 @@
   document.addEventListener("click", e => {
     if (!root || !document.body.contains(root) || !E) return; let b;
     if ((b = e.target.closest("[data-el-adv]"))) { E.adv = b.dataset.elAdv; return draw() }
-    if ((b = e.target.closest("[data-el-part]"))) { E.part = +b.dataset.elPart; return draw() }
-    if ((b = e.target.closest("[data-el-num]"))) { E.num = +b.dataset.elNum; return draw() }
+    if ((b = e.target.closest("[data-el-part]"))) { const p = PARTS[+b.dataset.elPart].split(" — "); E.sig = p[0]; E.pn = p[1]; save(); return draw() }
     if ((b = e.target.closest("[data-el-band]"))) { E.band = b.dataset.elBand; return draw() }
     if ((b = e.target.closest("[data-el-act]"))) return act(b.dataset.elAct);
     if ((b = e.target.closest("[data-el-ev]"))) return evPick(+b.dataset.elEv);
@@ -340,13 +347,20 @@
     if ((b = e.target.closest("[data-el-dec]"))) return decPick(+b.dataset.elDec);
     if ((b = e.target.closest("[data-el]"))) {
       const a = b.dataset.el;
-      if (a === "start" && E.adv) { E.f = "camp"; E.o = 29 + Math.round(R(0, 8)); E.log = []; log(`🚀 Enzola ${E.num} lançou candidatura pelo ${PARTS[E.part].split(" — ")[0]}! Bandeira: ${AREAS[E.band][0]} ${AREAS[E.band][1]}.`, "great"); log(`${ADV[E.adv].n} (${ADV[E.adv].p.split(" — ")[0]}) começa na frente nas pesquisas.`, "opp"); log("— Semana 1 —", "sep"); save(); draw() }
+      if (a === "start" && E.adv) { E.sig = SIG().toUpperCase(); E.pn = (E.pn || "").trim(); E.num = /^\d{2}$/.test(E.num) && +E.num >= 10 ? E.num : "77"; E.f = "camp"; E.o = 29 + Math.round(R(0, 8)); E.log = []; log(`🚀 Enzola ${esc(E.num)} lançou candidatura pelo ${esc(SIG())}! Bandeira: ${AREAS[E.band][0]} ${AREAS[E.band][1]}.`, "great"); log(`${ADV[E.adv].n} (${ADV[E.adv].p.split(" — ")[0]}) começa na frente nas pesquisas.`, "opp"); log("— Semana 1 —", "sep"); save(); draw() }
       else if (a === "posse") { E.f = "minis"; log("🏛️ Posse em Brasília! Hora de montar os ministérios.", "great"); save(); draw() }
       else if (a === "perdeu") finish("perdeu");
       else if (a === "dec") decOpen();
       else if (a === "ano") { if (E.ano >= 4) return finish("fim"); E.ano++; E.dc = 0; E.f = "gov"; log(`— Ano ${E.ano} de mandato —`, "sep"); save(); draw() }
-      else if (a === "novo") { fresh(); save(); draw() }
+      else if (a === "novo") { const k = [E.sig, E.pn, E.num]; fresh(); [E.sig, E.pn, E.num] = k; partFix(); save(); draw() }
     }
+  });
+  document.addEventListener("input", e => {
+    if (!root || !E || E.f !== "setup") return; const t = e.target;
+    if (t.id === "el-sig") { const v = t.value.toUpperCase().replace(/[^A-ZÀ-Ú0-9]/g, "").slice(0, 6); if (v !== t.value) t.value = v; E.sig = v }
+    else if (t.id === "el-num") { const v = t.value.replace(/\D/g, "").slice(0, 2); if (v !== t.value) t.value = v; E.num = v }
+    else if (t.id === "el-pn") E.pn = t.value.slice(0, 44);
+    else return; save();
   });
   AR_EXT.eleicao = { mount, stop };
 })();
