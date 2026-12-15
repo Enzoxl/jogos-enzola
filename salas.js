@@ -133,10 +133,11 @@ function slRailHTML() {
   const pend = typeof frIn === "function" ? frIn().length : 0;
   const slHue = n => { let h = 0; for (const ch of String(n || "")) h = (h * 31 + ch.codePointAt(0)) % 360; return h };
   const home = `<button class="sl-srv home${sl.home ? " on" : ""}" data-sl="home" title="Amigos, pedidos e grupos" aria-label="Amigos" aria-pressed="${!!sl.home}">${ic("users")}${pend ? `<i class="sl-bd">${pend}</i>` : ""}</button><span class="sl-sep"></span>`;
-  return home + fr.groups.map(g => {
+  const ord = !!sl.ordering;
+  return home + grpSorted().map(g => {
     const ro = slRoster(g.id), n = Object.values(ro).reduce((a, l) => a + l.length, 0), who = Object.values(ro).flat().slice(0, 4).map(m => slName(slP(m.uid))).join(", ");
-    return `<button class="sl-srv${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}" style="--g1:${slHue(g.name)}${g.photo ? `;background:center/cover url('${esc(g.photo)}');color:transparent;text-shadow:none` : ""}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>`;
-  }).join("") + `<button class="sl-srv add" data-sl="newgroup" title="Novo grupo" aria-label="Novo grupo">+</button>`;
+    return (ord ? `<div class="sl-ordw" data-gid="${g.id}"><button class="sl-oa" data-sl="gmove:${g.id}|-1" aria-label="Subir ${esc(g.name)}">▲</button>` : "") + `<button class="sl-srv${ord ? " drag" : ""}${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}" style="--g1:${slHue(g.name)}${g.photo ? `;background:center/cover url('${esc(g.photo)}');color:transparent;text-shadow:none` : ""}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>` + (ord ? `<button class="sl-oa" data-sl="gmove:${g.id}|1" aria-label="Descer ${esc(g.name)}">▼</button></div>` : "");
+  }).join("") + (ord ? "" : `<button class="sl-srv add" data-sl="newgroup" title="Novo grupo" aria-label="Novo grupo">+</button>`) + (fr.groups.length > 1 ? `<button class="sl-ord${ord ? " on" : ""}" data-sl="gorder" title="${ord ? "Pronto" : "Mudar a ordem dos grupos"}" aria-label="${ord ? "Terminar de organizar" : "Mudar a ordem dos grupos"}" aria-pressed="${ord}">${ord ? "✓" : "⇅"}</button>` : "");
 }
 function slRender() {
   const el = $("#salas"); if (!el || !sl.open) return;
@@ -1065,6 +1066,9 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-sl]"); if (!b || !$("#salas") || $("#salas").hidden) return;
   const [a, v] = b.dataset.sl.split(":");
   if (a === "home") { sl.home = true; slRender(); slPill(); loadFriends(); return }
+  if (a === "gorder") { sl.ordering = !sl.ordering; slRender(); if (!sl.ordering) toast("Ordem dos grupos salva."); return }
+  if (a === "gmove") { const [gid, d] = v.split("|"); grpMove(gid, +d); return }
+  if (sl.ordering && a === "srv") return;   // organizando: tocar no grupo não abre
   if (a === "srv") { sl.home = false; slPill(); if (v === sl.gid) { sl.pane = "list"; slRender(); return } const old = sl.gid; sl.gid = v; sl.ch = "geral"; sl.pane = "list"; sl.draft = ""; sl.elsewhere = null; slEnter(v); if (old) slDrop(old); slSync(v); slRender() }
   else if (a === "ch") { sl.ch = v; sl.pane = "main"; const el = $("#salas .sl"); if (el) el.dataset.pane = "main"; slRenderList(); slRenderMain() }
   else if (a === "back") { sl.pane = "list"; const el = $("#salas .sl"); if (el) el.dataset.pane = "list" }
@@ -1141,3 +1145,51 @@ async function slNetTest(box, btn) {
   txt.turn = relay > 0 ? "Disponível — funciona até em 4G e redes com firewall." : SL.noTurn ? "Não configurado no site. Quem estiver em 4G ou atrás de firewall pode não conectar. (Administrador: configure CF_TURN_KEY_ID e CF_TURN_API_TOKEN na função enzola.)" : "Não respondeu agora. Se a chamada não conectar, tente pelo Wi-Fi.";
   paint(); btn.disabled = false;
 }
+
+/* ---------- ordem dos grupos (salva na conta: vale no celular e no PC) ---------- */
+function grpOrder() { const s = (profile && profile.settings && profile.settings.gorder) || lsGet("gorder:" + (user ? user.id : "x")); return Array.isArray(s) ? s : [] }
+function grpSorted() {
+  const o = grpOrder(), pos = id => { const i = o.indexOf(id); return i < 0 ? 1e6 : i };
+  return fr.groups.map((g, i) => [g, i]).sort((a, b) => pos(a[0].id) - pos(b[0].id) || a[1] - b[1]).map(x => x[0]);
+}
+let grpSaveT = null;
+function grpSetOrder(ids) {
+  lsSet("gorder:" + (user ? user.id : "x"), ids);
+  if (profile) { profile.settings = { ...(profile.settings || {}), gorder: ids }; clearTimeout(grpSaveT); grpSaveT = setTimeout(() => { try { if (typeof saveProfile === "function" && sb) saveProfile({ settings: profile.settings }) } catch (e) { } }, 800) }
+}
+function grpMove(id, d) {
+  const ids = grpSorted().map(g => g.id), i = ids.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]]; grpSetOrder(ids); slRender();
+  const f = document.querySelector(`.sl-ordw[data-gid="${id}"] [data-sl="gmove:${id}|${d}"]`); if (f) f.focus();
+}
+/* arrastar com o dedo ou o mouse enquanto organiza; segurar um grupo por meio segundo também começa a organizar */
+(function () {
+  let drag = null, press = null, px = 0, py = 0;
+  document.addEventListener("pointerdown", e => {
+    const w = e.target.closest && e.target.closest(".sl-rail .sl-ordw"); 
+    if (!w) {
+      const b = e.target.closest && e.target.closest(".sl-rail .sl-srv[data-sl^='srv:']");
+      if (b && !sl.ordering && fr.groups.length > 1) { clearTimeout(press); px = e.clientX; py = e.clientY; press = setTimeout(() => { press = "fired"; sl.ordering = true; slRender(); if (navigator.vibrate) try { navigator.vibrate(20) } catch (er) { } toast("Arraste os grupos ou use ▲ ▼. Toque em ✓ quando terminar.") }, 550) }
+      return;
+    }
+    if (e.target.closest(".sl-oa")) return;
+    drag = { w, id: w.dataset.gid, y: e.clientY, moved: false, rail: w.parentElement };
+    w.classList.add("dragging"); try { w.setPointerCapture(e.pointerId) } catch (er) { }
+  });
+  document.addEventListener("pointermove", e => {
+    if (press && press !== "fired" && typeof press === "number" && (Math.abs(e.clientX - px) > 8 || Math.abs(e.clientY - py) > 8)) { clearTimeout(press); press = null }
+    if (!drag) return; e.preventDefault();
+    const items = [...drag.rail.querySelectorAll(".sl-ordw")].filter(x => x !== drag.w);
+    const after = items.find(x => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2 });
+    if (after) { if (after.previousElementSibling !== drag.w) drag.rail.insertBefore(drag.w, after) } else { const last = items[items.length - 1]; if (last && last.nextElementSibling !== drag.w) last.after(drag.w) }
+    drag.moved = true;
+  }, { passive: false });
+  const end = () => {
+    if (typeof press === "number") clearTimeout(press); press = null;
+    if (!drag) return; const d = drag; drag = null; d.w.classList.remove("dragging");
+    if (d.moved) { grpSetOrder([...d.rail.querySelectorAll(".sl-ordw")].map(x => x.dataset.gid)); slRender() }
+  };
+  document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+  // depois de segurar para organizar, o clique que vem em seguida não deve abrir o grupo
+  document.addEventListener("click", e => { if (press === "fired" && e.target.closest && e.target.closest(".sl-rail")) { e.stopPropagation(); e.preventDefault(); press = null } }, true);
+})();

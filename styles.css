@@ -3907,3 +3907,16 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .subnav .sn-search:hover{background:color-mix(in srgb,var(--accent) 26%,transparent)}
 @media (min-width:901px){#catalogo .cat-gs{display:none}}
 @media (max-width:900px){.subnav .sn-search{display:none}}
+/* organizar a ordem dos grupos */
+.sl-ord{width:36px;height:36px;margin-top:2px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font:700 16px/1 system-ui;cursor:pointer;flex:none}
+.sl-ord:hover{color:var(--text);border-color:var(--accent)}
+.sl-ord.on{background:#22c55e;border-color:#22c55e;color:#06260f}
+.sl-ordw{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;border-radius:18px;background:color-mix(in srgb,var(--accent) 10%,transparent);touch-action:none;transition:transform .15s,box-shadow .15s}
+.sl-ordw.dragging{transform:scale(1.06);box-shadow:0 10px 30px rgba(0,0,0,.45);background:color-mix(in srgb,var(--accent) 22%,transparent);z-index:2}
+.sl-ordw .sl-srv.drag{cursor:grab;animation:slWig .5s ease-in-out infinite alternate}
+.sl-ordw.dragging .sl-srv.drag{cursor:grabbing;animation:none}
+@keyframes slWig{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.sl-oa{width:28px;height:20px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;padding:0}
+.sl-oa:hover,.sl-oa:focus-visible{background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.sl-ordw:first-of-type .sl-oa:first-child,.sl-ordw:last-of-type .sl-oa:last-child{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.sl-ordw .sl-srv.drag{animation:none}}
