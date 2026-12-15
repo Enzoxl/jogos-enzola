@@ -12,11 +12,11 @@ const labCls = n => n.length > 8 ? " xl" : n.length > 5 ? " md" : n.length > 3 ?
 const TIERS = [["S", "#F28B82"], ["A", "#F6B26B"], ["B", "#F5DC78"], ["C", "#A8D5A2"], ["D", "#9CC0F5"]];
 const PLATS = ["PC", "PlayStation", "Xbox", "Switch", "Outro"];
 const PLATCOL = { "PC": "#6C93FF", "PlayStation": "#4F8BE8", "Xbox": "#4ADE9B", "Switch": "#FF7A7A", "Outro": "#A88BFA" };
-const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "resumo", "idiomas", "config", "pc", "pacote"];
+const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "idiomas", "config", "pc", "pacote"];
 // aba "Jogos": Catálogo, Galeria, Tier List, Lista de desejos, Resumo e Montador de PC ficam juntos, com submenu
-const CAT_SUBS = ["catalogo", "galeria", "tier", "desejos", "resumo", "pc"];
+const CAT_SUBS = ["catalogo", "galeria", "tier", "desejos", "pc"];
 // endereços amigáveis (#jogos, #minigames, #grupos) — os ids internos continuam os mesmos para não quebrar links antigos
-const TAB_ALIAS = { ferramentas: () => "pacote", jogos: () => lsGet("jogos-sub") || "catalogo", minigames: () => "idiomas", grupos: () => "salas", galeria: () => "galeria", tierlist: () => "tier" };
+const TAB_ALIAS = { ferramentas: () => "pacote", jogos: () => (lsGet("jogos-sub") === "resumo" ? "" : lsGet("jogos-sub")) || "catalogo", minigames: () => "idiomas", grupos: () => "salas", galeria: () => "galeria", tierlist: () => "tier", resumo: () => "catalogo" };
 const NEW_COLS = ["hours", "metacritic", "playtime", "rawg_id", "steam_id", "target_price", "price", "price_checked_at"];
 const PRICE_TTL = 12 * 3600 * 1000;
 const PRESETS = [
