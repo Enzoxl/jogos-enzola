@@ -145,3 +145,16 @@ create policy "drive ler a propria pasta" on storage.objects for select to authe
 create policy "drive enviar na propria pasta" on storage.objects for insert to authenticated with check (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text);
 create policy "drive editar na propria pasta" on storage.objects for update to authenticated using (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text) with check (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text);
 create policy "drive apagar na propria pasta" on storage.objects for delete to authenticated using (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text);
+
+-- Feed: vídeo e áudio nos posts; vídeo e música nos stories (dez/2026)
+alter table public.posts add column if not exists video text, add column if not exists audio text;
+alter table public.stories add column if not exists video text, add column if not exists music jsonb;
+alter table public.posts drop constraint if exists posts_check;
+alter table public.posts add constraint posts_check check (char_length(body) > 0 or image is not null or video is not null or audio is not null);
+alter table public.posts add constraint posts_media_check check ((video is null or char_length(video) <= 500) and (audio is null or char_length(audio) <= 500));
+alter table public.stories drop constraint if exists stories_check;
+alter table public.stories add constraint stories_check check (image is not null or video is not null or char_length(caption) > 0 or music is not null);
+alter table public.stories add constraint stories_media_check check ((video is null or char_length(video) <= 500) and (music is null or pg_column_size(music) <= 1500));
+update storage.buckets set file_size_limit = 26214400,
+  allowed_mime_types = array['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime','audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/x-m4a','audio/aac']
+  where id = 'social';

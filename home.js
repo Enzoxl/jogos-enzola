@@ -45,8 +45,9 @@ function hmResize(file, max = 1080) {
 }
 async function hmUpload(blob) {
   const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "" + Math.random().toString(16).slice(2));
-  const path = `${user.id}/${id}.jpg`;
-  const { error } = await sb.storage.from("social").upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" });
+  const type = String(blob.type || "image/jpeg").split(";")[0] || "image/jpeg", ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "audio/webm": "weba", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/wav": "wav", "audio/aac": "aac" }[type] || "bin";
+  const path = `${user.id}/${id}.${ext}`;
+  const { error } = await sb.storage.from("social").upload(path, blob, { contentType: type, cacheControl: "31536000" });
   if (error) throw error;
   return sb.storage.from("social").getPublicUrl(path).data.publicUrl;
 }
@@ -102,7 +103,7 @@ async function hmLoad(force) {
     const now = Date.now(), all = s.data || [];
     hm.stories = all.filter(x => new Date(x.expires_at).getTime() > now);
     const old = all.filter(x => x.user_id === user.id && new Date(x.expires_at).getTime() <= now);   // limpa seus stories vencidos
-    if (old.length) { old.forEach(o => hmRemoveFile(o.image)); sb.from("stories").delete().in("id", old.map(o => o.id)).then(() => { }) }
+    if (old.length) { old.forEach(o => { hmRemoveFile(o.image); if (o.video) hmRemoveFile(o.video) }); sb.from("stories").delete().in("id", old.map(o => o.id)).then(() => { }) }
     const ids = hm.posts.map(x => x.id); hm.likes = {}; hm.comments = {};
     if (ids.length) {
       const [l, c] = await Promise.all([sb.from("post_likes").select("post_id,user_id").in("post_id", ids), sb.from("post_comments").select("*").in("post_id", ids).order("created_at", { ascending: true })]);
@@ -137,7 +138,7 @@ function hmPostHTML(p) {
   const comments = open ? `<div class="hm-cl">${cm.map(c => `<div class="hm-c">${hmAv(c.user_id, "xs")}<div class="hm-cb"><b>${esc(pName(hmWho(c.user_id)))}</b> ${hmRich(c.body)}<span class="muted"> · ${rel(c.created_at)}</span></div>${c.user_id === user.id || p.user_id === user.id || hmAdm ? `<button class="iconbtn sm" data-hm="delc" data-id="${c.id}" data-p="${p.id}" aria-label="Apagar comentário">${ic("x")}</button>` : ""}</div>`).join("") || `<p class="muted hm-nc">Seja o primeiro a comentar.</p>`}
     <form class="hm-cf" data-hm-form="${p.id}"><input type="text" maxlength="500" placeholder="Escreva um comentário…" aria-label="Comentário" autocomplete="off"><button class="btn sm" type="submit">${ic("send")}</button></form></div>` : "";
   return `<article class="hm-post panel" data-pid="${p.id}"><header class="hm-ph">${hmAv(p.user_id, "md")}<div class="hm-pn">${name}<span class="muted">${rel(p.created_at)}</span></div>${p.user_id === user.id || hmAdm ? `<button class="iconbtn" data-hm="delp" data-id="${p.id}" aria-label="Apagar publicação">${ic("trash")}</button>` : ""}</header>
-    ${tg.length ? `<p class="hm-tags">${ic("users")}com ${tg.map(t => `<a href="${isFriend(t) ? "#amigo/" + t : "#inicio"}">${esc(pName(hmWho(t)))}</a>`).join(", ")}</p>` : ""}${p.body ? `<p class="hm-body">${hmRich(p.body)}</p>` : ""}${p.image ? `<img class="hm-img" src="${esc(p.image)}" alt="Foto da publicação" loading="lazy" data-hm="zoom" data-src="${esc(p.image)}">` : ""}
+    ${tg.length ? `<p class="hm-tags">${ic("users")}com ${tg.map(t => `<a href="${isFriend(t) ? "#amigo/" + t : "#inicio"}">${esc(pName(hmWho(t)))}</a>`).join(", ")}</p>` : ""}${p.body ? `<p class="hm-body">${hmRich(p.body)}</p>` : ""}${p.image ? `<img class="hm-img" src="${esc(p.image)}" alt="Foto da publicação" loading="lazy" data-hm="zoom" data-src="${esc(p.image)}">` : ""}${p.video ? `<video class="hm-vid" src="${esc(p.video)}" controls playsinline preload="metadata"></video>` : ""}${p.audio ? `<div class="hm-aud post">🎤 <audio src="${esc(p.audio)}" controls preload="none"></audio></div>` : ""}
     <div class="hm-acts"><button class="hm-act${liked ? " on" : ""}" data-hm="like" data-id="${p.id}" aria-pressed="${liked}" aria-label="Curtir">${ic("heart")}<span>${likes.length || ""}</span></button>
       <button class="hm-act" data-hm="cm" data-id="${p.id}" aria-expanded="${open}" aria-label="Comentários">${ic("message")}<span>${cm.length || ""}</span></button></div>${comments}</article>`;
 }
@@ -229,9 +230,10 @@ function renderHome() {
   el.innerHTML = `${hmPromo()}${hmIntro()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
     <div class="hm-compose panel"><div class="hm-cr">${hmAv(user.id, "md")}<textarea id="hm-text" rows="2" maxlength="2000" placeholder="O que você está jogando ou pensando, ${esc(nick())}?" aria-label="Nova publicação"></textarea></div>
       ${hm.imgUrl ? `<div class="hm-prev"><img src="${hm.imgUrl}" alt="Prévia"><button class="iconbtn" data-hm="rmimg" aria-label="Remover foto">${ic("x")}</button></div>` : ""}
+      ${hm.media ? `<div class="hm-prev ${hm.media.kind}">${hm.media.kind === "video" ? `<video src="${hm.media.url}" controls playsinline preload="metadata"></video>` : `<div class="hm-aud">🎤 <audio src="${hm.media.url}" controls preload="metadata"></audio></div>`}<button class="iconbtn" data-hm="rmmedia" aria-label="Remover">${ic("x")}</button></div>` : ""}
       ${hm.tags.length ? `<div class="hm-chips">${hm.tags.map(t => `<button class="hm-chip" data-hm="tag" data-id="${t}" aria-label="Remover marcação">${esc(pName(hmWho(t)))} ${ic("x")}</button>`).join("")}</div>` : ""}
       ${hm.tagOpen ? `<div class="hm-pick" role="group" aria-label="Marcar amigos">${frAccepted().length ? frAccepted().map(f => { const id = other(f), on = hm.tags.includes(id); return `<button class="hm-pk${on ? " on" : ""}" data-hm="tag" data-id="${id}" aria-pressed="${on}">${hmAv(id, "xs")}<span>${esc(pName(pOf(id)))}</span>${on ? ic("check") : ""}</button>` }).join("") : `<span class="muted">Adicione amigos para poder marcá-los.</span>`}</div>` : ""}
-      <div class="hm-cb2"><div class="hm-l"><label class="btn ghost sm hm-file">${ic("image")}Foto<input type="file" id="hm-file" accept="image/*" hidden></label><button class="btn ghost sm" data-hm="tagtoggle" aria-expanded="${hm.tagOpen}">${ic("userplus")}Marcar</button></div><button class="btn sm" data-hm="post"${hm.busy ? " disabled" : ""}>${ic("send")}Publicar</button></div></div>
+      <div class="hm-cb2"><div class="hm-l"><label class="btn ghost sm hm-file">${ic("image")}Foto<input type="file" id="hm-file" accept="image/*" hidden></label><label class="btn ghost sm hm-file">🎬 Vídeo<input type="file" id="hm-vfile" accept="video/*" hidden></label><button class="btn ghost sm" data-hm="cam">📷 Câmera</button><button class="btn ghost sm" data-hm="mic">🎤 Áudio</button><button class="btn ghost sm" data-hm="tagtoggle" aria-expanded="${hm.tagOpen}">${ic("userplus")}Marcar</button></div><button class="btn sm" data-hm="post"${hm.busy ? " disabled" : ""}>${ic("send")}Publicar</button></div></div>
     <div class="hm-feed">${hm.posts.length ? hm.posts.map(hmPostHTML).join("") : `<div class="panel empty"><b>Nada por aqui ainda</b>Publique algo ou adicione amigos para ver as novidades deles.<br><a class="btn sm" href="#amigos">Encontrar amigos</a></div>`}</div>`;
   if (hm.focus) hmFocusRun();
 }
@@ -277,15 +279,17 @@ function hmPromo() {
 /* ---------- ações ---------- */
 async function hmPost() {
   if (hm.busy) return; const t = ($("#hm-text") || {}).value || "";
-  if (!t.trim() && !hm.img) { toast("Escreva algo ou escolha uma foto."); return }
+  if (!t.trim() && !hm.img && !hm.media) { toast("Escreva algo ou escolha uma foto, vídeo ou áudio."); return }
   if (hateCheck(t)) { toast(HATE_MSG); return }
   hm.busy = true; renderHome();
   try {
-    const image = hm.img ? await hmUpload(hm.img) : null;
-    const { data, error } = await sb.from("posts").insert({ body: t.trim(), image, tags: [...new Set([...hm.tags, ...hmMentioned(t)])] }).select().single();
-    if (error) throw error;
-    hm.posts.unshift(data); hm.img = null; hm.imgUrl = ""; hm.tags = []; hm.tagOpen = false; toast("Publicado!");
-  } catch (e) { toast(isHateErr(e) ? HATE_MSG : "Não foi possível publicar agora.") }
+    const image = hm.img ? await hmUpload(hm.img) : null, med = hm.media ? await hmUpload(hm.media.blob) : null;
+    const row = { body: t.trim(), image, tags: [...new Set([...hm.tags, ...hmMentioned(t)])] };
+    if (med) row[hm.media.kind] = med;
+    const { data, error } = await sb.from("posts").insert(row).select().single();
+    if (error) { if (med) hmRemoveFile(med); throw error }
+    hm.posts.unshift(data); hm.img = null; hm.imgUrl = ""; if (hm.media) { URL.revokeObjectURL(hm.media.url); hm.media = null } hm.tags = []; hm.tagOpen = false; toast("Publicado!");
+  } catch (e) { toast(isHateErr(e) ? HATE_MSG : /payload|too large|size/i.test((e && e.message) || "") ? "Arquivo grande demais (máximo 25 MB)." : "Não foi possível publicar agora.") }
   hm.busy = false; renderHome();
 }
 async function hmLike(id) {
@@ -309,19 +313,21 @@ async function hmDelComment(id, pid) {
 async function hmDelPost(id) {
   const p = hm.posts.find(x => x.id === id); if (!p || !confirm(p.user_id === user.id ? "Apagar esta publicação?" : "Apagar a publicação de outra pessoa (como administrador)?")) return;
   const { error } = await sb.from("posts").delete().eq("id", id); if (error) { toast("Não foi possível apagar."); return }
-  if (p.image) hmRemoveFile(p.image); hm.posts = hm.posts.filter(x => x.id !== id); renderHome();
+  [p.image, p.video, p.audio].forEach(u => { if (u) hmRemoveFile(u) }); hm.posts = hm.posts.filter(x => x.id !== id); renderHome();
 }
 
 /* ---------- stories ---------- */
 function hmOvl() { let b = $("#hm-ovl"); if (!b) { b = document.createElement("div"); b.id = "hm-ovl"; b.className = "hm-ovl"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); document.body.append(b); document.documentElement.classList.add("lg-open") } return b }
-function hmCloseOvl() { if (hm.sv && hm.sv.t) clearTimeout(hm.sv.t); hm.sv = null; hm.sc = null; const b = $("#hm-ovl"); if (b) b.remove(); document.documentElement.classList.remove("lg-open"); if (tab === "inicio") renderHome() }
+function hmCloseOvl() { if (typeof mdMusicStop === "function") mdMusicStop(); if (hm.sv && hm.sv.t) clearTimeout(hm.sv.t); hm.sv = null; hm.sc = null; const b = $("#hm-ovl"); if (b) b.remove(); document.documentElement.classList.remove("lg-open"); if (tab === "inicio") renderHome() }
 function hmNewStory() {
-  hm.sc = { img: null, url: "", bg: 0, busy: false, tags: [], tagOpen: false };
+  hm.sc = { img: null, url: "", vid: null, vurl: "", music: null, bg: 0, busy: false, tags: [], tagOpen: false };
   hmOvl().innerHTML = `<div class="hm-sc"><button class="iconbtn hm-x" data-hm="close" aria-label="Fechar">${ic("x")}</button><h3>Novo story</h3><p class="muted">Some em 24 horas. Só seus amigos veem.</p>
     <div class="hm-scv" id="hm-scv" style="background:${HM_BG[0]}"><textarea id="hm-sct" maxlength="300" rows="4" placeholder="Escreva algo…" aria-label="Texto do story"></textarea></div>
     <div class="hm-bgs">${HM_BG.map((b, i) => `<button class="hm-bg${i ? "" : " on"}" style="background:${b}" data-hm="bg" data-i="${i}" aria-label="Cor ${i + 1}"></button>`).join("")}</div>
     <div class="hm-stg" id="hm-stg">${hmScTags()}</div>
-    <div class="hm-cb2"><label class="btn ghost sm hm-file">${ic("camera")}Usar foto<input type="file" id="hm-sfile" accept="image/*" hidden></label><button class="btn" data-hm="poststory" id="hm-sgo">Postar story</button></div></div>`;
+    <div class="hm-smus" id="hm-smus"></div>
+    <div class="hm-cb2 hm-scb"><div class="hm-l"><label class="btn ghost sm hm-file">${ic("image")}Foto ou vídeo<input type="file" id="hm-sfile" accept="image/*,video/*" hidden></label><button class="btn ghost sm" data-hm="scam">📷 Câmera</button><button class="btn ghost sm" data-hm="smusic">🎵 Música</button></div><button class="btn" data-hm="poststory" id="hm-sgo">Postar story</button></div></div>`;
+  mdMusicPaint();
 }
 /* marcar amigos no story */
 function hmScTags() {
@@ -334,16 +340,18 @@ function hmScTags() {
 function hmScTagsPaint() { const b = $("#hm-stg"); if (b) b.innerHTML = hmScTags() }
 function hmScPaint() {
   const v = $("#hm-scv"), s = hm.sc; if (!v) return;
-  v.style.background = s.url ? `#000 url('${s.url}') center/cover` : HM_BG[s.bg];
+  v.style.background = s.url ? `#000 url('${s.url}') center/cover` : s.vurl ? "#000" : HM_BG[s.bg];
+  let pv = v.querySelector("video.hm-scvid"); if (s.vurl) { if (!pv) { pv = document.createElement("video"); pv.className = "hm-scvid"; pv.muted = true; pv.loop = true; pv.playsInline = true; pv.autoplay = true; v.prepend(pv) } if (pv.src !== s.vurl) { pv.src = s.vurl; pv.play().catch(() => { }) } } else if (pv) pv.remove();
   document.querySelectorAll(".hm-bg").forEach((b, i) => b.classList.toggle("on", i === s.bg));
 }
 async function hmPostStory() {
   const s = hm.sc; if (!s || s.busy) return; const cap = ($("#hm-sct") || {}).value || "";
-  if (!cap.trim() && !s.img) { toast("Escreva algo ou escolha uma foto."); return }
+  if (!cap.trim() && !s.img && !s.vid && !s.music) { toast("Escreva algo, escolha uma foto/vídeo ou uma música."); return }
   s.busy = true; const g = $("#hm-sgo"); if (g) { g.disabled = true; g.textContent = "Postando…" }
   try {
-    const image = s.img ? await hmUpload(s.img) : null;
+    const image = s.img ? await hmUpload(s.img) : null, video = s.vid ? await hmUpload(s.vid) : null;
     const row = { image, caption: cap.trim(), bg: s.bg }; let tagsOk = true;
+    if (video) row.video = video; if (s.music) row.music = s.music;
     let r = await sb.from("stories").insert(s.tags.length ? { ...row, tags: s.tags } : row).select().single();
     if (r.error && s.tags.length && /tags|schema cache|column/i.test(r.error.message || "")) { tagsOk = false; r = await sb.from("stories").insert(row).select().single() }
     const { data, error } = r; if (error) throw error; hm.stories.push(data);
@@ -364,10 +372,10 @@ function hmShowStory() {
   const w = hmWho(v.uid);
   hmOvl().innerHTML = `<div class="hm-sv"><div class="hm-bars">${v.list.map((_, j) => `<i class="${j < v.i ? "done" : j === v.i ? "run" : ""}"><b style="${j === v.i ? `animation-duration:${HM_STORY_MS}ms` : ""}"></b></i>`).join("")}</div>
     <div class="hm-svh">${hmAv(v.uid, "sm")}<div><b>${esc(pName(w))}</b><span>${rel(s.created_at)}</span></div><span class="grow"></span>${v.uid === user.id ? `<button class="iconbtn" data-hm="delstory" aria-label="Apagar story">${ic("trash")}</button>` : ""}<button class="iconbtn" data-hm="close" aria-label="Fechar">${ic("x")}</button></div>
-    <div class="hm-svb" style="background:${s.image ? "#000" : HM_BG[s.bg % HM_BG.length]}">${s.image ? `<img src="${esc(s.image)}" alt="Story">` : ""}${s.caption ? `<p class="${s.image ? "cap" : "txt"}">${esc(s.caption)}</p>` : ""}${hmStoryTagsHTML(s)}</div>
+    <div class="hm-svb" style="background:${s.image || s.video ? "#000" : HM_BG[s.bg % HM_BG.length]}">${s.image ? `<img src="${esc(s.image)}" alt="Story">` : ""}${s.video ? `<video class="hm-svid" src="${esc(s.video)}" autoplay playsinline preload="auto"></video>` : ""}${s.music && s.music.title ? `<span class="hm-smt">🎵 ${esc(s.music.title)}</span>` : ""}${s.caption ? `<p class="${s.image ? "cap" : "txt"}">${esc(s.caption)}</p>` : ""}${hmStoryTagsHTML(s)}</div>
     <button class="hm-prevz" data-hm="sprev" aria-label="Anterior"></button><button class="hm-nextz" data-hm="snext" aria-label="Próximo"></button>${hmStoryFoot(s, v.uid)}</div>`;
   v.st = Date.now(); v.left = HM_STORY_MS; v.t = setTimeout(hmStoryNext, HM_STORY_MS);
-  hmStoryView(s);
+  hmStoryView(s); mdStoryMedia(s);
 }
 /* ---------- stories: curtir, responder, reagir, encaminhar e ver quem viu (estilo Instagram) ---------- */
 const HM_RX = ["😂", "😮", "😍", "🔥", "👏", "😢"];
@@ -388,6 +396,7 @@ function hmStoryPause(on) {
   const v = hm.sv; if (!v) return; const ovl = $(".hm-sv"); if (ovl) ovl.classList.toggle("paused", on);
   if (on) { if (v.t) { clearTimeout(v.t); v.t = null; v.left = Math.max(400, v.left - (Date.now() - v.st)) } }
   else if (!v.t) { v.st = Date.now(); v.t = setTimeout(hmStoryNext, v.left) }
+  if (typeof mdStoryPause === "function") mdStoryPause(on);
 }
 async function hmStoryView(s) {
   if (!s || s.user_id === user.id) { if (s) hmStoryStats([s.id]); return }
@@ -420,7 +429,7 @@ const hmReposted = s => hm.stories.some(x => x.user_id === user.id && x.via === 
 async function hmRepost() {
   const v = hm.sv; if (!v) return; const s = v.list[v.i]; if (!s || !(s.tags || []).includes(user.id) || hmReposted(s)) return;
   const b = $(".hm-rp"); if (b) { b.disabled = true; b.textContent = "Repostando…" }
-  const { data, error } = await sb.from("stories").insert({ image: s.image, caption: s.caption, bg: s.bg, via: s.user_id }).select().single();
+  const { data, error } = await sb.from("stories").insert({ image: s.image, caption: s.caption, bg: s.bg, via: s.user_id, ...(s.video ? { video: s.video } : {}), ...(s.music ? { music: s.music } : {}) }).select().single();
   if (error) { if (b) { b.disabled = false; b.textContent = "🔁 Repostar no meu story" } toast(/via|schema cache|column|row-level|violat/i.test(error.message || "") ? "Não deu para repostar (confira a atualização do banco: migracao-dez-2026.sql)." : "Não foi possível repostar agora."); return }
   hm.stories.push(data); toast("Repostado no seu story por 24 horas! 🔁");
   if (b) { b.disabled = true; b.textContent = "✔ Repostado no seu story" }
@@ -475,7 +484,7 @@ function hmStoryPrev() { const v = hm.sv; if (!v) return; v.i = Math.max(0, v.i 
 async function hmDelStory() {
   const v = hm.sv; if (!v) return; const s = v.list[v.i]; if (!s || !confirm("Apagar este story?")) return;
   clearTimeout(v.t); const { error } = await sb.from("stories").delete().eq("id", s.id); if (error) { toast("Não foi possível apagar."); hmShowStory(); return }
-  if (s.image) hmRemoveFile(s.image); hm.stories = hm.stories.filter(x => x.id !== s.id); v.list.splice(v.i, 1);
+  [s.image, s.video].forEach(u => { if (u) hmRemoveFile(u) }); hm.stories = hm.stories.filter(x => x.id !== s.id); v.list.splice(v.i, 1);
   if (!v.list.length) hmCloseOvl(); else { v.i = Math.min(v.i, v.list.length - 1); hmShowStory() }
 }
 
@@ -508,6 +517,12 @@ document.addEventListener("click", e => {
   else if (a === "aura") auMeasure(); else if (a === "aurapost") auPost();
   else if (a === "post") hmPost(); else if (a === "delp") hmDelPost(id); else if (a === "delc") hmDelComment(id, b.dataset.p);
   else if (a === "rmimg") { hm.img = null; hm.imgUrl = ""; renderHome() }
+  else if (a === "rmmedia") { hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = null; renderHome(); hmRestoreText() }
+  else if (a === "cam") mdCamera({ max: 60 }).then(r => { if (!r) return; hmKeepText(); if (r.kind === "image") { hm.img = r.blob; hm.imgUrl = URL.createObjectURL(r.blob) } else { if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "video", blob: r.blob, url: URL.createObjectURL(r.blob) } } renderHome(); hmRestoreText() })
+  else if (a === "mic") mdMic().then(r => { if (!r) return; hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "audio", blob: r.blob, url: URL.createObjectURL(r.blob) }; renderHome(); hmRestoreText() })
+  else if (a === "scam") mdCamera({ max: 30 }).then(r => { if (!r || !hm.sc) return; if (r.kind === "image") { hm.sc.img = r.blob; hm.sc.url = URL.createObjectURL(r.blob); hm.sc.vid = null } else { hm.sc.vid = r.blob; hm.sc.vurl = URL.createObjectURL(r.blob); hm.sc.img = null; hm.sc.url = "" } hmScPaint() })
+  else if (a === "smusic") mdMusicPick()
+  else if (a === "smusicx") { if (hm.sc) { hm.sc.music = null; mdMusicStop(); mdMusicPaint() } }
   else if (a === "newstory") hmNewStory(); else if (a === "story") hmOpenStory(b.dataset.u);
   else if (a === "stagtoggle") { if (hm.sc) { hm.sc.tagOpen = !hm.sc.tagOpen; hmScTagsPaint() } }
   else if (a === "stag") { const sc = hm.sc; if (sc) { sc.tags = sc.tags.includes(id) ? sc.tags.filter(x => x !== id) : sc.tags.length < 10 ? [...sc.tags, id] : sc.tags; hmScTagsPaint() } }
@@ -522,13 +537,20 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("submit", e => { const f = e.target.closest("[data-hm-form]"); if (!f) return; e.preventDefault(); hmComment(f.dataset.hmForm, f.querySelector("input")) });
 document.addEventListener("change", async e => {
+  if (e.target.id === "hm-vfile" || (e.target.id === "hm-sfile" && e.target.files && e.target.files[0] && /^video\//.test(e.target.files[0].type))) {
+    const f = e.target.files[0], story = e.target.id === "hm-sfile"; e.target.value = ""; if (!f) return;
+    const ok = await mdCheckVideo(f, story ? 30 : 60); if (!ok) return;
+    if (story) { if (hm.sc) { hm.sc.vid = f; hm.sc.vurl = URL.createObjectURL(f); hm.sc.img = null; hm.sc.url = ""; hmScPaint() } }
+    else { hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "video", blob: f, url: URL.createObjectURL(f) }; renderHome(); hmRestoreText() }
+    return;
+  }
   if (e.target.id === "hm-file" || e.target.id === "hm-sfile") {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     if (!/^image\//.test(f.type)) { toast("Escolha uma imagem."); return }
     try {
       const blob = await hmResize(f), url = URL.createObjectURL(blob);
       if (e.target.id === "hm-file") { hm.img = blob; hm.imgUrl = url; const t = ($("#hm-text") || {}).value; renderHome(); if (t) $("#hm-text").value = t }
-      else if (hm.sc) { hm.sc.img = blob; hm.sc.url = url; hmScPaint() }
+      else if (hm.sc) { hm.sc.img = blob; hm.sc.url = url; hm.sc.vid = null; hm.sc.vurl = ""; hmScPaint() }
     } catch (er) { toast("Não foi possível usar essa imagem.") }
   }
 });
