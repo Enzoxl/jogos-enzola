@@ -4,6 +4,27 @@
   const so = { tab: "nomes", names: lsGet("pk-so-names") || "", qty: 1, rep: false, rem: false, hist: [], min: 1, max: 100, nq: 1, nrep: false, sort: true, teams: 2, dice: 1, faces: 6, spinning: false };
   const rnd = n => { const a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n; let x; do { crypto.getRandomValues(a); x = a[0] } while (x >= lim); return x % n };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]] } return a };
+  const as = lsGet("pk-so-as") || { names: "", value: "", date: "", rules: "", res: null, seen: {} };
+  const asSave = () => lsSet("pk-so-as", as);
+  const asList = () => as.names.split(/\n|;/).map(s => s.trim()).filter(Boolean).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
+  /* amigo secreto: ninguém tira a si mesmo e respeita os "não pode tirar" (ex.: casais) */
+  function asDraw() {
+    const L = asList(); if (L.length < 3) { toast("Coloque pelo menos 3 participantes."); return }
+    const ban = new Set(); as.rules.split(/\n/).forEach(l => { const p = l.split(/\s+(?:x|×|e)\s+|\s*[,-]\s*/i).map(s => s.trim().toLowerCase()).filter(Boolean); if (p.length === 2) { ban.add(p[0] + "|" + p[1]); ban.add(p[1] + "|" + p[0]) } });
+    for (let tries = 0; tries < 5000; tries++) {
+      const t = shuffle(L); if (L.every((n, i) => n !== t[i] && !ban.has(n.toLowerCase() + "|" + t[i].toLowerCase()))) { as.res = L.map((n, i) => [n, t[i]]); as.seen = {}; asSave(); confetti(); render(); return }
+    }
+    toast("Não dá para sortear com essas restrições. Tire alguma regra.");
+  }
+  function asReveal(i) {
+    const [n, t] = as.res[i];
+    modalShell(`<div class="so-as-rv"><p class="muted">Só <b>${esc(n)}</b> pode ver! Os outros, olhem para o lado 🙈</p><div class="so-gift" id="so-gift" role="button" tabindex="0"><span>🎁</span><small>Toque para abrir</small></div><div class="so-as-name" id="so-as-name" hidden><small>${esc(n)}, você tirou:</small><b>${esc(t)}</b>${as.value ? `<span>💰 Valor: ${esc(as.value)}</span>` : ""}${as.date ? `<span>📅 Troca: ${esc(as.date)}</span>` : ""}</div><button class="btn" data-close>Pronto, fechar e esconder</button></div>`);
+    const g = $("#so-gift"); g.addEventListener("click", () => { g.classList.add("open"); setTimeout(() => { g.hidden = true; $("#so-as-name").hidden = false; confetti() }, 450); as.seen[n] = 1; asSave(); render() });
+  }
+  function asMsg(i) {
+    const [n, t] = as.res[i], txt = `🎁 Amigo secreto${as.date ? " · " + as.date : ""}\n\nOi, ${n}! Você tirou: *${t}* 🤫${as.value ? "\nValor combinado: " + as.value : ""}\n\nNão conta pra ninguém!\n(sorteado no Jogos Enzola)`;
+    window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+  }
   const list = () => so.names.split(/\n|;/).map(s => s.trim()).filter(Boolean);
   function confetti() {
     const box = $("#so-fx"); if (!box) return;
@@ -74,21 +95,32 @@
       <button class="btn ghost sm" data-so="mega">🍀 Mega-Sena (6 de 60)</button><button class="btn ghost sm" data-so="loto">🍀 Lotofácil (15 de 25)</button></div><button class="btn so-go" data-so="nums">🔢 Sortear números</button></div>`;
     if (so.tab === "times") return `<div class="so-form"><label class="so-ta"><span>Jogadores (um por linha) <small id="so-cnt"></small></span><textarea id="so-names" rows="7" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego">${esc(so.names)}</textarea></label>
       <div class="so-opts"><label>Quantos times? <input type="number" id="so-teams" min="2" max="20" value="${so.teams}"></label></div><button class="btn so-go" data-so="teams">👥 Montar times</button></div>`;
+    if (so.tab === "amigo") return `<div class="so-form"><label class="so-ta"><span>Participantes (um por linha) <small>${asList().length} pessoa(s)</small></span><textarea id="as-names" rows="7" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego">${esc(as.names)}</textarea></label>
+      <div class="so-opts"><label>💰 Valor <input id="as-value" value="${esc(as.value)}" placeholder="R$ 50" style="width:110px"></label><label>📅 Dia da troca <input id="as-date" value="${esc(as.date)}" placeholder="24/12" style="width:110px"></label></div>
+      <label class="so-ta"><span>Quem não pode tirar quem <small>(opcional, um par por linha: Ana x Bruno)</small></span><textarea id="as-rules" rows="2" placeholder="Ana x Bruno">${esc(as.rules)}</textarea></label>
+      <button class="btn so-go" data-so="as">🎁 Sortear amigo secreto</button>${as.res ? `<button class="btn ghost sm" data-so="asclear">🗑️ Apagar sorteio</button>` : ""}</div>`;
     return `<div class="so-form"><div class="so-opts"><label>Dados <input type="number" id="so-dice" min="1" max="10" value="${so.dice}"></label><label>Lados <input type="number" id="so-faces" min="2" max="100" value="${so.faces}"></label></div>
       <div class="so-two"><button class="btn so-go" data-so="dice">🎲 Rolar dado</button><button class="btn so-go alt" data-so="coin">🪙 Cara ou coroa</button></div></div>`;
   }
   function render() {
     const el = $("#so-root"); if (!el) return;
-    el.innerHTML = `<div class="pk-seg big">${[["nomes", "🎯 Nomes"], ["nums", "🔢 Números"], ["times", "👥 Times"], ["dado", "🎲 Dado e moeda"]].map(([k, n]) => `<button class="${so.tab === k ? "on" : ""}" data-so-tab="${k}">${n}</button>`).join("")}</div>
-      <div class="so-grid"><div>${body()}</div><div class="so-stage"><div class="so-fx" id="so-fx"></div><div class="so-out" id="so-out"><p class="muted">O resultado aparece aqui ✨</p></div><h4 class="pk-h4">Histórico</h4><ol class="so-hist" id="so-hist"></ol></div></div>`;
+    el.innerHTML = `<div class="pk-seg big">${[["nomes", "🎯 Nomes"], ["nums", "🔢 Números"], ["times", "👥 Times"], ["amigo", "🎁 Amigo secreto"], ["dado", "🎲 Dado e moeda"]].map(([k, n]) => `<button class="${so.tab === k ? "on" : ""}" data-so-tab="${k}">${n}</button>`).join("")}</div>
+      <div class="so-grid"><div>${body()}</div><div class="so-stage"><div class="so-fx" id="so-fx"></div>${so.tab === "amigo" ? asStage() : `<div class="so-out" id="so-out"><p class="muted">O resultado aparece aqui ✨</p></div><h4 class="pk-h4">Histórico</h4><ol class="so-hist" id="so-hist"></ol>`}</div></div>`;
     count(); paintHist();
+  }
+  function asStage() {
+    if (!as.res) return `<div class="so-out"><span style="font-size:54px">🎁</span><p class="muted">Escreva os nomes e toque em sortear. Depois cada um vê o seu em segredo: passando o celular ou recebendo no WhatsApp.</p></div>`;
+    return `<div class="so-as"><p class="so-lbl">Sorteio feito! Cada um toca no próprio nome 🤫</p>${as.res.map(([n], i) => `<div class="so-as-row${as.seen[n] ? " seen" : ""}"><b>${esc(n)}</b><button class="btn sm" data-so-as="${i}">${as.seen[n] ? "👀 Ver de novo" : "🎁 Ver quem tirei"}</button><button class="iconbtn" data-so-msg="${i}" title="Mandar no WhatsApp (a mensagem mostra o nome)" aria-label="Mandar no WhatsApp">💬</button></div>`).join("")}<p class="muted so-as-note">💬 manda o resultado de cada um no WhatsApp. Quem manda consegue ler, então no modo surpresa use “Ver quem tirei” passando o celular.</p></div>`;
   }
   function mount(el) { el.innerHTML = `<div id="so-root"></div>`; render() }
   document.addEventListener("click", e => {
     if (!$("#so-root")) return; let b;
     if ((b = e.target.closest("[data-so-tab]"))) { so.tab = b.dataset.soTab; render(); return }
+    if ((b = e.target.closest("[data-so-as]"))) { asReveal(+b.dataset.soAs); return }
+    if ((b = e.target.closest("[data-so-msg]"))) { asMsg(+b.dataset.soMsg); return }
     if ((b = e.target.closest("[data-so]"))) {
       const a = b.dataset.so;
+      if (a === "as") asDraw(); else if (a === "asclear") { as.res = null; as.seen = {}; asSave(); render() } else
       if (a === "names") drawNames(); else if (a === "nums") drawNums(); else if (a === "teams") drawTeams(); else if (a === "dice") roll(); else if (a === "coin") flip();
       else if (a === "mix") { so.names = shuffle(list()).join("\n"); lsSet("pk-so-names", so.names); $("#so-names").value = so.names }
       else if (a === "mega" || a === "loto") { Object.assign(so, a === "mega" ? { min: 1, max: 60, nq: 6 } : { min: 1, max: 25, nq: 15 }, { nrep: false, sort: true }); render(); drawNums() }
@@ -96,6 +128,7 @@
   });
   document.addEventListener("input", e => {
     if (!$("#so-root")) return; const t = e.target, id = t.id;
+    if (id === "as-names" || id === "as-value" || id === "as-date" || id === "as-rules") { as[id.slice(3)] = t.value; asSave(); return }
     if (id === "so-names") { so.names = t.value; lsSet("pk-so-names", so.names); count() }
     else if (id === "so-qty") so.qty = +t.value; else if (id === "so-min") so.min = t.value; else if (id === "so-max") so.max = t.value; else if (id === "so-nq") so.nq = +t.value;
     else if (id === "so-teams") so.teams = +t.value; else if (id === "so-dice") so.dice = +t.value; else if (id === "so-faces") so.faces = +t.value;

@@ -10,13 +10,13 @@
   const PRE = { "Original": {}, "Vívido": { sat: 35, con: 12 }, "P&B": { gray: 100, con: 15 }, "Sépia": { sepia: 85, con: 5 }, "Quente": { warm: 35, sat: 10 }, "Frio": { warm: -35, con: 5 }, "Vintage": { sepia: 35, fade: 25, vig: 45, con: -8 }, "Dramático": { con: 40, sat: -15, vig: 55, bri: -5 }, "Desbotado": { fade: 40, sat: -25, bri: 8 }, "Noite": { bri: -18, warm: -30, con: 18, vig: 40 }, "Pôr do sol": { warm: 45, tint: 15, sat: 15, vig: 25 }, "Rosa": { tint: 35, bri: 6, fade: 12 } };
   const STK = ["😀", "😂", "😍", "😎", "🥳", "😱", "🔥", "⭐", "❤️", "💯", "👍", "👑", "🦛", "🎮", "⚽", "🌈", "🎉", "💀", "✨", "🍕", "🐶", "🐱", "🌸", "💬"];
   const FONTS = [["Inter, Arial, sans-serif", "Normal"], ["Impact, 'Arial Black', sans-serif", "Meme"], ["Georgia, serif", "Elegante"], ["'Comic Sans MS', 'Comic Neue', cursive", "Divertida"], ["'Courier New', monospace", "Máquina"]];
-  const ph = { img: null, name: "foto", rot: 0, fx: false, fy: false, crop: null, adj: {}, layers: [], sel: -1, tool: "filtros", draw: null, brush: { c: "#ff3b3b", s: 12 }, cropAsp: 0, hist: [] };
+  const ph = { img: null, name: "foto", rot: 0, fx: false, fy: false, crop: null, adj: {}, layers: [], sel: -1, tool: "filtros", draw: null, brush: { c: "#ff3b3b", s: 12 }, cropAsp: 0, hist: [], imgs: {}, base: "", tol: 28, nid: 0 };
   const MAXS = 2400;
-  function orientedSize() { const w = ph.img.naturalWidth, h = ph.img.naturalHeight, k = Math.min(1, MAXS / Math.max(w, h)); const W = Math.round(w * k), H = Math.round(h * k); return ph.rot % 180 ? [H, W, k] : [W, H, k] }
+  function orientedSize() { const w = ph.img.naturalWidth || ph.img.width, h = ph.img.naturalHeight || ph.img.height, k = Math.min(1, MAXS / Math.max(w, h)); const W = Math.round(w * k), H = Math.round(h * k); return ph.rot % 180 ? [H, W, k] : [W, H, k] }
   function oriented() {   // imagem girada/espelhada no tamanho de trabalho
     const [W, H, k] = orientedSize(), c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     x.translate(W / 2, H / 2); x.rotate(ph.rot * Math.PI / 180); x.scale(ph.fx ? -1 : 1, ph.fy ? -1 : 1);
-    const w = ph.img.naturalWidth * k, h = ph.img.naturalHeight * k; x.drawImage(ph.img, -w / 2, -h / 2, w, h); return c;
+    const w = (ph.img.naturalWidth || ph.img.width) * k, h = (ph.img.naturalHeight || ph.img.height) * k; x.drawImage(ph.img, -w / 2, -h / 2, w, h); return c;
   }
   function outSize() { const [W, H] = orientedSize(), c = ph.crop || { x: 0, y: 0, w: 1, h: 1 }; return [Math.max(1, Math.round(c.w * W)), Math.max(1, Math.round(c.h * H))] }
   function applyAdj(x, W, H, a) {
@@ -51,7 +51,8 @@
     ph.layers.forEach((L, i) => {
       const px = L.x * W, py = L.y * H, sz = L.size * W;
       x.save(); x.translate(px, py); x.rotate((L.rot || 0) * Math.PI / 180); x.textAlign = "center"; x.textBaseline = "middle";
-      if (L.type === "emoji") { x.font = `${sz}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.fillText(L.ch, 0, 0) }
+      if (L.type === "img") { const im = ph.imgs[L.ref]; if (im) { const w = L.size * W, h = w * im.height / im.width; x.globalAlpha = L.op == null ? 1 : L.op; if (L.flip) x.scale(-1, 1); x.drawImage(im, -w / 2, -h / 2, w, h); x.globalAlpha = 1 } }
+      else if (L.type === "emoji") { x.font = `${sz}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.fillText(L.ch, 0, 0) }
       else {
         x.font = `${L.bold ? "900" : "600"} ${sz}px ${L.font}`; const lines = String(L.text || " ").split("\n");
         lines.forEach((ln, k) => { const yy = (k - (lines.length - 1) / 2) * sz * 1.15; if (L.bg) { const w = x.measureText(ln).width; x.fillStyle = L.bg; x.fillRect(-w / 2 - sz * .2, yy - sz * .62, w + sz * .4, sz * 1.24) } if (L.stroke) { x.lineWidth = sz * .12; x.strokeStyle = L.stroke; x.lineJoin = "round"; x.strokeText(ln, 0, yy) } x.fillStyle = L.color; x.fillText(ln, 0, yy) });
@@ -62,6 +63,7 @@
   }
   function bbox(x, L, W) {
     const sz = L.size * W; if (L.type === "emoji") return { w: sz * 1.2, h: sz * 1.2 };
+    if (L.type === "img") { const im = ph.imgs[L.ref]; return { w: sz, h: im ? sz * im.height / im.width : sz } }
     x.save(); x.font = `${L.bold ? "900" : "600"} ${sz}px ${L.font}`; const lines = String(L.text || " ").split("\n"), w = Math.max(...lines.map(l => x.measureText(l).width)); x.restore();
     return { w: w + sz * .5, h: lines.length * sz * 1.15 + sz * .3 };
   }
@@ -71,24 +73,24 @@
       const cv = $("#ph-cv"); if (!cv || !ph.img) return;
       const [OW, OH] = outSize(), box = cv.parentElement.getBoundingClientRect(), maxW = Math.max(200, box.width), maxH = Math.max(240, Math.min(innerHeight * .62, 760));
       const s = Math.min(1, maxW * (devicePixelRatio > 1 ? 1.5 : 1) / OW, maxH * (devicePixelRatio > 1 ? 1.5 : 1) / OH);
-      ph.ps = s; compose(cv, s, ph.tool === "texto" || ph.tool === "figurinhas");
+      ph.ps = s; compose(cv, s, ph.tool === "texto" || ph.tool === "figurinhas" || ph.tool === "fotos");
       cv.style.width = Math.min(maxW, maxH * OW / OH) + "px";
       if (ph.tool === "cortar") cropUi();
     });
   }
-  function snap() { ph.hist.push(JSON.stringify({ rot: ph.rot, fx: ph.fx, fy: ph.fy, crop: ph.crop, adj: ph.adj, layers: ph.layers })); if (ph.hist.length > 30) ph.hist.shift() }
-  function undo() { const s = ph.hist.pop(); if (!s) { toast("Nada para desfazer."); return } const o = JSON.parse(s); const reor = o.rot !== ph.rot || o.fx !== ph.fx || o.fy !== ph.fy; Object.assign(ph, o); if (reor) { ph._or = null; ph.draw = null } ph.sel = -1; panel(); preview() }
+  function snap() { ph.hist.push(JSON.stringify({ base: ph.base, rot: ph.rot, fx: ph.fx, fy: ph.fy, crop: ph.crop, adj: ph.adj, layers: ph.layers })); if (ph.hist.length > 30) ph.hist.shift() }
+  function undo() { const s = ph.hist.pop(); if (!s) { toast("Nada para desfazer."); return } const o = JSON.parse(s); if (o.base && o.base !== ph.base && ph.imgs[o.base]) { ph.img = ph.imgs[o.base]; ph._or = null } const reor = o.rot !== ph.rot || o.fx !== ph.fx || o.fy !== ph.fy; Object.assign(ph, o); if (reor) { ph._or = null; ph.draw = null } ph.sel = -1; panel(); preview() }
   async function loadPhoto(file) {
     const url = URL.createObjectURL(file), im = new Image(); im.src = url;
     try { await im.decode() } catch (e) { toast("Não consegui abrir essa imagem (HEIC do iPhone? Tire print ou salve como JPG)."); return }
-    Object.assign(ph, { img: im, name: (file.name || "foto").replace(/\.[^.]+$/, ""), rot: 0, fx: false, fy: false, crop: null, adj: {}, layers: [], sel: -1, draw: null, _or: null, hist: [], tool: "filtros" });
+    ph.imgs = { b0: im }; Object.assign(ph, { base: "b0", img: im, name: (file.name || "foto").replace(/\.[^.]+$/, ""), rot: 0, fx: false, fy: false, crop: null, adj: {}, layers: [], sel: -1, draw: null, _or: null, hist: [], tool: "filtros" });
     photoUi();
   }
   function photoUi() {
     const r = $("#ed-body"); if (!r) return;
     if (!ph.img) { r.innerHTML = `<div class="cv-drop big" data-ph="open"><span>🖼️</span><b>Escolha uma foto</b><small>JPG, PNG ou WEBP · ou arraste para cá</small></div>`; drop(r.firstElementChild, f => /^image\//.test(f.type) && loadPhoto(f)); return }
     r.innerHTML = `<div class="ph"><div class="ph-stage"><div class="ph-cvw" id="ph-cvw"><canvas id="ph-cv"></canvas><div id="ph-crop" class="ph-crop" hidden><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div></div>
-      <div class="ph-side"><div class="ph-tools">${[["filtros", "✨", "Filtros"], ["ajustes", "🎚️", "Ajustes"], ["cortar", "✂️", "Cortar"], ["texto", "🔤", "Texto"], ["figurinhas", "😀", "Figurinhas"], ["desenhar", "🖌️", "Desenhar"]].map(([k, i, n]) => `<button class="${ph.tool === k ? "on" : ""}" data-ph-tool="${k}"><span>${i}</span><small>${n}</small></button>`).join("")}</div>
+      <div class="ph-side"><div class="ph-tools">${[["filtros", "✨", "Filtros"], ["ajustes", "🎚️", "Ajustes"], ["cortar", "✂️", "Cortar"], ["texto", "🔤", "Texto"], ["figurinhas", "😀", "Figurinhas"], ["fotos", "🖼️", "Foto por cima"], ["fundo", "🪄", "Tirar fundo"], ["desenhar", "🖌️", "Desenhar"]].map(([k, i, n]) => `<button class="${ph.tool === k ? "on" : ""}" data-ph-tool="${k}"><span>${i}</span><small>${n}</small></button>`).join("")}</div>
       <div class="ph-panel" id="ph-panel"></div>
       <div class="ph-acts"><button class="btn ghost sm" data-ph="undo">↶ Desfazer</button><button class="btn ghost sm" data-ph="open">🖼️ Outra foto</button><button class="btn ghost sm" data-ph="reset">⟲ Original</button></div>
       <div class="ph-save"><select id="ph-fmt" aria-label="Formato"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WEBP</option></select><button class="btn" data-ph="save">⬇️ Baixar</button><button class="btn ghost" data-ph="drive">☁️ Drive</button></div></div></div>`;
@@ -112,6 +114,18 @@
         <div class="ph-row"><button class="pk-chip${L.bold ? " on" : ""}" data-ph="bold">Negrito</button><button class="pk-chip${L.stroke ? " on" : ""}" data-ph="nostroke">Contorno</button><button class="pk-chip${L.bg ? " on" : ""}" data-ph="nobg">Fundo</button><button class="pk-chip" data-ph="dellayer">🗑️ Apagar</button></div>` : `<p class="muted">Toque num texto da foto para editar, ou adicione um novo. Arraste para mover.</p>`}`;
     }
     else if (t === "figurinhas") { const L = ph.layers[ph.sel]; p.innerHTML = `<div class="ph-stk">${STK.map(s => `<button data-ph-stk="${s}">${s}</button>`).join("")}</div>${L && L.type === "emoji" ? `<label class="ph-sl">Tamanho <input type="range" min="4" max="60" value="${Math.round(L.size * 100)}" data-ph-ls="size"></label><label class="ph-sl">Girar <input type="range" min="-180" max="180" value="${L.rot || 0}" data-ph-ls="rot"></label><button class="pk-chip" data-ph="dellayer">🗑️ Apagar figurinha</button>` : `<p class="muted">Toque numa figurinha para colocar. Arraste para mover.</p>`}` }
+    else if (t === "fotos") {
+      const L = ph.layers[ph.sel], isI = L && L.type === "img";
+      p.innerHTML = `<button class="btn sm" data-ph="addimg">➕ Adicionar foto por cima</button>${isI ? `<label class="ph-sl">Tamanho <input type="range" min="5" max="150" value="${Math.round(L.size * 100)}" data-ph-ls="size"></label><label class="ph-sl">Girar <input type="range" min="-180" max="180" value="${L.rot || 0}" data-ph-ls="rot"></label><label class="ph-sl">Transparência <input type="range" min="10" max="100" value="${Math.round((L.op == null ? 1 : L.op) * 100)}" data-ph-ls="op"></label>
+        <div class="ph-row"><button class="pk-chip" data-ph="lflip">⇋ Espelhar</button><button class="pk-chip" data-ph="lup">⬆ Para frente</button><button class="pk-chip" data-ph="ldown">⬇ Para trás</button><button class="pk-chip" data-ph="lcut">🪄 Tirar fundo desta foto</button><button class="pk-chip" data-ph="dellayer">🗑️ Apagar</button></div>` : `<p class="muted">Coloque outra foto em cima da principal (montagem, adesivo, logo). Depois arraste para mover e toque nela para editar.</p>`}`;
+    }
+    else if (t === "fundo") {
+      const L = ph.layers[ph.sel], isI = L && L.type === "img";
+      p.innerHTML = `<p class="muted">Tira o fundo ${isI ? "da <b>foto por cima selecionada</b>" : "da <b>foto principal</b>"} e deixa transparente. Salve em PNG para manter sem fundo.</p>
+        <button class="btn" data-ph="cutai">✨ Tirar fundo automático (IA)</button><small class="muted">Na primeira vez baixa o modelo de IA (~40 MB). Funciona melhor com pessoas, bichos e objetos.</small>
+        <div class="ph-cut2"><b>Fundo liso (uma cor só)?</b><label class="ph-sl">Tolerância <input type="range" min="5" max="80" value="${ph.tol}" data-ph-tol></label><button class="btn ghost sm" data-ph="cutcolor">🪄 Tirar fundo pela cor</button></div>
+        <div id="ph-cutp" class="vd-prog"></div>`;
+    }
     else if (t === "desenhar") p.innerHTML = `<p class="muted">Desenhe com o dedo ou o mouse na foto.</p><div class="ph-row">${["#ff3b3b", "#ffffff", "#000000", "#facc15", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"].map(c => `<button class="qc-sw${ph.brush.c === c ? " on" : ""}" style="--c:${c}" data-ph-bc="${c}"></button>`).join("")}<label class="ph-col"><input type="color" value="${ph.brush.c}" data-ph-bcc></label></div><label class="ph-sl">Pincel <input type="range" min="2" max="60" value="${ph.brush.s}" data-ph-bs></label><div class="ph-row"><button class="pk-chip${ph.brush.er ? " on" : ""}" data-ph="eraser">🧽 Borracha</button><button class="pk-chip" data-ph="clrdraw">🗑️ Limpar desenho</button></div>`;
     preview();
   }
@@ -128,11 +142,11 @@
     cv.addEventListener("pointerdown", e => {
       const p = pos(e);
       if (ph.tool === "desenhar") { snap(); const [OW, OH] = outSize(); if (!ph.draw) { ph.draw = document.createElement("canvas"); ph.draw.width = OW; ph.draw.height = OH } last = p; cv.setPointerCapture(e.pointerId); line(p, p); return }
-      if (ph.tool !== "texto" && ph.tool !== "figurinhas") return;
+      if (ph.tool !== "texto" && ph.tool !== "figurinhas" && ph.tool !== "fotos" && ph.tool !== "fundo") return;
       const x = cv.getContext("2d"), W = cv.width, H = cv.height; let hit = -1;
       for (let i = ph.layers.length - 1; i >= 0; i--) { const L = ph.layers[i], b = bbox(x, L, W, H); if (Math.abs(p.x * W - L.x * W) < b.w / 2 && Math.abs(p.y * H - L.y * H) < b.h / 2) { hit = i; break } }
       if (hit < 0) { if (ph.sel !== -1) { ph.sel = -1; panel() } return }
-      snap(); ph.sel = hit; const L = ph.layers[hit]; ph.tool = L.type === "emoji" ? "figurinhas" : "texto"; panel(); drag = { dx: p.x - L.x, dy: p.y - L.y }; cv.setPointerCapture(e.pointerId); e.preventDefault();
+      snap(); ph.sel = hit; const L = ph.layers[hit]; if (ph.tool !== "fundo") ph.tool = L.type === "emoji" ? "figurinhas" : L.type === "img" ? "fotos" : "texto"; panel(); drag = { dx: p.x - L.x, dy: p.y - L.y }; cv.setPointerCapture(e.pointerId); e.preventDefault();
     });
     cv.addEventListener("pointermove", e => {
       const p = pos(e);
@@ -145,6 +159,48 @@
     const d = ph.draw, x = d.getContext("2d"); x.globalCompositeOperation = ph.brush.er ? "destination-out" : "source-over";
     x.strokeStyle = ph.brush.c; x.lineWidth = ph.brush.s * d.width / 1000; x.lineCap = x.lineJoin = "round";
     x.beginPath(); x.moveTo(a.x * d.width, a.y * d.height); x.lineTo(b.x * d.width + .01, b.y * d.height); x.stroke(); preview();
+  }
+  /* ---- foto por cima e tirar fundo ---- */
+  async function toImg(src) {
+    const url = src instanceof Blob ? URL.createObjectURL(src) : src, im = new Image(); im.src = url;
+    try { await im.decode() } catch (e) { toast("Não consegui abrir essa imagem."); return null }
+    const k = Math.min(1, 2000 / Math.max(im.naturalWidth, im.naturalHeight)); if (k >= 1) return im;
+    const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    return c;
+  }
+  const srcOf = im => { const c = document.createElement("canvas"); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; c.getContext("2d").drawImage(im, 0, 0); return c };
+  /* tira o fundo pela cor: enche a partir das bordas tudo que for parecido com a cor da borda */
+  function cutColor(im, tol) {
+    const c = srcOf(im), W = c.width, H = c.height, x = c.getContext("2d"), d = x.getImageData(0, 0, W, H), p = d.data, seen = new Uint8Array(W * H), st = [];
+    const t2 = (tol * 4.4) ** 2, near = (i, r, g, b) => { const dr = p[i] - r, dg = p[i + 1] - g, db = p[i + 2] - b; return dr * dr + dg * dg + db * db <= t2 };
+    const seed = (px, py) => { const k = py * W + px; if (!seen[k]) { seen[k] = 1; const i = k * 4; st.push([k, p[i], p[i + 1], p[i + 2]]) } };
+    for (let i = 0; i < W; i++) { seed(i, 0); seed(i, H - 1) } for (let j = 0; j < H; j++) { seed(0, j); seed(W - 1, j) }
+    while (st.length) {
+      const [k, r, g, b] = st.pop(), i = k * 4; if (!near(i, r, g, b)) continue; p[i + 3] = 0;
+      const xx = k % W, yy = (k / W) | 0;
+      for (const [nx, ny] of [[xx + 1, yy], [xx - 1, yy], [xx, yy + 1], [xx, yy - 1]]) { if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const nk = ny * W + nx; if (!seen[nk]) { seen[nk] = 1; st.push([nk, r, g, b]) } }
+    }
+    for (let k = 0; k < W * H; k++) { if (p[k * 4 + 3] === 0) continue; const xx = k % W, yy = (k / W) | 0; let n = 0; if (xx > 0 && p[(k - 1) * 4 + 3] === 0) n++; if (xx < W - 1 && p[(k + 1) * 4 + 3] === 0) n++; if (yy > 0 && p[(k - W) * 4 + 3] === 0) n++; if (yy < H - 1 && p[(k + W) * 4 + 3] === 0) n++; if (n) p[k * 4 + 3] = n >= 3 ? 60 : n === 2 ? 130 : 190 }   // borda suave
+    x.putImageData(d, 0, 0); return c;
+  }
+  async function cutAI(im, prog) {
+    const mod = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm");
+    const blob = await new Promise(r => srcOf(im).toBlob(r, "image/png"));
+    const out = await mod.removeBackground(blob, { model: "isnet_quint8", output: { format: "image/png" }, progress: (k, cur, tot) => { if (tot) prog(Math.round(cur / tot * 100), /fetch/.test(k) ? "Baixando a IA" : "Recortando") } });
+    return toImg(out);
+  }
+  async function cutBg(ai) {
+    const L = ph.layers[ph.sel], onLayer = L && L.type === "img", im = onLayer ? ph.imgs[L.ref] : ph.img, pg = $("#ph-cutp");
+    const prog = (v, t) => { const e = $("#ph-cutp"); if (e) e.innerHTML = `<div class="dv-ub"><i style="width:${v}%"></i></div><small>${t}… ${v}%</small>` };
+    if (ph.busy) return; ph.busy = true; if (pg) pg.innerHTML = `<small>Trabalhando…</small>`;
+    try {
+      const res = ai ? await cutAI(im, prog) : cutColor(im, ph.tol); if (!res) throw new Error("x");
+      snap(); const id = "c" + (++ph.nid); ph.imgs[id] = res;
+      if (onLayer) L.ref = id; else { ph.base = id; ph.img = res; ph._or = null; ph.draw = null }
+      const f = $("#ph-fmt"); if (f) f.value = "image/png";
+      const e = $("#ph-cutp"); if (e) e.innerHTML = `<small>✅ Fundo removido. Não gostou? Toque em “Desfazer”.</small>`; preview();
+    } catch (er) { console.error(er); const e = $("#ph-cutp"); if (e) e.innerHTML = `<small>${ai ? "Não consegui usar a IA agora (internet ou aparelho sem suporte). Se o fundo for liso, use “Tirar fundo pela cor”." : "Não deu para recortar essa imagem."}</small>` }
+    finally { ph.busy = false }
   }
   /* ---- cortar ---- */
   function cropUi() {
@@ -256,7 +312,7 @@
   document.addEventListener("click", async e => {
     if (!$("#ed-root")) return; let b;
     if ((b = e.target.closest("[data-ed-mode]"))) { if (vd.rec) { toast("Espere o vídeo terminar de gravar."); return } closeCrop(false); ed.mode = b.dataset.edMode; render(); return }
-    if ((b = e.target.closest("[data-ph-tool]"))) { const t = b.dataset.phTool; if (ph.tool === "cortar" && t !== "cortar") closeCrop(false); ph.tool = t; if (t !== "texto" && t !== "figurinhas") ph.sel = -1; panel(); return }
+    if ((b = e.target.closest("[data-ph-tool]"))) { const t = b.dataset.phTool; if (ph.tool === "cortar" && t !== "cortar") closeCrop(false); ph.tool = t; if (t !== "texto" && t !== "figurinhas" && t !== "fotos" && t !== "fundo") ph.sel = -1; panel(); return }
     if ((b = e.target.closest("[data-ph-pre]"))) { snap(); ph.adj = { ...PRE[b.dataset.phPre] }; panel(); return }
     if ((b = e.target.closest("[data-ph-asp]"))) { cropAsp(+b.dataset.phAsp); document.querySelectorAll("[data-ph-asp]").forEach(x => x.classList.toggle("on", x === b)); return }
     if ((b = e.target.closest("[data-ph-stk]"))) { snap(); ph.layers.push({ type: "emoji", ch: b.dataset.phStk, x: .5, y: .5, size: .18, rot: 0 }); ph.sel = ph.layers.length - 1; panel(); return }
@@ -266,6 +322,11 @@
       const a = b.dataset.ph, L = ph.layers[ph.sel];
       if (a === "open") { const [f] = await pkPick("image/*"); if (f) loadPhoto(f) }
       else if (a === "undo") undo();
+      else if (a === "addimg") { const [f] = await pkPick("image/*"); if (!f) return; const im = await toImg(f); if (!im) return; snap(); const id = "i" + (++ph.nid); ph.imgs[id] = im; ph.layers.push({ type: "img", ref: id, x: .5, y: .5, size: .45, rot: 0, op: 1 }); ph.sel = ph.layers.length - 1; ph.tool = "fotos"; panel() }
+      else if (a === "lflip" && L) { snap(); L.flip = !L.flip; preview() }
+      else if ((a === "lup" || a === "ldown") && L) { const i = ph.sel, j = a === "lup" ? i + 1 : i - 1; if (j < 0 || j >= ph.layers.length) return; snap(); [ph.layers[i], ph.layers[j]] = [ph.layers[j], ph.layers[i]]; ph.sel = j; preview() }
+      else if (a === "lcut" && L) { ph.tool = "fundo"; panel() }
+      else if (a === "cutai" || a === "cutcolor") cutBg(a === "cutai");
       else if (a === "reset") { snap(); closeCrop(false); Object.assign(ph, { rot: 0, fx: false, fy: false, crop: null, adj: {}, layers: [], sel: -1, draw: null, _or: null }); panel() }
       else if (a === "rotl" || a === "rotr" || a === "fx" || a === "fy") { snap(); closeCrop(false); if (a === "rotl") ph.rot = (ph.rot + 270) % 360; else if (a === "rotr") ph.rot = (ph.rot + 90) % 360; else ph[a] = !ph[a]; ph._or = null; ph.crop = null; ph.draw = null; panel() }
       else if (a === "cropok") { closeCrop(true); ph.tool = "filtros"; panel() }
@@ -299,7 +360,8 @@
     if (!$("#ed-root")) return; const t = e.target;
     if (t.dataset.phAdj) { ph.adj = { ...ph.adj, [t.dataset.phAdj]: +t.value }; const o = $("#ph-v-" + t.dataset.phAdj); if (o) o.textContent = t.value; preview() }
     else if (t.id === "ph-txt") { const L = ph.layers[ph.sel]; if (L) { L.text = t.value; preview() } }
-    else if (t.dataset.phLs) { const L = ph.layers[ph.sel]; if (L) { L[t.dataset.phLs] = t.dataset.phLs === "size" ? +t.value / 100 : +t.value; preview() } }
+    else if (t.dataset.phLs) { const L = ph.layers[ph.sel], k = t.dataset.phLs; if (L) { L[k] = k === "size" || k === "op" ? +t.value / 100 : +t.value; preview() } }
+    else if (t.hasAttribute("data-ph-tol")) ph.tol = +t.value;
     else if (t.dataset.phLc) { const L = ph.layers[ph.sel]; if (L) { L[t.dataset.phLc] = t.value; preview() } }
     else if (t.hasAttribute("data-ph-bcc")) { ph.brush.c = t.value; ph.brush.er = false }
     else if (t.hasAttribute("data-ph-bs")) ph.brush.s = +t.value;
