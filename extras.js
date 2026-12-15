@@ -92,6 +92,7 @@ function renderConfig() {
     </section>
     <section class="panel cfg-sec" id="cfg-app"><h3>${ic("phone")}App</h3>
       ${row("Instalar o app Jogos Enzola", standaloneNow ? "Você já está usando o app instalado." : "Abre em tela cheia, com ícone na tela inicial do celular ou do computador.", standaloneNow ? `<span class="kchip oficial">Instalado</span>` : `<button class="btn sm" data-act="install">${ic("phone")}Instalar</button>`)}
+      ${row("Trailer do Jogos Enzola", "Um vídeo de 40 segundos mostrando tudo o que dá para fazer no site. Bom para mostrar para quem você vai convidar.", `<button class="btn sm" data-trailer>▶ Assistir</button>`)}
       ${row("Sobre", `Jogos Enzola ${VERSION} · Movimento Enzola. Dados de jogos: RAWG e Steam. Preços: CheapShark e IsThereAnyDeal.`, `<a class="btn ghost sm" href="https://www.instagram.com/movimento.enzola/" target="_blank" rel="noopener">${ic("insta")}Instagram</a>`)}
     </section>
     </div>
