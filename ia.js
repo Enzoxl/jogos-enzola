@@ -1,16 +1,6 @@
 /* IA do Enzola — botão flutuante de ajuda + chat com o hipopótamo (função "enzola-ia") */
 (function () {
-  const HIPPO = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="iaB" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#b9a6f2"/><stop offset="1" stop-color="#7d62d6"/></radialGradient><radialGradient id="iaS" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#e9ddff"/><stop offset="1" stop-color="#bda7f0"/></radialGradient></defs>
-<circle cx="50" cy="50" r="50" fill="#d9ccff"/>
-<circle cx="24" cy="26" r="9" fill="url(#iaB)"/><circle cx="24" cy="26" r="4.5" fill="#f3b6d4"/><circle cx="76" cy="26" r="9" fill="url(#iaB)"/><circle cx="76" cy="26" r="4.5" fill="#f3b6d4"/>
-<ellipse cx="50" cy="52" rx="35" ry="32" stroke="#4a3590" stroke-width="2" fill="url(#iaB)"/>
-<ellipse cx="50" cy="66" rx="29" ry="21" fill="url(#iaS)"/>
-<ellipse cx="40" cy="62" rx="3.6" ry="4.6" fill="#5a3fa8"/><ellipse cx="60" cy="62" rx="3.6" ry="4.6" fill="#5a3fa8"/>
-<path d="M38 74q12 9 24 0" fill="none" stroke="#5a3fa8" stroke-width="2.6" stroke-linecap="round"/>
-<circle cx="35" cy="42" r="8" fill="#fff"/><circle cx="65" cy="42" r="8" fill="#fff"/>
-<circle cx="36.5" cy="43" r="4.2" fill="#1c1440"/><circle cx="63.5" cy="43" r="4.2" fill="#1c1440"/>
-<circle cx="38" cy="41" r="1.5" fill="#fff"/><circle cx="65" cy="41" r="1.5" fill="#fff"/>
-<ellipse cx="27" cy="58" rx="5" ry="3" fill="#f59cc2" opacity=".55"/><ellipse cx="73" cy="58" rx="5" ry="3" fill="#f59cc2" opacity=".55"/></svg>`;
+  const HIPPO = `<img src="ia-enzola.webp" alt="" draggable="false">`;
   const OI = "Oi! Eu sou o Enzola 🦛 Me pergunte do site, dos jogos e do bichinho, ou peça uma piada!";
   let open = false, busy = false, hist = [], root;
   // a conversa fica guardada no aparelho (por conta) e volta quando o app é aberto de novo

@@ -2354,8 +2354,8 @@ body[data-ar-game="pet"] .pt-stage{width:min(100%,calc(max(300px,100dvh - 360px)
 
 /* ---- IA do Enzola ---- */
 #ia-root{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;font-family:inherit}
-.ia-av{display:block;width:100%;height:100%}.ia-av svg{display:block;width:100%;height:100%}
-.ia-fab{position:relative;width:58px;height:58px;padding:0;border:2px solid #fff;border-radius:50%;background:#d9ccff;cursor:pointer;box-shadow:0 8px 24px rgba(40,20,120,.5);transition:transform .15s}
+.ia-av{display:block;width:100%;height:100%}.ia-av svg,.ia-av img{display:block;width:100%;height:100%;object-fit:cover}
+.ia-fab{position:relative;width:58px;height:58px;padding:0;border:2px solid #fff;border-radius:50%;background:#2a1458;cursor:pointer;box-shadow:0 8px 24px rgba(40,20,120,.5);transition:transform .15s}
 .ia-fab:hover{transform:scale(1.07)}.ia-fab .ia-av{border-radius:50%;overflow:hidden}
 .ia-tip{position:absolute;right:68px;top:50%;translate:0 -50%;white-space:nowrap;background:var(--surface,#fff);color:var(--fg,#111);border:1px solid var(--line-2,#ddd);padding:7px 12px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .25s}
 #ia-root.tip:not(.on) .ia-tip{opacity:1}
