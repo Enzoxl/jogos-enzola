@@ -2,6 +2,7 @@
 // Gera um arquivo .sql com TODOS os dados das tabelas do site (para restaurar: rode as migrações e depois este arquivo)
 // e um .json com a lista de contas (sem senhas). Os dois vão para o Enzola Drive do administrador, na pasta "Backups".
 // Com {"fotos": true} no corpo, gera um .zip com as fotos enviadas no site (buckets media, social e tier-fotos).
+// Guarda só os mais recentes (6 de dados/contas e 2 de fotos) para não lotar o Drive; o resto é apagado.
 // Quem pode chamar: um administrador logado (tabela admins) ou uma chamada com o cabeçalho x-backup-key igual ao segredo
 // "backup_key" guardado na tabela privada app_secrets.
 import JSZip from "npm:jszip@3.10.1";
@@ -10,7 +11,7 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "content-type": "application/json" } });
 const SB = () => env("SUPABASE_URL"), KEY = () => env("SUPABASE_SERVICE_ROLE_KEY");
 const H = (x: Record<string, string> = {}) => ({ apikey: KEY(), Authorization: `Bearer ${KEY()}`, ...x });
-const TABLES = ["profiles", "games", "custom_tiers", "notifications", "posts", "post_comments", "post_likes", "stories", "story_views", "story_likes", "messages", "friendships", "groups", "group_members", "group_channels", "group_messages", "group_activity", "group_claims", "card_duels", "item_transfers", "game_scores", "activity", "video_cache", "account_recovery", "admins", "bans", "push_subscriptions", "app_secrets"];
+const TABLES = ["profiles", "games", "custom_tiers", "notifications", "posts", "post_comments", "post_likes", "stories", "story_views", "story_likes", "messages", "friendships", "groups", "group_members", "group_channels", "group_messages", "group_activity", "group_claims", "card_duels", "item_transfers", "game_scores", "activity", "video_cache", "account_recovery", "admins", "bans", "push_subscriptions", "app_secrets", "reports", "missions"];
 const q = (s: string) => "'" + s.replace(/'/g, "''") + "'";
 async function who(req: Request): Promise<string | null> {
   const key = req.headers.get("x-backup-key") || "";
@@ -60,6 +61,16 @@ async function fotos(admin: string, stamp: string) {
   if (!r.ok) throw new Error("storage: " + (await r.text()).slice(0, 200));
   return { name, count, bytes: data.length };
 }
+async function prune(admin: string) {
+  const r = await fetch(`${SB()}/storage/v1/object/list/drive`, { method: "POST", headers: H({ "content-type": "application/json" }), body: JSON.stringify({ prefix: `${admin}/Backups`, limit: 1000, offset: 0 }) });
+  const l = r.ok ? await r.json() : []; const names: string[] = (Array.isArray(l) ? l : []).filter((o: any) => o.id).map((o: any) => o.name);
+  const del: string[] = [];
+  for (const [pre, keep] of [["supabase-dados-", 6], ["supabase-usuarios-", 6], ["supabase-fotos-", 2]] as [string, number][]) {
+    const g = names.filter((n) => n.startsWith(pre)).sort(); del.push(...g.slice(0, Math.max(0, g.length - keep)));
+  }
+  if (del.length) await fetch(`${SB()}/storage/v1/object/drive`, { method: "DELETE", headers: H({ "content-type": "application/json" }), body: JSON.stringify({ prefixes: del.map((n) => `${admin}/Backups/${n}`) }) });
+  return del.length;
+}
 async function up(path: string, body: string, type: string) {
   const r = await fetch(`${SB()}/storage/v1/object/drive/${path}`, { method: "POST", headers: H({ "content-type": type, "x-upsert": "true" }), body });
   if (!r.ok) throw new Error("storage: " + (await r.text()).slice(0, 200));
@@ -70,7 +81,7 @@ async function up(path: string, body: string, type: string) {
     const admin = await who(req); if (!admin) return json({ error: "não autorizado" }, 403);
     const now = new Date(), stamp = now.toISOString().slice(0, 16).replace("T", "_").replace(":", "h");
     const body = await req.json().catch(() => ({}));
-    if (body && body.fotos) return json({ ok: true, folder: "Backups", ...(await fotos(admin, stamp)) });
+    if (body && body.fotos) { const f = await fotos(admin, stamp); return json({ ok: true, folder: "Backups", ...f, removidos: await prune(admin) }) }
     let sql = `-- Backup do banco do Jogos Enzola — ${now.toISOString()}\n-- Como restaurar num projeto Supabase novo:\n--   1) rode migracao.sql e migracao-dez-2026.sql (estrutura das tabelas)\n--   2) recrie as contas (usuarios-*.json) com os MESMOS ids, ou os dados ligados a contas não entram\n--   3) rode este arquivo no SQL Editor.\nbegin;\nset session_replication_role = replica;  -- ignora gatilhos e a ordem das chaves estrangeiras\n\n`;
     const count: Record<string, number> = {};
     for (const t of TABLES) {
@@ -89,6 +100,7 @@ async function up(path: string, body: string, type: string) {
     const base = `${admin}/Backups`;
     await up(`${base}/supabase-dados-${stamp}.sql`, sql, "application/sql");
     await up(`${base}/supabase-usuarios-${stamp}.json`, JSON.stringify({ gerado: now.toISOString(), contas: users }, null, 2), "application/json");
-    return json({ ok: true, folder: "Backups", files: [`supabase-dados-${stamp}.sql`, `supabase-usuarios-${stamp}.json`], tables: count, users: users.length, bytes: sql.length });
+    const removidos = await prune(admin);
+    return json({ ok: true, folder: "Backups", removidos, files: [`supabase-dados-${stamp}.sql`, `supabase-usuarios-${stamp}.json`], tables: count, users: users.length, bytes: sql.length });
   } catch (e) { return json({ error: String((e as Error).message || e) }, 500) }
 });

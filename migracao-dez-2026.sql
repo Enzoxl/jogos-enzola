@@ -176,3 +176,43 @@ create policy social_cota on storage.objects as restrictive for insert to authen
 alter table public.groups add column if not exists photo text;
 alter table public.groups drop constraint if exists groups_photo_check;
 alter table public.groups add constraint groups_photo_check check (photo is null or (char_length(photo) <= 500 and photo like 'https://%'));
+
+-- ===== Backup automático (pg_cron) =====
+create extension if not exists pg_cron;
+create or replace function public.run_backup(fotos boolean default false) returns bigint
+language plpgsql security definer set search_path to '' as $$
+declare k text; id bigint;
+begin
+  select v into k from public.app_secrets where app_secrets.k = 'backup_key';
+  if k is null then raise exception 'backup_key ausente'; end if;
+  select net.http_post(
+    url := 'https://atijygnnmcnmrnaxilpi.supabase.co/functions/v1/enzola-backup',
+    headers := jsonb_build_object('content-type','application/json','x-backup-key',k),
+    body := jsonb_build_object('fotos', fotos),
+    timeout_milliseconds := 300000) into id;
+  return id;
+end $$;
+revoke all on function public.run_backup(boolean) from public, anon, authenticated;
+select cron.schedule('enzola-backup-dados', '7 6 * * 0', 'select public.run_backup(false)');  -- domingo 03:07 (Brasília)
+select cron.schedule('enzola-backup-fotos', '27 6 1 * *', 'select public.run_backup(true)');  -- dia 1 de cada mês
+
+-- ===== Denúncias =====
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('post','story','comment','message')),
+  target uuid not null,
+  owner uuid,
+  reason text not null check (char_length(reason) between 1 and 300),
+  preview jsonb check (preview is null or octet_length(preview::text) <= 4000),
+  status text not null default 'aberto' check (status in ('aberto','apagado','ignorado')),
+  created_at timestamptz not null default now(),
+  unique (reporter, kind, target)
+);
+alter table public.reports enable row level security;
+create policy rep_ins on public.reports for insert to authenticated with check (reporter = (select auth.uid()) and status = 'aberto');
+create policy rep_sel on public.reports for select to authenticated using (is_site_admin() or reporter = (select auth.uid()));
+create policy rep_upd on public.reports for update to authenticated using (is_site_admin()) with check (is_site_admin());
+create policy rep_del on public.reports for delete to authenticated using (is_site_admin());
+create policy stories_admin_sel on public.stories for select to authenticated using (is_site_admin());
+create policy stories_admin_del on public.stories for delete to authenticated using (is_site_admin());
