@@ -538,10 +538,10 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("submit", e => { const f = e.target.closest("[data-hm-form]"); if (!f) return; e.preventDefault(); hmComment(f.dataset.hmForm, f.querySelector("input")) });
 document.addEventListener("change", async e => {
-  if (e.target.id === "hm-vfile" || (e.target.id === "hm-sfile" && e.target.files && e.target.files[0] && /^video\//.test(e.target.files[0].type))) {
-    const f = e.target.files[0], story = e.target.id === "hm-sfile"; e.target.value = ""; if (!f) return;
-    const ok = await mdCheckVideo(f, story ? 20 : 30); if (!ok) return;
-    if (story) { if (hm.sc) { hm.sc.vid = f; hm.sc.vurl = URL.createObjectURL(f); hm.sc.img = null; hm.sc.url = ""; hmScPaint() } }
+  if (e.target.id === "hm-vfile" || (e.target.id === "hm-sfile" && e.target.files && mdIsVideo(e.target.files[0]))) {
+    const f0 = e.target.files[0], story = e.target.id === "hm-sfile"; e.target.value = ""; if (!f0) return;
+    const f = await mdPrepVideo(f0, story ? 20 : 30); if (!f) return;
+    if (story) { if (hm.sc) { if (hm.sc.vurl) URL.revokeObjectURL(hm.sc.vurl); hm.sc.vid = f; hm.sc.vurl = URL.createObjectURL(f); hm.sc.img = null; hm.sc.url = ""; hmScPaint() } }
     else { hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "video", blob: f, url: URL.createObjectURL(f) }; renderHome(); hmRestoreText() }
     return;
   }

@@ -3792,3 +3792,5 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .qc3-ws{position:absolute;display:block;width:calc(var(--dp) * .96);margin-left:calc(var(--dp) * -.48);border-radius:22% 22% 4% 4%/40% 40% 4% 4%;background:linear-gradient(160deg,rgba(255,255,255,.55),transparent 35%),linear-gradient(180deg,color-mix(in srgb,var(--tn) 80%,#fff),color-mix(in srgb,var(--tn) 60%,#0f172a));border:4px solid var(--bd);border-bottom-width:2px;box-sizing:border-box}
 .qc3-top{position:absolute;display:block;height:var(--dp);filter:brightness(1.12);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
 .qc3-gl{filter:none}
+.toast{z-index:2147483600}
+.md-pbar{width:100%;height:10px;border-radius:5px;background:var(--tile);overflow:hidden}.md-pbar i{display:block;height:100%;width:0;background:var(--grad);transition:width .3s}
