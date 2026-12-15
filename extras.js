@@ -35,12 +35,15 @@ async function saveSettings(patch) {
 }
 const sw = (attr, on, label) => `<label class="sw"><input type="checkbox" ${attr}${on ? " checked" : ""} aria-label="${esc(label)}"><span></span></label>`;
 const row = (t, d, ctrl, id = "") => `<div class="cfg-row"${id ? ` id="${id}"` : ""}><div class="cfg-t"><b>${t}</b>${d ? `<span>${d}</span>` : ""}</div><div class="cfg-c">${ctrl}</div></div>`;
+let cfgCota = null;
+function cfgCotaLoad() { if (!sb || !user || cfgCota === "…") return; cfgCota = "…"; sb.rpc("social_usado").then(r => { cfgCota = r.error ? null : Number(r.data) || 0; if (tab === "config") renderConfig() }, () => { cfgCota = null }) }
 function renderConfig() {
   const el = $("#config"); if (!el || tab !== "config") return;
   if (!loaded) { el.innerHTML = hippoLoad("Carregando suas configurações…"); return }
   const p = profile || {}, t = themePref(), v3 = caps.v3;
   if (v3 && cfgRecovery === null) { cfgRecovery = "…"; sb.rpc("has_recovery").then(r => { cfgRecovery = r.error ? "?" : !!r.data; renderConfig() }) }
   const standaloneNow = standalone();
+  if (cfgCota === null && sb) cfgCotaLoad();
   const keep = ["pw-cur", "pw-new", "pw-new2"].map(id => [id, $("#" + id) ? $("#" + id).value : ""]), act = document.activeElement && document.activeElement.id;
   el.innerHTML = `<div class="sec-head"><div><h2 class="h">Configurações</h2><p class="muted">Conta, aparência, privacidade e dados.</p></div></div>
   <div class="cfg">
@@ -88,6 +91,7 @@ function renderConfig() {
     <section class="panel cfg-sec" id="cfg-dados"><h3>${ic("file")}Seus dados</h3>
       ${row("Biblioteca em planilha", "Baixe tudo em CSV (abre no Excel e no Google Planilhas) ou importe jogos de uma planilha.", `<button class="btn ghost sm" data-cfg-act="csv-out">${ic("download")}Exportar</button><button class="btn ghost sm" data-cfg-act="csv-in">${ic("upload")}Importar</button>`)}
       ${row("Lista de desejos em PDF", "Com capas, preços e links para comprar.", `<button class="btn ghost sm" data-cfg-act="pdf">${ic("pdf")}Exportar PDF</button>`)}
+      ${row("Espaço das suas publicações", `<span id="cfg-cota">${typeof cfgCota !== "number" ? "Calculando…" : `Você usa <b>${(cfgCota / 1048576).toFixed(1)} MB</b> de 100 MB com fotos, vídeos e áudios do feed e dos stories.`}</span><span class="cfg-cbar"><i style="width:${typeof cfgCota !== "number" ? 0 : Math.min(100, cfgCota / 1048576)}%"></i></span>`, "")}
       ${row("Limpar dados deste aparelho", "Apaga o cache de preços e da cotação. Sua conta não é afetada.", `<button class="btn ghost sm" data-cfg-act="clear">Limpar</button>`)}
     </section>
     <section class="panel cfg-sec" id="cfg-app"><h3>${ic("phone")}App</h3>

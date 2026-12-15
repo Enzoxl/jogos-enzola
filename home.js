@@ -48,9 +48,10 @@ async function hmUpload(blob) {
   const type = String(blob.type || "image/jpeg").split(";")[0] || "image/jpeg", ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov", "audio/webm": "weba", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/mpeg": "mp3", "audio/ogg": "ogg", "audio/wav": "wav", "audio/aac": "aac" }[type] || "bin";
   const path = `${user.id}/${id}.${ext}`;
   const { error } = await sb.storage.from("social").upload(path, blob, { contentType: type, cacheControl: "31536000" });
-  if (error) throw error;
+  if (error) { if (/row-level security|violates|policy|unauthorized/i.test(error.message || "")) throw new Error(HM_COTA); throw error }
   return sb.storage.from("social").getPublicUrl(path).data.publicUrl;
 }
+const HM_COTA = "Você chegou no limite de 100 MB de fotos, vídeos e áudios no feed. Apague publicações antigas com vídeo para liberar espaço (veja em Configurações › Seus dados).";
 const hmPath = url => { const i = String(url || "").indexOf("/social/"); return i < 0 ? null : decodeURIComponent(url.slice(i + 8).split("?")[0]) };
 async function hmRemoveFile(url) { const p = hmPath(url); if (p && p.startsWith(user.id + "/")) { try { await sb.storage.from("social").remove([p]) } catch (e) { } } }
 
@@ -289,7 +290,7 @@ async function hmPost() {
     const { data, error } = await sb.from("posts").insert(row).select().single();
     if (error) { if (med) hmRemoveFile(med); throw error }
     hm.posts.unshift(data); hm.img = null; hm.imgUrl = ""; if (hm.media) { URL.revokeObjectURL(hm.media.url); hm.media = null } hm.tags = []; hm.tagOpen = false; toast("Publicado!");
-  } catch (e) { toast(isHateErr(e) ? HATE_MSG : /payload|too large|size/i.test((e && e.message) || "") ? "Arquivo grande demais (máximo 8 MB)." : "Não foi possível publicar agora.") }
+  } catch (e) { toast(isHateErr(e) ? HATE_MSG : e && e.message === HM_COTA ? HM_COTA : /payload|too large|size/i.test((e && e.message) || "") ? "Arquivo grande demais (máximo 8 MB)." : "Não foi possível publicar agora.") }
   hm.busy = false; renderHome();
 }
 async function hmLike(id) {
@@ -358,7 +359,7 @@ async function hmPostStory() {
     if (tagsOk && s.tags.length) { await loadProfiles(s.tags); s.tags.forEach(t => hmStorySend(t, data, "", "t")) }
     toast(!tagsOk ? "Story publicado, mas as marcações precisam da atualização do banco (migracao-dez-2026.sql)." : s.tags.length ? `Story publicado! ${s.tags.length} amigo(s) avisado(s) 🏷️` : "Story publicado por 24 horas!");
     hmCloseOvl();
-  } catch (e) { s.busy = false; if (g) { g.disabled = false; g.textContent = "Postar story" } toast("Não foi possível postar agora.") }
+  } catch (e) { s.busy = false; if (g) { g.disabled = false; g.textContent = "Postar story" } toast(e && e.message === HM_COTA ? HM_COTA : "Não foi possível postar agora.") }
 }
 function hmOpenStory(uid) {
   const list = hm.stories.filter(s => s.user_id === uid); if (!list.length) return;

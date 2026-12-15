@@ -3775,3 +3775,4 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .hm-smus{display:grid;gap:6px}.hm-smus:empty{display:none}
 .hm-scb{flex-wrap:wrap;gap:8px}
 .cv-aud{width:100%;margin:6px 0 10px}
+.cfg-cbar{display:block;height:6px;margin-top:6px;border-radius:3px;background:var(--tile);overflow:hidden}.cfg-cbar i{display:block;height:100%;background:var(--grad)}

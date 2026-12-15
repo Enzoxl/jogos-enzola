@@ -158,3 +158,16 @@ alter table public.stories add constraint stories_media_check check ((video is n
 update storage.buckets set file_size_limit = 10485760,
   allowed_mime_types = array['image/jpeg','image/png','image/webp','video/mp4','video/webm','video/quicktime','audio/webm','audio/mp4','audio/mpeg','audio/ogg','audio/wav','audio/x-m4a','audio/aac']
   where id = 'social';
+
+-- Cota de 100 MB por pessoa no bucket "social" (feed e stories)
+create or replace function public.social_usado() returns bigint
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum((o.metadata->>'size')::bigint), 0)::bigint
+  from storage.objects o
+  where o.bucket_id = 'social' and (storage.foldername(o.name))[1] = (select auth.uid())::text
+$$;
+revoke all on function public.social_usado() from public, anon;
+grant execute on function public.social_usado() to authenticated;
+drop policy if exists social_cota on storage.objects;
+create policy social_cota on storage.objects as restrictive for insert to authenticated
+  with check (bucket_id <> 'social' or public.social_usado() < 100 * 1024 * 1024);
