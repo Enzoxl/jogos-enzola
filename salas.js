@@ -135,7 +135,7 @@ function slRailHTML() {
   const home = `<button class="sl-srv home${sl.home ? " on" : ""}" data-sl="home" title="Amigos, pedidos e grupos" aria-label="Amigos" aria-pressed="${!!sl.home}">${ic("users")}${pend ? `<i class="sl-bd">${pend}</i>` : ""}</button><span class="sl-sep"></span>`;
   return home + fr.groups.map(g => {
     const ro = slRoster(g.id), n = Object.values(ro).reduce((a, l) => a + l.length, 0), who = Object.values(ro).flat().slice(0, 4).map(m => slName(slP(m.uid))).join(", ");
-    return `<button class="sl-srv${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}" style="--g1:${slHue(g.name)}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>`;
+    return `<button class="sl-srv${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}" style="--g1:${slHue(g.name)}${g.photo ? `;background:center/cover url('${esc(g.photo)}');color:transparent;text-shadow:none` : ""}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>`;
   }).join("") + `<button class="sl-srv add" data-sl="newgroup" title="Novo grupo" aria-label="Novo grupo">+</button>`;
 }
 function slRender() {

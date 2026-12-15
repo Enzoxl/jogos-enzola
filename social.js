@@ -63,7 +63,7 @@ function renderFriends() {
   const outHTML = out.length ? section(ic("clock") + "Pedidos enviados", out.length, `<div class="flist">${out.map(f => person(pOf(f.addressee), `<button class="btn ghost sm" data-fr="remove" data-id="${f.id}">Cancelar</button>`)).join("")}</div>`) : "";
   const v3 = caps.v3;
   const friendsHTML = section(ic("users") + "Meus amigos", fl.length, fl.length ? `<div class="flist">${fl.map(f => { const p = pOf(other(f)); return person(p, `${v3 ? `<button class="iconbtn" data-fr="chat" data-id="${p.user_id}" aria-label="Mensagem para ${esc(pName(p))}" title="Mensagem">${ic("message")}</button><button class="iconbtn" data-fr="poke" data-id="${p.user_id}" aria-label="Cutucar ${esc(pName(p))}" title="Cutucar">${ic("hand")}</button><button class="iconbtn" data-fr="duel" data-id="${p.user_id}" aria-label="Desafiar ${esc(pName(p))} pro Duelo de Cartas" title="Duelo de Cartas">⚔️</button>` : ""}<a class="btn ghost sm" href="#amigo/${p.user_id}">Ver perfil</a>`) }).join("")}</div>` : `<div class="panel empty"><b>Nenhum amigo ainda</b>Busque pelo usuário ou pelo #ID de quem usa o site e envie um pedido.</div>`);
-  const groupsHTML = section(ic("layers") + "Grupos", fr.groups.length, (fr.groups.length ? `<div class="gwrap">${fr.groups.map(g => { const ms = fr.members.filter(m => m.group_id === g.id); return `<button class="gcard" data-fr="group" data-id="${g.id}"><div class="gn">${esc(g.name)}</div><div class="stackav">${ms.slice(0, 5).map(m => `<div class="av xs">${avatar(m.user_id === user.id ? profile && profile.avatar : pOf(m.user_id).avatar)}</div>`).join("")}</div><div class="muted">${ms.length} membro${ms.length === 1 ? "" : "s"}${g.owner === user.id ? " · você é o dono" : ""}</div>${gSummary(g.id)}</button>` }).join("")}</div>` : `<div class="panel empty"><b>Nenhum grupo</b>Crie um grupo e chame seus amigos.</div>`));
+  const groupsHTML = section(ic("layers") + "Grupos", fr.groups.length, (fr.groups.length ? `<div class="gwrap">${fr.groups.map(g => { const ms = fr.members.filter(m => m.group_id === g.id); return `<button class="gcard" data-fr="group" data-id="${g.id}"><div class="gn">${gPic(g, "sm")}${esc(g.name)}</div><div class="stackav">${ms.slice(0, 5).map(m => `<div class="av xs">${avatar(m.user_id === user.id ? profile && profile.avatar : pOf(m.user_id).avatar)}</div>`).join("")}</div><div class="muted">${ms.length} membro${ms.length === 1 ? "" : "s"}${g.owner === user.id ? " · você é o dono" : ""}</div>${gSummary(g.id)}</button>` }).join("")}</div>` : `<div class="panel empty"><b>Nenhum grupo</b>Crie um grupo e chame seus amigos.</div>`));
   el.innerHTML = `<div class="sec-head"><div><h2 class="h">Amigos</h2><p class="muted">${profile && profile.tag ? `Seu ID é <button class="idtag big" data-act="copy-id" title="Copiar">${esc(uname())}#${esc(profile.tag)}</button>. Passe para seus amigos te acharem.` : "Adicione quem também usa o Jogos Enzola."}</p></div><button class="btn" data-fr="newgroup">${ic("plus")}Novo grupo</button></div>
   <div class="panel fsearch"><div class="bar" style="margin:0"><span class="inp grow">${ic("search")}<input type="search" id="fq" placeholder="${v3 ? "Usuário ou #ID (ex.: enzola ou #0427)" : "Usuário do seu amigo (ex.: enzola)"}" value="${esc(fr.q)}"></span><button class="btn" data-fr="search">${ic("userplus")}Buscar</button></div>${found}</div>
   ${incHTML}${friendsHTML}${outHTML}${groupsHTML}`;
@@ -416,11 +416,14 @@ function groupLingoHTML(gid) {
       ${got ? `<small>${ic("check")}Resgatado</small>` : ok ? `<button class="btn sm" data-fr="gclaim" data-gid="${gid}" data-i="${i}">Resgatar</button>` : `<small class="muted">${t.pts - st.total} pts</small>`}</div>` }).join("")}</div>
     <p class="muted g-how">Cada lição, desafio ou Show do Enzolão de qualquer membro soma pontos para o grupo. A chama acende quando 2 ou mais pessoas fazem atividade no mesmo dia.</p></div>`;
 }
+/* foto do grupo: usada na lista de grupos, na barra das salas e aqui no modal */
+const gPic = (g, cls = "") => g && g.photo ? `<span class="gpic ${cls}" style="background-image:url('${esc(g.photo)}')"></span>` : `<span class="gpic ${cls} none">${esc([...String((g && g.name) || "?").trim()][0] || "?").toUpperCase()}</span>`;
 function openGroup(gid) {
   const g = fr.groups.find(x => x.id === gid); if (!g) { closeModal(); return }
   const own = g.owner === user.id, ms = fr.members.filter(m => m.group_id === gid);
   const addable = frAccepted().map(f => pOf(other(f))).filter(p => !ms.some(m => m.user_id === p.user_id));
-  modalShell(`<h2>${esc(g.name)}</h2><p class="sub">${ms.length} membro${ms.length === 1 ? "" : "s"}</p>
+  const canPic = own || (ms.find(m => m.user_id === user.id) || {}).is_mod;
+  modalShell(`<div class="ghead">${gPic(g, "lg")}<div><h2>${esc(g.name)}</h2><p class="sub">${ms.length} membro${ms.length === 1 ? "" : "s"}</p>${own ? `<div class="ghead-a"><button class="btn ghost sm" data-fr="gpic" data-gid="${gid}">${ic("camera")}${g.photo ? "Trocar foto" : "Colocar foto"}</button>${g.photo ? `<button class="btn ghost sm" data-fr="gpicx" data-gid="${gid}">Remover</button>` : ""}</div>` : ""}</div></div>
   ${groupLingoHTML(gid)}
   <div class="flist">${ms.map(m => { const me = m.user_id === user.id, p = me ? { ...(profile || {}), username: uname(), user_id: user.id } : pOf(m.user_id);
     return person(p, `${m.user_id === g.owner ? `<span class="badge st-Jogando">dono</span>` : m.is_mod ? `<span class="badge st-Jogando">moderador</span>` : ""}${own && !me ? `<button class="btn ghost sm" data-fr="gown" data-gid="${gid}" data-id="${m.user_id}">Passar liderança</button>` : ""}${own && !me && m.user_id !== g.owner ? `<button class="btn ghost sm" data-fr="gmod" data-gid="${gid}" data-id="${m.user_id}" data-on="${m.is_mod ? 0 : 1}">${m.is_mod ? "Tirar moderador" : "Tornar moderador"}</button>` : ""}${own && !me ? `<button class="iconbtn" data-fr="gkick" data-gid="${gid}" data-id="${m.user_id}" aria-label="Remover do grupo">${ic("x")}</button>` : ""}`, !me) }).join("")}</div>
@@ -480,6 +483,17 @@ document.addEventListener("click", async e => {
       if (r.error) toast("Grupo criado, mas alguns membros não entraram."); else toast("Grupo criado!");
       await loadFriends(); openGroup(data.id);
     } finally { gBusy = false }
+    return;
+  }
+  if (a === "gpic" || a === "gpicx") {
+    let url = null;
+    if (a === "gpic") { url = await pickAndUpload("group"); if (!url) return }
+    const g = fr.groups.find(x => x.id === gid), old = g && g.photo;
+    const { error } = await sb.from("groups").update({ photo: url }).eq("id", gid);
+    if (error) { toast(/photo/.test(error.message || "") ? "Atualize o site e tente de novo." : "Só o dono do grupo pode mudar a foto."); return }
+    if (g) g.photo = url; toast(url ? "Foto do grupo atualizada!" : "Foto removida.");
+    if (old && /\/media\//.test(old)) { const path = decodeURIComponent(old.split("/media/")[1] || ""); if (path.startsWith(user.id + "/")) sb.storage.from("media").remove([path]) }
+    openGroup(gid); if (typeof slRender === "function" && typeof sl !== "undefined" && sl.open) slRender(); if (frHere && frHere()) renderFriends();
     return;
   }
   if (a === "gadd") { const u = $("#g-add").value; if (!u) return; if (await frDo(sb.from("group_members").insert({ group_id: gid, user_id: u }), "Membro adicionado.")) openGroup(gid); return }

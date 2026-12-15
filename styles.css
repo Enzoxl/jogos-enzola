@@ -3824,3 +3824,10 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .sl-srv.live:not(.home):not(.add)::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:2px solid #22c55e;animation:sl-live 1.6s ease-in-out infinite}
 @keyframes sl-live{50%{opacity:.25}}
 .sl-hi{display:grid;justify-items:center;gap:6px;text-align:center;margin:auto;padding:24px}.sl-hi img{width:120px;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));animation:hip-bob 3s ease-in-out infinite}.sl-hi b{font:700 17px var(--f-head)}.sl-hi code{background:var(--tile);padding:1px 6px;border-radius:6px}
+/* foto do grupo */
+.gpic{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:center/cover no-repeat var(--tile);font:800 13px var(--f-head);color:#fff;vertical-align:middle;margin-right:8px;box-shadow:0 0 0 1px var(--line)}
+.gpic.none{background:linear-gradient(135deg,#6366f1,#a855f7)}
+.gpic.lg{width:72px;height:72px;border-radius:20px;font-size:30px;margin:0}
+.ghead{display:flex;align-items:center;gap:14px;margin-bottom:6px}.ghead h2{margin:0}.ghead .sub{margin:2px 0 6px}
+.ghead-a{display:flex;gap:6px;flex-wrap:wrap}
+.gcard .gn{display:flex;align-items:center}

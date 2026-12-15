@@ -229,7 +229,7 @@ async function loadFileImage(file) {
   if (window.createImageBitmap) { try { return await createImageBitmap(file, { imageOrientation: "from-image" }) } catch (e) { } }
   return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = u });
 }
-const CROP = { avatar: [320, 320, "Ajustar foto", true], banner: [1400, 460, "Ajustar banner", false], cover: [480, 720, "Ajustar capa", false] };
+const CROP = { avatar: [320, 320, "Ajustar foto", true], group: [320, 320, "Foto do grupo", false], banner: [1400, 460, "Ajustar banner", false], cover: [480, 720, "Ajustar capa", false] };
 function openCropper(file, kind) {
   return new Promise(async res => {
     if (file.size > 25 * 1024 * 1024) { toast("Imagem muito grande. Escolha uma de até 25 MB."); return res(null) }

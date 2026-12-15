@@ -171,3 +171,8 @@ grant execute on function public.social_usado() to authenticated;
 drop policy if exists social_cota on storage.objects;
 create policy social_cota on storage.objects as restrictive for insert to authenticated
   with check (bucket_id <> 'social' or public.social_usado() < 100 * 1024 * 1024);
+
+-- Foto do grupo (só o dono muda, pela regra gr_upd que já existe)
+alter table public.groups add column if not exists photo text;
+alter table public.groups drop constraint if exists groups_photo_check;
+alter table public.groups add constraint groups_photo_check check (photo is null or (char_length(photo) <= 500 and photo like 'https://%'));
