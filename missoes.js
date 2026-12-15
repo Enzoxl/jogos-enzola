@@ -47,7 +47,8 @@ function misHTML() {
     <div class="mis-l">${list.map(k => { const m = MIS[k], p = Math.min(m.n, s.p[k] || 0), ok = s.got.includes(k); return `<div class="mis-i${ok ? " ok" : ""}"><span class="mis-e">${ok ? "✅" : m.e}</span><div class="mis-t"><span>${esc(m.t(m.n))}</span><i class="mis-bar"><b style="width:${Math.round(p / m.n * 100)}%"></b></i></div><span class="mis-c">${ok ? "Feito" : `${p}/${m.n} · +${m.c}🪙`}</span></div>` }).join("")}</div>
     ${s.all ? `<p class="mis-all">🏆 Tudo feito hoje! Volte amanhã para novas missões.</p>` : `<p class="mis-all muted">Complete as 3 e ganhe mais +${MIS_ALL} 🪙</p>`}</div>`;
 }
-function misPaint() { for (const b of document.querySelectorAll("#mis-box")) { const t = document.createElement("div"); t.innerHTML = misHTML(); if (t.firstElementChild) b.replaceWith(t.firstElementChild) } }
+function misPaint() {
+  try { const L = misToday(), S = misState(), d = L.filter(k => S.got.includes(k)).length, tb = document.querySelector('.hm-td[data-k="mis"]'); if (tb) { tb.querySelector("b").textContent = d + "/3" + (d === 3 ? " 🏆" : ""); tb.classList.toggle("done", d === 3) } } catch (e) { } for (const b of document.querySelectorAll("#mis-box")) { const t = document.createElement("div"); t.innerHTML = misHTML(); if (t.firstElementChild) b.replaceWith(t.firstElementChild) } }
 
 /* ganchos: observam as ações que já existem no site, sem mudar o que elas fazem */
 function misWrap(name, before, after) {
