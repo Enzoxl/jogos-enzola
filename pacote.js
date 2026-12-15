@@ -3,6 +3,7 @@
    Este arquivo tem a tela inicial do pacote, a abertura das ferramentas e funções comuns (baixar arquivo, salvar no Drive,
    carregar bibliotecas de fora). Rotas: #pacote e #pacote/<ferramenta>. */
 const PK_TOOLS = [
+  { id: "estudo", e: "📚", n: "Matérias pra Estudo", d: "Aulas do Enzola por nível e matéria, com resumo e quiz que dá moedas.", c1: "#0ea5e9", c2: "#4338ca" },
   { id: "drive", e: "🗂️", n: "Enzola Drive", d: "Suas pastas e arquivos guardados na nuvem, em qualquer aparelho.", c1: "#3b82f6", c2: "#1e3a8a" },
   { id: "docs", e: "📝", n: "Enzola Docs", d: "Bloco de anotações com cara de Word: formatação, imagens, tabelas e exportar.", c1: "#2563eb", c2: "#0ea5e9" },
   { id: "pedia", e: "🔎", n: "Enzolapédia", d: "Pesquise qualquer coisa: sites, vídeos, imagens, notícias e receitas.", c1: "#f59e0b", c2: "#ea580c" },

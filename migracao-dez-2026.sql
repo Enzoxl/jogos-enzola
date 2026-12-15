@@ -256,3 +256,17 @@ begin
 end $$;
 revoke all on function public.call_notify(uuid) from public, anon;
 grant execute on function public.call_notify(uuid) to authenticated;
+
+-- ===== Matérias pra Estudo: pedidos de aula =====
+create table if not exists public.lesson_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  level text not null check (char_length(level) <= 20),
+  subject text not null check (char_length(subject) <= 40),
+  topic text not null check (char_length(topic) between 2 and 120),
+  created_at timestamptz not null default now()
+);
+alter table public.lesson_requests enable row level security;
+create policy lr_ins on public.lesson_requests for insert to authenticated with check (user_id = (select auth.uid()));
+create policy lr_sel on public.lesson_requests for select to authenticated using (is_site_admin() or user_id = (select auth.uid()));
+create policy lr_del on public.lesson_requests for delete to authenticated using (is_site_admin());

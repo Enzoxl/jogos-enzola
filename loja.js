@@ -20,6 +20,7 @@ const LG_SKINS = [
   { id: "colecionador", kind: "hip", name: "Colecionador", img: "loja/h-colecionador.webp", price: 0, group: true, lock: "Complete o álbum de hipopótamos" },
   { id: "presidente", kind: "hip", name: "Enzola Presidente", img: "loja/h-presidente.webp", price: 0, group: true, lock: "Vença o Enzola Presidente" },
   { id: "palhaco", kind: "hip", name: "Enzola Palhaço", img: "loja/h-palhaco.webp", price: 0, group: true, lock: "Ofensiva de 7 dias" },
+  { id: "formado", kind: "hip", name: "Enzola Formado", img: "loja/h-formado.webp", price: 0, group: true, lock: "Conclua um nível inteiro de Matérias pra Estudo" },
   { id: "c10", kind: "chr", name: "Zé goiaba", img: "convite/c10.jpg", price: 75 },
   { id: "c1", kind: "chr", name: "Cão do zap", img: "convite/c1.jpg", price: 90 },
   { id: "c11", kind: "chr", name: "Cachorro sábio", img: "convite/c11.jpg", price: 90 },
