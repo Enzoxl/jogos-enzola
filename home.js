@@ -224,10 +224,10 @@ async function auPost() {
 }
 function renderHome() {
   const el = $("#inicio"); if (!el || !user) return;
-  if (!hm.loaded) { el.innerHTML = hmPromo() + hippoLoad("Carregando o feed…"); hmLoad(); return }
+  if (!hm.loaded) { el.innerHTML = hmPromo() + hmPlay() + hippoLoad("Carregando o feed…"); hmLoad(); return }
   const kc = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-hm-form]");
   if (kc && kc.querySelector("input").value) return;      // não apaga o comentário que a pessoa está digitando
-  el.innerHTML = `${hmPromo()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
+  el.innerHTML = `${hmPromo()}${hmPlay()}${hmStoryBar()}<div class="hm-div"><span>🔮 Aura do dia</span></div>${hmAura()}<div class="hm-div"><span>🟩 Termo do dia</span></div>${typeof hmTermo === "function" ? hmTermo() : ""}<div class="hm-div hm-div-end"></div>
     <div class="hm-compose panel"><div class="hm-cr">${hmAv(user.id, "md")}<textarea id="hm-text" rows="2" maxlength="2000" placeholder="O que você está jogando ou pensando, ${esc(nick())}?" aria-label="Nova publicação"></textarea></div>
       ${hm.imgUrl ? `<div class="hm-prev"><img src="${hm.imgUrl}" alt="Prévia"><button class="iconbtn" data-hm="rmimg" aria-label="Remover foto">${ic("x")}</button></div>` : ""}
       ${hm.tags.length ? `<div class="hm-chips">${hm.tags.map(t => `<button class="hm-chip" data-hm="tag" data-id="${t}" aria-label="Remover marcação">${esc(pName(hmWho(t)))} ${ic("x")}</button>`).join("")}</div>` : ""}
@@ -242,6 +242,17 @@ function hmFocusRun() {
   if (!hm.posts.some(p => p.id === id)) { toast("Esse post não está mais no feed."); return }
   if (!hm.open.has(id)) { hm.open.add(id); renderHome() }
   requestAnimationFrame(() => { const el = document.querySelector(`.hm-post[data-pid="${id}"]`); if (!el) return; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hm-hl"); setTimeout(() => el.classList.remove("hm-hl"), 2600) });
+}
+/* faixa "Jogue agora" no Início: o destaque do dia, os últimos jogados e alguns novos, com as capas ilustradas */
+function hmPlay() {
+  if (typeof HUB === "undefined" || typeof HUB_ART === "undefined") return "";
+  const ids = [], add = g => { if (g && HUB_ART.has(g.id) && !ids.includes(g.id)) ids.push(g.id) };
+  try { add(hubDaily()) } catch (e) { }
+  (lsGet("hub-recent") || []).forEach(id => add(hubGame(id)));
+  ["eleicao", "cidade", "termo", "car", "pet", "truco", "torre", "show", "chess", "album"].forEach(id => add(hubGame(id)));
+  const day = (() => { try { return hubDaily().id } catch (e) { return "" } })();
+  return `<section class="hm-play" aria-label="Jogue agora"><div class="hm-play-h"><b>🎮 Jogue agora</b><a href="#minigames">Ver todos →</a></div>
+    <div class="hm-play-row">${ids.slice(0, 10).map(id => { const g = hubGame(id); return `<a class="hm-pc" href="#minigames/${id}"><img src="capas/${id}.webp" alt="" loading="lazy" decoding="async">${id === day ? `<em>⭐ Destaque</em>` : ""}<span>${esc(g.name)}</span></a>` }).join("")}</div></section>`;
 }
 function hmPromo() {
   return `<a class="hm-promo lt" href="${HM_LINKS}" target="_blank" rel="noopener"><span class="hm-pl"><img src="movimento/h1.webp" alt="" width="52" height="52"></span><span class="hm-pt"><b>Movimento Enzola</b><span>Todas as nossas redes num lugar só</span><span class="hm-lt-chips"><i>🔗 linktr.ee/movimento.enzola</i></span></span><span class="hm-go hm-lt-go">Abrir ${ic("external")}</span></a>`;

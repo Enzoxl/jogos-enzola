@@ -3612,3 +3612,29 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 @media (max-width:1100px){.auth-wall{width:38%;opacity:.55}}
 @media (max-width:900px){.auth-wall{display:flex!important;inset:-60px -40px;width:auto;opacity:.22;transform:rotate(-12deg);-webkit-mask-image:none;mask-image:none}.aw-col{animation-duration:60s}}
 @media (prefers-reduced-motion:reduce){.aw-col{animation:none}}
+/* Início: faixa "Jogue agora" */
+.hm-play{max-width:640px;margin:0 auto 18px}
+.hm-play-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 10px}.hm-play-h b{font:700 17px var(--f-head)}.hm-play-h a{font-size:13px;font-weight:700;color:var(--accent);text-decoration:none}
+.hm-play-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 12px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.hm-pc{position:relative;flex:0 0 176px;aspect-ratio:16/10;border-radius:16px;overflow:hidden;scroll-snap-align:start;box-shadow:0 12px 24px -14px rgba(0,0,0,.8),0 0 0 1px var(--line);text-decoration:none;color:#fff;transition:transform .25s var(--ease-out)}
+.hm-pc img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s var(--spring)}
+.hm-pc:hover{transform:translateY(-3px)}.hm-pc:hover img{transform:scale(1.06)}
+.hm-pc span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;font-size:12.5px;font-weight:800;line-height:1.2;background:linear-gradient(0deg,rgba(0,0,0,.82),transparent)}
+.hm-pc em{position:absolute;left:8px;top:8px;font-style:normal;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#facc15;color:#422006}
+@media (max-width:560px){.hm-pc{flex-basis:150px}}
+/* Ferramentas: emoji gigante no canto dos cards */
+.pk-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.pk-big{position:absolute;right:-14px;bottom:-22px;font-size:120px;line-height:1;opacity:.22;transform:rotate(-14deg);pointer-events:none;transition:transform .5s var(--spring),opacity .3s;filter:saturate(1.2)}
+.pk-card:hover .pk-big{transform:rotate(-4deg) scale(1.08);opacity:.32}
+.pk-card>b,.pk-card>small,.pk-card>.pk-go{position:relative;z-index:1}
+.pk-card::after{z-index:0}
+@media (max-width:600px){.pk-ico{width:44px;height:44px;border-radius:13px}.pk-big{font-size:96px}}
+/* Patrocinadores: faixa que desliza */
+.sp-mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.sp-mq .sp-list,.sponsors .sp-mq .sp-list{display:flex;grid-template-columns:none;flex-wrap:nowrap;justify-content:flex-start;width:max-content;gap:14px;animation:sp-mq 32s linear infinite;padding:4px 0}
+.sp-mq:hover .sp-list{animation-play-state:paused}
+.sp-mq .spn{display:flex;flex-direction:column;align-items:center;gap:6px;width:150px;padding:14px 10px 12px;border-radius:18px;background:var(--surface);border:1px solid var(--line);transition:transform .25s var(--ease-out),border-color .25s}
+.sp-mq a.spn:hover{transform:translateY(-3px);border-color:var(--line-2)}
+@keyframes sp-mq{to{transform:translateX(calc(-50% - 7px))}}
+@media (prefers-reduced-motion:reduce){.sponsors .sp-mq .sp-list{animation:none;flex-wrap:wrap;justify-content:center;width:auto}.sp-mq .sp-list li[aria-hidden]{display:none}}
+@media (max-width:560px){.sponsors .sp-mq .sp-list{gap:10px}.sp-mq .spn{width:118px;padding:12px 6px 10px}}
