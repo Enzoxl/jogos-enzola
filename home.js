@@ -275,8 +275,8 @@ function hmPlay() {
     <div class="hm-play-row">${ids.slice(0, 10).map(id => { const g = hubGame(id); return `<a class="hm-pc" href="#minigames/${id}"><img src="capas/${id}.webp" alt="" loading="lazy" decoding="async">${id === day ? `<em>⭐ Destaque</em>` : ""}<span>${esc(g.name)}</span></a>` }).join("")}</div></section>`;
 }
 function hmPromo() {
-  const x = lsGet("promo-x"); if (x && Date.now() - x < 30 * 864e5) return "";
-  return `<div class="hm-promo-w"><button class="hm-promo-x" data-hm="promox" aria-label="Fechar o aviso do Movimento Enzola" title="Fechar">${ic("x")}</button><a class="hm-promo lt" href="${HM_LINKS}" target="_blank" rel="noopener"><span class="hm-pl"><img src="movimento/h1.webp" alt="" width="52" height="52"></span><span class="hm-pt"><b>Movimento Enzola</b><span>Todas as nossas redes num lugar só</span><span class="hm-lt-chips"><i>🔗 linktr.ee/movimento.enzola</i></span></span><span class="hm-go hm-lt-go">Abrir ${ic("external")}</span></a></div>`;
+  try { if (sessionStorage.getItem("promo-x")) return "" } catch (e) { }
+  return `<div class="hm-promo-w sm"><button class="hm-promo-x" data-hm="promox" aria-label="Fechar o aviso do Movimento Enzola" title="Fechar">${ic("x")}</button><a class="hm-promo lt" href="${HM_LINKS}" target="_blank" rel="noopener"><span class="hm-pl"><img src="movimento/h1.webp" alt="" width="52" height="52"></span><span class="hm-pt"><b>Movimento Enzola</b><span>Todas as nossas redes num lugar só</span><span class="hm-lt-chips"><i>🔗 linktr.ee/movimento.enzola</i></span></span><span class="hm-go hm-lt-go">Abrir ${ic("external")}</span></a></div>`;
 }
 
 /* ---------- ações ---------- */
@@ -520,7 +520,7 @@ document.addEventListener("click", e => {
   if (a === "tagtoggle") { hmKeepText(); hm.tagOpen = !hm.tagOpen; renderHome(); hmRestoreText() }
   else if (a === "tag") { hmKeepText(); hm.tags = hm.tags.includes(id) ? hm.tags.filter(x => x !== id) : hm.tags.length < 10 ? [...hm.tags, id] : hm.tags; renderHome(); hmRestoreText() }
   else if (a === "like") hmLike(id); else if (a === "cm") { hm.open.has(id) ? hm.open.delete(id) : hm.open.add(id); renderHome() }
-  else if (a === "promox") { e.preventDefault(); lsSet("promo-x", Date.now()); const w = b.closest(".hm-promo-w"); if (w) w.remove(); toast("Aviso fechado. Ele volta daqui a um mês.") }
+  else if (a === "promox") { e.preventDefault(); try { sessionStorage.setItem("promo-x", "1") } catch (er) { } const w = b.closest(".hm-promo-w"); if (w) w.remove(); 0 }
   else if (a === "today") { const k = b.dataset.k; if (k === "aura" && !auGet()) { hm.today = "aura"; auMeasure(); return } hm.today = hm.today === k ? null : k; renderHome() }
   else if (a === "aura") auMeasure(); else if (a === "aurapost") auPost();
   else if (a === "post") hmPost(); else if (a === "delp") hmDelPost(id); else if (a === "delc") hmDelComment(id, b.dataset.p);

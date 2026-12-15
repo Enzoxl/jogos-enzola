@@ -3975,3 +3975,12 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .hm-compose.compact #hm-text{min-height:0;resize:none}
 .hm-compose.compact .hm-cb2{display:none}
 .hm-compose.compact .hm-cr{align-items:center}
+/* aviso do Movimento Enzola em versão fina */
+.hm-promo-w.sm .hm-promo{min-height:0;padding:8px 44px 8px 10px;gap:10px;border-radius:16px}
+.hm-promo-w.sm .hm-pl img{width:34px;height:34px}
+.hm-promo-w.sm .hm-pl{width:34px;height:34px;flex:none}
+.hm-promo-w.sm .hm-pt b{font-size:14px}
+.hm-promo-w.sm .hm-pt>span:not(.hm-lt-chips){font-size:12px}
+.hm-promo-w.sm .hm-lt-chips{display:none}
+.hm-promo-w.sm .hm-go{padding:6px 10px;font-size:12px}
+.hm-promo-w.sm .hm-promo-x{top:50%;margin-top:-13px;width:26px;height:26px}
