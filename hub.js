@@ -157,16 +157,41 @@ function hubCover(g, big) {
 function hubCard(g) {
   const best = g.rank ? hubBest(g.id) : null;
   return `<article class="hub-card" data-hub="${g.id}" tabindex="0" role="button" aria-label="Jogar ${esc(g.name)}">
-    ${hubCover(g)}${g.tag ? `<em class="hub-tag t-${g.tag === "Online" ? "on" : g.tag === "Diário" ? "dia" : "new"}">${g.tag}</em>` : ""}
+    ${hubCover(g)}<button class="hub-fav${hubFavs().includes(g.id) ? " on" : ""}" data-hub-fav="${g.id}" aria-pressed="${hubFavs().includes(g.id)}" aria-label="${hubFavs().includes(g.id) ? "Tirar dos favoritos" : "Favoritar"} ${esc(g.name)}" title="Favoritar">${hubFavs().includes(g.id) ? "★" : "☆"}</button>${g.tag ? `<em class="hub-tag t-${g.tag === "Online" ? "on" : g.tag === "Diário" ? "dia" : "new"}">${g.tag}</em>` : ""}
     <div class="hub-ct"><b>${esc(g.name)}</b><small>${esc(g.d)}</small>
       <div class="hub-meta">${best != null ? `<span class="hub-best">🏆 ${best}</span>` : ""}${g.rank ? `<button class="hub-mini" data-hub-rk="${g.id}" aria-label="Ranking de ${esc(g.name)}" title="Ranking entre amigos">Ranking</button>` : ""}${HUB_ARCADE.has(g.id) || AR_HELP_X(g.id) ? `<button class="hub-mini" data-hub-how="${g.id}" aria-label="Como jogar ${esc(g.name)}">Como jogar</button>` : ""}</div></div>
   </article>`;
 }
+/* jogos favoritos: estrela em cada card, seção "Favoritos" no topo e filtro próprio. Ficam salvos na conta (e no aparelho). */
+function hubFavs() { const a = (profile && profile.settings && Array.isArray(profile.settings.favs)) ? profile.settings.favs : (lsGet("hub-fav:" + (user ? user.id : "x")) || []); return a.filter(id => hubGame(id)) }
+function hubFavToggle(id) {
+  const a = hubFavs(), on = a.includes(id), n = on ? a.filter(x => x !== id) : [id, ...a];
+  lsSet("hub-fav:" + (user ? user.id : "x"), n);
+  if (profile) { profile.settings = { ...(profile.settings || {}), favs: n }; try { if (typeof saveProfile === "function" && sb) saveProfile({ settings: profile.settings }) } catch (e) { } }
+  toast(on ? "Tirado dos favoritos." : "⭐ Adicionado aos favoritos!");
+  return !on;
+}
+function hubFavSec() { const f = hubFavs(); return f.length ? `<section class="hub-sec hub-favs"><div class="hub-sh"><h3>⭐ Seus favoritos</h3><small>Toque na estrela de um jogo para tirar ou colocar aqui.</small></div><div class="hub-row">${f.map(hubGame).map(hubCard).join("")}</div></section>` : "" }
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-hub-fav]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = b.dataset.hubFav, on = hubFavToggle(id);
+  if (hub.cat === "fav") { renderLingo(); return }
+  $$(`[data-hub-fav="${id}"]`).forEach(x => { x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); x.textContent = on ? "★" : "☆" });
+  b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+  // atualiza a seção de favoritos sem pular a página
+  const old = $(".hub-favs"), anchor = old || $(".hub-tools"); if (!anchor || hub.cat !== "todos" || hub.q.trim()) return;
+  const y0 = b.getBoundingClientRect().top, html = hubFavSec();
+  if (old) { if (html) old.outerHTML = html; else old.remove() } else if (html) anchor.insertAdjacentHTML("afterend", html);
+  const nb = [...$$(`[data-hub-fav="${id}"]`)].find(x => !x.closest(".hub-favs")) || $(`[data-hub-fav="${id}"]`);
+  if (nb && !b.isConnected) window.scrollBy(0, nb.getBoundingClientRect().top - y0); else if (b.isConnected) window.scrollBy(0, b.getBoundingClientRect().top - y0);
+  const c = $('[data-hub-cat="fav"]'); if (c) c.innerHTML = `⭐ Favoritos${hubFavs().length ? ` <small>${hubFavs().length}</small>` : ""}`;
+}, true);
 const AR_HELP_X = id => typeof AR_HELP !== "undefined" && !!AR_HELP[id];
 function hubRender(el) {
   const coins = (typeof W !== "undefined" && W.data && typeof W.data.coins === "number") ? W.data.coins : (typeof lg !== "undefined" && lg ? lg.goiabas || 0 : 0);
   const q = hub.q.trim().toLowerCase(), norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const list = HUB.filter(g => (hub.cat === "todos" || g.cat === hub.cat) && (!q || norm(g.name + " " + g.d).includes(norm(q))));
+  const favs = hubFavs(), list = (hub.cat === "fav" ? favs.map(hubGame) : HUB).filter(g => (hub.cat === "todos" || hub.cat === "fav" || g.cat === hub.cat) && (!q || norm(g.name + " " + g.d).includes(norm(q))));
   const rec = (lsGet("hub-recent") || []).map(hubGame).filter(Boolean).slice(0, 6);
   const day = hubDaily(), tm = typeof tmLoad === "function" && user ? tmLoad() : null;
   const tmDone = tm && tm.m && tm.m.word.done && tm.m.game.done;
@@ -200,8 +225,9 @@ function hubRender(el) {
     </div>` : ""}
     ${rec.length && !q && hub.cat === "todos" ? `<section class="hub-sec"><div class="hub-sh"><h3>⏯️ Continuar jogando</h3></div><div class="hub-rec">${rec.map(g => `<button class="hub-rc" data-hub="${g.id}" style="--c1:${g.c1};--c2:${g.c2}"><span>${g.e}</span><b>${esc(g.name)}</b></button>`).join("")}</div></section>` : ""}
     <div class="hub-tools"><label class="inp hub-q"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="hub-q" placeholder="Procurar um jogo" value="${esc(hub.q)}" aria-label="Procurar um jogo" autocomplete="off"></label>
-      <div class="hub-cats" role="tablist" aria-label="Categorias"><button role="tab" aria-selected="${hub.cat === "todos"}" data-hub-cat="todos">Todos</button>${HUB_CATS.map(c => `<button role="tab" aria-selected="${hub.cat === c.id}" data-hub-cat="${c.id}">${c.icon} ${c.name.split(" ")[0] === "Com" ? "Online" : c.name.split(" e ")[0]}</button>`).join("")}</div></div>
-    ${sections}
+      <div class="hub-cats" role="tablist" aria-label="Categorias"><button role="tab" aria-selected="${hub.cat === "todos"}" data-hub-cat="todos">Todos</button><button role="tab" aria-selected="${hub.cat === "fav"}" data-hub-cat="fav">⭐ Favoritos${favs.length ? ` <small>${favs.length}</small>` : ""}</button>${HUB_CATS.map(c => `<button role="tab" aria-selected="${hub.cat === c.id}" data-hub-cat="${c.id}">${c.icon} ${c.name.split(" ")[0] === "Com" ? "Online" : c.name.split(" e ")[0]}</button>`).join("")}</div></div>
+    ${hub.cat === "todos" && !q ? hubFavSec() : ""}
+    ${hub.cat === "fav" && !list.length ? `<div class="hub-none">⭐ Você ainda não tem favoritos.<br>Toque na estrela <b>☆</b> no canto de qualquer jogo para ele aparecer aqui.</div>` : sections}
   </div>`;
   hubCarStart();
   if (hub.focusQ) { const i = $("#hub-q"); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length) } hub.focusQ = false }
