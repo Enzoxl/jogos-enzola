@@ -20,6 +20,7 @@ function hmAdmInit() {
    Só quem é amigo (ou você mesmo) vê posts e stories.
    ===================================================================== */
 const HM_IG = "https://www.instagram.com/movimento.enzola";
+const HM_LINKS = "https://linktr.ee/movimento.enzola";
 const HM_BG = ["linear-gradient(160deg,#6C93FF,#A88BFA)", "linear-gradient(160deg,#ff9a3c,#e8505b)", "linear-gradient(160deg,#13895D,#0b4f6c)", "linear-gradient(160deg,#f5c542,#e0742a)", "linear-gradient(160deg,#2B7DE9,#0B1129)", "linear-gradient(160deg,#c04fd8,#4b2a9c)"];
 const HM_STORY_MS = 5500;
 const hm = { loaded: false, loading: false, posts: [], likes: {}, comments: {}, stories: [], open: new Set(), img: null, imgUrl: "", tags: [], tagOpen: false, busy: false, sc: null, sv: null };
@@ -243,7 +244,7 @@ function hmFocusRun() {
   requestAnimationFrame(() => { const el = document.querySelector(`.hm-post[data-pid="${id}"]`); if (!el) return; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hm-hl"); setTimeout(() => el.classList.remove("hm-hl"), 2600) });
 }
 function hmPromo() {
-  return `<a class="hm-promo" href="#movimento"><span class="hm-pl"><img src="movimento/h1.webp" alt="" width="52" height="52"></span><span class="hm-pt"><b>Movimento Enzola</b><span>${ic("insta")}Conheça mais no nosso Instagram</span></span><span class="hm-go">${ic("chev")}</span></a>`;
+  return `<a class="hm-promo lt" href="${HM_LINKS}" target="_blank" rel="noopener"><span class="hm-pl"><img src="movimento/h1.webp" alt="" width="52" height="52"></span><span class="hm-pt"><b>Movimento Enzola</b><span>Todas as nossas redes num lugar só</span><span class="hm-lt-chips"><i>🔗 linktr.ee/movimento.enzola</i></span></span><span class="hm-go hm-lt-go">Abrir ${ic("external")}</span></a>`;
 }
 
 /* ---------- ações ---------- */
@@ -457,8 +458,8 @@ function renderMovimento() {
   const el = $("#movimento"); if (!el) return;
   el.innerHTML = `<div class="ig"><div class="ig-top"><a class="iconbtn light" href="#inicio" aria-label="Voltar">${ic("back")}</a><b>movimento.enzola</b><a class="iconbtn light" href="${HM_IG}" target="_blank" rel="noopener" aria-label="Abrir no Instagram">${ic("external")}</a></div>
     <div class="ig-head"><img class="ig-pic" src="movimento/h1.webp" alt="Logo do Movimento Enzola" width="86" height="86"><div class="ig-info"><b>Movimento Enzola</b><span>Valorização dos hipopótamos desde 13 de setembro de 2023.<br>“This is Enzola, Gênio Contemporâneo”</span></div></div>
-    <div class="ig-btns"><a class="btn ig-go" href="${HM_IG}" target="_blank" rel="noopener">${ic("insta")}Seguir no Instagram</a><a class="btn ghost" href="${HM_IG}" target="_blank" rel="noopener">Abrir perfil</a></div>
-    <div class="ig-hl"><a href="${HM_IG}" target="_blank" rel="noopener"><span><img src="movimento/h1.webp" alt=""></span>Redes Sociais</a><a href="${HM_IG}" target="_blank" rel="noopener"><span><img src="movimento/h2.webp" alt=""></span>Enzola</a></div>
+    <div class="ig-btns"><a class="btn ig-go lt" href="${HM_LINKS}" target="_blank" rel="noopener">🔗 Todas as nossas redes</a><a class="btn ghost" href="${HM_IG}" target="_blank" rel="noopener">${ic("insta")}Instagram</a></div>
+    <div class="ig-hl"><a href="${HM_LINKS}" target="_blank" rel="noopener"><span><img src="movimento/h1.webp" alt=""></span>Redes Sociais</a><a href="${HM_IG}" target="_blank" rel="noopener"><span><img src="movimento/h2.webp" alt=""></span>Enzola</a></div>
     <div class="ig-tabs" role="tablist"><span class="on" aria-label="Publicações">${ic("grid")}</span><a href="${HM_IG}/reels/" target="_blank" rel="noopener" aria-label="Reels">${ic("play")}</a><a href="${HM_IG}/tagged/" target="_blank" rel="noopener" aria-label="Marcações">${ic("user")}</a></div>
     <div class="ig-grid">${HM_TILES.map(n => `<button class="ig-t" data-hm="igzoom" data-n="${n}" aria-label="Publicação ${n}"><img src="movimento/p${n}.webp" alt=""></button>`).join("")}</div>
     <p class="ig-foot muted">Mostrando algumas publicações. Para ver tudo e as novidades, abra o perfil no Instagram.</p></div>`;
