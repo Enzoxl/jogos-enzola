@@ -12,7 +12,7 @@ const labCls = n => n.length > 8 ? " xl" : n.length > 5 ? " md" : n.length > 3 ?
 const TIERS = [["S", "#F28B82"], ["A", "#F6B26B"], ["B", "#F5DC78"], ["C", "#A8D5A2"], ["D", "#9CC0F5"]];
 const PLATS = ["PC", "PlayStation", "Xbox", "Switch", "Outro"];
 const PLATCOL = { "PC": "#6C93FF", "PlayStation": "#4F8BE8", "Xbox": "#4ADE9B", "Switch": "#FF7A7A", "Outro": "#A88BFA" };
-const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "resumo", "idiomas", "config", "pc"];
+const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "resumo", "idiomas", "config", "pc", "pacote"];
 // aba "Jogos": Catálogo, Galeria, Tier List, Lista de desejos, Resumo e Montador de PC ficam juntos, com submenu
 const CAT_SUBS = ["catalogo", "galeria", "tier", "desejos", "resumo", "pc"];
 // endereços amigáveis (#jogos, #minigames, #grupos) — os ids internos continuam os mesmos para não quebrar links antigos
@@ -1042,6 +1042,8 @@ function show(h) {
   for (const s of $$("main.wrap > section")) s.hidden = s.id !== tab;
   if (CAT_SUBS.includes(tab)) lsSet("jogos-sub", tab);
   if (tab === "pc") { closeMenus(); if (typeof pcRender === "function") pcRender(); window.scrollTo({ top: 0 }); return }
+  if (tab !== "pacote" && typeof pkStop === "function") pkStop();
+  if (tab === "pacote") { closeMenus(); if (typeof pkRender === "function") pkRender(routeArg); window.scrollTo({ top: 0 }); return }
   if (tab === "idiomas") { renderLingo(); window.scrollTo({ top: 0 }); if (window.xfOpenInbox) { window.xfOpenInbox = false; if (typeof xfStart === "function") { xf.st = { step: "inbox" }; xfRender(); xfLoad() } } return }
   closeMenus();
   if (tab !== "salas" && typeof slLeaveTab === "function") slLeaveTab();

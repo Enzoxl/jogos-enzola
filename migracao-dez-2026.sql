@@ -132,3 +132,16 @@ begin
 end $$;
 drop trigger if exists stories_clean on public.stories;
 create trigger stories_clean before insert on public.stories for each row execute function public.stories_clean();
+
+-- Pacote Enzola: Enzola Drive (bucket privado; cada pessoa só vê a própria pasta = seu id) ----------
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('drive', 'drive', false, 52428800)
+on conflict (id) do update set public = false, file_size_limit = 52428800;
+drop policy if exists "drive ler a propria pasta" on storage.objects;
+drop policy if exists "drive enviar na propria pasta" on storage.objects;
+drop policy if exists "drive editar na propria pasta" on storage.objects;
+drop policy if exists "drive apagar na propria pasta" on storage.objects;
+create policy "drive ler a propria pasta" on storage.objects for select to authenticated using (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text);
+create policy "drive enviar na propria pasta" on storage.objects for insert to authenticated with check (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text);
+create policy "drive editar na propria pasta" on storage.objects for update to authenticated using (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text) with check (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text);
+create policy "drive apagar na propria pasta" on storage.objects for delete to authenticated using (bucket_id = 'drive' and (storage.foldername(name))[1] = (auth.uid())::text);

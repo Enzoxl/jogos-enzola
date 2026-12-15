@@ -433,7 +433,7 @@ function openDeleteAccount() {
 async function doDeleteAccount() {
   if ($("#del-user").value.trim().toLowerCase() !== uname()) return toast("O usuário digitado não confere.");
   const b = $("#del-go"); b.disabled = true; b.textContent = "Excluindo…";
-  try { await api("excluir_conta"); closeModal(); await sb.auth.signOut(); location.hash = ""; toast("Sua conta foi excluída.") }
+  try { if (typeof pkDriveWipe === "function") await pkDriveWipe().catch(() => { }); await api("excluir_conta"); closeModal(); await sb.auth.signOut(); location.hash = ""; toast("Sua conta foi excluída.") }
   catch (e) { toast("Não foi possível excluir agora. Tente de novo."); b.disabled = false; b.textContent = "Excluir para sempre" }
 }
 
