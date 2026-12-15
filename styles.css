@@ -4125,3 +4125,11 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .brand-new{gap:0}.brand-img{display:block;height:46px;width:auto;filter:drop-shadow(0 2px 8px rgba(91,124,255,.25))}
 @media (max-width:640px){.brand-img{height:38px;width:38px}}
 @media (max-width:1040px) and (min-width:861px){.brand-img{height:34px}}
+/* aviso de Pix no estilo de app de banco */
+.nt-ic.pix{background:#8b5cf6;color:#fff}
+.nt-pix{display:grid;gap:2px}.nt-pix>b{font-size:13px;color:#a78bfa;text-transform:uppercase;letter-spacing:.04em}
+.nt-pix strong{font-weight:700;color:var(--text)}
+.pix-pop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483500;display:flex;gap:12px;align-items:flex-start;width:min(420px,calc(100vw - 24px));padding:12px 14px;border-radius:18px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#7c3aed,#4c1d95);box-shadow:0 18px 40px -12px rgba(76,29,149,.8),inset 0 0 0 1px rgba(255,255,255,.15);transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.2,1.2,.3,1)}
+.pix-pop.on{transform:translate(-50%,0)}
+.pix-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.18)}
+.pix-tx{display:grid;gap:1px;min-width:0;font-size:14px;line-height:1.35}.pix-tx small{opacity:.75;font-size:11px}.pix-tx b{font-size:15px}.pix-tx em{opacity:.85;font-size:13px}

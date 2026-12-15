@@ -199,7 +199,7 @@ const NTXT = {
   like: n => `<b>${esc(pName(pOf(n.actor)))}</b> curtiu sua publicação`,
   comment: n => `<b>${esc(pName(pOf(n.actor)))}</b> comentou na sua publicação${n.payload.text ? `<span class="nnote">“${esc(n.payload.text)}”</span>` : ""}`,
   transfer: n => { const w = `<b>${esc(pName(pOf(n.actor)))}</b>`, e = n.payload && n.payload.ev; return e === "accept" ? `${w} aceitou sua proposta 🎉` : e === "decline" ? `${w} recusou sua proposta` : e === "trade" ? `${w} propôs uma troca de fotos 🔁` : `${w} enviou um presente pra você 🎁` },
-  pix: n => `<b>${esc((n.payload && n.payload.who) || pName(pOf(n.actor)))}</b> te mandou um Pix de <b>${(n.payload && n.payload.coins) || 0} Enzola Coins</b> 💸${n.payload && n.payload.msg ? `<span class="nnote">“${esc(n.payload.msg)}”</span>` : ""}`,
+  pix: n => { const P = n.payload || {}, c = P.coins || 0, u = P.user ? "@" + P.user : pName(pOf(n.actor)); return `<span class="nt-pix"><b>Pix recebido</b><span>Pix no valor de <strong>${c} ${c === 1 ? "Enzola Coin" : "Enzola Coins"}</strong> recebido de <strong>${esc(u)}</strong>.</span>${P.msg ? `<span class="nnote">“${esc(P.msg)}”</span>` : ""}</span>` },
   call: n => `<b>${esc((n.payload && n.payload.who) || pName(pOf(n.actor)))}</b> entrou numa call no grupo <b>${esc((n.payload && n.payload.name) || "")}</b> 🎧`,
   duel: n => { const w = `<b>${esc(pName(pOf(n.actor)))}</b>`, e = n.payload && n.payload.ev; return e === "accept" ? `${w} aceitou seu duelo de cartas ⚔️` : e === "decline" ? `${w} recusou seu duelo de cartas` : `${w} desafiou você pro Duelo de Cartas ⚔️` },
 };
@@ -256,6 +256,7 @@ async function onNotif(n) {
   const who = pName(pOf(n.actor));
   const txt = { poke: `${who} cutucou você! 👉`, suggest: `${who} sugeriu ${n.payload && n.payload.name || "um jogo"} para você`, message: `Nova mensagem de ${who}`, friend_request: `${who} quer ser seu amigo`, friend_accept: `${who} aceitou seu pedido de amizade`, tag: `${who} marcou você`, like: `${who} curtiu sua publicação`, transfer: n.payload && n.payload.ev === "accept" ? `${who} aceitou sua proposta 🎉` : n.payload && n.payload.ev === "decline" ? `${who} recusou sua proposta` : n.payload && n.payload.ev === "trade" ? `${who} propôs uma troca de fotos 🔁` : `${who} enviou um presente pra você 🎁`, duel: n.payload && n.payload.ev === "accept" ? `${who} aceitou seu duelo de cartas ⚔️` : n.payload && n.payload.ev === "decline" ? `${who} recusou o duelo` : `${who} desafiou você pro Duelo de Cartas ⚔️`, comment: `${who} comentou na sua publicação` }[n.kind];
   if (n.kind === "message" && chat && chat.uid === n.actor && $("#chat-list")) return;
+  if (n.kind === "pix") { pixPop(n); if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() }); return }
   if (txt) { toast(txt); sysNotify("Jogos Enzola", txt) }
   if (n.kind === "transfer" && typeof xfLoad === "function") xfLoad();
   if (n.kind === "poke") { const b = $("#bell"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); if (lsGet("pref-vibrate") !== false && navigator.vibrate) navigator.vibrate([90, 60, 90]) }
@@ -528,4 +529,15 @@ function pushPromo() {
   const ios = isIOS() && !standalone();
   return `<div class="np-push">${ic("phone")}<span><b>Receber no celular</b>${ios ? "No iPhone, instale o app na tela de início para receber cutucadas e mensagens." : "Cutucadas, mensagens e sugestões chegam como notificação, mesmo com o site fechado."}</span>
     <div class="np-push-a">${ios ? `<button class="btn sm" data-act="install">Instalar app</button>` : `<button class="btn sm" data-nt="push-on">Ativar</button>`}<button class="link" data-nt="push-no">Agora não</button></div></div>`;
+}
+
+/* aviso de Pix que desce do topo, no estilo de app de banco */
+function pixPop(n) {
+  const P = n.payload || {}, c = P.coins || 0, u = P.user ? "@" + P.user : pName(pOf(n.actor)), body = `Pix no valor de ${c} ${c === 1 ? "Enzola Coin" : "Enzola Coins"} recebido de ${u}.`;
+  sysNotify("Pix recebido 💸", body + (P.msg ? ` “${P.msg}”` : ""));
+  const d = document.createElement("a"); d.className = "pix-pop"; d.href = "#pacote/bank/extrato"; d.setAttribute("role", "status");
+  d.innerHTML = `<span class="pix-ic">🦛</span><span class="pix-tx"><small>Enzola Bank · agora</small><b>Pix recebido</b><span>Pix no valor de <strong>${c} ${c === 1 ? "Enzola Coin" : "Enzola Coins"}</strong> recebido de <strong>${esc(u)}</strong>.</span>${P.msg ? `<em>“${esc(P.msg)}”</em>` : ""}</span>`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
+  try { if (lsGet("pref-vibrate") !== false && navigator.vibrate) navigator.vibrate([40, 40, 80]) } catch (e) { }
+  const bye = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 400) }; setTimeout(bye, 6500); d.addEventListener("click", bye);
 }
