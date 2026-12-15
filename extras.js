@@ -617,7 +617,7 @@ function bgmInit() {
   ["playing", "pause"].forEach(ev => a.addEventListener(ev, musicUI));
   return a;
 }
-function blocked() { return !musicOn() || (typeof sl !== "undefined" && !!sl.call) || document.hidden || bgm.videoPaused || splashOpen() || !!document.getElementById("sh-ovl") }
+function blocked() { return !musicOn() || (typeof sl !== "undefined" && !!sl.call) || (typeof LG2 !== "undefined" && LG2.st !== "idle") || document.hidden || bgm.videoPaused || splashOpen() || !!document.getElementById("sh-ovl") }
 async function musicPlay() {
   if (blocked()) return;
   const a = bgmInit();

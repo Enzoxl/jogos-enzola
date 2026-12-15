@@ -12,6 +12,7 @@ async function lgCall(uid, video) {
   if (lgBusy()) { lgShow(); return toast("Você já está numa ligação.") }
   if (typeof sl !== "undefined" && sl.call) return toast("Saia da call do grupo antes de ligar.");
   if (!window.RTCPeerConnection || !navigator.mediaDevices) return toast("Este navegador não faz ligações.");
+  lgMusic(false);
   Object.assign(LG2, { st: "calling", peer: uid, video: !!video, muted: false, camOff: false, min: false, pend: [] });
   lgShow();
   try { await lgMedia() } catch (e) { lgEnd(e && e.name === "NotAllowedError" ? "Permita o microfone" + (video ? " e a câmera" : "") + " no navegador para ligar." : "Não consegui abrir o microfone."); return }
@@ -51,6 +52,7 @@ async function lgIncoming(from, video, at) {
   if (lgBusy()) { if (LG2.peer !== from) return; return }
   if (typeof sl !== "undefined" && sl.call) toast(`📞 ${lgName(from)} está te ligando (você está numa call de grupo).`);
   if (typeof loadProfiles === "function") await loadProfiles([from]);
+  lgMusic(false);
   Object.assign(LG2, { st: "ringing", peer: from, video: !!video, muted: false, camOff: false, min: false, pend: [], ringAt: Date.now() });
   await lgJoin(); lgShow(); lgTone("in");
   try { if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]) } catch (e) { }
@@ -113,6 +115,7 @@ function lgEnd(msg, missed) {
   Object.assign(LG2, { st: "idle", pc: null, mic: null, remote: null, ch: null, t0: 0, peerCamOff: false });
   const o = $("#lg2"); if (o) o.remove(); const pill = $("#lg2-pill"); if (pill) pill.remove();
   document.documentElement.classList.remove("lg2-on");
+  lgMusic(true);
   if (msg) toast(msg + (dur ? ` (${lgFmt(dur)})` : ""));
   if (missed && peer) toast(`📞 Ligação perdida de ${lgName(peer)}.`);
 }
@@ -200,3 +203,10 @@ function lgRoute() {
 window.addEventListener("hashchange", lgRoute);
 window.addEventListener("pagehide", () => { if (LG2.st !== "idle") lgHang() });
 (function lgBoot() { if (!/^#ligar\//i.test(location.hash)) return; if (typeof user !== "undefined" && user && typeof fr !== "undefined" && fr.loaded) lgRoute(); else setTimeout(lgBoot, 800) })();
+/* música de fundo do site: para durante a ligação (inclusive tocando/chamando) e volta depois */
+function lgMusic(on) {
+  try {
+    if (!on) { if (typeof musicPause === "function") musicPause(); return }
+    if (typeof musicPlay === "function" && typeof bgm !== "undefined" && bgm.started && !bgm.userPaused) setTimeout(musicPlay, 400);
+  } catch (e) { }
+}
