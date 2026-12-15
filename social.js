@@ -66,7 +66,19 @@ function renderFriends() {
   const groupsHTML = section(ic("layers") + "Grupos", fr.groups.length, (fr.groups.length ? `<div class="gwrap">${fr.groups.map(g => { const ms = fr.members.filter(m => m.group_id === g.id); return `<button class="gcard" data-fr="group" data-id="${g.id}"><div class="gn">${gPic(g, "sm")}${esc(g.name)}</div><div class="stackav">${ms.slice(0, 5).map(m => `<div class="av xs">${avatar(m.user_id === user.id ? profile && profile.avatar : pOf(m.user_id).avatar)}</div>`).join("")}</div><div class="muted">${ms.length} membro${ms.length === 1 ? "" : "s"}${g.owner === user.id ? " · você é o dono" : ""}</div>${gSummary(g.id)}</button>` }).join("")}</div>` : `<div class="panel empty"><b>Nenhum grupo</b>Crie um grupo e chame seus amigos.</div>`));
   el.innerHTML = `<div class="sec-head"><div><h2 class="h">Amigos</h2><p class="muted">${profile && profile.tag ? `Seu ID é <button class="idtag big" data-act="copy-id" title="Copiar">${esc(uname())}#${esc(profile.tag)}</button>. Passe para seus amigos te acharem.` : "Adicione quem também usa o Jogos Enzola."}</p></div><button class="btn" data-fr="newgroup">${ic("plus")}Novo grupo</button></div>
   <div class="panel fsearch"><div class="bar" style="margin:0"><span class="inp grow">${ic("search")}<input type="search" id="fq" placeholder="${v3 ? "Usuário ou #ID (ex.: enzola ou #0427)" : "Usuário do seu amigo (ex.: enzola)"}" value="${esc(fr.q)}"></span><button class="btn" data-fr="search">${ic("userplus")}Buscar</button></div>${found}</div>
-  ${incHTML}${friendsHTML}${outHTML}${groupsHTML}`;
+  ${incHTML}${frSugHTML()}${friendsHTML}${outHTML}${groupsHTML}`;
+  if (!fr.sug && caps.v3 !== false) frSugLoad();
+}
+/* sugestões: amigos dos seus amigos e gente dos seus grupos */
+function frSugLoad() {
+  if (fr.sugBusy || !sb) return; fr.sugBusy = true;
+  sb.rpc("friend_suggestions", { lim: 8 }).then(r => { fr.sugBusy = false; fr.sug = r.error ? [] : (r.data || []); if (fr.sug.length && frHere()) renderFriends() }, () => { fr.sugBusy = false; fr.sug = [] });
+}
+function frSugHTML() {
+  const hide = lsGet("fr-sug-hide") || [];
+  const l = (fr.sug || []).filter(s => !hide.includes(s.user_id) && !frRel(s.user_id)); if (!l.length) return "";
+  const why = s => [s.mutual ? `${s.mutual} amigo${s.mutual > 1 ? "s" : ""} em comum` : "", s.groups ? `${s.groups > 1 ? s.groups + " grupos" : "1 grupo"} em comum` : ""].filter(Boolean).join(" · ");
+  return `<div class="blk"><div class="blk-h"><h3>✨ Você talvez conheça <span class="muted">· ${l.length}</span></h3></div><div class="fr-sug">${l.map(s => `<div class="fr-sc"><button class="fr-scx" data-fr="sugx" data-id="${s.user_id}" aria-label="Não sugerir ${esc(pName(s))}">${ic("x")}</button><div class="av lg">${avatar(s.avatar)}</div><b>${esc(pName(s))}</b><span class="muted">@${esc(s.username || "")}</span><small>${why(s)}</small><button class="btn sm" data-fr="request" data-id="${s.user_id}">${ic("userplus")}Adicionar</button></div>`).join("")}</div></div>`;
 }
 async function frSearch() {
   fr.q = $("#fq").value; const u = fr.q.trim().replace(/^@/, "").toLowerCase();
@@ -187,12 +199,14 @@ const NTXT = {
   like: n => `<b>${esc(pName(pOf(n.actor)))}</b> curtiu sua publicação`,
   comment: n => `<b>${esc(pName(pOf(n.actor)))}</b> comentou na sua publicação${n.payload.text ? `<span class="nnote">“${esc(n.payload.text)}”</span>` : ""}`,
   transfer: n => { const w = `<b>${esc(pName(pOf(n.actor)))}</b>`, e = n.payload && n.payload.ev; return e === "accept" ? `${w} aceitou sua proposta 🎉` : e === "decline" ? `${w} recusou sua proposta` : e === "trade" ? `${w} propôs uma troca de fotos 🔁` : `${w} enviou um presente pra você 🎁` },
+  call: n => `<b>${esc((n.payload && n.payload.who) || pName(pOf(n.actor)))}</b> entrou numa call no grupo <b>${esc((n.payload && n.payload.name) || "")}</b> 🎧`,
   duel: n => { const w = `<b>${esc(pName(pOf(n.actor)))}</b>`, e = n.payload && n.payload.ev; return e === "accept" ? `${w} aceitou seu duelo de cartas ⚔️` : e === "decline" ? `${w} recusou seu duelo de cartas` : `${w} desafiou você pro Duelo de Cartas ⚔️` },
 };
-const NICON = { poke: "hand", suggest: "gift", message: "message", friend_request: "userplus", friend_accept: "users", tag: "userplus", like: "heart", comment: "message", duel: "layers", transfer: "gift" };
+const NICON = { call: "headset", poke: "hand", suggest: "gift", message: "message", friend_request: "userplus", friend_accept: "users", tag: "userplus", like: "heart", comment: "message", duel: "layers", transfer: "gift" };
 function nActions(n) {
   const a = n.actor;
   if (n.kind === "poke") return `<button class="btn ghost sm" data-fr="poke" data-id="${a}">${ic("hand")}Cutucar de volta</button>`;
+  if (n.kind === "call") return `<button class="btn ghost sm" data-go="salas">${ic("headset")}Ir para a call</button>`;
   if (n.kind === "message") return `<button class="btn ghost sm" data-fr="chat" data-id="${a}">${ic("message")}Responder</button>`;
   if (n.kind === "suggest") return `${gameHref(n.payload) ? `<a class="btn ghost sm" href="#${gameHref(n.payload)}">Ver jogo</a>` : ""}<button class="btn ghost sm" data-nt="addwish" data-id="${n.id}">${ic("bookmark")}Quero</button>`;
   if (n.kind === "friend_request") { const r = fr.rows.find(f => f.requester === a && f.addressee === user.id && f.status === "pending"); return r ? `<button class="btn sm" data-fr="accept" data-id="${r.id}">${ic("check")}Aceitar</button>` : `<a class="btn ghost sm" href="#amigos">Ver amigos</a>` }
@@ -465,6 +479,7 @@ document.addEventListener("click", async e => {
   if (a === "suggest") return openSuggest(id, null);
   if (a === "sg-change") { openSuggest.game = null; $("#sg-game").innerHTML = sgGameHTML(); $("#sg-q").focus(); return }
   if (a === "sg-send") return sendSuggest();
+  if (a === "sugx") { const h = lsGet("fr-sug-hide") || []; lsSet("fr-sug-hide", [...h, id].slice(-60)); renderFriends(); return }
   if (a === "request") { await frDo(sb.from("friendships").insert({ addressee: id }), "Pedido enviado!"); fr.found = null; if (frHere()) renderFriends(); else if (tab === "amigo") renderFriendPage(); return }
   if (a === "accept") { await frDo(sb.from("friendships").update({ status: "accepted" }).eq("id", id), "Agora vocês são amigos!"); if (!$("#npanel").hidden) renderNotifs(); return }
   if (a === "remove") return frDo(sb.from("friendships").delete().eq("id", id));

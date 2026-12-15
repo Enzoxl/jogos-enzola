@@ -31,7 +31,7 @@ const cors = {
 };
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "content-type": "application/json" } });
-const norm = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const norm = (s: string) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const strip = (h: string) => String(h || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|li|h\d)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\n{3,}/g, "\n\n").trim();
 async function getJSON(url: string, init?: RequestInit) {
   const r = await fetch(url, init);
@@ -274,6 +274,7 @@ async function push(b: any) {
   else if (n.kind === "comment") { title = `${who} comentou na sua publicação`; body = P.text ? `“${String(P.text).slice(0, 100)}”` : "Novo comentário."; url = P.post_id ? `#post/${P.post_id}` : "#inicio"; tag = `comment-${n.id}` }
   else if (n.kind === "duel") { const ev = P.ev || "invite"; title = ev === "invite" ? `${who} te desafiou ⚔️` : ev === "accept" ? `${who} aceitou o duelo` : `${who} recusou o duelo`; body = ev === "invite" ? "Duelo de Cartas: bora jogar?" : ev === "accept" ? "Sua vez de jogar no Duelo de Cartas." : "Quem sabe da próxima."; url = "#duelo"; tag = `duel-${P.duel || n.id}` }
   else if (n.kind === "transfer") { const ev = P.ev || "gift"; title = ev === "gift" ? `${who} te mandou um presente 🎁` : ev === "trade" ? `${who} propôs uma troca 🔁` : ev === "accept" ? `${who} aceitou sua proposta` : `${who} recusou sua proposta`; body = ev === "gift" ? "Abra o Álbum para aceitar." : ev === "trade" ? "Troca de fotos do álbum: toque para ver." : ev === "accept" ? "Seu item foi trocado." : "O item voltou para você."; url = "#trocas"; tag = `xf-${P.tid || n.id}` }
+  else if (n.kind === "call") { title = `${P.who || who} entrou numa call 🎧`; body = `No grupo ${P.name || "da galera"}. Bora entrar?`; url = "#salas"; tag = `call-${P.gid || ""}` }
   else if (n.kind === "friend_accept") { title = "Pedido aceito"; body = `${who} aceitou sua amizade.`; url = `#amigo/${n.actor}` }
   const keys = await vapidKeys();
   const res = await Promise.all(subs.map((s: any) => sendPush(s, { title, body, url, tag, nid: n.id }, keys).catch(() => 0)));

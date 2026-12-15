@@ -393,6 +393,7 @@ async function slJoin(room, gidArg, o = {}) {
   if (typeof musicPause === "function") musicPause();   // música de fundo para enquanto estiver na chamada
   slSave(); slSync(gid); slRender(); slPill();
   slAdmInit(); slPttApply(); if (!o.resume) slSfx("join");
+  if (!o.resume) { try { sb.rpc("call_notify", { gid }).then(() => { }, () => { }) } catch (e) { } }   // avisa a galera do grupo (no máx. 1 vez a cada 20 min)
   return true;
 }
 /* moderação: o dono do grupo, quem ele nomeou moderador e os administradores do site podem tirar alguém da chamada

@@ -216,3 +216,43 @@ create policy rep_upd on public.reports for update to authenticated using (is_si
 create policy rep_del on public.reports for delete to authenticated using (is_site_admin());
 create policy stories_admin_sel on public.stories for select to authenticated using (is_site_admin());
 create policy stories_admin_del on public.stories for delete to authenticated using (is_site_admin());
+
+-- ===== Sugestões de amigos (amigos em comum + grupos em comum) =====
+create or replace function public.friend_suggestions(lim int default 8)
+returns table(user_id uuid, username text, nickname text, avatar text, tag text, mutual int, groups int)
+language sql stable security definer set search_path to '' as $$
+  with me as (select auth.uid() as id),
+  mine as (select case when f.requester = me.id then f.addressee else f.requester end as fid from public.friendships f, me where f.status = 'accepted' and (f.requester = me.id or f.addressee = me.id)),
+  known as (select case when f.requester = me.id then f.addressee else f.requester end as kid from public.friendships f, me where f.requester = me.id or f.addressee = me.id),
+  fof as (select case when f.requester = m.fid then f.addressee else f.requester end as uid, count(*)::int as n from public.friendships f join mine m on f.status = 'accepted' and (f.requester = m.fid or f.addressee = m.fid) group by 1),
+  grp as (select gm2.user_id as uid, count(distinct gm2.group_id)::int as n from public.group_members gm1 join public.group_members gm2 on gm1.group_id = gm2.group_id, me where gm1.user_id = me.id group by 1),
+  cand as (select coalesce(a.uid, b.uid) as uid, coalesce(a.n, 0) as mutual, coalesce(b.n, 0) as groups from fof a full join grp b on a.uid = b.uid)
+  select p.user_id, p.username, p.nickname, p.avatar, p.tag, c.mutual, c.groups
+  from cand c join public.profiles p on p.user_id = c.uid, me
+  where c.uid <> me.id and me.id is not null and c.uid not in (select kid from known) and coalesce(p.searchable, true)
+  order by c.mutual * 2 + c.groups desc, p.updated_at desc nulls last
+  limit greatest(1, least(lim, 20));
+$$;
+revoke all on function public.friend_suggestions(int) from public, anon;
+grant execute on function public.friend_suggestions(int) to authenticated;
+
+-- ===== Aviso "fulano entrou numa call" =====
+-- (notifications_guard ganhou o ramo: elsif new.kind = 'call' then payload := {gid, name, who})
+create or replace function public.call_notify(gid uuid) returns int
+language plpgsql security definer set search_path to '' as $$
+declare me uuid := auth.uid(); gname text; who text; n int := 0;
+begin
+  if me is null or not public.is_group_member(gid, me) then return 0; end if;
+  if exists (select 1 from public.notifications where actor = me and kind = 'call' and payload->>'gid' = gid::text and created_at > now() - interval '20 minutes') then return 0; end if;
+  select name into gname from public.groups where id = gid;
+  select coalesce(nullif(nickname, ''), username, 'Alguém') into who from public.profiles where user_id = me;
+  insert into public.notifications (user_id, actor, kind, payload)
+  select m.user_id, me, 'call', jsonb_build_object('gid', gid, 'name', gname, 'who', who)
+  from public.group_members m
+  where m.group_id = gid and m.user_id <> me and public.accepts(m.user_id, 'call')
+    and not exists (select 1 from public.notifications x where x.user_id = m.user_id and x.kind = 'call' and x.payload->>'gid' = gid::text and x.created_at > now() - interval '20 minutes');
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.call_notify(uuid) from public, anon;
+grant execute on function public.call_notify(uuid) to authenticated;

@@ -267,7 +267,10 @@ document.addEventListener("input", e => { if (e.target.id === "hub-q") { hub.q =
 async function mgEarn(source, coins, ref) {
   coins = Math.round(coins || 0); if (coins <= 0 || typeof walletCall !== "function" || !user) return 0;
   try { hubBonus(source) } catch (e) { }
+  // sem a carteira no servidor, as moedas ficam na conta pelo mesmo caminho das lições (lgAward)
+  if (typeof W !== "undefined" && W.missing && typeof lgAward === "function") { const n = lgAward(coins, source); if (n > 0) toast(`+${n} Enzola Coins 🪙`); return n }
   const r = await walletCall("wallet_earn", { p_source: source, p_coins: coins, p_ref: ref || null }, { quiet: true });
+  if (!r && typeof W !== "undefined" && W.missing === false && typeof walletLoad === "function") { await walletLoad(true); if (W.missing && typeof lgAward === "function") { const n = lgAward(coins, source); if (n > 0) toast(`+${n} Enzola Coins 🪙`); return n } }
   const got = (r && r.got) || 0; if (got > 0) toast(`+${got} Enzola Coins 🪙`); return got;
 }
 const mgImgs = {};

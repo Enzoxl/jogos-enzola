@@ -77,6 +77,7 @@ function renderConfig() {
       ${caps.pub ? row("Perfil público", `Qualquer pessoa com o link vê seu perfil, favoritos, tier list e zerados. Lista de desejos e observações nunca aparecem.${p.is_public ? `<br><button class="link" data-act="share-profile">Copiar link do perfil</button>` : ""}`, sw(`data-cfg-pub`, !!p.is_public, "Perfil público")) : ""}
       ${v3 ? row("Receber cutucadas", "Amigos podem te cutucar (no máximo uma vez por minuto).", sw(`data-cfg="allow_poke"`, setting("allow_poke", true), "Receber cutucadas")) +
         row("Receber sugestões de jogos", "", sw(`data-cfg="allow_suggest"`, setting("allow_suggest", true), "Receber sugestões")) +
+        row("Avisar quando alguém entrar numa call", "Quando alguém dos seus grupos entra numa call, você recebe um aviso.", sw(`data-cfg="allow_call"`, setting("allow_call", true), "Avisos de call")) +
         row("Receber mensagens", "Só amigos podem te mandar mensagem.", sw(`data-cfg="allow_message"`, setting("allow_message", true), "Receber mensagens")) : `<p class="hint">Rode a migracao.sql para ativar mensagens, cutucadas e sugestões.</p>`}
     </section>
     <section class="panel cfg-sec" id="cfg-notificacoes"><h3>${ic("bell")}Notificações</h3>
@@ -97,6 +98,7 @@ function renderConfig() {
     <section class="panel cfg-sec" id="cfg-app"><h3>${ic("phone")}App</h3>
       ${row("Instalar o app Jogos Enzola", standaloneNow ? "Você já está usando o app instalado." : "Abre em tela cheia, com ícone na tela inicial do celular ou do computador.", standaloneNow ? `<span class="kchip oficial">Instalado</span>` : `<button class="btn sm" data-act="install">${ic("phone")}Instalar</button>`)}
       ${row("Trailer do Jogos Enzola", "Um vídeo de 40 segundos mostrando tudo o que dá para fazer no site. Bom para mostrar para quem você vai convidar.", `<button class="btn sm" data-trailer>▶ Assistir</button>`)}
+      ${row("Tour de boas-vindas", "Os 5 passos rápidos que aparecem para quem acabou de entrar.", `<button class="btn ghost sm" data-tour>🦛 Rever o tour</button>`)}
       ${row("Sobre", `Jogos Enzola ${VERSION} · Movimento Enzola. Dados de jogos: RAWG e Steam. Preços: CheapShark e IsThereAnyDeal.`, `<a class="btn ghost sm" href="https://www.instagram.com/movimento.enzola/" target="_blank" rel="noopener">${ic("insta")}Instagram</a>`)}
     </section>
     </div>

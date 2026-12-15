@@ -150,6 +150,7 @@ async function loadAll() {
   if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() });
   if (!profile || profile.username !== uname() || (caps.v3 && !profile.tag)) await saveProfile({});
   if (tab === "desejos") refreshPrices(false);
+  if (typeof tourMaybe === "function") setTimeout(tourMaybe, 900);
 }
 async function save(id, patch, quiet) {
   const g = gameById(id); if (!g) return;
@@ -1042,6 +1043,14 @@ function route() {
   if (!user) { showAuth(true); return }
   showAuth(false); show(h);
 }
+/* abas pesadas: o arquivo só é baixado quando a pessoa abre a aba pela primeira vez */
+const lazyJs = {};
+function loadJs(src) { return lazyJs[src] || (lazyJs[src] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = src + "?v=" + (window.APP_V || "1"); s.onload = res; s.onerror = () => { delete lazyJs[src]; s.remove(); rej(new Error(src)) }; document.head.appendChild(s) })) }
+async function lazyTab(id, files, done) {
+  const el = $("#" + id); if (el && !el.dataset.lz) el.innerHTML = typeof hippoLoad === "function" ? hippoLoad("Abrindo…") : "<p class='muted'>Abrindo…</p>";
+  try { for (const f of files) await loadJs(f) } catch (e) { if (el) el.innerHTML = `<div class="panel empty"><b>Não consegui abrir agora</b>Confira a internet e tente de novo.<button class="btn" style="margin-top:10px" onclick="show('${id}')">Tentar de novo</button></div>`; return }
+  if (tab === id) done();
+}
 function show(h) {
   let [t, ...rest] = h.split("/"); routeArg = rest.join("/");
   if (TAB_ALIAS[t] && !TABS.includes(t)) { const to = TAB_ALIAS[t](); if (t === "minigames" && routeArg && typeof hubGo === "function") { hubGo(routeArg, true); routeArg = "" } t = to }
@@ -1058,7 +1067,7 @@ function show(h) {
   $("#who-btn").classList.toggle("on", tab === "perfil" || tab === "config");
   for (const s of $$("main.wrap > section")) s.hidden = s.id !== tab;
   if (CAT_SUBS.includes(tab)) lsSet("jogos-sub", tab);
-  if (tab === "pc") { closeMenus(); if (typeof pcRender === "function") pcRender(); window.scrollTo({ top: 0 }); return }
+  if (tab === "pc") { closeMenus(); if (typeof pcRender === "function") pcRender(); else lazyTab("pc", ["pc.js", "pc-arte.js", "pc3d.js"], () => pcRender()); window.scrollTo({ top: 0 }); return }
   if (tab !== "pacote" && typeof pkStop === "function") pkStop();
   if (tab === "pacote") { closeMenus(); if (typeof pkRender === "function") pkRender(routeArg); window.scrollTo({ top: 0 }); return }
   if (tab === "idiomas") { renderLingo(); window.scrollTo({ top: 0 }); if (window.xfOpenInbox) { window.xfOpenInbox = false; if (typeof xfStart === "function") { xf.st = { step: "inbox" }; xfRender(); xfLoad() } } return }
