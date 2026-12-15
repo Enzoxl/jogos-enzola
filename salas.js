@@ -131,10 +131,11 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", () =
 /* prévia: quantas pessoas estão em chamada em cada grupo, antes de entrar */
 function slRailHTML() {
   const pend = typeof frIn === "function" ? frIn().length : 0;
+  const slHue = n => { let h = 0; for (const ch of String(n || "")) h = (h * 31 + ch.codePointAt(0)) % 360; return h };
   const home = `<button class="sl-srv home${sl.home ? " on" : ""}" data-sl="home" title="Amigos, pedidos e grupos" aria-label="Amigos" aria-pressed="${!!sl.home}">${ic("users")}${pend ? `<i class="sl-bd">${pend}</i>` : ""}</button><span class="sl-sep"></span>`;
   return home + fr.groups.map(g => {
     const ro = slRoster(g.id), n = Object.values(ro).reduce((a, l) => a + l.length, 0), who = Object.values(ro).flat().slice(0, 4).map(m => slName(slP(m.uid))).join(", ");
-    return `<button class="sl-srv${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>`;
+    return `<button class="sl-srv${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}" style="--g1:${slHue(g.name)}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>`;
   }).join("") + `<button class="sl-srv add" data-sl="newgroup" title="Novo grupo" aria-label="Novo grupo">+</button>`;
 }
 function slRender() {
@@ -190,9 +191,9 @@ function slRenderMain() {
 function slRenderMsgs(scroll) {
   const box = $("#sl-msgs"); if (!box) return; const list = (sl.msgs[sl.gid] || []).filter(m => slMsgCh(m, sl.gid) === sl.ch);
   const atEnd = scroll || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-  if (!sl.loaded[sl.gid]) { box.innerHTML = `<p class="muted sl-empty">Carregando mensagens…</p>`; return }
+  if (!sl.loaded[sl.gid]) { box.innerHTML = `<div class="sl-empty">${typeof hippoLoad === "function" ? hippoLoad("Carregando mensagens…") : "Carregando mensagens…"}</div>`; return }
   if (sl.loaded[sl.gid] === "erro") { box.innerHTML = `<p class="muted sl-empty">Não foi possível carregar as mensagens.</p>`; return }
-  if (!list.length) { box.innerHTML = `<p class="muted sl-empty">Ninguém falou ainda. Seja o primeiro! 🦛</p>`; return }
+  if (!list.length) { box.innerHTML = `<div class="sl-empty sl-hi"><img src="hipopotamo.webp" alt=""><b>Ninguém falou ainda</b><span class="muted">Mande um oi, um meme ou chame o DJ com <code>/tocar</code> 🎶</span></div>`; return }
   let last = null, lastT = 0;
   box.innerHTML = list.map(m => {
     const t = new Date(m.created_at), p = slP(m.user_id), head = last !== m.user_id || t - lastT > 5 * 60000; last = m.user_id; lastT = +t;
