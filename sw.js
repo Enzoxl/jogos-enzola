@@ -1,6 +1,6 @@
 /* Jogos Enzola — service worker: abre rápido, funciona com internet ruim e recebe notificações no celular.
    Só guarda os arquivos do próprio site; dados do Supabase e preços sempre vêm da rede. */
-const CACHE = "jogos-enzola-v5-el5";
+const CACHE = "jogos-enzola-v5-cd2";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "jogo.js", "social.js", "lingo-banco.js", "lingo.js", "loja.js","album.js","troca.js","cards.js","corrida.js","procure.js","quebra.js","salas.js","cinema.js","tiers.js","desenho.js","agenda.js","memoria.js","flappy.js","angry.js","pet.js","quintal.js","car.js","arfull.js","ia.js","ia-enzola.webp","termo.js","loja/ff-mascara.png","pecas/cavalo.webp","pecas/padre.webp","pecas/galo.webp","pecas/gato.webp","pecas/leao.webp","pecas/cj.webp","pecas/lata.webp","pecas/picapau.webp","pecas/hamster.webp","xadrez.js","bingo.js","arcade.js","polish.js","show-banco.js", "show.js","home.js", "extras.js", "hub.js", "online.js", "labum.js", "pc.js","pacote.js","pk-drive.js","pk-docs.js","pk-pedia.js","pk-conv.js","pk-editor.js","pk-sorteio.js","pk-calc.js","pc-arte.js", "g2048.js", "runner.js", "torre.js", "termo-mais.js", "damas.js", "stop.js", "truco.js", "naval.js", "jogos/enzola.webp", "patrocinadores/labum.png", "config.js", "logo.png", "hipopotamo.webp", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png", "icons/notif.png", "icons/badge.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });

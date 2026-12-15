@@ -6,7 +6,7 @@
    A cada 15 dias chega um pedido na prefeitura (decisão com dois lados), e a cada mês sai o balanço.
    Objetivo: terminar 1 ano de mandato (360 dias) sem falir e com o povo feliz. O jogo fica salvo neste aparelho. */
 (function () {
-  const DAY = 2400;   // ms por dia na velocidade normal
+  const DAY = 3200;   // ms por dia na velocidade normal
   const MAP = [
     "HHAHRCCSPL",
     "HAHHRCCCPL",
@@ -44,6 +44,8 @@
     aula: { e: "📚", n: "Escola sem professor", srv: "👩‍🏫 Professor substituto", dep: "educ", cost: 110, on: "E", ttl: 10, w: .6, hap: .7 },
     fila: { e: "⏳", n: "Fila enorme no hospital", srv: "🩺 Mutirão de médicos", dep: "saude", cost: 140, on: "h", ttl: 8, w: .5, hap: 1 },
   };
+  const WORSE = { fogo: "o fogo se espalha e o prédio vira ruína", lixo: "o lixo pode deixar moradores doentes", buraco: "pode causar engarrafamento", agua: "pode causar engarrafamento" };
+  const spot = i => TL[C.tiles[i].t].n + " · quadra " + "ABCDEFGHIJ"[i % N] + (Math.floor(i / N) + 1);
   /* pedidos que chegam na prefeitura: dois lados, cada um com efeitos (m dinheiro, h felicidade, p população %, lv secretaria, r ruínas reformadas) */
   const CARDS = [
     { q: "🏭 Uma fábrica de chocolate quer se instalar na cidade. Gera empregos, mas vai poluir o rio.", a: ["Aceitar a fábrica", { m: 4000, h: -4, p: 4, ev: "fumaca" }], b: ["Recusar", { h: 3 }] },
@@ -102,7 +104,7 @@
   function addEv(k, free) {
     free = free || C.tiles.map((t, i) => i).filter(i => !C.ev[i] && C.tiles[i].t !== "X");
     const spots = free.filter(i => EV[k].on.includes(C.tiles[i].t)); if (!spots.length) return;
-    const i = pick(spots); C.ev[i] = { k, age: 0 }; drawEv(i, true);
+    const i = pick(spots); C.ev[i] = { k, age: 0 }; drawEv(i, true); list();
   }
   function neighbors(i) { const x = i % N, y = Math.floor(i / N), o = []; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < N && b < N) o.push(b * N + a) } return o }
   function expire(i) {
@@ -115,7 +117,7 @@
       if (e.k === "lixo" && Math.random() < .5) addEv("doente");
       if (e.k === "buraco" || e.k === "agua") { if (Math.random() < .5) addEv("transito") }
     }
-    C.lost++; drawEv(i);
+    C.lost++; drawEv(i); if (C.sel === i) sheet(); list();
   }
   function day() {
     C.day++;
@@ -135,7 +137,7 @@
     if (C.day >= 360) return end("fim");
     if (C.day % 30 === 0) month()
     else if (C.day >= C.nextCard) cardOpen();
-    hud(); save();
+    list(); if (C.sel != null) sheet(); hud(); save();
   }
   function tick(now) {
     if (!root || !document.body.contains(root)) return stop();
@@ -169,6 +171,24 @@
   }
   function rings() {
     for (const k in C.ev) { const el = document.querySelector(`#cd-t${k} .cd-ev`); if (!el) continue; const e = C.ev[k], p = Math.min(1, (e.age + C.t / DAY) / EV[e.k].ttl); el.style.setProperty("--p", p.toFixed(3)); el.classList.toggle("hot", p > .66) }
+    for (const k in C.ev) { const r = document.querySelector(`#cd-r${k} .cd-rt i`); if (!r) continue; const e = C.ev[k], p = Math.min(1, (e.age + C.t / DAY) / EV[e.k].ttl); r.style.width = (100 - p * 100).toFixed(1) + "%"; r.parentElement.parentElement.parentElement.classList.toggle("hot", p > .66) }
+  }
+  function left(i) { const e = C.ev[i]; if (!e) return 0; return Math.max(0, EV[e.k].ttl - e.age - C.t / DAY) }
+  function list() {
+    const L = $("#cd-list"); if (!L) return;
+    const ks = Object.keys(C.ev).map(Number).sort((a, b) => left(a) - left(b));
+    if (!ks.length) { L.innerHTML = `<p class="cd-none">✨ Nenhum chamado agora. A cidade está tranquila!</p>`; return }
+    L.innerHTML = ks.map(i => { const e = C.ev[i], d = EV[e.k], no = C.money < d.cost; return `<div class="cd-row${C.sel === i ? " sel" : ""}" id="cd-r${i}" data-cd-sel="${i}"><span class="cd-ri">${d.e}</span><div class="cd-rx"><b>${d.n}</b><small>${spot(i)}</small><span class="cd-rt"><i></i></span></div><button class="cd-go" data-cd-fix="${i}" ${no ? "disabled" : ""}><span>${d.srv.split(" ")[0]} Mandar</span><small>${no ? "Sem dinheiro" : money(d.cost)}</small></button></div>` }).join("");
+    rings();
+  }
+  function sheet() {
+    const S = $("#cd-sheet"); if (!S) return; $$(".cd-t.sel").forEach(t => t.classList.remove("sel"));
+    const i = C.sel, e = i != null && C.ev[i]; if (!e) { S.hidden = true; C.sel = null; $$(".cd-row.sel").forEach(r => r.classList.remove("sel")); return }
+    const d = EV[e.k], no = C.money < d.cost, t = $("#cd-t" + i); if (t) t.classList.add("sel");
+    $$(".cd-row").forEach(r => r.classList.toggle("sel", r.id === "cd-r" + i));
+    const dl = Math.ceil(left(i));
+    S.innerHTML = `<button class="cd-x" data-cd="unsel" aria-label="Fechar">✕</button><span class="cd-si">${d.e}</span><div class="cd-sx"><b>${d.n}</b><small>📍 ${spot(i)}</small><small>⏱️ ${dl <= 1 ? "Último dia!" : "Faltam " + dl + " dias"} · se esquecer, ${WORSE[e.k] || "o povo fica bravo"}</small></div><button class="btn cd-sgo" data-cd-fix="${i}" ${no ? "disabled" : ""}>${no ? "💸 Sem dinheiro (" + money(d.cost) + ")" : `${d.srv} · ${money(d.cost)}`}</button>`;
+    S.hidden = false;
   }
   function pop(i, txt, cls) {
     const el = $("#cd-t" + i); if (!el) return; const s = document.createElement("span"); s.className = "cd-pop " + (cls || ""); s.textContent = txt; el.appendChild(s); setTimeout(() => s.remove(), 1700);
@@ -196,15 +216,18 @@
         <div class="cd-st"><small>População</small><b id="cd-p"></b></div>
         <div class="cd-st"><small>Mandato</small><b id="cd-d"></b><span class="cd-bar y"><i id="cd-yb"></i></span></div>
       </div>
-      <div class="cd-stage">${iso()}<div class="cd-msg" id="cd-msg" aria-live="polite"></div><div class="cd-ov" id="cd-ov" hidden></div></div>
       <div class="cd-ctl">
-        <span class="cd-ch" id="cd-ch"></span>
-        <div class="cd-sp" role="group" aria-label="Velocidade"><button data-cd-sp="0" aria-label="Pausar">⏸</button><button data-cd-sp="1" aria-label="Velocidade normal">▶</button><button data-cd-sp="2" aria-label="Rápido">⏩</button></div>
-        <button class="btn sm" data-cd="orc">💼 Orçamento</button>
+        <div class="cd-sp" role="group" aria-label="Velocidade"><button data-cd-sp="0" aria-label="Pausar">⏸ <span>Pausar</span></button><button data-cd-sp="1" aria-label="Velocidade normal">▶ <span>Normal</span></button><button data-cd-sp="2" aria-label="Rápido">⏩ <span>Rápido</span></button></div>
+        <button class="btn cd-orc" data-cd="orc">💼 Orçamento e impostos</button>
       </div>
-      <p class="cd-help muted">Toque nos problemas que aparecem para mandar o serviço. Problema esquecido piora!</p></div>`;
+      <div class="cd-main">
+        <div class="cd-stage">${iso()}<div class="cd-msg" id="cd-msg" aria-live="polite"></div><div class="cd-sheet" id="cd-sheet" hidden></div></div>
+        <div class="cd-calls"><div class="cd-calls-h"><b>📞 Chamados da cidade</b><span class="cd-ch" id="cd-ch"></span></div>
+          <p class="cd-help">Toque em <b>Mandar</b> (ou na bolinha no mapa) para resolver. A barrinha mostra o tempo que falta: se acabar, o problema piora!</p>
+          <div class="cd-list" id="cd-list"></div></div>
+      </div><div class="cd-ov" id="cd-ov" hidden></div></div>`;
     C.tiles.forEach((t, i) => { drawTile(i); if (C.ev[i]) drawEv(i) });
-    hud(); rings();
+    C.sel = null; hud(); list();
     if (C.st === "intro" || C.day === 0 && C.st === "play" && !C.seen) { C.st = "pause"; intro() }
     else if (C.st === "pause") { C.st = "play"; C.speed = C.speed || 1 }
     stop(); last = performance.now(); const loop = now => { tick(now); if (timer) timer = requestAnimationFrame(loop) }; timer = requestAnimationFrame(loop);
@@ -217,8 +240,8 @@
   function intro() {
     ov(`<span class="cd-big">🏛️</span><h3>Bem-vindo, prefeito(a)!</h3>
       <p>Enzópolis já está pronta: casas, comércio, fábricas, hospital, escola… Seu trabalho é <b>cuidar</b> dela por <b>1 ano</b>.</p>
-      <ul class="cd-li"><li>🔥 Problemas aparecem em cima dos prédios e ruas. <b>Toque neles</b> para mandar o serviço (custa dinheiro).</li>
-      <li>⏱️ O anel em volta mostra o tempo: se acabar, o problema piora (incêndio vira ruína e se espalha).</li>
+      <ul class="cd-li"><li>🔥 Problemas aparecem como <b>bolinhas</b> em cima dos prédios e ruas, e também na lista <b>📞 Chamados</b>. Toque na bolinha ou em <b>Mandar</b> para resolver (custa dinheiro).</li>
+      <li>⏱️ O anel da bolinha e a barrinha da lista mostram o tempo: se acabar, o problema piora (incêndio vira ruína e se espalha).</li>
       <li>💼 No <b>Orçamento</b>: imposto alto dá dinheiro mas deixa o povo bravo; investir nas secretarias diminui os problemas.</li>
       <li>📨 A cada 15 dias chega um pedido na prefeitura. Pense bem!</li>
       <li>🏆 Termine o ano sem falir e com o povo feliz.</li></ul>
@@ -279,12 +302,13 @@
     const e = C.ev[i]; if (!e) return; const d = EV[e.k];
     if (C.money < d.cost) { toastIn("💸 Sem dinheiro para chamar " + d.srv.replace(/^\S+ /, "")); return }
     C.money -= d.cost; C.mOut += d.cost; delete C.ev[i]; C.buff += d.hap * .6;
-    drawEv(i); pop(i, d.srv.split(" ")[0] + " Resolvido!", "ok"); hud(); save();
+    drawEv(i); pop(i, d.srv.split(" ")[0] + " Resolvido!", "ok"); if (C.sel === i) { C.sel = null; sheet() } list(); hud(); save();
     if (navigator.vibrate) try { navigator.vibrate(8) } catch (er) { }
   }
   function tileTap(i) {
-    if (C.st !== "play") return;
-    if (C.ev[i]) return fix(i);
+    if (C.st !== "play" && C.st !== "pause") return;
+    if (C.ev[i]) { C.sel = i; sheet(); return }
+    if (C.sel != null) { C.sel = null; sheet() }
     const t = C.tiles[i];
     if (t.t === "X") {
       if (C.money < 1500) { toastIn("🏚️ Reformar custa R$ 1.500. Falta dinheiro."); return }
@@ -296,17 +320,26 @@
   document.addEventListener("click", e => {
     if (!root || !document.body.contains(root)) return;
     let b;
-    if ((b = e.target.closest("[data-cd-t]"))) return tileTap(+b.dataset.cdT);
+    if ((b = e.target.closest("[data-cd-fix]"))) { if (C.st === "play" || C.st === "pause") fix(+b.dataset.cdFix); return }
+    if ((b = e.target.closest("[data-cd-sel]"))) { if (C.ev[+b.dataset.cdSel]) { C.sel = +b.dataset.cdSel; sheet(); const st = $(".cd-stage"); if (st && window.innerWidth < 860) st.scrollIntoView({ behavior: "smooth", block: "center" }) } return }
+    if ((b = e.target.closest("[data-cd-t]"))) { if (Date.now() - tapAt > 600) tileTap(+b.dataset.cdT); return }
     if ((b = e.target.closest("[data-cd-sp]"))) { const v = +b.dataset.cdSp; if (C.st === "play" || C.st === "pause") { if (v === 0) C.st = "pause"; else { C.st = "play"; C.speed = v } hud() } return }
     if ((b = e.target.closest("[data-cd-lv]"))) { const [d, n] = b.dataset.cdLv.split(":"); C.lv[d] = +n; b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); b.closest(".cd-dep").querySelector("small").textContent = money(+n * 42) + "/dia"; sumUp(); hud(); return }
     if ((b = e.target.closest("[data-cd-op]"))) return cardPick(b.dataset.cdOp);
     if ((b = e.target.closest("[data-cd]"))) {
       const a = b.dataset.cd;
-      if (a === "orc") { if (C.st === "play" || C.st === "pause") orc() }
+      if (a === "unsel") { C.sel = null; sheet() }
+      else if (a === "orc") { if (C.st === "play" || C.st === "pause") orc() }
       else if (a === "fecha") { ovClose(); C.st = C.prev || "play"; hud(); save() }
       else if (a === "go") { C.seen = 1; ovClose(); C.st = "play"; C.speed = C.speed || 1; if (C.day && C.day % 30 === 0 && C.day >= C.nextCard) cardOpen(); hud(); save() }
       else if (a === "novo") { fresh(); C.seen = 1; mount(root) }
     }
+  });
+  /* no mapa inclinado o toque é tratado já no "apertar" (o clique às vezes cai fora do quadradinho) */
+  let tapAt = 0;
+  document.addEventListener("pointerdown", e => {
+    if (!root || !document.body.contains(root) || e.button > 0) return; const b = e.target.closest("[data-cd-t]"); if (!b) return;
+    tapAt = Date.now(); tileTap(+b.dataset.cdT);
   });
   document.addEventListener("input", e => { if (e.target.id === "cd-tax" && C) { C.tax = +e.target.value; const t = $("#cd-tx"); if (t) t.textContent = C.tax + "%"; sumUp(); hud() } });
   document.addEventListener("keydown", e => { if (!root || !document.body.contains(root) || !C || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; if (e.key === " ") { e.preventDefault(); if (C.st === "play") C.st = "pause"; else if (C.st === "pause") C.st = "play"; hud() } });
