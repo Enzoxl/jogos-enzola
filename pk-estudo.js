@@ -33,7 +33,13 @@
       let out = "", txt = [], li = [];
       const flushT = () => { if (txt.length) { out += `<p>${txt.map(inl).join("<br>")}</p>`; txt = [] } };
       const flushL = () => { if (li.length) { out += `<ul>${li.map(([sub, t]) => `<li${sub ? ' class="sub"' : ""}>${inl(t)}</li>`).join("")}</ul>`; li = [] } };
-      for (const l of b.split("\n")) { const m = l.match(/^(\s*)- (.*)$/); if (m) { flushT(); li.push([m[1].length > 0, m[2]]) } else { flushL(); txt.push(l.trim()) } }
+      const L = b.split("\n");
+      for (let i = 0; i < L.length; i++) {
+        const l = L[i];
+        // um exemplo (!) ou dica (>) no meio do bloco vai até o fim do bloco
+        if (/^[!>] /.test(l) && i > 0) { flushT(); flushL(); out += md(L.slice(i).join("\n")); return out }
+        const m = l.match(/^(\s*)- (.*)$/); if (m) { flushT(); li.push([m[1].length > 0, m[2]]) } else { flushL(); txt.push(l.trim()) }
+      }
       flushT(); flushL(); return out;
     }).join("");
   }
