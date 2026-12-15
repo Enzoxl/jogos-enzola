@@ -32,7 +32,7 @@ function pkRender(arg) {
   pkStop();
   const rec = (lsGet("pk-recent") || []).map(pkTool).filter(Boolean).slice(0, 3);
   el.innerHTML = `<div class="pkt">
-    <header class="pk-hero"><div><span class="pk-kick">Ferramentas do Enzola</span><h2 class="h">Pacote Enzola</h2><p class="muted">Tudo o que você precisa para estudar, trabalhar e criar, sem sair do site.</p></div><img src="ia-enzola.webp" alt="" class="pk-mascot" width="96" height="96"></header>
+    <header class="pk-hero"><div><span class="pk-kick">Tudo num lugar só</span><h2 class="h">Ferramentas</h2><p class="muted">Tudo o que você precisa para estudar, trabalhar e criar, sem sair do site.</p></div><img src="ia-enzola.webp" alt="" class="pk-mascot" width="96" height="96"></header>
     ${rec.length ? `<div class="pk-rec"><span>Usados por último:</span>${rec.map(t => `<a href="#pacote/${t.id}" class="pk-chip">${t.e} ${esc(t.n)}</a>`).join("")}</div>` : ""}
     <div class="pk-grid">${PK_TOOLS.map(t => `<a class="pk-card" href="#pacote/${t.id}" style="--c1:${t.c1};--c2:${t.c2}"><span class="pk-ico">${t.e}</span><b>${esc(t.n)}</b><small>${esc(t.d)}</small><span class="pk-go">Abrir →</span></a>`).join("")}</div></div>`;
 }
@@ -40,7 +40,7 @@ async function pkOpen(id, sub) {
   const el = $("#pacote"), t = pkTool(id); if (!el || !t) return;
   if (pk.cur && pk.cur !== id) pkStop();
   const a = (lsGet("pk-recent") || []).filter(x => x !== id); a.unshift(id); lsSet("pk-recent", a.slice(0, 6));
-  el.innerHTML = `<div class="pkt pk-in"><div class="pk-bar"><a class="btn ghost sm" href="#pacote">← Pacote</a><b class="pk-title">${t.e} ${esc(t.n)}</b></div><div id="pk-root" class="pk-root"><div class="hub-load"><span class="hub-spin"></span>Abrindo ${esc(t.n)}…</div></div></div>`;
+  el.innerHTML = `<div class="pkt pk-in"><div class="pk-bar"><a class="btn ghost sm" href="#pacote">← Ferramentas</a><b class="pk-title">${t.e} ${esc(t.n)}</b></div><div id="pk-root" class="pk-root"><div class="hub-load"><span class="hub-spin"></span>Abrindo ${esc(t.n)}…</div></div></div>`;
   try { await pkNeed(id) } catch (e) { const r = $("#pk-root"); if (r) r.innerHTML = `<p class="muted pk-err">Não consegui abrir agora. Confira a internet e tente de novo.</p>`; return }
   const r = $("#pk-root"); if (!r || !PK[id]) return;
   pk.cur = id; r.innerHTML = "";
@@ -72,7 +72,7 @@ async function pkDriveUp(blob, name, folder = "") {
   throw new Error("Já existem muitos arquivos com esse nome.");
 }
 /* botão "Salvar no Drive" padrão: pede a pasta e envia */
-async function pkSaveDrive(blob, name, folder = "Pacote Enzola") {
+async function pkSaveDrive(blob, name, folder = "Ferramentas") {
   try { toast("☁️ Enviando para o Drive…"); await pkDriveUp(blob, name, folder); toast(`✅ Salvo no Drive em “${folder}”.`) } catch (e) { toast(e.message || "Não deu para salvar no Drive.") }
 }
 /* lê um arquivo escolhido como ArrayBuffer / DataURL / texto */

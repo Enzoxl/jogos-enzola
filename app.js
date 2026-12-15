@@ -16,7 +16,7 @@ const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "d
 // aba "Jogos": Catálogo, Galeria, Tier List, Lista de desejos, Resumo e Montador de PC ficam juntos, com submenu
 const CAT_SUBS = ["catalogo", "galeria", "tier", "desejos", "resumo", "pc"];
 // endereços amigáveis (#jogos, #minigames, #grupos) — os ids internos continuam os mesmos para não quebrar links antigos
-const TAB_ALIAS = { jogos: () => lsGet("jogos-sub") || "catalogo", minigames: () => "idiomas", grupos: () => "salas", galeria: () => "galeria", tierlist: () => "tier" };
+const TAB_ALIAS = { ferramentas: () => "pacote", jogos: () => lsGet("jogos-sub") || "catalogo", minigames: () => "idiomas", grupos: () => "salas", galeria: () => "galeria", tierlist: () => "tier" };
 const NEW_COLS = ["hours", "metacritic", "playtime", "rawg_id", "steam_id", "target_price", "price", "price_checked_at"];
 const PRICE_TTL = 12 * 3600 * 1000;
 const PRESETS = [

@@ -451,7 +451,7 @@ const inviteUrl = u => location.origin + location.pathname + "?convite=" + encod
     const msg = document.getElementById("auth-msg");
     if (msg && !document.getElementById("invite-note")) {
       const n = document.createElement("div"); n.id = "invite-note"; n.className = "invite-note";
-      n.innerHTML = `<img src="ia-enzola.webp" alt="" width="64" height="64"><div><small>CONVITE ESPECIAL 🎉</small><b>@${esc(u)} te chamou para o Jogos Enzola!</b><span>Crie sua conta em 10 segundos e vocês já viram amigos para jogar, conversar e entrar em chamada juntos.</span><ul><li>🎮 Minigames</li><li>🦛 Bichinho</li><li>🎧 Chamadas</li><li>🧰 Pacote Enzola</li></ul></div>`;
+      n.innerHTML = `<img src="ia-enzola.webp" alt="" width="64" height="64"><div><small>CONVITE ESPECIAL 🎉</small><b>@${esc(u)} te chamou para o Jogos Enzola!</b><span>Crie sua conta em 10 segundos e vocês já viram amigos para jogar, conversar e entrar em chamada juntos.</span><ul><li>🎮 Minigames</li><li>🦛 Bichinho</li><li>🎧 Chamadas</li><li>🧰 Ferramentas</li></ul></div>`;
       msg.parentNode.insertBefore(n, msg);
     }
   } catch (er) { }
@@ -753,7 +753,7 @@ function showSplash() {
       <div class="w-stage cast"><div class="w-cast" aria-hidden="true">${CAST_FILES.map((f, i) => `<span class="cb" style="--i:${i};--d:${(4 + Math.random() * 2.6).toFixed(1)}s"><img src="convite/${f}.jpg" alt="" loading="eager" draggable="false"></span>`).join("")}</div>
       ${inv ? `<div class="w-ticket"><div class="w-tk-art"><img src="ia-enzola.webp" alt="" width="150" height="150"><span>VIP</span></div>
         <div class="w-tk-body"><small>🎟️ CONVITE ESPECIAL</small><b>@${esc(inv)}</b><span>te chamou para jogar no</span><strong>Jogos Enzola</strong>
-        <ul><li>🎮 Minigames</li><li>🦛 Bichinho</li><li>🎧 Chamadas</li><li>🧰 Pacote</li></ul></div>
+        <ul><li>🎮 Minigames</li><li>🦛 Bichinho</li><li>🎧 Chamadas</li><li>🧰 Ferramentas</li></ul></div>
         <div class="w-tk-stub" aria-hidden="true"><span>ENTRADA LIBERADA</span></div></div>`
       : `<img class="w-hippo" src="hipopotamo.webp" alt="Filhote de hipopótamo nadando na sua direção" width="300">`}</div>
       <h1 id="w-title">${inv ? "Você foi convidado! 🎉" : "Jogos Enzola"}</h1>

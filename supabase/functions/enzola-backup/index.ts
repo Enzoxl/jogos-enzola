@@ -1,8 +1,10 @@
 // Jogos Enzola — backup do banco (Supabase Edge Function "enzola-backup").
 // Gera um arquivo .sql com TODOS os dados das tabelas do site (para restaurar: rode as migrações e depois este arquivo)
 // e um .json com a lista de contas (sem senhas). Os dois vão para o Enzola Drive do administrador, na pasta "Backups".
+// Com {"fotos": true} no corpo, gera um .zip com as fotos enviadas no site (buckets media, social e tier-fotos).
 // Quem pode chamar: um administrador logado (tabela admins) ou uma chamada com o cabeçalho x-backup-key igual ao segredo
 // "backup_key" guardado na tabela privada app_secrets.
+import JSZip from "npm:jszip@3.10.1";
 const env = (k: string) => (globalThis as any).Deno?.env.get(k) ?? "";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-backup-key", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "content-type": "application/json" } });
@@ -36,6 +38,28 @@ async function rows(t: string) {
   }
   return out;
 }
+async function listAll(bucket: string, prefix = "", depth = 0, acc: string[] = []) {
+  const r = await fetch(`${SB()}/storage/v1/object/list/${bucket}`, { method: "POST", headers: H({ "content-type": "application/json" }), body: JSON.stringify({ prefix, limit: 1000, offset: 0 }) });
+  const l = r.ok ? await r.json() : [];
+  for (const o of Array.isArray(l) ? l : []) { const p = prefix ? `${prefix}/${o.name}` : o.name; if (o.id) acc.push(p); else if (depth < 8) await listAll(bucket, p, depth + 1, acc) }
+  return acc;
+}
+async function fotos(admin: string, stamp: string) {
+  const zip = new JSZip(), count: Record<string, number> = {}; let bytes = 0;
+  for (const b of ["media", "social", "tier-fotos"]) {
+    const files = await listAll(b); count[b] = 0;
+    for (const f of files) {
+      const r = await fetch(`${SB()}/storage/v1/object/${b}/${f.split("/").map(encodeURIComponent).join("/")}`, { headers: H() });
+      if (!r.ok) continue; const buf = new Uint8Array(await r.arrayBuffer()); bytes += buf.length; zip.file(`${b}/${f}`, buf); count[b]++;
+    }
+  }
+  zip.file("LEIA-ME.txt", `Fotos do Jogos Enzola (${new Date().toISOString()}).\nCada pasta é um "bucket" do Supabase Storage: media (avatares e banners), social (feed e stories) e tier-fotos.\nPara restaurar: crie os buckets com os mesmos nomes e envie as pastas mantendo os caminhos.\n`);
+  const data = await zip.generateAsync({ type: "uint8array", compression: "STORE" });
+  const name = `supabase-fotos-${stamp}.zip`;
+  const r = await fetch(`${SB()}/storage/v1/object/drive/${admin}/Backups/${name}`, { method: "POST", headers: H({ "content-type": "application/zip", "x-upsert": "true" }), body: data });
+  if (!r.ok) throw new Error("storage: " + (await r.text()).slice(0, 200));
+  return { name, count, bytes: data.length };
+}
 async function up(path: string, body: string, type: string) {
   const r = await fetch(`${SB()}/storage/v1/object/drive/${path}`, { method: "POST", headers: H({ "content-type": type, "x-upsert": "true" }), body });
   if (!r.ok) throw new Error("storage: " + (await r.text()).slice(0, 200));
@@ -45,6 +69,8 @@ async function up(path: string, body: string, type: string) {
   try {
     const admin = await who(req); if (!admin) return json({ error: "não autorizado" }, 403);
     const now = new Date(), stamp = now.toISOString().slice(0, 16).replace("T", "_").replace(":", "h");
+    const body = await req.json().catch(() => ({}));
+    if (body && body.fotos) return json({ ok: true, folder: "Backups", ...(await fotos(admin, stamp)) });
     let sql = `-- Backup do banco do Jogos Enzola — ${now.toISOString()}\n-- Como restaurar num projeto Supabase novo:\n--   1) rode migracao.sql e migracao-dez-2026.sql (estrutura das tabelas)\n--   2) recrie as contas (usuarios-*.json) com os MESMOS ids, ou os dados ligados a contas não entram\n--   3) rode este arquivo no SQL Editor.\nbegin;\nset session_replication_role = replica;  -- ignora gatilhos e a ordem das chaves estrangeiras\n\n`;
     const count: Record<string, number> = {};
     for (const t of TABLES) {
