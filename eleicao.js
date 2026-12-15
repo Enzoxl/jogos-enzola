@@ -7,12 +7,12 @@
    Tudo fictício e de brincadeira. Progresso salvo neste aparelho. */
 (function () {
   const ADV = {
-    leao: { n: "Leão", img: "pecas/leao.webp", p: "PJ — Partido da Juba", st: "Populista: lota comícios", wk: 1.7, atk: "ruge" },
-    cj: { n: "CJ", img: "pecas/cj.webp", p: "PGS — Partido Grove Street", st: "Rei das redes sociais", wk: 1.6, atk: "viral" },
-    picapau: { n: "Pica-pau", img: "pecas/picapau.webp", p: "PRB — Partido do Riso e da Bagunça", st: "Provocador: ataca muito no debate", wk: 1.3, atk: "provoca", deb: 1.4 },
-    lata: { n: "Lata Roxa", img: "pecas/lata.webp", p: "PLR — Partido da Lata Reciclada", st: "Muito dinheiro de campanha", wk: 1.9, atk: "rico" },
-    hamster: { n: "Hamster", img: "pecas/hamster.webp", p: "PRG — Partido da Rodinha Giratória", st: "Fofo e querido pelo povão", wk: 1.5, atk: "fofo" },
-    galo: { n: "Galo de Casaco", img: "pecas/galo.webp", p: "PGC — Partido do Galo de Casaco", st: "Experiente e elegante", wk: 1.4, atk: "elegante", deb: 1.3 },
+    leao: { n: "Leão", img: "convite/c3.jpg", p: "PJ — Partido da Juba", st: "Populista: lota comícios", wk: 1.7, atk: "ruge" },
+    cj: { n: "CJ", img: "convite/c16.jpg", p: "PGS — Partido Grove Street", st: "Rei das redes sociais", wk: 1.6, atk: "viral" },
+    picapau: { n: "Pica-pau", img: "convite/c6.jpg", p: "PRB — Partido do Riso e da Bagunça", st: "Provocador: ataca muito no debate", wk: 1.3, atk: "provoca", deb: 1.4 },
+    lata: { n: "Lata Roxa", img: "convite/c14.jpg", p: "PLR — Partido da Lata Reciclada", st: "Muito dinheiro de campanha", wk: 1.9, atk: "rico" },
+    hamster: { n: "Hamster", img: "cards/x-hamster.webp", p: "PRG — Partido da Rodinha Giratória", st: "Fofo e querido pelo povão", wk: 1.5, atk: "fofo" },
+    galo: { n: "Galo de Casaco", img: "convite/c2.jpg", p: "PGC — Partido do Galo de Casaco", st: "Experiente e elegante", wk: 1.4, atk: "elegante", deb: 1.3 },
   };
   const PARTS = ["PHE — Partido dos Hipopótamos Enzolas", "MEN — Movimento Enzola Nacional", "PAZ — Partido da Alegria e da Zoeira"];
   const AREAS = { eco: ["💰", "Economia"], sau: ["🏥", "Saúde"], edu: ["📚", "Educação"], seg: ["🚓", "Segurança"], amb: ["🌳", "Meio ambiente"] };
