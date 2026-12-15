@@ -4121,3 +4121,7 @@ body[data-ar-game="eleicao"]{--arbg:radial-gradient(900px 500px at 50% -10%,rgba
 .eb-find .inp{min-width:0}.eb-find .btn{flex:none}
 .eb-pixf input[name=msg],.eb-in{width:100%;box-sizing:border-box;min-width:0}
 .eb-body{min-width:0}.eb-body>*{min-width:0;max-width:100%}
+/* logo nova do topo */
+.brand-new{gap:0}.brand-img{display:block;height:46px;width:auto;filter:drop-shadow(0 2px 8px rgba(91,124,255,.25))}
+@media (max-width:640px){.brand-img{height:38px;width:38px}}
+@media (max-width:1040px) and (min-width:861px){.brand-img{height:34px}}
