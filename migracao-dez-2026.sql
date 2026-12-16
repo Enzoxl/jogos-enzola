@@ -280,3 +280,19 @@ create policy lr_del on public.lesson_requests for delete to authenticated using
 -- ===== Ligação entre amigos (migrações ligacao_amigo e aviso_ligacao) =====
 -- dm_topic_ok(t) + políticas dm_read/dm_write em realtime.messages para tópicos "dm:<id menor>:<id maior>" (só os dois amigos);
 -- ring_friend(p_to, p_video) cria o aviso 'ring' (title/body/url #ligar/<id>), com intervalo mínimo de 15 s.
+
+-- Enzola Presidente (modo completo): progresso salvo na conta + conquistas que pagam moedas
+create table if not exists public.game_saves (
+  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  game text not null check (game ~ '^[a-z0-9-]{2,20}$'),
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, game),
+  constraint game_saves_size check (pg_column_size(data) < 60000)
+);
+alter table public.game_saves enable row level security;
+create policy gs_own_sel on public.game_saves for select to authenticated using (user_id = (select auth.uid()));
+create policy gs_own_ins on public.game_saves for insert to authenticated with check (user_id = (select auth.uid()));
+create policy gs_own_upd on public.game_saves for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy gs_own_del on public.game_saves for delete to authenticated using (user_id = (select auth.uid()));
+insert into public.earn_rules(source, per_call, per_day) values ('eleicao-conq', 30, 150) on conflict (source) do nothing;

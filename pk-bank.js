@@ -4,7 +4,7 @@
   const bk = { tab: "inicio", sum: null, st: [], stEnd: false, filt: "todos", cr: null, pixTo: null, pixQ: "", pixFound: null, confirm: null, busy: false };
   let root = null;
   const TABS = [["inicio", "🏦", "Início"], ["extrato", "📄", "Extrato"], ["cripto", "📈", "Cripto"], ["pix", "💸", "Pix"], ["cartao", "💳", "Cartão"]];
-  const SRC = { lingo: "Enzolingo", show: "Show do Enzolão", snake: "Cobra", cards: "Duelo de Cartas", find: "Cadê o Enzola", puzzle: "Quebra-cabeça", destaque: "Destaque do dia", missao: "Missões do dia", estudo: "Matérias pra Estudo", cidade: "Prefeito de Enzópolis", damas: "Damas", eleicao: "Enzola Presidente", g2048: "2048", naval: "Batalha Naval", runner: "Enzola Runner", stop: "Stop", termo_mais: "Termo", torre: "Torre de Hipopótamos", truco: "Truco", chess: "Xadrez", group: "Metas de grupo", pix: "Pix recebidos", cripto: "EnzolaCripto", open: "Baús", race: "Corrida" };
+  const SRC = { lingo: "Enzolingo", show: "Show do Enzolão", snake: "Cobra", cards: "Duelo de Cartas", find: "Cadê o Enzola", puzzle: "Quebra-cabeça", destaque: "Destaque do dia", missao: "Missões do dia", estudo: "Matérias pra Estudo", cidade: "Prefeito de Enzópolis", damas: "Damas", eleicao: "Enzola Presidente", "eleicao-conq": "Conquistas do Presidente", g2048: "2048", naval: "Batalha Naval", runner: "Enzola Runner", stop: "Stop", termo_mais: "Termo", torre: "Torre de Hipopótamos", truco: "Truco", chess: "Xadrez", group: "Metas de grupo", pix: "Pix recebidos", cripto: "EnzolaCripto", open: "Baús", race: "Corrida" };
   const RAR = { comum: "comum", raro: "raro", epico: "épico", lendario: "lendário" };
   const n0 = v => Math.round(Number(v) || 0).toLocaleString("pt-BR");
   const coin = `<img class="eb-c" src="loja/coin.webp" alt="moedas">`;
