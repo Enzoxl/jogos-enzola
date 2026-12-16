@@ -118,6 +118,82 @@
     put("#cp-o1", n("#cp-a1") * n("#cp-b1") / 100); put("#cp-o2", n("#cp-a2") / n("#cp-b2") * 100, "%"); put("#cp-o3", (n("#cp-b3") - n("#cp-a3")) / n("#cp-a3") * 100, "%");
     put("#cp-o4", n("#cp-a4") * (1 + n("#cp-b4") / 100)); put("#cp-o5", n("#cp-a5") * (1 - n("#cp-b5") / 100));
   }
+  /* ---- financeira: juros compostos, financiamento (Price/SAC), juros simples, taxa equivalente e à vista × parcelado ---- */
+  const fi = Object.assign({ t: "inv", a: {} }, lsGet("pk-fin") || {});
+  const FT = [["inv", "📈 Investimento"], ["fin", "🏠 Financiamento"], ["vista", "🛒 À vista × parcelado"], ["simples", "➗ Juros simples"], ["taxa", "🔁 Converter taxa"]];
+  const FF = {
+    inv: [["c", "Valor inicial (R$)", "1.000"], ["m", "Depósito todo mês (R$)", "200"], ["i", "Taxa de juros (%)", "1"], ["ip", "", "am"], ["n", "Prazo", "5"], ["np", "", "anos"]],
+    fin: [["v", "Valor financiado (R$)", "30.000"], ["i", "Taxa de juros (% ao mês)", "1,5"], ["n", "Número de parcelas", "48"], ["s", "", "price"]],
+    vista: [["v", "Preço à vista (R$)", "1.800"], ["p", "Valor de cada parcela (R$)", "200"], ["n", "Número de parcelas", "10"], ["i", "Quanto seu dinheiro rende (% ao mês)", "0,8"]],
+    simples: [["c", "Valor (R$)", "1.000"], ["i", "Taxa (%)", "2"], ["ip", "", "am"], ["n", "Prazo", "12"], ["np", "", "meses"]],
+    taxa: [["i", "Taxa (%)", "1"], ["ip", "", "am"]],
+  };
+  const pn = v => { v = String(v == null ? "" : v).replace(/\s|R\$|%/g, ""); if (!v) return NaN; if (/,/.test(v)) v = v.replace(/\./g, "").replace(",", "."); else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, ""); return +v };
+  const R$ = v => isFinite(v) ? v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—";
+  const P = v => isFinite(v) ? v.toLocaleString("pt-BR", { maximumFractionDigits: 4 }) + "%" : "—";
+  const fv = (k) => { const a = fi.a[fi.t] || {}; const d = FF[fi.t].find(x => x[0] === k); return a[k] != null ? a[k] : d[2] };
+  const sel = (k, opts) => `<select data-fi="${k}">${opts.map(([v, l]) => `<option value="${v}"${fv(k) === v ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+  function finBody() {
+    const f = k => { const d = FF[fi.t].find(x => x[0] === k); return `<label class="fi-f"><span>${d[1]}</span><span class="inp"><input data-fi="${k}" inputmode="decimal" value="${esc(fv(k))}"></span></label>` };
+    const per = k => sel(k, [["am", "ao mês"], ["aa", "ao ano"]]), prz = k => sel(k, [["meses", "meses"], ["anos", "anos"]]);
+    let form = "";
+    if (fi.t === "inv") form = `${f("c")}${f("m")}<div class="fi-two">${f("i")}${per("ip")}</div><div class="fi-two">${f("n")}${prz("np")}</div>`;
+    else if (fi.t === "fin") form = `${f("v")}${f("i")}${f("n")}<label class="fi-f"><span>Sistema</span>${sel("s", [["price", "Price (parcelas iguais)"], ["sac", "SAC (parcelas que diminuem)"]])}</label>`;
+    else if (fi.t === "vista") form = `${f("v")}${f("p")}${f("n")}${f("i")}`;
+    else if (fi.t === "simples") form = `${f("c")}<div class="fi-two">${f("i")}${per("ip")}</div><div class="fi-two">${f("n")}${prz("np")}</div>`;
+    else form = `<div class="fi-two">${f("i")}${per("ip")}</div>`;
+    return `<div class="ca-fin"><div class="pk-seg">${FT.map(([k, n]) => `<button class="${fi.t === k ? "on" : ""}" data-fi-t="${k}">${n}</button>`).join("")}</div>
+      <div class="fi-grid"><div class="fi-form">${form}</div><div class="fi-out" id="fi-out"></div></div><div id="fi-tab"></div>
+      <p class="muted fi-note">Contas de simulação, sem impostos nem taxas do banco. Para decidir algo de verdade, confira com o banco ou com um adulto responsável.</p></div>`;
+  }
+  const box = (l, v, big) => `<div class="fi-r${big ? " big" : ""}"><span>${l}</span><b>${v}</b></div>`;
+  function finPaint() {
+    const o = $("#fi-out"), tb = $("#fi-tab"); if (!o) return; const g = k => pn(fv(k)); let h = "", t = "";
+    const mrate = (i, p) => p === "aa" ? Math.pow(1 + i / 100, 1 / 12) - 1 : i / 100;
+    const months = (n, p) => Math.round(p === "anos" ? n * 12 : n);
+    if (fi.t === "inv") {
+      const c = g("c") || 0, m = g("m") || 0, r = mrate(g("i"), fv("ip")), n = months(g("n"), fv("np"));
+      if (!(n > 0 && n <= 1200 && isFinite(r))) h = `<p class="muted">Preencha a taxa e o prazo.</p>`;
+      else {
+        let s = c; const rows = []; for (let k = 1; k <= n; k++) { s = s * (1 + r) + m; if (k % 12 === 0 || k === n) rows.push([k, s, c + m * k]) }
+        const inv = c + m * n;
+        h = box("Você terá", R$(s), 1) + box("Total que você colocou", R$(inv)) + box("Ganhou de juros", R$(s - inv)) + box("Taxa ao mês", P(r * 100));
+        const mx = Math.max(...rows.map(x => x[1]), 1);
+        t = `<h4 class="pk-h4">Evolução</h4><div class="fi-bars">${rows.map(([k, v, iv]) => `<div class="fi-bar" title="${R$(v)}"><i style="height:${v / mx * 100}%"><em style="height:${iv / v * 100}%"></em></i><small>${k % 12 === 0 ? k / 12 + "a" : k + "m"}</small></div>`).join("")}</div><p class="muted fi-leg"><span class="a"></span> o que você colocou <span class="b"></span> juros</p>`;
+      }
+    } else if (fi.t === "fin") {
+      const v = g("v"), r = g("i") / 100, n = Math.round(g("n")), sac = fv("s") === "sac";
+      if (!(v > 0 && n > 0 && n <= 600 && r >= 0)) h = `<p class="muted">Preencha o valor, a taxa e as parcelas.</p>`;
+      else {
+        const rows = []; let sd = v, tot = 0; const pr = r ? v * r / (1 - Math.pow(1 + r, -n)) : v / n;
+        for (let k = 1; k <= n; k++) { const j = sd * r, am = sac ? v / n : pr - j, pa = am + j; sd = Math.max(0, sd - am); tot += pa; rows.push([k, pa, j, am, sd]) }
+        h = (sac ? box("1ª parcela", R$(rows[0][1]), 1) + box("Última parcela", R$(rows[n - 1][1])) : box("Parcela fixa", R$(pr), 1)) + box("Total pago", R$(tot)) + box("Total de juros", R$(tot - v)) + box("Você paga a mais", P((tot / v - 1) * 100));
+        t = `<h4 class="pk-h4">Tabela de parcelas</h4><div class="fi-tw"><table class="fi-tb"><thead><tr><th>Nº</th><th>Parcela</th><th>Juros</th><th>Amortização</th><th>Saldo devedor</th></tr></thead><tbody>${rows.map(x => `<tr><td>${x[0]}</td><td>${R$(x[1])}</td><td>${R$(x[2])}</td><td>${R$(x[3])}</td><td>${R$(x[4])}</td></tr>`).join("")}</tbody></table></div>`;
+      }
+    } else if (fi.t === "vista") {
+      const v = g("v"), p = g("p"), n = Math.round(g("n")), r = (g("i") || 0) / 100;
+      if (!(v > 0 && p > 0 && n > 0 && n <= 600)) h = `<p class="muted">Preencha os valores.</p>`;
+      else {
+        const tot = p * n, pv = r ? p * (1 - Math.pow(1 + r, -n)) / r : tot;   // parcelas trazidas para hoje
+        let ir = NaN; if (tot > v) { let lo = 0, hi = 1; for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2, x = p * (1 - Math.pow(1 + mid, -n)) / mid; if (x > v) lo = mid; else hi = mid } ir = (lo + hi) / 2 * 100 }
+        const best = pv < v ? "parc" : "vista";
+        h = `<div class="fi-verd ${best}">${best === "vista" ? "💵 Vale mais a pena pagar <b>à vista</b>" : "💳 Vale mais a pena <b>parcelar</b>"}</div>` + box("Total parcelado", R$(tot)) + box("Diferença", R$(tot - v)) + box("Juros escondidos no parcelado", tot > v ? P(ir) + " ao mês" : "nenhum (sem juros)") + box("Parcelas trazidas para hoje", R$(pv));
+        t = `<p class="muted fi-leg">Comparamos o preço à vista com o valor das parcelas "trazidas para hoje": se você deixasse o dinheiro rendendo ${P(r * 100)} ao mês e fosse pagando as parcelas, gastaria o equivalente a ${R$(pv)} hoje.</p>`;
+      }
+    } else if (fi.t === "simples") {
+      const c = g("c"), i = g("i") / 100, n = g("n"), ip = fv("ip"), np = fv("np");
+      const nn = ip === "am" ? (np === "anos" ? n * 12 : n) : (np === "meses" ? n / 12 : n);
+      if (!(c > 0 && isFinite(i) && nn > 0)) h = `<p class="muted">Preencha os valores.</p>`;
+      else { const j = c * i * nn; h = box("Montante final", R$(c + j), 1) + box("Juros", R$(j)) + `<p class="muted fi-leg">Juros simples: o juro é sempre calculado sobre o valor inicial (J = C × i × t).</p>` }
+    } else {
+      const i = g("i") / 100, ip = fv("ip");
+      if (!isFinite(i)) h = `<p class="muted">Digite a taxa.</p>`;
+      else { const am = ip === "am" ? i : Math.pow(1 + i, 1 / 12) - 1, aa = ip === "aa" ? i : Math.pow(1 + i, 12) - 1, ad = Math.pow(1 + am, 1 / 30) - 1;
+        h = box("Ao mês", P(am * 100), ip === "aa") + box("Ao ano", P(aa * 100), ip === "am") + box("Ao dia (30 dias)", P(ad * 100)) + `<p class="muted fi-leg">Taxa equivalente em juros compostos. Repare: 1% ao mês não é 12% ao ano, é ${P((Math.pow(1.01, 12) - 1) * 100)}.</p>` }
+    }
+    o.innerHTML = h; if (tb) tb.innerHTML = t;
+  }
+  function fiSet(el) { (fi.a[fi.t] = fi.a[fi.t] || {})[el.dataset.fi] = el.value; lsSet("pk-fin", fi); finPaint() }
   function body() {
     if (cs.tab === "conv") {
       const ks = Object.keys(UN[cv.g]); if (!ks.includes(cv.a)) cv.a = ks[0]; if (!ks.includes(cv.b)) cv.b = ks[1];
@@ -126,6 +202,7 @@
           <button class="iconbtn" data-cv="swap" title="Inverter" aria-label="Inverter unidades">⇄</button><select id="cv-b">${ks.map(k => `<option${k === cv.b ? " selected" : ""}>${esc(k)}</option>`).join("")}</select></div>
         <div class="cv-out" id="cv-out"></div><h4 class="pk-h4">Em todas as unidades</h4><div class="cv-all" id="cv-all"></div></div>`;
     }
+    if (cs.tab === "fin") return finBody();
     if (cs.tab === "pct") {
       const r = (i, a, b, c, d) => `<div class="cp-row"><span>${a}</span><label class="inp"><input id="cp-a${i}" inputmode="decimal" placeholder="${b}"></label><span>${c}</span><label class="inp"><input id="cp-b${i}" inputmode="decimal" placeholder="${d}"></label><b id="cp-o${i}">—</b></div>`;
       return `<div class="ca-pct">${r(1, "Quanto é", "10", "% de", "250")}${r(2, "", "50", "é quantos % de", "200")}${r(3, "De", "80", "para", "100", "")}<p class="muted cp-hint">↑ variação em %</p>${r(4, "", "100", "com aumento de", "15")}<p class="muted cp-hint">↑ valor com aumento (%)</p>${r(5, "", "100", "com desconto de", "20")}<p class="muted cp-hint">↑ valor com desconto (%)</p></div>`;
@@ -138,8 +215,8 @@
   }
   function render() {
     const el = $("#ca-root"); if (!el) return;
-    el.innerHTML = `<div class="pk-seg big">${[["calc", "🧮 Calculadora"], ["conv", "📏 Conversor"], ["pct", "％ Porcentagem"]].map(([k, n]) => `<button class="${cs.tab === k ? "on" : ""}" data-ca-tab="${k}">${n}</button>`).join("")}</div>${body()}`;
-    if (cs.tab === "calc") paint(); else if (cs.tab === "conv") convPaint(); else pctPaint();
+    el.innerHTML = `<div class="pk-seg big">${[["calc", "🧮 Calculadora"], ["conv", "📏 Conversor"], ["pct", "％ Porcentagem"], ["fin", "💰 Financeira"]].map(([k, n]) => `<button class="${cs.tab === k ? "on" : ""}" data-ca-tab="${k}">${n}</button>`).join("")}</div>${body()}`;
+    if (cs.tab === "calc") paint(); else if (cs.tab === "conv") convPaint(); else if (cs.tab === "fin") finPaint(); else pctPaint();
   }
   function mount(el) { el.innerHTML = `<div id="ca-root"></div>`; render() }
   document.addEventListener("click", e => {
@@ -147,12 +224,13 @@
     if ((b = e.target.closest("[data-ca-k]"))) { press(b.dataset.caK); return }
     if ((b = e.target.closest("[data-ca-tab]"))) { cs.tab = b.dataset.caTab; render(); return }
     if ((b = e.target.closest("[data-ca-h]"))) { const h = cs.hist[+b.dataset.caH]; if (h) { cs.exp = h.r.replace(/\./g, "").replace(",", "."); cs.done = true; paint() } return }
+    if ((b = e.target.closest("[data-fi-t]"))) { fi.t = b.dataset.fiT; lsSet("pk-fin", fi); render(); return }
     if ((b = e.target.closest("[data-cv-g]"))) { cv.g = b.dataset.cvG; lsSet("pk-cv-g", cv.g); cv.a = cv.b = ""; render(); return }
     if ((b = e.target.closest("[data-cv]"))) { [cv.a, cv.b] = [cv.b, cv.a]; render(); return }
     if ((b = e.target.closest("[data-ca]"))) { const a = b.dataset.ca; if (a === "sci") { cs.sci = !cs.sci; lsSet("pk-calc-sci", cs.sci) } else if (a === "deg") { cs.deg = !cs.deg; lsSet("pk-calc-deg", cs.deg) } else if (a === "clear") { cs.hist = []; lsSet("pk-calc-hist", []) } render() }
   });
-  document.addEventListener("input", e => { if (!$("#ca-root")) return; if (e.target.id === "cv-v") { cv.v = e.target.value; convPaint() } else if (/^cp-/.test(e.target.id)) pctPaint() });
-  document.addEventListener("change", e => { if (e.target.id === "cv-a") { cv.a = e.target.value; convPaint() } else if (e.target.id === "cv-b") { cv.b = e.target.value; convPaint() } });
+  document.addEventListener("input", e => { if (!$("#ca-root")) return; if (e.target.id === "cv-v") { cv.v = e.target.value; convPaint() } else if (/^cp-/.test(e.target.id)) pctPaint(); else if (e.target.dataset && e.target.dataset.fi) fiSet(e.target) });
+  document.addEventListener("change", e => { if (!$("#ca-root")) return; if (e.target.tagName === "SELECT" && e.target.dataset.fi) { fiSet(e.target); return } if (e.target.id === "cv-a") { cv.a = e.target.value; convPaint() } else if (e.target.id === "cv-b") { cv.b = e.target.value; convPaint() } });
   document.addEventListener("keydown", e => {
     if (!$("#ca-exp") || cs.tab !== "calc" || /input|textarea|select/i.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key, map = { Enter: "eq", "=": "eq", Backspace: "back", Escape: "c", Delete: "c", ",": ".", x: "*", X: "*" };

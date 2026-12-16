@@ -12,7 +12,7 @@ const PK_TOOLS = [
   { id: "editor", e: "🎬", n: "Estúdio de foto e vídeo", d: "Filtros, cortes, textos, figurinhas e cortar vídeos.", c1: "#a855f7", c2: "#6d28d9" },
   { id: "camp", e: "🏆", n: "Criador de Campeonato", d: "Pontos corridos, mata-mata ou grupos estilo Copa, com tabela, chave e placares.", c1: "#eab308", c2: "#15803d" },
   { id: "sorteio", e: "🎲", n: "Sorteador", d: "Sorteie nomes, números, times, dado e moeda.", c1: "#10b981", c2: "#047857" },
-  { id: "calc", e: "🧮", n: "Calculadora", d: "Normal, científica, conversor de unidades e porcentagens.", c1: "#64748b", c2: "#334155" },
+  { id: "calc", e: "🧮", n: "Calculadora", d: "Normal, científica, financeira (juros, financiamento, parcelado), conversor e porcentagens.", c1: "#64748b", c2: "#334155" },
 ];
 const PK = {};                       // cada pk-*.js registra aqui: PK.calc = { mount(el, arg), stop() }
 const pk = { cur: null, loaded: {}, libs: {} };
