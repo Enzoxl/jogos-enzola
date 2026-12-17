@@ -1,17 +1,23 @@
 /* Jogos Enzola — service worker: abre rápido, funciona com internet ruim e recebe notificações no celular.
    Só guarda os arquivos do próprio site; dados do Supabase e preços sempre vêm da rede. */
-const CACHE = "jogos-enzola-v36-tierlist";
+const CACHE = "jogos-enzola-v37-economia";
+const MEDIA = "jogos-enzola-media-v1"; // imagens ficam guardadas entre as versões. Trocou uma imagem mantendo o nome? Suba este número (ou use ?v=2 no endereço).
 const SHELL = ["./", "index.html", "styles.css", "app.js", "jogo.js", "social.js", "lingo-banco.js", "lingo.js", "loja.js","album.js","troca.js","cards.js","corrida.js","procure.js","quebra.js","salas.js","tiers.js","desenho.js","agenda.js","memoria.js","flappy.js","angry.js","pet.js","quintal.js","car.js","arfull.js","ia.js","ia-enzola.webp","termo.js","loja/ff-mascara.png","pecas/cavalo.webp","pecas/padre.webp","pecas/galo.webp","pecas/gato.webp","pecas/leao.webp","pecas/cj.webp","pecas/lata.webp","pecas/picapau.webp","pecas/hamster.webp","xadrez.js","bingo.js","arcade.js","polish.js","show-banco.js", "show.js","home.js","denuncia.js","tour.js","missoes.js","busca.js","pacotes.js","ligar.js","eventos.js","jogos-visual.js","midia.js", "extras.js", "hub.js", "online.js", "labum.js", "pc.js","pacote.js","pk-drive.js","pk-docs.js","pk-pedia.js","pk-conv.js","pk-editor.js","pk-sorteio.js","pk-pc.js","pk-tierlist.js","esportes.js","pk-camp.js","pk-calc.js","pc-arte.js","pc3d.js", "g2048.js", "runner.js", "torre.js", "termo-mais.js", "damas.js", "stop.js", "truco.js", "naval.js", "jogos/enzola.webp", "patrocinadores/labum.png", "config.js", "logo.png", "hipopotamo.webp", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png", "icons/notif.png", "icons/badge.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== MEDIA).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== "GET" || u.origin !== location.origin) return;
   // música e outros arquivos de mídia: deixa o navegador cuidar (pedidos em partes / Range)
   if (r.headers.has("range") || /\.(mp3|m4a|ogg|mp4|webm|wav)$/i.test(u.pathname)) return;
+  // imagens e fontes: usa a cópia guardada e só vai à internet se ainda não tiver (economiza a banda do site)
+  if (/\.(webp|png|jpe?g|gif|svg|ico|woff2?)$/i.test(u.pathname)) {
+    e.respondWith(caches.open(MEDIA).then(c => c.match(r).then(m => m || fetch(r).then(res => { if (res.ok && res.status === 200) c.put(r, res.clone()); return res }))).catch(() => fetch(r)));
+    return;
+  }
   e.respondWith(fetch(r).then(res => { if (res.ok && res.status === 200) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)) } return res })
     .catch(() => caches.match(r).then(m => m || caches.match("index.html"))));
 });
