@@ -4457,3 +4457,29 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 @media (max-width:520px){.tm-slot{width:64px}.tm-slot i,.tm-slot .sp-lg,.tm-slot .tm-num{width:34px;height:34px;font-size:15px}.tm-slot span{font-size:10px}.tm-acts{margin-left:0}}
 .tm-slot .sp-lg0{color:#14532d;font:900 16px var(--f-head)}
 .tm-title{top:1.2%;padding:4px 10px;left:50%;right:auto;transform:translateX(-50%);border-radius:999px;background:rgba(0,0,0,.45);white-space:nowrap}
+/* Esportes › F1 › Mapa das corridas */
+.f1m-wrap{position:relative;margin:8px 0 12px}
+.f1m{height:min(62vh,520px);border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#0b0f1e;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.f1m .leaflet-popup-content-wrapper,.f1m .leaflet-popup-tip{background:#141a33;color:#e2e8f0;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.f1m .leaflet-popup-content{margin:12px 14px}
+.f1m .leaflet-container a.leaflet-popup-close-button{color:#94a3b8}
+.f1m .leaflet-control-attribution{background:rgba(11,15,30,.75);color:#94a3b8}.f1m .leaflet-control-attribution a{color:#c4b5fd}
+.f1m .leaflet-bar a{background:#141a33;color:#e2e8f0;border-color:rgba(255,255,255,.12)}
+.f1m-pin{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:900 13px var(--f-head,system-ui);color:#111;background:#f8fafc;border:2px solid #ef4444;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.f1m-pin.done{background:#475569;color:#e2e8f0;border-color:#64748b}
+.f1m-pin.next{background:#ef4444;color:#fff;border-color:#fff;animation:f1m-pulse 1.6s ease-out infinite}
+@keyframes f1m-pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.7)}100%{box-shadow:0 0 0 16px rgba(239,68,68,0)}}
+@media (prefers-reduced-motion:reduce){.f1m-pin.next{animation:none}}
+.f1m-pop{display:grid;gap:2px;min-width:180px}.f1m-pop small{color:#94a3b8}.f1m-pop b{font:900 15px var(--f-head,system-ui)}.f1m-pop span{font-size:12.5px;color:#cbd5e1}.f1m-pop em{font-style:normal;color:#fca5a5;font-weight:800;margin-top:4px}
+.f1m-pod{display:grid;gap:2px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.12)}
+.f1m-leg{position:absolute;left:10px;top:10px;z-index:500;display:flex;gap:10px;flex-wrap:wrap;padding:6px 10px;border-radius:10px;background:rgba(11,15,30,.8);font-size:11.5px;color:#cbd5e1;pointer-events:none}
+.f1m-leg span{display:flex;align-items:center;gap:5px}.f1m-leg i{width:10px;height:10px;border-radius:50%;background:#f8fafc;border:2px solid #ef4444}.f1m-leg i.done{background:#475569;border-color:#64748b}.f1m-leg i.next{background:#ef4444;border-color:#fff}
+.f1m-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.f1m-it{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:inherit;text-align:left;cursor:pointer;min-width:0}
+.f1m-it:hover{border-color:#ef4444}
+.f1m-it>b{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#f8fafc;color:#111;font:900 12px var(--f-head)}
+.f1m-it.done>b{background:#475569;color:#e2e8f0}.f1m-it.next{border-color:#ef4444;background:rgba(239,68,68,.1)}.f1m-it.next>b{background:#ef4444;color:#fff}
+.f1m-it span{display:grid;min-width:0;flex:1}.f1m-it strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.f1m-it small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f1m-it em{font-style:normal;font-size:12px;font-weight:800;white-space:nowrap}
+.f1m-src{font-size:11.5px;margin-top:10px}
+.f1m-leg{top:auto;bottom:10px}

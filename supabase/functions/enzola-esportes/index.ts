@@ -98,6 +98,8 @@ async function f1(full: boolean) {
     const sch = await get(`${JO}/${S}.json`).catch(() => null);
     const races = sch?.MRData?.RaceTable?.Races || [];
     if (!races.length) continue;
+    // calendário com as coordenadas dos circuitos (para o mapa das corridas)
+    await cache(`f1:cal:${S}`, { season: S, races: races.map((r: any) => ({ round: +r.round, name: r.raceName.replace("Grand Prix", "GP"), circuit: r.Circuit?.circuitName, city: r.Circuit?.Location?.locality, country: r.Circuit?.Location?.country, lat: num(r.Circuit?.Location?.lat), lng: num(r.Circuit?.Location?.long), at: new Date(`${r.date}T${r.time || "14:00:00Z"}`).toISOString() })) });
     const rows: any[] = [];
     // pódio de cada corrida: 3 chamadas por temporada (1º, 2º e 3º lugares de todas as corridas)
     const pending = races.some((r: any) => { const id = `f1:${S}-${r.round}`; return st[id] !== "post" && new Date(`${r.date}T${r.time || "14:00:00Z"}`) < now });
