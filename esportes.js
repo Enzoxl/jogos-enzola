@@ -79,11 +79,10 @@
   async function campHTML() {
     const c = comp(S.comp);
     const chips = `<div class="sp-chips">${S.comps.map(x => `<button class="${x.id === S.comp ? "on" : ""}" data-sp-comp="${x.id}">${cLogo(x)} ${esc(x.name)}</button>`).join("")}</div>`;
-    const views = [["tabela", "Tabela"], ["jogos", c.sport === "f1" ? "Corridas" : "Jogos"], ...(c.sport === "f1" ? [["mapa", "🗺️ Mapa"]] : []), ["sim", "Simulador"], ["temp", "Palpite da temporada"]];
-    if (S.view === "mapa" && c.sport !== "f1") S.view = "tabela";
+    const views = [["tabela", "Tabela"], ["jogos", c.sport === "f1" ? "Corridas" : "Jogos"], ["sim", "Simulador"], ["temp", "Palpite da temporada"]];
+    if (S.view === "mapa") S.view = "jogos";
     let body = "";
-    if (S.view === "mapa") body = await mapaHTML();
-    else if (S.view === "tabela") body = await tabelaHTML(c);
+    if (S.view === "tabela") body = await tabelaHTML(c);
     else if (S.view === "jogos") body = await jogosHTML(c);
     else if (S.view === "sim") body = c.sport === "f1" ? await simF1HTML() : await simFutHTML(c);
     else body = await tempHTML(c);
@@ -129,13 +128,31 @@
     if (c.sport === "f1") {
       if (!ev.length) return noData(c);
       const ss = Math.max(...ev.map(e => e.season)), list = ev.filter(e => e.season === ss);
-      return `<p class="muted sp-sub">Calendário ${ss}</p><div class="sp-evs">${list.map(e => `<div class="sp-race${e.status === "post" ? " done" : ""}"><span class="sp-rd">${(e.data && e.data.round) || ""}</span><div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small></div>
+      const [cal, pis] = await Promise.all([cacheGet("f1:cal:" + ss), pistas()]);
+      return `<p class="muted sp-sub">Calendário ${ss} · passe o dedo ou o mouse na pista para ver o nome do circuito</p><div class="sp-evs">${list.map(e => `<div class="sp-race${e.status === "post" ? " done" : ""}"><span class="sp-rd">${(e.data && e.data.round) || ""}</span>${pistaSVG(pistaDe(cal, pis, e))}<div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small></div>
         ${e.status === "post" && e.data.top ? `<div class="sp-pod">${e.data.top.slice(0, 3).map((d, i) => `<span class="sp-f1t">${["🥇", "🥈", "🥉"][i]}${f1i(d.team_id)}${esc(d.code || d.name)}</span>`).join("")}</div>` : `<span class="muted">${e.status === "in" ? "aguardando resultado" : fmtH(e.starts_at)}</span>`}</div>`).join("")}</div>`;
     }
     if (!ev.length) return noData(c);
     const past = ev.filter(e => e.status !== "pre" && Date.parse(e.starts_at) > now() - 7 * 864e5), next = ev.filter(e => e.status === "pre" && Date.parse(e.starts_at) < now() + 14 * 864e5);
     return `${next.length ? `<h3 class="sp-h2">Próximos jogos</h3>${byDate(next, e => evRow(e))}` : `<p class="muted">Nenhum jogo nos próximos 14 dias.</p>`}
       ${past.length ? `<h3 class="sp-h2">Resultados recentes</h3>${byDate(past.reverse(), e => evRow(e))}` : ""}`;
+  }
+
+
+  /* ---------- Desenho da pista em cada GP (traçados: github.com/bacinger/f1-circuits, licença MIT) ---------- */
+  let PIS = null;
+  function pistas() { return PIS || (PIS = fetch("esportes/pistas.json").then(r => r.ok ? r.json() : []).catch(() => [])) }
+  function pistaDe(cal, pis, e) {
+    if (!pis || !pis.length) return null;
+    const r = cal && (cal.races || []).find(x => x.round === (e.data && e.data.round));
+    if (!r || r.lat == null) return null;
+    let best = null, bd = 1e9;
+    for (const p of pis) { const dy = (p.lat - r.lat) * 111, dx = (p.lng - r.lng) * 111 * Math.cos(r.lat * Math.PI / 180), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = p } }
+    return bd < 15 ? best : null;
+  }
+  function pistaSVG(p) {
+    if (!p) return `<span class="sp-pista sp-pista0"></span>`;
+    return `<span class="sp-pista" title="${esc(p.name)}${p.len ? ` · ${(p.len / 1000).toFixed(3).replace(".", ",")} km` : ""}"><svg viewBox="-6 -6 ${p.w + 12} ${p.h + 12}" aria-hidden="true"><path d="${p.d}" class="sp-pt-b"/><path d="${p.d}" class="sp-pt"/><circle cx="${p.s[0]}" cy="${p.s[1]}" r="3.4" class="sp-pt-s"/></svg></span>`;
   }
 
   /* ---------- Simulador de futebol ---------- */
@@ -478,59 +495,6 @@
     if (!root || !root.contains(e.target) || S.tab !== "time") return;
     if (e.target.matches("[data-tm-team]")) { TM.team = e.target.value; return render() }
     if (e.target.matches("[data-tm-form]")) { const cur = tmCur(); cur.f = e.target.value; cur.p = []; tmSave(); return render() }
-  });
-
-  /* ---------- Mapa das corridas da F1 (Leaflet + mapa escuro da CARTO/OpenStreetMap) ---------- */
-  const LF = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/";
-  let mapObj = null, mapMk = {};
-  function lfLoad() {
-    if (!document.querySelector('link[data-lf]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = LF + "leaflet.css"; l.dataset.lf = "1"; document.head.appendChild(l) }
-    return window.L ? Promise.resolve() : loadJs(LF + "leaflet.js");
-  }
-  async function mapCal() {
-    const y = new Date().getFullYear();
-    for (const s of [y + 1, y, y - 1]) { const d = await cacheGet("f1:cal:" + s); if (d && (d.races || []).length && (s <= y || d.races.some(r => new Date(r.at) > Date.now() - 864e5 * 120) || s === y + 1)) return d }
-    return null;
-  }
-  const fmtM = iso => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-  async function mapaHTML() {
-    const cal = await mapCal();
-    if (!cal) return `<div class="sp-empty">🗺️ O calendário com os circuitos ainda não chegou. O servidor atualiza a cada 30 minutos.</div>`;
-    const evs = await evComp("f1");
-    const ev = r => (evs || []).find(e => e.id === `f1:${cal.season}-${r.round}`);
-    const nextR = cal.races.find(r => new Date(r.at) > Date.now() - 3 * 3600e3);
-    S.mapData = { cal, nextRound: nextR && nextR.round };
-    setTimeout(mapMount, 30);
-    return `<p class="muted sp-sub">Temporada ${cal.season} · ${cal.races.length} corridas${nextR ? ` · próxima: <b>${esc(nextR.name)}</b> (${fmtM(nextR.at)})` : ""}</p>
-      <div class="f1m-wrap"><div id="f1-map" class="f1m"></div><div class="f1m-leg"><span><i class="done"></i>Já aconteceu</span><span><i class="next"></i>Próxima</span><span><i></i>Vem aí</span></div></div>
-      <div class="f1m-list">${cal.races.map(r => { const e = ev(r), done = (e && e.status === "post") || new Date(r.at) < Date.now() - 3 * 3600e3, win = e && e.data && e.data.top && e.data.top[0];
-        return `<button class="f1m-it${done ? " done" : ""}${nextR && r.round === nextR.round ? " next" : ""}" data-f1m="${r.round}"><b>${r.round}</b><span><strong>${esc(r.name)}</strong><small>${esc([r.city, r.country].filter(Boolean).join(", "))} · ${fmtM(r.at)}</small></span>${win ? `<em class="sp-f1t">🏆${f1i(win.team_id)}${esc(win.code || win.name)}</em>` : ""}</button>` }).join("")}</div>
-      <p class="muted f1m-src">Mapa © OpenStreetMap · CARTO. Calendário: Jolpica (Ergast).</p>`;
-  }
-  async function mapMount() {
-    const el = document.getElementById("f1-map"), md = S.mapData; if (!el || !md) return;
-    try { await lfLoad() } catch (e) { el.innerHTML = `<div class="sp-empty" style="margin:12px">Não consegui carregar o mapa agora. Tente recarregar a página.</div>`; return }
-    if (mapObj) { try { mapObj.remove() } catch (e) { } mapObj = null }
-    const L = window.L, races = md.cal.races.filter(r => r.lat != null && r.lng != null);
-    mapObj = L.map(el, { worldCopyJump: true, zoomSnap: .5, attributionControl: true }).setView([25, 15], 2);
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 18, subdomains: "abcd", attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' }).addTo(mapObj);
-    const evs = await evComp("f1");
-    L.polyline(races.map(r => [r.lat, r.lng]), { color: "#ef4444", weight: 2, opacity: .55, dashArray: "6 6" }).addTo(mapObj);
-    mapMk = {};
-    for (const r of races) {
-      const e = (evs || []).find(x => x.id === `f1:${md.cal.season}-${r.round}`), done = (e && e.status === "post") || new Date(r.at) < Date.now() - 3 * 3600e3, nx = r.round === md.nextRound;
-      const icon = L.divIcon({ className: "", html: `<div class="f1m-pin${done ? " done" : ""}${nx ? " next" : ""}">${r.round}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
-      const top = e && e.data && e.data.top;
-      const pop = `<div class="f1m-pop"><small>Etapa ${r.round} · ${fmtM(r.at)}</small><b>${esc(r.name)}</b><span>${esc(r.circuit || "")}</span><span>${esc([r.city, r.country].filter(Boolean).join(", "))}</span>${top ? `<div class="f1m-pod">${top.slice(0, 3).map((d, i) => `<span>${["🥇", "🥈", "🥉"][i]} ${esc(d.name)}</span>`).join("")}</div>` : nx ? `<em>🔴 Próxima corrida</em>` : ""}</div>`;
-      mapMk[r.round] = L.marker([r.lat, r.lng], { icon, title: r.name }).addTo(mapObj).bindPopup(pop);
-    }
-    if (races.length) mapObj.fitBounds(L.latLngBounds(races.map(r => [r.lat, r.lng])), { padding: [24, 24] });
-  }
-  document.addEventListener("click", e => {
-    const b = e.target.closest && e.target.closest("[data-f1m]"); if (!b || !mapObj) return;
-    const m = mapMk[b.dataset.f1m]; if (!m) return;
-    mapObj.flyTo(m.getLatLng(), 6, { duration: .8 }); setTimeout(() => m.openPopup(), 850);
-    document.getElementById("f1-map").scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
   /* ---------- Tier List dos times (uma por liga; salva no aparelho e na conta: game_saves "sp-tier") ---------- */
