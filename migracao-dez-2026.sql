@@ -296,3 +296,14 @@ create policy gs_own_ins on public.game_saves for insert to authenticated with c
 create policy gs_own_upd on public.game_saves for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy gs_own_del on public.game_saves for delete to authenticated using (user_id = (select auth.uid()));
 insert into public.earn_rules(source, per_call, per_day) values ('eleicao-conq', 30, 150) on conflict (source) do nothing;
+
+-- ===== Eventos sazonais (aplicado em 17/12/2026) =====
+-- Tabela season_events (id, ev, name, emoji, skin, need, start_d, end_d), leitura pública; datas de 2026 a 2028 inseridas.
+-- shop_skins: noel, reveillon, folia, coelho, caipira, crianca, bruxo (price 0, buyable false).
+-- season_count(uid, start, end): conta moedas ganhas jogando no período (fora missao, eleicao-conq, destaque).
+-- season_progress(): {id, count, need, has} do evento atual (com 2 dias de tolerância para resgatar).
+-- wallet_claim_skin: novo ramo para skins sazonais (só dentro da janela do evento e com count >= need).
+-- notifications: novo tipo 'aviso' (só o servidor envia; usuários são barrados no notifications_guard).
+-- send_aviso(title, body, url, img): manda um aviso para todos os perfis não banidos.
+-- pg_cron: 'feliz-natal' (25/12 12:00 UTC = 9h Brasília) e 'feliz-ano-novo' (1/1 13:00 UTC = 10h Brasília).
+-- O SQL completo está no histórico de migrações do Supabase: season_events, wallet_claim_skin_season, aviso_notifications_holidays.
