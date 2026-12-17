@@ -4252,7 +4252,7 @@ header.top{position:relative}
 .jg-mode button.on{background:linear-gradient(135deg,var(--accent),#7c3aed);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 @media (max-width:560px){.jg-mode{max-width:none}}
 /* Jogos › Esportes */
-.sp{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1000px;min-width:0}.sp>*,.sp-body,.sp-body>*{min-width:0}.sp-body{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.spx{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1000px;min-width:0}.spx>*,.sp-body,.sp-body>*{min-width:0}.sp-body{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .sp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.sp-head h2{margin:0}.sp-head p{margin:4px 0 0}
 .sp-mebox{display:grid;justify-items:end;gap:1px;padding:10px 14px;border-radius:16px;border:1px solid var(--line-2);background:linear-gradient(135deg,rgba(34,197,94,.18),rgba(59,130,246,.14));color:var(--fg);cursor:pointer;text-align:right}.sp-mebox b{font:900 24px/1 var(--f-head);color:#4ade80}.sp-mebox span{font-size:12px;font-weight:700}.sp-mebox small{font-size:11px;color:var(--muted)}
 .sp-chips,.sp-views,.sp-rds,.sp-mini{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.sp-chips::-webkit-scrollbar,.sp-rds::-webkit-scrollbar{display:none}

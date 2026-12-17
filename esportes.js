@@ -56,7 +56,7 @@
   /* ---------------- tela ---------------- */
   function shell(body) {
     const me = S.me || { pts: 0, exatos: 0 };
-    return `<div class="sp">
+    return `<div class="spx">
       <div class="sp-head"><div><h2 class="h">⚽ Esportes</h2><p class="muted">Tabelas, simuladores e palpites que valem Enzola Coins.</p></div>
         <button class="sp-mebox" data-sp-tab="bolao"><b>${me.pts}</b><span>pontos${now() < START ? " (a partir de 2027)" : ""}</span><small>${me.exatos} placares exatos</small></button></div>
       <div class="pk-seg big sp-tabs">${[["camp", "📊 Campeonatos"], ["palpites", "🎯 Palpites"], ["bolao", "👥 Bolão"]].map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-sp-tab="${k}">${n}</button>`).join("")}</div>
