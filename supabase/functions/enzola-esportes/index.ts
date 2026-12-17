@@ -35,7 +35,7 @@ async function fd(path: string) {
 const SITE = "https://jogos-enzola.vercel.app/";
 const TFIX: Record<string, { s?: string; logo?: string }> = {
   "1766": { s: "Atlético-MG" },
-  "1768": { s: "Athletico-PR" },
+  "1768": { s: "Athletico-PR", logo: "esportes/times/1768.webp" },   // escudo atual (a API ainda tem o antigo)
   "4287": { s: "Remo" },
 };
 const short = (t: any) => TFIX[String(t?.id)]?.s || t?.shortName || t?.name || "?";
