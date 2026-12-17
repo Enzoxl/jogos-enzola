@@ -127,6 +127,27 @@ async function f1(full: boolean) {
   return n;
 }
 
+// ---------------- classificação completa de um GP (pedida pelo site ao tocar no card; guardada para sempre depois de pronta) ----------------
+async function raceRes(key: string) {
+  const m = /^(\d{4})-(\d{1,2})$/.exec(key); if (!m) return { error: "corrida inválida" };
+  const k = `f1:res:${key}`;
+  const old = (await rest(`sp_cache?k=eq.${k}&select=data`).then(r => r.json()).catch(() => []))?.[0];
+  if (old) return old.data;
+  const j = await get(`${JO}/${m[1]}/${m[2]}/results.json?limit=40`).catch(() => null);
+  const race = j?.MRData?.RaceTable?.Races?.[0];
+  if (!race || !(race.Results || []).length) return { pending: true };
+  const data = {
+    season: +m[1], round: +m[2], name: String(race.raceName || "").replace("Grand Prix", "GP"), circuit: race.Circuit?.circuitName || null,
+    rows: race.Results.map((x: any) => ({
+      pos: num(x.position), txt: x.positionText, ...drv(x.Driver), num: x.number || null, team: x.Constructor?.name, team_id: x.Constructor?.constructorId,
+      grid: num(x.grid), laps: num(x.laps), pts: num(x.points), status: x.status, time: x.Time?.time || null,
+      fl: x.FastestLap?.rank === "1" ? (x.FastestLap?.Time?.time || true) : null,
+    })),
+  };
+  await cache(k, data);
+  return data;
+}
+
 // ---------------- elenco de um time (pedido pelo site ao tocar no time da tabela; guardado 12 h) ----------------
 const POS: Record<string, string> = { Goalkeeper: "gol", Defence: "def", Midfield: "mei", Offence: "ata" };
 function posOf(p: string) { if (!p) return "out"; if (POS[p]) return POS[p]; if (/keeper/i.test(p)) return "gol"; if (/back|defen/i.test(p)) return "def"; if (/midfield/i.test(p)) return "mei"; if (/wing|forward|striker|offen/i.test(p)) return "ata"; return "out" }
@@ -187,6 +208,7 @@ async function sync(full: boolean) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "use POST" }, 405);
   let b: any = {}; try { b = await req.json() } catch { return json({ error: "corpo inválido" }, 400) }
+  if (b.race != null) { try { return json(await raceRes(String(b.race))) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) } }
   if (b.squad != null) { try { return json(await squad(String(b.squad))) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) } }
   const hk = await rest(`app_secrets?k=eq.sp_hook&select=v`).then(r => r.json()).catch(() => []);
   if (!hk?.[0]?.v || b.hook !== hk[0].v) return json({ error: "não autorizado" }, 401);

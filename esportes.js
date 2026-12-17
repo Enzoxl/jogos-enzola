@@ -129,7 +129,7 @@
       if (!ev.length) return noData(c);
       const ss = Math.max(...ev.map(e => e.season)), list = ev.filter(e => e.season === ss);
       const [cal, pis] = await Promise.all([cacheGet("f1:cal:" + ss), pistas()]);
-      return `<p class="muted sp-sub">Calendário ${ss}</p><div class="sp-evs">${list.map(e => { const pi = pistaDe(cal, pis, e); return `<div class="sp-race${e.status === "post" ? " done" : ""}"><span class="sp-rd">${(e.data && e.data.round) || ""}</span>${pistaSVG(pi)}<div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small>${pi ? `<small class="sp-circ">${esc(pi.name)}${pi.len ? ` · ${(pi.len / 1000).toFixed(3).replace(".", ",")} km` : ""}</small>` : ""}</div>
+      return `<p class="muted sp-sub">Calendário ${ss}</p><div class="sp-evs">${list.map(e => { const pi = pistaDe(cal, pis, e); return `<div class="sp-race sp-click${e.status === "post" ? " done" : ""}" data-f1race="${e.season}-${(e.data && e.data.round) || ""}" role="button" tabindex="0" title="Toque para ver a classificação completa"><span class="sp-rd">${(e.data && e.data.round) || ""}</span>${pistaSVG(pi)}<div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small>${pi ? `<small class="sp-circ">${esc(pi.name)}${pi.len ? ` · ${(pi.len / 1000).toFixed(3).replace(".", ",")} km` : ""}</small>` : ""}</div>
         ${e.status === "post" && e.data.top ? `<div class="sp-pod">${e.data.top.slice(0, 3).map((d, i) => `<span class="sp-f1t">${["🥇", "🥈", "🥉"][i]}${f1i(d.team_id)}${esc(d.code || d.name)}</span>`).join("")}</div>` : `<span class="muted">${e.status === "in" ? "aguardando resultado" : fmtH(e.starts_at)}</span>`}</div>` }).join("")}</div>`;
     }
     if (!ev.length) return noData(c);
@@ -154,6 +154,39 @@
     if (!p) return `<span class="sp-pista sp-pista0"></span>`;
     return `<span class="sp-pista" title="${esc(p.name)}${p.len ? ` · ${(p.len / 1000).toFixed(3).replace(".", ",")} km` : ""}"><svg viewBox="-6 -6 ${p.w + 12} ${p.h + 12}" aria-hidden="true"><path d="${p.d}" class="sp-pt-b"/><path d="${p.d}" class="sp-pt"/><circle cx="${p.s[0]}" cy="${p.s[1]}" r="3.4" class="sp-pt-s"/></svg></span>`;
   }
+
+  /* ---------- Classificação completa de um GP (tocar no card da corrida) ---------- */
+  const ST_PT = { Finished: "Terminou", Retired: "Abandonou", Accident: "Acidente", Collision: "Colisão", Disqualified: "Desclassificado", "Did not start": "Não largou", Withdrew: "Retirou-se", Engine: "Motor", Gearbox: "Câmbio", Hydraulics: "Hidráulica", Brakes: "Freios", Electrical: "Elétrica", Suspension: "Suspensão", "Power Unit": "Unidade de potência", "Spun off": "Rodou", Lapped: "Retardatário" };
+  const stPt = s => { if (!s) return ""; if (/^\+\d+ Laps?$/.test(s)) return s.replace(/Laps?/, v => v === "Lap" ? "volta" : "voltas"); return ST_PT[s] || s };
+  async function openRace(key) {
+    const [ss, rd] = key.split("-").map(Number);
+    const [cal, pis, evs] = await Promise.all([cacheGet("f1:cal:" + ss), pistas(), evComp("f1")]);
+    const e = (evs || []).find(x => x.id === `f1:${key}`) || { data: { round: rd }, home: "GP", starts_at: null };
+    const pi = pistaDe(cal, pis, e), r = cal && cal.races.find(x => x.round === rd);
+    const head = `<div class="gp-head"><div class="gp-trk">${pi ? `<svg viewBox="-6 -6 ${pi.w + 12} ${pi.h + 12}"><path d="${pi.d}" class="sp-pt-b"/><path d="${pi.d}" class="sp-pt"/><circle cx="${pi.s[0]}" cy="${pi.s[1]}" r="3.4" class="sp-pt-s"/></svg>` : "🏁"}</div>
+      <div><small class="gp-rd">Etapa ${rd} · ${ss}</small><h2>${esc(e.home || (r && r.name) || "GP")}</h2><p class="sub">${esc(pi ? pi.name : (r && r.circuit) || "")}${pi && pi.len ? ` · ${(pi.len / 1000).toFixed(3).replace(".", ",")} km` : ""}<br>${esc(r ? [r.city, r.country].filter(Boolean).join(", ") : e.detail || "")}${e.starts_at ? ` · ${fmtD(e.starts_at)} ${fmtH(e.starts_at)}` : ""}</p></div></div>`;
+    if (e.status === "pre" || (e.starts_at && Date.parse(e.starts_at) > Date.now())) { modalShell(`${head}<div class="sq-empty">🏁 Essa corrida ainda não aconteceu. A classificação completa aparece aqui depois da bandeirada.</div>`, true); return }
+    modalShell(`${head}<div class="sq-load">${typeof hippoLoad === "function" ? hippoLoad("Buscando a classificação…") : "Buscando a classificação…"}</div>`, true);
+    let data, error;
+    try { ({ data, error } = await Promise.race([sb.functions.invoke("enzola-esportes", { body: { race: key } }), new Promise(res => setTimeout(() => res({ error: { message: "tempo" } }), 20000))])) } catch (x) { error = x }
+    const box = document.querySelector(".sq-load"); if (!box) return;
+    if (error || !data || data.error || data.pending || !(data.rows || []).length) { box.outerHTML = `<div class="sq-empty">${data && data.pending ? "⏳ O resultado oficial ainda não saiu na fonte. Tente de novo daqui a pouco." : "Não consegui buscar a classificação agora. Tente de novo em instantes."}</div>`; return }
+    const winT = data.rows[0] && data.rows[0].time;
+    const h2 = document.querySelector(".gp-head h2"); if (h2 && data.name && (!e.home || e.home === "GP")) h2.textContent = data.name;
+    box.outerHTML = `<div class="sp-tw"><table class="sp-tb gp-tb"><thead><tr><th>#</th><th class="l">Piloto</th><th class="l hm">Equipe</th><th class="hm">Larg.</th><th class="l">Tempo</th><th>Pts</th></tr></thead><tbody>${data.rows.map((x, i) => {
+      const ganho = x.grid && x.pos ? x.grid - x.pos : null, dnf = !/^\d+$/.test(x.txt || "");
+      return `<tr class="${i === 0 ? "z1" : i < 3 ? "z2" : ""}${dnf ? " gp-dnf" : ""}"><td><b>${dnf ? esc(x.txt === "R" ? "AB" : x.txt === "D" ? "DQ" : x.txt || "—") : x.pos}</b></td>
+        <td class="l"><span class="sp-f1t">${f1i(x.team_id)}<b class="sp-code">${esc(x.code || "")}</b> ${esc(x.name)}${x.fl ? ` <span class="gp-fl" title="Volta mais rápida${typeof x.fl === "string" ? ": " + esc(x.fl) : ""}">⏱️</span>` : ""}</span></td>
+        <td class="l hm">${esc(x.team || "")}</td>
+        <td class="hm">${x.grid === 0 ? "Box" : x.grid ?? "—"}${ganho ? ` <small class="${ganho > 0 ? "gp-up" : "gp-dn"}">${ganho > 0 ? "▲" + ganho : "▼" + -ganho}</small>` : ""}</td>
+        <td class="l gp-t">${x.time ? (i === 0 ? esc(x.time) : esc(x.time)) : esc(stPt(x.status))}</td><td><b>${x.pts || 0}</b></td></tr>` }).join("")}</tbody></table></div>
+      <p class="muted sq-src">⏱️ = volta mais rápida · Larg. = posição de largada (▲ ganhou / ▼ perdeu posições) · AB = abandonou. Resultado oficial via Jolpica (Ergast)${winT ? "" : ""}.</p>`;
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-f1race]"); if (!b || !root || !root.contains(b)) return;
+    openRace(b.dataset.f1race);
+  });
+  document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const b = e.target.closest && e.target.closest("[data-f1race]"); if (b) openRace(b.dataset.f1race) });
 
   /* ---------- Simulador de futebol ---------- */
   const simKey = (cid, s) => `sp-sim:${cid}:${s}`;
