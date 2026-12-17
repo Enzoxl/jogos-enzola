@@ -19,7 +19,10 @@
   /* cores das equipes da F1 (usamos só a cor, sem as logos, que são marcas protegidas) */
   const F1C = { mercedes: "#27F4D2", ferrari: "#E8002D", red_bull: "#3671C6", mclaren: "#FF8000", aston_martin: "#229971", alpine: "#0093CC", williams: "#64C4FF", rb: "#6692FF", sauber: "#52E252", audi: "#BB0A30", haas: "#B6BABD", cadillac: "#C9A227" };
   const f1c = id => F1C[id] || "#94a3b8";
-  const f1t = (id, name) => `<span class="sp-f1t"><i style="background:${f1c(id)}"></i>${esc(name || "")}</span>`;
+  /* logos das equipes enviadas pelo Enzola (só o símbolo, ajustado para o fundo escuro); sem logo, fica a faixa de cor */
+  const F1L = ["alpine", "aston_martin", "audi", "cadillac", "ferrari", "haas", "mclaren", "mercedes", "rb", "red_bull", "williams"];
+  const f1i = id => F1L.includes(id) ? `<img class="sp-f1l" src="esportes/f1/${id}.webp" alt="" loading="lazy">` : `<i style="background:${f1c(id)}"></i>`;
+  const f1t = (id, name) => `<span class="sp-f1t">${f1i(id)}${esc(name || "")}</span>`;
   const cLogo = c => c.logo ? `<img class="sp-cl" src="${esc(c.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode('${c.emoji}'))">` : c.emoji;
   const S = { tab: "camp", comp: lsGet("sp-comp") || "bra1", view: "tabela", f1v: "pil", comps: [], seasons: [], cache: {}, ev: {}, picks: {}, spicks: {}, me: null, rk: "amigos", rows: null, leagues: null, join: null, rd: null, simRd: null, loaded: false, busy: {} };
   let root = null;
@@ -103,7 +106,7 @@
       const tog = `<div class="sp-mini">${[["pil", "Pilotos"], ["eq", "Equipes"]].map(([k, n]) => `<button class="${S.f1v === k ? "on" : ""}" data-sp-f1v="${k}">${n}</button>`).join("")}</div>`;
       const t = S.f1v === "eq"
         ? `<table class="sp-tb"><thead><tr><th>#</th><th class="l">Equipe</th><th>Pontos</th><th>Vitórias</th></tr></thead><tbody>${d.teams.map(r => `<tr class="${r.pos === 1 ? "z1" : ""}"><td><b>${r.pos}</b></td><td class="l">${f1t(r.id, r.name)}</td><td><b>${r.pts}</b></td><td>${r.wins}</td></tr>`).join("")}</tbody></table>`
-        : `<table class="sp-tb"><thead><tr><th>#</th><th class="l">Piloto</th><th class="l hm">Equipe</th><th>Pontos</th><th>Vit.</th></tr></thead><tbody>${d.drivers.map(r => `<tr class="${r.pos === 1 ? "z1" : ""}"><td><b>${r.pos}</b></td><td class="l"><span class="sp-f1t"><i style="background:${f1c(r.team_id)}"></i><b class="sp-code">${esc(r.code || "")}</b> ${esc(r.name)}</span></td><td class="l hm">${f1t(r.team_id, r.team)}</td><td><b>${r.pts}</b></td><td>${r.wins}</td></tr>`).join("")}</tbody></table>`;
+        : `<table class="sp-tb"><thead><tr><th>#</th><th class="l">Piloto</th><th class="l hm">Equipe</th><th>Pontos</th><th>Vit.</th></tr></thead><tbody>${d.drivers.map(r => `<tr class="${r.pos === 1 ? "z1" : ""}"><td><b>${r.pos}</b></td><td class="l"><span class="sp-f1t">${f1i(r.team_id)}<b class="sp-code">${esc(r.code || "")}</b> ${esc(r.name)}</span></td><td class="l hm">${f1t(r.team_id, r.team)}</td><td><b>${r.pts}</b></td><td>${r.wins}</td></tr>`).join("")}</tbody></table>`;
       return `<p class="muted sp-sub">Temporada ${d.season} · depois da etapa ${d.round}</p>${tog}<div class="sp-tw">${t}</div>`;
     }
     const d = await cacheGet("st:" + c.id); if (!d || !(d.groups || []).length) return noData(c);
@@ -125,7 +128,7 @@
       if (!ev.length) return noData(c);
       const ss = Math.max(...ev.map(e => e.season)), list = ev.filter(e => e.season === ss);
       return `<p class="muted sp-sub">Calendário ${ss}</p><div class="sp-evs">${list.map(e => `<div class="sp-race${e.status === "post" ? " done" : ""}"><span class="sp-rd">${(e.data && e.data.round) || ""}</span><div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small></div>
-        ${e.status === "post" && e.data.top ? `<div class="sp-pod">${e.data.top.slice(0, 3).map((d, i) => `<span class="sp-f1t">${["🥇", "🥈", "🥉"][i]}<i style="background:${f1c(d.team_id)}"></i>${esc(d.code || d.name)}</span>`).join("")}</div>` : `<span class="muted">${e.status === "in" ? "aguardando resultado" : fmtH(e.starts_at)}</span>`}</div>`).join("")}</div>`;
+        ${e.status === "post" && e.data.top ? `<div class="sp-pod">${e.data.top.slice(0, 3).map((d, i) => `<span class="sp-f1t">${["🥇", "🥈", "🥉"][i]}${f1i(d.team_id)}${esc(d.code || d.name)}</span>`).join("")}</div>` : `<span class="muted">${e.status === "in" ? "aguardando resultado" : fmtH(e.starts_at)}</span>`}</div>`).join("")}</div>`;
     }
     if (!ev.length) return noData(c);
     const past = ev.filter(e => e.status !== "pre" && Date.parse(e.starts_at) > now() - 7 * 864e5), next = ev.filter(e => e.status === "pre" && Date.parse(e.starts_at) < now() + 14 * 864e5);
