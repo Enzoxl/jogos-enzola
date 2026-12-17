@@ -4422,3 +4422,38 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .sq-p:not(:has(.sq-n)){grid-template-columns:1fr}.sq-p:not(:has(.sq-n)) small{grid-column:1}
 .sq-empty{padding:16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.18);line-height:1.5}
 .sq-src{font-size:12px;margin-top:12px}
+/* Esportes › Monte seu time */
+.tm-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
+.tm-sel{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px}
+.tm-sel select{padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.15);font:inherit}
+.tm-sel select option{color:#111}
+.tm-acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.tm-wrap{display:flex;justify-content:center}
+.tm-pitch{position:relative;width:100%;max-width:520px;aspect-ratio:3/4;border-radius:20px;overflow:hidden;background:repeating-linear-gradient(180deg,#166534 0 10%,#15803d 10% 20%);box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.tm-lines{position:absolute;inset:3%;border:2px solid rgba(255,255,255,.45);border-radius:6px}
+.tm-lines::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid rgba(255,255,255,.45)}
+.tm-lines::after{content:"";position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;border:2px solid rgba(255,255,255,.45);border-radius:50%;transform:translate(-50%,-50%)}
+.tm-pitch::before,.tm-pitch::after{content:"";position:absolute;left:30%;right:30%;height:12%;border:2px solid rgba(255,255,255,.45);z-index:0}
+.tm-pitch::before{top:3%;border-top:0}.tm-pitch::after{bottom:3%;border-bottom:0}
+.tm-title{position:absolute;left:0;right:0;top:4.5%;display:flex;justify-content:center;align-items:center;gap:6px;font:900 14px var(--f-head);color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6);z-index:1}
+.tm-title .sp-lg{width:20px;height:20px}
+.tm-slot{position:absolute;transform:translate(-50%,-50%);z-index:2;display:grid;justify-items:center;gap:3px;width:78px;padding:0;border:0;background:none;color:#fff;cursor:pointer}
+.tm-slot i,.tm-slot .sp-lg,.tm-slot .tm-num{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-style:normal;font:900 20px var(--f-head)}
+.tm-slot i{background:rgba(255,255,255,.18);border:2px dashed rgba(255,255,255,.7)}
+.tm-slot .sp-lg{background:#fff;padding:5px;object-fit:contain;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.tm-slot .tm-num{background:#fff;color:#14532d;font-size:16px;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.tm-slot span{max-width:100%;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.55);font:800 11px/1.2 var(--f-head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-slot.sel i{border-color:#fde047}
+@media (hover:hover){.tm-slot:hover{transform:translate(-50%,-50%) scale(1.08)}}
+.tm-hint{text-align:center;font-size:12.5px}
+.tm-pkbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 10px}
+.tm-pkbar input[type=text],.tm-pkbar #tm-q{flex:1 1 220px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit;font:inherit}
+.tm-pkbar label{display:flex;gap:6px;align-items:center;font-size:13px}
+.tm-list{display:grid;gap:6px;max-height:55vh;overflow:auto;margin-top:8px}
+.tm-pk{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:inherit;text-align:left;cursor:pointer}
+.tm-pk:hover{border-color:#a78bfa}.tm-pk.used{opacity:.4;cursor:default}
+.tm-pk span{display:grid;min-width:0}.tm-pk small{color:var(--muted);font-size:12px}
+.tm-pk .sp-lg{width:28px;height:28px;flex:0 0 28px}
+@media (max-width:520px){.tm-slot{width:64px}.tm-slot i,.tm-slot .sp-lg,.tm-slot .tm-num{width:34px;height:34px;font-size:15px}.tm-slot span{font-size:10px}.tm-acts{margin-left:0}}
+.tm-slot .sp-lg0{color:#14532d;font:900 16px var(--f-head)}
+.tm-title{top:1.2%;padding:4px 10px;left:50%;right:auto;transform:translateX(-50%);border-radius:999px;background:rgba(0,0,0,.45);white-space:nowrap}

@@ -62,7 +62,7 @@
     return `<div class="spx">
       <div class="sp-head"><div><h2 class="h">⚽ Esportes</h2><p class="muted">Tabelas, simuladores e palpites que valem Enzola Coins.</p></div>
         <button class="sp-mebox" data-sp-tab="bolao"><b>${me.pts}</b><span>pontos${now() < START ? " (a partir de 2027)" : ""}</span><small>${me.exatos} placares exatos</small></button></div>
-      <div class="pk-seg big sp-tabs">${[["camp", "📊 Campeonatos"], ["tier", "🏅 Tier List"], ["palpites", "🎯 Palpites"], ["bolao", "👥 Bolão"]].map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-sp-tab="${k}">${n}</button>`).join("")}</div>
+      <div class="pk-seg big sp-tabs">${[["camp", "📊 Campeonatos"], ["time", "⚽ Monte seu time"], ["tier", "🏅 Tier List"], ["palpites", "🎯 Palpites"], ["bolao", "👥 Bolão"]].map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-sp-tab="${k}">${n}</button>`).join("")}</div>
       <div class="sp-body">${body}</div></div>`;
   }
   async function render() {
@@ -70,7 +70,7 @@
     if (!S.loaded) root.innerHTML = typeof hippoLoad === "function" ? hippoLoad("Abrindo os campeonatos…") : "Carregando…";
     try { await boot(); if (!S.me) await Promise.all([meLoad(), myPicks()]) } catch (e) { root.innerHTML = `<div class="panel empty"><b>Não consegui carregar agora</b>Confira a internet e tente de novo.</div>`; S.loaded = false; return }
     let body = "";
-    try { body = S.tab === "tier" ? await tierHTML() : S.tab === "palpites" ? await palpitesHTML() : S.tab === "bolao" ? await bolaoHTML() : await campHTML() } catch (e) { console.error(e); body = `<p class="muted">Algo deu errado ao carregar. Tente de novo.</p>` }
+    try { body = S.tab === "time" ? await timeHTML() : S.tab === "tier" ? await tierHTML() : S.tab === "palpites" ? await palpitesHTML() : S.tab === "bolao" ? await bolaoHTML() : await campHTML() } catch (e) { console.error(e); body = `<p class="muted">Algo deu errado ao carregar. Tente de novo.</p>` }
     if ($("#esportes") !== root) return;
     root.innerHTML = shell(body);
   }
@@ -350,10 +350,6 @@
   async function openSquad(cid, id) {
     const r = await teamRow(cid, id) || { s: "Time" };
     const head = `<div class="sq-head">${logo(r.logo, r.s)}<div><h2>${esc(r.s || r.n)}</h2><p class="sub">${esc(r.n || "")}${r.rk ? ` · ${r.rk}º lugar · ${r.p ?? 0} pts` : ""}</p></div></div>`;
-    if (cid === "bra1") {
-      modalShell(`${head}<div class="sq-empty">📋 Os elencos dos times brasileiros não vêm na fonte gratuita que o site usa (football-data.org). Por enquanto, só os times das ligas europeias e da Champions mostram o elenco.</div>`);
-      return;
-    }
     modalShell(`${head}<div class="sq-load">${typeof hippoLoad === "function" ? hippoLoad("Buscando o elenco…") : "Buscando o elenco…"}</div>`);
     let data, error;
     try { ({ data, error } = await Promise.race([sb.functions.invoke("enzola-esportes", { body: { squad: String(id) } }), new Promise(res => setTimeout(() => res({ error: { message: "tempo" } }), 20000))])) } catch (e) { error = e }
@@ -366,6 +362,7 @@
     const info = [data.founded && `Fundado em ${data.founded}`, data.venue && `🏟️ ${esc(data.venue)}`, data.coach && `Técnico: ${esc(data.coach.n)}`].filter(Boolean);
     box.outerHTML = `${info.length ? `<p class="sq-info">${info.join(" · ")}</p>` : ""}
       ${PG.map(([k, n]) => { const L = data.players.filter(p => p.pos === k); return L.length ? `<h4 class="sp-h">${n} · ${L.length}</h4><div class="sq-list">${L.map(p => `<div class="sq-p">${p.num != null ? `<b class="sq-n">${p.num}</b>` : ""}<span class="sq-nm">${esc(p.n)}</span><small>${PAIS[p.nat] || ""} ${esc(p.nat || "")}${idade(p.born) ? " · " + idade(p.born) : ""}</small></div>`).join("")}</div>` : "" }).join("")}
+      <button class="btn sm" data-tm-go="${esc(cid)}|${esc(String(id))}">⚽ Escalar este time</button>
       <p class="muted sq-src">Elenco de football-data.org · atualizado ${new Date(data.at || Date.now()).toLocaleDateString("pt-BR")}. A fonte atualiza o elenco de tempos em tempos, então contratações muito recentes podem demorar a aparecer.</p>`;
   }
   async function openF1Team(id) {
@@ -375,9 +372,110 @@
       <h4 class="sp-h">🏎️ Pilotos da temporada ${d ? d.season : ""}</h4><div class="sq-list">${dr.map(p => `<div class="sq-p"><b class="sq-n">${esc(p.code || "")}</b><span class="sq-nm">${esc(p.name)}</span><small>${esc(p.nat || "")} · ${p.pos}º · ${p.pts} pts${p.wins ? ` · ${p.wins} vitória${p.wins > 1 ? "s" : ""}` : ""}</small></div>`).join("") || `<div class="sq-empty">Sem pilotos nesta temporada.</div>`}</div>`);
   }
   document.addEventListener("click", e => {
+    const g = e.target.closest("[data-tm-go]");
+    if (g) { const [c, t] = g.dataset.tmGo.split("|"); closeModal(); S.tab = "time"; S.comp = c; TM.mode = "time"; TM.team = t; return render() }
     if (!root || !root.contains(e.target)) return; let b;
     if ((b = e.target.closest("[data-sp-team]"))) return openSquad(b.dataset.spCid, b.dataset.spTeam);
     if ((b = e.target.closest("[data-sp-f1team]"))) return openF1Team(b.dataset.spF1team);
+  });
+
+  /* ---------- Monte seu time (seleção da liga) e Escale um time (só jogadores daquele time) ---------- */
+  // posições: x/y em % do campo (y=0 é o gol adversário). g = grupos de jogador recomendados
+  const FORM = {
+    "4-3-3": [["GOL", 50, 90, "gol"], ["LD", 86, 68, "def"], ["ZAG", 62, 75, "def"], ["ZAG", 38, 75, "def"], ["LE", 14, 68, "def"], ["MEI", 72, 48, "mei"], ["VOL", 50, 56, "mei"], ["MEI", 28, 48, "mei"], ["PD", 82, 22, "ata"], ["ATA", 50, 15, "ata"], ["PE", 18, 22, "ata"]],
+    "4-4-2": [["GOL", 50, 90, "gol"], ["LD", 86, 68, "def"], ["ZAG", 62, 75, "def"], ["ZAG", 38, 75, "def"], ["LE", 14, 68, "def"], ["MD", 85, 44, "mei"], ["VOL", 60, 52, "mei"], ["VOL", 40, 52, "mei"], ["ME", 15, 44, "mei"], ["ATA", 62, 18, "ata"], ["ATA", 38, 18, "ata"]],
+    "4-2-3-1": [["GOL", 50, 90, "gol"], ["LD", 86, 68, "def"], ["ZAG", 62, 75, "def"], ["ZAG", 38, 75, "def"], ["LE", 14, 68, "def"], ["VOL", 62, 57, "mei"], ["VOL", 38, 57, "mei"], ["MD", 82, 36, "ata"], ["MEI", 50, 38, "mei"], ["ME", 18, 36, "ata"], ["ATA", 50, 15, "ata"]],
+    "3-5-2": [["GOL", 50, 90, "gol"], ["ZAG", 74, 74, "def"], ["ZAG", 50, 77, "def"], ["ZAG", 26, 74, "def"], ["ALA", 89, 47, "def"], ["VOL", 62, 57, "mei"], ["VOL", 38, 57, "mei"], ["ALA", 11, 47, "def"], ["MEI", 50, 37, "mei"], ["ATA", 62, 17, "ata"], ["ATA", 38, 17, "ata"]],
+    "5-3-2": [["GOL", 50, 90, "gol"], ["LD", 89, 62, "def"], ["ZAG", 70, 75, "def"], ["ZAG", 50, 78, "def"], ["ZAG", 30, 75, "def"], ["LE", 11, 62, "def"], ["MEI", 72, 46, "mei"], ["VOL", 50, 53, "mei"], ["MEI", 28, 46, "mei"], ["ATA", 62, 18, "ata"], ["ATA", 38, 18, "ata"]],
+  };
+  const TM = { mode: "liga", team: null, slot: null, q: "", all: false };
+  let TMD = null, tmT = null;
+  async function tmData() {
+    if (TMD) return TMD;
+    TMD = lsGet("sp-time:" + user.id) || {};
+    try { const { data } = await sb.from("game_saves").select("data").eq("user_id", user.id).eq("game", "sp-time").maybeSingle(); if (data && data.data && (data.data.ts || 0) > (TMD.ts || 0)) TMD = data.data } catch (e) { }
+    return TMD;
+  }
+  function tmSave() {
+    TMD.ts = Date.now(); lsSet("sp-time:" + user.id, TMD); clearTimeout(tmT);
+    tmT = setTimeout(() => sb.from("game_saves").upsert({ user_id: user.id, game: "sp-time", data: TMD, updated_at: new Date().toISOString() }).then(() => { }, () => { }), 1200);
+  }
+  const tmKey = () => TM.mode === "liga" ? "L:" + S.comp : "T:" + TM.team;
+  const tmCur = () => { const k = tmKey(); TMD[k] = TMD[k] || { f: "4-3-3", p: [] }; return TMD[k] };
+  const pKey = (t, p) => t.id + "|" + p.n;
+  function tmFind(sq, key) { if (!key) return null; const [tid, ...n] = key.split("|"), nm = n.join("|"); const t = sq.teams.find(x => x.id === tid); const p = t && t.players.find(x => x.n === nm); return p ? { t, p } : { t: t || { s: "?" }, p: { n: nm, pos: "out" } } }
+  const sobrenome = n => { const w = String(n).split(" "); return w.length > 1 && w[w.length - 1].length > 2 ? w[w.length - 1] : n };
+  async function timeHTML() {
+    const fut = S.comps.filter(x => x.sport !== "f1"); if (!fut.some(x => x.id === S.comp)) S.comp = fut[0] && fut[0].id;
+    const c = comp(S.comp);
+    const chips = `<div class="sp-chips">${fut.map(x => `<button class="${x.id === S.comp ? "on" : ""}" data-sp-comp="${x.id}">${cLogo(x)} ${esc(x.name)}</button>`).join("")}</div>`;
+    const modes = `<div class="sp-mini">${[["liga", "⭐ Seleção da liga"], ["time", "🛡️ Escale um time"]].map(([k, n]) => `<button class="${TM.mode === k ? "on" : ""}" data-tm-mode="${k}">${n}</button>`).join("")}</div>`;
+    const [sq, d] = await Promise.all([cacheGet("sqc:" + c.id), tmData()]);
+    if (!sq || !(sq.teams || []).length) return `${chips}${modes}<div class="sq-empty">📋 Os elencos desta liga ainda estão sendo baixados. Volte daqui a pouco!</div>`;
+    if (TM.mode === "time" && !sq.teams.some(t => t.id === TM.team)) TM.team = sq.teams.slice().sort((a, b) => a.s.localeCompare(b.s))[0].id;
+    const teamSel = TM.mode === "time" ? `<label class="tm-sel">Time <select data-tm-team>${sq.teams.slice().sort((a, b) => a.s.localeCompare(b.s)).map(t => `<option value="${t.id}"${t.id === TM.team ? " selected" : ""}>${esc(t.s)}</option>`).join("")}</select></label>` : "";
+    const cur = tmCur(), F = FORM[cur.f] || FORM["4-3-3"];
+    const filled = F.filter((_, i) => cur.p[i]).length;
+    const team = TM.mode === "time" ? sq.teams.find(t => t.id === TM.team) : null;
+    const pitch = F.map(([lab, x, y], i) => {
+      const f = tmFind(sq, cur.p[i]);
+      return `<button class="tm-slot${f ? " on" : ""}${TM.slot === i ? " sel" : ""}" style="left:${x}%;top:${y}%" data-tm-slot="${i}">${f ? `${TM.mode === "liga" ? logo(f.t.crest, f.t.s) : `<b class="tm-num">${f.p.num ?? lab}</b>`}<span>${esc(sobrenome(f.p.n))}</span>` : `<i>+</i><span>${lab}</span>`}</button>`;
+    }).join("");
+    return `${chips}${modes}<div class="tm-bar">${teamSel}<label class="tm-sel">Esquema <select data-tm-form>${Object.keys(FORM).map(k => `<option${k === cur.f ? " selected" : ""}>${k}</option>`).join("")}</select></label>
+      <span class="muted">${filled}/11 escalados</span><div class="tm-acts"><button class="btn ghost sm" data-tm-a="auto">🎲 Completar</button><button class="btn ghost sm" data-tm-a="clear">🧹 Limpar</button><button class="btn ghost sm" data-tm-a="img">🖼️ Salvar imagem</button></div></div>
+      <div class="tm-wrap"><div class="tm-pitch" id="tm-pitch"><div class="tm-lines"></div><div class="tm-title">${TM.mode === "liga" ? `${cLogo(c)} Seleção de ${esc(user && profile ? nick(profile) : "")}` : `${team ? logo(team.crest, team.s) : ""} ${esc(team ? team.s : "")}`} · ${cur.f}</div>${pitch}</div></div>
+      <p class="muted tm-hint">Toque numa posição para escolher o jogador. ${TM.mode === "liga" ? "Vale qualquer jogador da liga." : "Só jogadores deste time."} Fica salvo na sua conta.</p>`;
+  }
+  function tmPicker(i) {
+    cacheGet("sqc:" + S.comp).then(sq => {
+      const cur = tmCur(), F = FORM[cur.f] || FORM["4-3-3"], [lab, , , grp] = F[i];
+      const used = new Set(cur.p.filter(Boolean));
+      const pool = (TM.mode === "time" ? sq.teams.filter(t => t.id === TM.team) : sq.teams).flatMap(t => t.players.map(p => ({ t, p })));
+      const draw = () => {
+        const q = TM.q.trim().toLowerCase();
+        let L = pool.filter(({ p }) => (TM.all || q || p.pos === grp || (grp === "ata" && p.pos === "mei" && /M[DE]|PD|PE/.test(lab))) && (!q || p.n.toLowerCase().includes(q) || (TM.mode === "liga" && false)));
+        if (q) L = pool.filter(({ t, p }) => p.n.toLowerCase().includes(q) || t.s.toLowerCase().includes(q));
+        L = L.slice(0, 200);
+        $("#tm-list").innerHTML = L.map(({ t, p }) => { const k = pKey(t, p), u = used.has(k) && cur.p[i] !== k; return `<button class="tm-pk${u ? " used" : ""}" data-tm-pick="${esc(k)}"${u ? " disabled" : ""}>${TM.mode === "liga" ? logo(t.crest, t.s) : `<b class="sq-n">${p.num ?? ""}</b>`}<span><b>${esc(p.n)}</b><small>${esc(t.s)} · ${{ gol: "Goleiro", def: "Defensor", mei: "Meio-campo", ata: "Atacante" }[p.pos] || "—"}${p.nat ? " · " + esc(p.nat) : ""}</small></span></button>` }).join("") || `<p class="muted" style="padding:12px">Nenhum jogador encontrado.</p>`;
+      };
+      modalShell(`<h2>Escolher ${lab}</h2><div class="tm-pkbar"><input id="tm-q" placeholder="Buscar jogador${TM.mode === "liga" ? " ou time" : ""}…" value="${esc(TM.q)}"><label><input type="checkbox" id="tm-all"${TM.all ? " checked" : ""}> Todas as posições</label></div>
+        ${cur.p[i] ? `<button class="btn ghost sm" data-tm-pick="">✖ Tirar da posição</button>` : ""}<div id="tm-list" class="tm-list"></div>`);
+      TM.slot = i; draw();
+      $("#tm-q").addEventListener("input", e => { TM.q = e.target.value; draw() });
+      $("#tm-all").addEventListener("change", e => { TM.all = e.target.checked; draw() });
+    });
+  }
+  async function tmAction(a) {
+    const cur = tmCur(), sq = await cacheGet("sqc:" + S.comp), F = FORM[cur.f];
+    if (a === "clear") { cur.p = []; tmSave(); return render() }
+    if (a === "auto") {
+      const used = new Set(cur.p.filter(Boolean)), pool = (TM.mode === "time" ? sq.teams.filter(t => t.id === TM.team) : sq.teams).flatMap(t => t.players.map(p => ({ t, p })));
+      F.forEach(([, , , g], i) => { if (cur.p[i]) return; const opts = pool.filter(({ t, p }) => p.pos === g && !used.has(pKey(t, p))); const o = opts[Math.floor(Math.random() * opts.length)]; if (o) { cur.p[i] = pKey(o.t, o.p); used.add(cur.p[i]) } });
+      tmSave(); return render();
+    }
+    if (a === "img") {
+      const W = 720, H = 960, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+      for (let k = 0; k < 10; k++) { x.fillStyle = k % 2 ? "#15803d" : "#166534"; x.fillRect(0, k * H / 10, W, H / 10) }
+      x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 3; x.strokeRect(24, 24, W - 48, H - 48); x.beginPath(); x.moveTo(24, H / 2); x.lineTo(W - 24, H / 2); x.stroke(); x.beginPath(); x.arc(W / 2, H / 2, 80, 0, 7); x.stroke();
+      x.strokeRect(W / 2 - 150, H - 24 - 130, 300, 130); x.strokeRect(W / 2 - 150, 24, 300, 130);
+      x.fillStyle = "#fff"; x.font = "900 30px system-ui,sans-serif"; x.textAlign = "center"; x.fillText(($(".tm-title") || {}).textContent || "Meu time", W / 2, 70);
+      F.forEach(([lab, px, py], i) => { const f = tmFind(sq, cur.p[i]), cx = px / 100 * W, cy = py / 100 * H + 20; x.fillStyle = f ? "#fff" : "rgba(255,255,255,.35)"; x.beginPath(); x.arc(cx, cy, 26, 0, 7); x.fill(); x.fillStyle = "#14532d"; x.font = "900 15px system-ui,sans-serif"; x.fillText(f && f.p.num != null && TM.mode === "time" ? f.p.num : lab, cx, cy + 5); x.fillStyle = "#fff"; x.font = "800 17px system-ui,sans-serif"; x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 4; x.fillText(f ? sobrenome(f.p.n) : "—", cx, cy + 50); x.shadowBlur = 0 });
+      x.font = "700 14px system-ui,sans-serif"; x.fillStyle = "rgba(255,255,255,.8)"; x.fillText("jogos-enzola.vercel.app", W / 2, H - 36);
+      const l = document.createElement("a"); l.download = "meu-time.png"; l.href = cv.toDataURL("image/png"); l.click();
+    }
+  }
+  document.addEventListener("click", e => {
+    let b;
+    if ((b = e.target.closest("[data-tm-pick]"))) { const cur = tmCur(); cur.p[TM.slot] = b.dataset.tmPick || null; TM.q = ""; TM.slot = null; tmSave(); closeModal(); return render() }
+    if (!root || !root.contains(e.target) || S.tab !== "time") return;
+    if ((b = e.target.closest("[data-tm-mode]"))) { TM.mode = b.dataset.tmMode; return render() }
+    if ((b = e.target.closest("[data-tm-slot]"))) return tmPicker(+b.dataset.tmSlot);
+    if ((b = e.target.closest("[data-tm-a]"))) return tmAction(b.dataset.tmA);
+  });
+  document.addEventListener("change", e => {
+    if (!root || !root.contains(e.target) || S.tab !== "time") return;
+    if (e.target.matches("[data-tm-team]")) { TM.team = e.target.value; return render() }
+    if (e.target.matches("[data-tm-form]")) { const cur = tmCur(); cur.f = e.target.value; cur.p = []; tmSave(); return render() }
   });
 
   /* ---------- Tier List dos times (uma por liga; salva no aparelho e na conta: game_saves "sp-tier") ---------- */
@@ -444,7 +542,7 @@
     arg = arg || ""; const [a, b] = arg.split("/");
     S.join = null;
     if (a === "liga" && b) { S.tab = "bolao"; S.join = b.toUpperCase() }
-    else if (a === "palpites" || a === "bolao" || a === "tier") S.tab = a;
+    else if (a === "palpites" || a === "bolao" || a === "tier" || a === "time") S.tab = a;
     else S.tab = "camp";
     render();
   };

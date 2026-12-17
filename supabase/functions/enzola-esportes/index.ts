@@ -148,6 +148,29 @@ async function squad(id: string) {
   return data;
 }
 
+// ---------------- elencos de todas as ligas (cron 2x por dia; 1 chamada por liga) ----------------
+async function squadsAll() {
+  const comps = await rest("sp_comps?active=eq.true&sport=neq.f1&select=*").then(r => r.json());
+  const out: Record<string, unknown> = {};
+  for (const c of comps) {
+    const code = String(c.src || "").replace(/^fd:/, ""); if (!code) continue;
+    try {
+      const tj = await fd(`/competitions/${code}/teams`), at = new Date().toISOString();
+      const teams = (tj.teams || []).map((t: any) => ({
+        id: String(t.id), name: t.name, s: short(t), crest: crest(t), founded: t.founded || null, venue: t.venue || null,
+        coach: t.coach?.name ? { n: t.coach.name, nat: t.coach.nationality || null } : null,
+        players: (t.squad || []).map((p: any) => ({ n: p.name, pos: posOf(p.position), pd: p.position || null, nat: p.nationality || null, born: p.dateOfBirth ? String(p.dateOfBirth).slice(0, 10) : null, num: p.shirtNumber ?? null })),
+        at,
+      })).filter((t: any) => t.players.length);
+      if (!teams.length) { out[c.id] = "sem elencos"; continue }
+      await upsert("sp_cache", [{ k: `sqc:${c.id}`, data: { at, teams: teams.map((t: any) => ({ id: t.id, s: t.s, crest: t.crest, players: t.players.map((p: any) => ({ n: p.n, pos: p.pos, nat: p.nat, num: p.num })) })) }, updated_at: at },
+        ...teams.map((t: any) => ({ k: `sq:${t.id}`, data: t, updated_at: at }))]);
+      out[c.id] = teams.length;
+    } catch (e) { out[c.id] = String((e as Error).message || e).slice(0, 120) }
+  }
+  return out;
+}
+
 async function sync(full: boolean) {
   const comps = await rest("sp_comps?active=eq.true&select=*").then(r => r.json());
   const out: Record<string, unknown> = {};
@@ -165,5 +188,6 @@ async function sync(full: boolean) {
   if (b.squad != null) { try { return json(await squad(String(b.squad))) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) } }
   const hk = await rest(`app_secrets?k=eq.sp_hook&select=v`).then(r => r.json()).catch(() => []);
   if (!hk?.[0]?.v || b.hook !== hk[0].v) return json({ error: "não autorizado" }, 401);
+  if (b.squads) { try { return json(await squadsAll()) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) } }
   try { return json(await sync(!!b.full)) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) }
 });
