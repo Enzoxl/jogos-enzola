@@ -55,7 +55,11 @@ function fdEvents(j: any, comp: string) {
 }
 async function fdComp(c: any, full: boolean) {
   const code = String(c.src).replace(/^fd:/, "");
-  if (full) await cache(`st:${c.id}`, fdStandings(await fd(`/competitions/${code}/standings`)));
+  if (full) {
+    const sj = await fd(`/competitions/${code}/standings`);
+    await cache(`st:${c.id}`, fdStandings(sj));
+    const em = sj.competition?.emblem; if (em && em !== c.logo) await rest(`sp_comps?id=eq.${c.id}`, { method: "PATCH", body: JSON.stringify({ logo: em }) });   // emblema oficial que a própria API fornece
+  }
   const from = addD(-3), to = addD(full ? 240 : 10);
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const j = full ? await fd(`/competitions/${code}/matches`) : await fd(`/competitions/${code}/matches?dateFrom=${iso(from)}&dateTo=${iso(to)}`);
