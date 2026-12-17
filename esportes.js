@@ -129,8 +129,8 @@
       if (!ev.length) return noData(c);
       const ss = Math.max(...ev.map(e => e.season)), list = ev.filter(e => e.season === ss);
       const [cal, pis] = await Promise.all([cacheGet("f1:cal:" + ss), pistas()]);
-      return `<p class="muted sp-sub">Calendário ${ss} · passe o dedo ou o mouse na pista para ver o nome do circuito</p><div class="sp-evs">${list.map(e => `<div class="sp-race${e.status === "post" ? " done" : ""}"><span class="sp-rd">${(e.data && e.data.round) || ""}</span>${pistaSVG(pistaDe(cal, pis, e))}<div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small></div>
-        ${e.status === "post" && e.data.top ? `<div class="sp-pod">${e.data.top.slice(0, 3).map((d, i) => `<span class="sp-f1t">${["🥇", "🥈", "🥉"][i]}${f1i(d.team_id)}${esc(d.code || d.name)}</span>`).join("")}</div>` : `<span class="muted">${e.status === "in" ? "aguardando resultado" : fmtH(e.starts_at)}</span>`}</div>`).join("")}</div>`;
+      return `<p class="muted sp-sub">Calendário ${ss}</p><div class="sp-evs">${list.map(e => { const pi = pistaDe(cal, pis, e); return `<div class="sp-race${e.status === "post" ? " done" : ""}"><span class="sp-rd">${(e.data && e.data.round) || ""}</span>${pistaSVG(pi)}<div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small>${pi ? `<small class="sp-circ">${esc(pi.name)}${pi.len ? ` · ${(pi.len / 1000).toFixed(3).replace(".", ",")} km` : ""}</small>` : ""}</div>
+        ${e.status === "post" && e.data.top ? `<div class="sp-pod">${e.data.top.slice(0, 3).map((d, i) => `<span class="sp-f1t">${["🥇", "🥈", "🥉"][i]}${f1i(d.team_id)}${esc(d.code || d.name)}</span>`).join("")}</div>` : `<span class="muted">${e.status === "in" ? "aguardando resultado" : fmtH(e.starts_at)}</span>`}</div>` }).join("")}</div>`;
     }
     if (!ev.length) return noData(c);
     const past = ev.filter(e => e.status !== "pre" && Date.parse(e.starts_at) > now() - 7 * 864e5), next = ev.filter(e => e.status === "pre" && Date.parse(e.starts_at) < now() + 14 * 864e5);
