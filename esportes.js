@@ -132,10 +132,30 @@
       return `<p class="muted sp-sub">Calendário ${ss}</p><div class="sp-evs">${list.map(e => { const pi = pistaDe(cal, pis, e); return `<div class="sp-race sp-click${e.status === "post" ? " done" : ""}" data-f1race="${e.season}-${(e.data && e.data.round) || ""}" role="button" tabindex="0" title="Toque para ver a classificação completa"><span class="sp-rd">${(e.data && e.data.round) || ""}</span>${pistaSVG(pi)}<div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small>${pi ? `<small class="sp-circ">${esc(pi.name)}${pi.len ? ` · ${(pi.len / 1000).toFixed(3).replace(".", ",")} km` : ""}</small>` : ""}</div>
         ${e.status === "post" && e.data.top ? `<div class="sp-pod">${e.data.top.slice(0, 3).map((d, i) => `<span class="sp-f1t">${["🥇", "🥈", "🥉"][i]}${f1i(d.team_id)}${esc(d.code || d.name)}</span>`).join("")}</div>` : `<span class="muted">${e.status === "in" ? "aguardando resultado" : fmtH(e.starts_at)}</span>`}</div>` }).join("")}</div>`;
     }
-    if (!ev.length) return noData(c);
-    const past = ev.filter(e => e.status !== "pre" && Date.parse(e.starts_at) > now() - 7 * 864e5), next = ev.filter(e => e.status === "pre" && Date.parse(e.starts_at) < now() + 14 * 864e5);
-    return `${next.length ? `<h3 class="sp-h2">Próximos jogos</h3>${byDate(next, e => evRow(e))}` : `<p class="muted">Nenhum jogo nos próximos 14 dias.</p>`}
-      ${past.length ? `<h3 class="sp-h2">Resultados recentes</h3>${byDate(past.reverse(), e => evRow(e))}` : ""}`;
+    // futebol: por rodada (tocar no jogo abre os detalhes da partida)
+    const all = await evSeason(c.id);
+    if (!all.length) return noData(c);
+    const rk = e => e.data && e.data.md ? "md" + e.data.md : "st" + ((e.data && e.data.stage) || "x");
+    const keys = []; all.forEach(e => { const k = rk(e); if (!keys.includes(k)) keys.push(k) });
+    keys.sort((a, b) => (a.startsWith("md") ? 0 : 1) - (b.startsWith("md") ? 0 : 1) || (a.startsWith("md") && b.startsWith("md") ? +a.slice(2) - +b.slice(2) : 0));
+    const stName = { PLAYOFFS: "Playoffs", LAST_16: "Oitavas", QUARTER_FINALS: "Quartas", SEMI_FINALS: "Semis", FINAL: "Final", LEAGUE_STAGE: "Fase de liga" };
+    const lab = k => k.startsWith("md") ? k.slice(2) + "ª" : (stName[k.slice(2)] || k.slice(2).toLowerCase());
+    if (!S.rd || !S.rd[c.id] || !keys.includes(S.rd[c.id])) {
+      S.rd = S.rd || {};
+      const nx = all.find(e => e.status !== "post" && e.status !== "canc") || all[all.length - 1];
+      S.rd[c.id] = rk(nx);
+    }
+    const cur = S.rd[c.id], list = all.filter(e => rk(e) === cur);
+    setTimeout(() => { const box = document.getElementById("sp-rds"), o = box && box.querySelector(".on"); if (o) box.scrollLeft = o.offsetLeft - box.clientWidth / 2 + o.clientWidth / 2 }, 30);
+    return `<div class="sp-rds" id="sp-rds">${keys.map(k => `<button class="${k === cur ? "on" : ""}" data-sp-rd="${k}">${lab(k)}</button>`).join("")}</div>
+      <h3 class="sp-h2">${cur.startsWith("md") ? `Rodada ${cur.slice(2)}` : esc(lab(cur))}</h3>${byDate(list, e => `<div class="sp-click sp-evw" data-fdm="${esc(e.id)}" role="button" tabindex="0" title="Toque para ver os detalhes">${evRow(e)}</div>`)}`;
+  }
+  async function evSeason(cid) {
+    S.evs = S.evs || {}; if (S.evs[cid]) return S.evs[cid];
+    const st = await cacheGet("st:" + cid);
+    let q = sb.from("sp_events").select("*").eq("comp", cid).order("starts_at");
+    if (st && st.season) q = q.eq("season", st.season); else q = q.gte("starts_at", new Date(now() - 300 * 864e5).toISOString());
+    const { data } = await q.limit(1000); return S.evs[cid] = data || [];
   }
 
 
@@ -187,6 +207,43 @@
     openRace(b.dataset.f1race);
   });
   document.addEventListener("keydown", e => { if (e.key !== "Enter") return; const b = e.target.closest && e.target.closest("[data-f1race]"); if (b) openRace(b.dataset.f1race) });
+
+  /* ---------- Detalhes da partida (tocar no jogo da rodada) ---------- */
+  async function openMatch(id) {
+    const c = comp(S.comp), all = await evSeason(c.id), e = all.find(x => x.id === id); if (!e) return;
+    const st = await cacheGet("st:" + c.id), rows = st ? st.groups.flatMap(g => g.rows) : [], pos = tid => rows.find(r => String(r.id) === String(tid));
+    const ph = pos(e.home_id), pa = pos(e.away_id), done = e.status === "post", live = e.status === "in";
+    const back = all.find(x => x.id !== e.id && x.home_id === e.away_id && x.away_id === e.home_id);
+    const head = `<div class="mt-head"><small class="gp-rd">${esc(c.name)}${e.data && e.data.md ? ` · Rodada ${e.data.md}` : ""}</small>
+      <div class="mt-sc"><div class="mt-tm">${logo(e.home_logo, e.home)}<b>${esc(e.home)}</b>${ph ? `<small>${ph.rk}º · ${ph.p} pts</small>` : ""}</div>
+        <div class="mt-pl">${done || live ? `<strong>${e.hs ?? "-"} <i>×</i> ${e.as_ ?? "-"}</strong>` : `<strong class="mt-vs">${fmtH(e.starts_at)}</strong>`}<small>${live ? "🔴 Ao vivo" : done ? "Encerrado" : e.status === "canc" ? "Adiado/cancelado" : fmtD(e.starts_at)}</small><span id="mt-ht"></span></div>
+        <div class="mt-tm">${logo(e.away_logo, e.away)}<b>${esc(e.away)}</b>${pa ? `<small>${pa.rk}º · ${pa.p} pts</small>` : ""}</div></div></div>`;
+    modalShell(`${head}<div class="sq-load">${typeof hippoLoad === "function" ? hippoLoad("Buscando os detalhes…") : "Buscando…"}</div>`, true);
+    const [res, sqh] = await Promise.all([
+      Promise.race([sb.functions.invoke("enzola-esportes", { body: { match: id } }), new Promise(r => setTimeout(() => r({ error: { message: "tempo" } }), 20000))]).catch(x => ({ error: x })),
+      e.home_id ? cacheGet("sq:" + e.home_id) : null]);
+    const box = document.querySelector(".sq-load"); if (!box) return;
+    const d = res && !res.error && res.data && !res.data.error ? res.data : null;
+    const ht = d && d.score && d.score.ht && d.score.ht.home != null ? `Intervalo: ${d.score.ht.home} × ${d.score.ht.away}` : "";
+    const htEl = document.getElementById("mt-ht"); if (htEl && ht && done) htEl.textContent = ht;
+    const venue = (d && d.venue) || (sqh && sqh.venue), ref = d && d.refs && d.refs.find(r => r.type === "REFEREE");
+    const goals = d && d.goals && d.goals.length ? d.goals : null, lu = d && d.home && d.home.lineup && d.home.lineup.length;
+    const info = [
+      ["📅", `${new Date(e.starts_at).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })} · ${fmtH(e.starts_at)}`],
+      venue && ["🏟️", `${esc(venue)}${!(d && d.venue) ? ` <small class="muted">(estádio do ${esc(e.home)})</small>` : ""}`],
+      ref && ["🧑‍⚖️", `Árbitro: ${esc(ref.n)}`],
+      d && d.attendance && ["👥", `Público: ${Number(d.attendance).toLocaleString("pt-BR")}`],
+      back && ["🔁", `${back.status === "post" ? "Turno" : "Returno"}: ${esc(back.home)} ${back.status === "post" ? `${back.hs} × ${back.as_}` : "×"} ${esc(back.away)}${back.status === "post" ? "" : ` · ${fmtD(back.starts_at)}`}`],
+    ].filter(Boolean);
+    const gl = goals ? `<h4 class="sp-h">⚽ Gols</h4><div class="mt-gl">${goals.map(g => `<div class="${g.team === e.home_id ? "h" : "a"}"><b>${g.min}'${g.inj ? "+" + g.inj : ""}</b> ${esc(g.n || "?")}${g.type === "PENALTY" ? " (pên.)" : g.type === "OWN" ? " (contra)" : ""}${g.a ? ` <small>assist. ${esc(g.a)}</small>` : ""}</div>`).join("")}</div>` : "";
+    const lus = lu ? `<h4 class="sp-h">📋 Escalações</h4><div class="mt-lu">${[d.home, d.away].map(t => `<div><b>${esc(t.s)}${t.formation ? ` · ${esc(t.formation)}` : ""}</b>${t.lineup.map(p => `<span>${p.num != null ? `<i>${p.num}</i>` : ""}${esc(p.n)}</span>`).join("")}${t.coach ? `<small>Técnico: ${esc(t.coach)}</small>` : ""}</div>`).join("")}</div>` : "";
+    box.outerHTML = `<div class="mt-info">${info.map(([i, t]) => `<div><span>${i}</span><p>${t}</p></div>`).join("")}</div>${gl}${lus}
+      ${done && !goals && !lu ? `<p class="muted sq-src">Autores dos gols e escalações não vêm na fonte gratuita que o site usa (football-data.org). O placar, o intervalo, o árbitro e a data são oficiais.</p>` : ""}`;
+  }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest && ev.target.closest("[data-fdm]"); if (b && root && root.contains(b)) return openMatch(b.dataset.fdm);
+    const r = ev.target.closest && ev.target.closest("[data-sp-rd]"); if (r && root && root.contains(r)) { S.rd[S.comp] = r.dataset.spRd; render(); return }
+  });
 
   /* ---------- Simulador de futebol ---------- */
   const simKey = (cid, s) => `sp-sim:${cid}:${s}`;

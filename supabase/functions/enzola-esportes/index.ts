@@ -148,6 +148,31 @@ async function raceRes(key: string) {
   return data;
 }
 
+// ---------------- detalhes de uma partida de futebol (pedido pelo site ao tocar no card; partida encerrada fica guardada) ----------------
+async function matchInfo(id: string) {
+  const m = /^fd:(\d{1,9})$/.exec(id); if (!m) return { error: "partida inválida" };
+  const k = `fm:${m[1]}`;
+  const old = (await rest(`sp_cache?k=eq.${k}&select=data,updated_at`).then(r => r.json()).catch(() => []))?.[0];
+  if (old && (old.data?.status === "FINISHED" || Date.now() - Date.parse(old.updated_at) < 120e3)) return old.data;
+  let j: any;
+  try { j = await fd(`/matches/${m[1]}`) } catch (e) { return old ? old.data : { error: "A fonte está ocupada. Tente de novo em 1 minuto.", detail: String((e as Error).message || e).slice(0, 120) } }
+  const side = (t: any) => ({ id: t?.id != null ? String(t.id) : null, s: short(t), crest: crest(t), formation: t?.formation || null, coach: t?.coach?.name || null,
+    lineup: (t?.lineup || []).map((p: any) => ({ n: p.name, pos: p.position || null, num: p.shirtNumber ?? null })),
+    bench: (t?.bench || []).map((p: any) => ({ n: p.name, pos: p.position || null, num: p.shirtNumber ?? null })) });
+  const data = {
+    id, status: j.status, at: j.utcDate, md: j.matchday ?? null, stage: j.stage || null, venue: j.venue || null, attendance: j.attendance ?? null,
+    home: side(j.homeTeam), away: side(j.awayTeam),
+    score: { ft: j.score?.fullTime || null, ht: j.score?.halfTime || null, winner: j.score?.winner || null, dur: j.score?.duration || null, pen: j.score?.penalties || null },
+    goals: (j.goals || []).map((g: any) => ({ min: g.minute ?? null, inj: g.injuryTime ?? null, type: g.type || null, team: g.team?.id != null ? String(g.team.id) : null, n: g.scorer?.name || null, a: g.assist?.name || null })),
+    cards: (j.bookings || []).map((b: any) => ({ min: b.minute ?? null, team: b.team?.id != null ? String(b.team.id) : null, n: b.player?.name || null, card: b.card || null })),
+    subs: (j.substitutions || []).map((x: any) => ({ min: x.minute ?? null, team: x.team?.id != null ? String(x.team.id) : null, out: x.playerOut?.name || null, in: x.playerIn?.name || null })),
+    refs: (j.referees || []).map((r: any) => ({ n: r.name, type: r.type || null, nat: r.nationality || null })),
+    keys: Object.keys(j || {}),
+  };
+  await cache(k, data);
+  return data;
+}
+
 // ---------------- elenco de um time (pedido pelo site ao tocar no time da tabela; guardado 12 h) ----------------
 const POS: Record<string, string> = { Goalkeeper: "gol", Defence: "def", Midfield: "mei", Offence: "ata" };
 function posOf(p: string) { if (!p) return "out"; if (POS[p]) return POS[p]; if (/keeper/i.test(p)) return "gol"; if (/back|defen/i.test(p)) return "def"; if (/midfield/i.test(p)) return "mei"; if (/wing|forward|striker|offen/i.test(p)) return "ata"; return "out" }
@@ -208,6 +233,7 @@ async function sync(full: boolean) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "use POST" }, 405);
   let b: any = {}; try { b = await req.json() } catch { return json({ error: "corpo inválido" }, 400) }
+  if (b.match != null) { try { return json(await matchInfo(String(b.match))) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) } }
   if (b.race != null) { try { return json(await raceRes(String(b.race))) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) } }
   if (b.squad != null) { try { return json(await squad(String(b.squad))) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) } }
   const hk = await rest(`app_secrets?k=eq.sp_hook&select=v`).then(r => r.json()).catch(() => []);
