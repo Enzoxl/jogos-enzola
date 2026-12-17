@@ -97,7 +97,7 @@
   function futTable(cid, rows, grp) {
     const n = rows.length, z = ZONES[cid], legend = z ? [...z.top.map(t => [t[1], t[2]]), ["zr", z.bot[1]]] : [];
     return `${grp ? `<h4 class="sp-h">${esc(grp)}</h4>` : ""}<div class="sp-tw"><table class="sp-tb"><thead><tr><th>#</th><th class="l">Time</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th class="hm">GP</th><th class="hm">GC</th><th>SG</th></tr></thead><tbody>
-      ${rows.map((r, i) => { const pos = r.rk || i + 1, [zc, zn] = zoneOf(cid, pos, n); return `<tr class="${zc}" title="${esc(zn)}"><td><b>${pos}</b></td><td class="l"><span class="sp-tm">${logo(r.logo, r.s)}${esc(r.s || r.n)}</span></td><td><b>${r.p ?? 0}</b></td><td>${r.j ?? 0}</td><td>${r.v ?? 0}</td><td>${r.e ?? 0}</td><td>${r.d ?? 0}</td><td class="hm">${r.gp ?? 0}</td><td class="hm">${r.gc ?? 0}</td><td>${(r.sg ?? 0) > 0 ? "+" : ""}${r.sg ?? 0}</td></tr>` }).join("")}</tbody></table></div>
+      ${rows.map((r, i) => { const pos = r.rk || i + 1, [zc, zn] = zoneOf(cid, pos, n); return `<tr class="${zc} sp-click" title="${esc(zn ? zn + " · " : "")}Toque para ver o elenco" data-sp-team="${esc(r.id)}" data-sp-cid="${cid}"><td><b>${pos}</b></td><td class="l"><span class="sp-tm">${logo(r.logo, r.s)}${esc(r.s || r.n)}</span></td><td><b>${r.p ?? 0}</b></td><td>${r.j ?? 0}</td><td>${r.v ?? 0}</td><td>${r.e ?? 0}</td><td>${r.d ?? 0}</td><td class="hm">${r.gp ?? 0}</td><td class="hm">${r.gc ?? 0}</td><td>${(r.sg ?? 0) > 0 ? "+" : ""}${r.sg ?? 0}</td></tr>` }).join("")}</tbody></table></div>
       ${legend.length ? `<div class="sp-leg">${legend.map(([k, n]) => `<span class="${k}"><i></i>${esc(n)}</span>`).join("")}</div>` : ""}`;
   }
   async function tabelaHTML(c) {
@@ -105,7 +105,7 @@
       const d = await cacheGet("st:f1"); if (!d || !(d.drivers || []).length) return noData(c);
       const tog = `<div class="sp-mini">${[["pil", "Pilotos"], ["eq", "Equipes"]].map(([k, n]) => `<button class="${S.f1v === k ? "on" : ""}" data-sp-f1v="${k}">${n}</button>`).join("")}</div>`;
       const t = S.f1v === "eq"
-        ? `<table class="sp-tb"><thead><tr><th>#</th><th class="l">Equipe</th><th>Pontos</th><th>Vitórias</th></tr></thead><tbody>${d.teams.map(r => `<tr class="${r.pos === 1 ? "z1" : ""}"><td><b>${r.pos}</b></td><td class="l">${f1t(r.id, r.name)}</td><td><b>${r.pts}</b></td><td>${r.wins}</td></tr>`).join("")}</tbody></table>`
+        ? `<table class="sp-tb"><thead><tr><th>#</th><th class="l">Equipe</th><th>Pontos</th><th>Vitórias</th></tr></thead><tbody>${d.teams.map(r => `<tr class="${r.pos === 1 ? "z1" : ""} sp-click" title="Toque para ver os pilotos" data-sp-f1team="${esc(r.id)}"><td><b>${r.pos}</b></td><td class="l">${f1t(r.id, r.name)}</td><td><b>${r.pts}</b></td><td>${r.wins}</td></tr>`).join("")}</tbody></table>`
         : `<table class="sp-tb"><thead><tr><th>#</th><th class="l">Piloto</th><th class="l hm">Equipe</th><th>Pontos</th><th>Vit.</th></tr></thead><tbody>${d.drivers.map(r => `<tr class="${r.pos === 1 ? "z1" : ""}"><td><b>${r.pos}</b></td><td class="l"><span class="sp-f1t">${f1i(r.team_id)}<b class="sp-code">${esc(r.code || "")}</b> ${esc(r.name)}</span></td><td class="l hm">${f1t(r.team_id, r.team)}</td><td><b>${r.pts}</b></td><td>${r.wins}</td></tr>`).join("")}</tbody></table>`;
       return `<p class="muted sp-sub">Temporada ${d.season} · depois da etapa ${d.round}</p>${tog}<div class="sp-tw">${t}</div>`;
     }
@@ -340,6 +340,44 @@
       if (a === "share") { const t = `Entra no meu bolão "${b.dataset.name}" no Jogos Enzola! ⚽🏎️ Palpites do Brasileirão, Champions e F1: ${b.dataset.link}`; if (navigator.share) navigator.share({ title: b.dataset.name, text: t }).catch(() => { }); else window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); return }
       if (a === "skin") { const r = await walletCall("wallet_claim_skin", { p_id: "esportista" }); if (!r) return; try { lg = lg || lgLoad(); lg.skins = { ...(lg.skins || {}), esportista: true }; lsSet(lgKey(), lg) } catch (er) { } toast("🎉 Skin Enzola Esportista liberada! Equipe em Editar perfil › Pacotes."); return render() }
     }
+  });
+
+  /* ---------- Elenco do time (tocar no time da tabela) ---------- */
+  const PG = [["gol", "🧤 Goleiros"], ["def", "🛡️ Defensores"], ["mei", "🎯 Meio-campistas"], ["ata", "⚡ Atacantes"], ["out", "Outros"]];
+  const PAIS = { Brazil: "🇧🇷", Argentina: "🇦🇷", Uruguay: "🇺🇾", Colombia: "🇨🇴", Paraguay: "🇵🇾", Chile: "🇨🇱", Ecuador: "🇪🇨", Peru: "🇵🇪", Venezuela: "🇻🇪", England: "🏴", Spain: "🇪🇸", France: "🇫🇷", Germany: "🇩🇪", Italy: "🇮🇹", Portugal: "🇵🇹", Netherlands: "🇳🇱", Belgium: "🇧🇪", Croatia: "🇭🇷", Switzerland: "🇨🇭", Austria: "🇦🇹", Denmark: "🇩🇰", Norway: "🇳🇴", Sweden: "🇸🇪", Poland: "🇵🇱", Scotland: "🏴", Wales: "🏴", Ireland: "🇮🇪", "United States": "🇺🇸", Mexico: "🇲🇽", Canada: "🇨🇦", Japan: "🇯🇵", "Korea Republic": "🇰🇷", Morocco: "🇲🇦", Senegal: "🇸🇳", Nigeria: "🇳🇬", Ghana: "🇬🇭", "Côte d’Ivoire": "🇨🇮", "Ivory Coast": "🇨🇮", Cameroon: "🇨🇲", Egypt: "🇪🇬", Algeria: "🇩🇿", Turkey: "🇹🇷", Serbia: "🇷🇸", Ukraine: "🇺🇦", Georgia: "🇬🇪", Greece: "🇬🇷", "Czech Republic": "🇨🇿", Czechia: "🇨🇿", Slovakia: "🇸🇰", Slovenia: "🇸🇮", Hungary: "🇭🇺", Australia: "🇦🇺" };
+  const idade = b => { if (!b) return ""; const d = new Date(b), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a > 0 && a < 60 ? a + " anos" : "" };
+  async function teamRow(cid, id) { const d = await cacheGet("st:" + cid); for (const g of (d && d.groups) || []) for (const r of g.rows) if (String(r.id) === String(id)) return r; return null }
+  async function openSquad(cid, id) {
+    const r = await teamRow(cid, id) || { s: "Time" };
+    const head = `<div class="sq-head">${logo(r.logo, r.s)}<div><h2>${esc(r.s || r.n)}</h2><p class="sub">${esc(r.n || "")}${r.rk ? ` · ${r.rk}º lugar · ${r.p ?? 0} pts` : ""}</p></div></div>`;
+    if (cid === "bra1") {
+      modalShell(`${head}<div class="sq-empty">📋 Os elencos dos times brasileiros não vêm na fonte gratuita que o site usa (football-data.org). Por enquanto, só os times das ligas europeias e da Champions mostram o elenco.</div>`);
+      return;
+    }
+    modalShell(`${head}<div class="sq-load">${typeof hippoLoad === "function" ? hippoLoad("Buscando o elenco…") : "Buscando o elenco…"}</div>`);
+    let data, error;
+    try { ({ data, error } = await Promise.race([sb.functions.invoke("enzola-esportes", { body: { squad: String(id) } }), new Promise(res => setTimeout(() => res({ error: { message: "tempo" } }), 20000))])) } catch (e) { error = e }
+    const box = document.querySelector(".sq-load"); if (!box) return;
+    if (error || !data || data.error || !(data.players || []).length) {
+      const busy = data && data.error && /ocupad/i.test(data.error) && !/403/.test(data.detail || "");
+      box.outerHTML = `<div class="sq-empty">${busy ? "⏳ A fonte dos elencos está ocupada agora. Tente de novo em 1 minuto." : "📋 Elenco indisponível para este time na fonte gratuita."}</div>`;
+      return;
+    }
+    const info = [data.founded && `Fundado em ${data.founded}`, data.venue && `🏟️ ${esc(data.venue)}`, data.coach && `Técnico: ${esc(data.coach.n)}`].filter(Boolean);
+    box.outerHTML = `${info.length ? `<p class="sq-info">${info.join(" · ")}</p>` : ""}
+      ${PG.map(([k, n]) => { const L = data.players.filter(p => p.pos === k); return L.length ? `<h4 class="sp-h">${n} · ${L.length}</h4><div class="sq-list">${L.map(p => `<div class="sq-p">${p.num != null ? `<b class="sq-n">${p.num}</b>` : ""}<span class="sq-nm">${esc(p.n)}</span><small>${PAIS[p.nat] || ""} ${esc(p.nat || "")}${idade(p.born) ? " · " + idade(p.born) : ""}</small></div>`).join("")}</div>` : "" }).join("")}
+      <p class="muted sq-src">Elenco de football-data.org · atualizado ${new Date(data.at || Date.now()).toLocaleDateString("pt-BR")}. A fonte atualiza o elenco de tempos em tempos, então contratações muito recentes podem demorar a aparecer.</p>`;
+  }
+  async function openF1Team(id) {
+    const d = await cacheGet("st:f1"); const t = (d && d.teams || []).find(x => x.id === id) || { name: id };
+    const dr = (d && d.drivers || []).filter(x => x.team_id === id);
+    modalShell(`<div class="sq-head">${f1i(id)}<div><h2>${esc(t.name)}</h2><p class="sub">${t.pos ? `${t.pos}º no campeonato de equipes · ${t.pts} pts` : ""}</p></div></div>
+      <h4 class="sp-h">🏎️ Pilotos da temporada ${d ? d.season : ""}</h4><div class="sq-list">${dr.map(p => `<div class="sq-p"><b class="sq-n">${esc(p.code || "")}</b><span class="sq-nm">${esc(p.name)}</span><small>${esc(p.nat || "")} · ${p.pos}º · ${p.pts} pts${p.wins ? ` · ${p.wins} vitória${p.wins > 1 ? "s" : ""}` : ""}</small></div>`).join("") || `<div class="sq-empty">Sem pilotos nesta temporada.</div>`}</div>`);
+  }
+  document.addEventListener("click", e => {
+    if (!root || !root.contains(e.target)) return; let b;
+    if ((b = e.target.closest("[data-sp-team]"))) return openSquad(b.dataset.spCid, b.dataset.spTeam);
+    if ((b = e.target.closest("[data-sp-f1team]"))) return openF1Team(b.dataset.spF1team);
   });
 
   /* ---------- Tier List dos times (uma por liga; salva no aparelho e na conta: game_saves "sp-tier") ---------- */

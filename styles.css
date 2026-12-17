@@ -4407,3 +4407,18 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .spt-t.on{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.45);transform:translateY(-3px)}
 @media (hover:hover){.spt-t:hover{transform:translateY(-3px) scale(1.04)}}
 @media (max-width:520px){.spt-t{width:62px}.spt-t .sp-lg,.spt-t .sp-f1l,.spt-t>i{width:32px;height:32px}}
+/* Esportes › elenco do time */
+.sp-tb tr.sp-click{cursor:pointer}
+@media (hover:hover){.sp-tb tr.sp-click:hover td{background:rgba(167,139,250,.1)}}
+.sq-head{display:flex;align-items:center;gap:14px;margin:0 30px 10px 0}
+.sq-head .sp-lg,.sq-head .sp-f1l{width:56px;height:56px;flex:0 0 56px;object-fit:contain}
+.sq-head h2{margin:0}.sq-head .sub{margin:2px 0 0}
+.sq-info{color:var(--muted);font-size:13.5px;margin:0 0 6px}
+.sq-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:6px}
+.sq-p{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.sq-n{grid-row:span 2;min-width:30px;text-align:center;font:900 15px var(--f-head);color:#c4b5fd}
+.sq-nm{font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sq-p small{color:var(--muted);font-size:12px;grid-column:2}
+.sq-p:not(:has(.sq-n)){grid-template-columns:1fr}.sq-p:not(:has(.sq-n)) small{grid-column:1}
+.sq-empty{padding:16px;border-radius:14px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.18);line-height:1.5}
+.sq-src{font-size:12px;margin-top:12px}

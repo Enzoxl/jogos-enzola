@@ -5,7 +5,8 @@ const env = (k: string) => (globalThis as any).Deno?.env.get(k) ?? "";
 const SB = () => env("SUPABASE_URL"), KEY = () => env("SUPABASE_SERVICE_ROLE_KEY");
 const H = (x: Record<string, string> = {}) => ({ apikey: KEY(), Authorization: `Bearer ${KEY()}`, "content-type": "application/json", ...x });
 const rest = (p: string, init: RequestInit = {}) => fetch(`${SB()}/rest/v1/${p}`, { ...init, headers: H(init.headers as any) });
-const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json" } });
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, x-client-info, apikey, content-type", "access-control-allow-methods": "POST, OPTIONS" };
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json", ...CORS } });
 async function get(url: string) { const r = await fetch(url, { headers: { "user-agent": "JogosEnzola/1.0 (+https://jogos-enzola.vercel.app)" } }); if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`); return r.json() }
 const addD = (n: number) => new Date(Date.now() + n * 864e5);
 const num = (v: any) => (v == null || v === "" || isNaN(+v) ? null : +v);
@@ -30,11 +31,19 @@ async function fd(path: string) {
   if (!r.ok) throw new Error(`football-data ${r.status} ${path}`);
   return r.json();
 }
-const short = (t: any) => t?.shortName || t?.name || "?";
+// Ajustes de nome/escudo que a API traz errado ou desatualizado (id do time no football-data → correção)
+const SITE = "https://jogos-enzola.vercel.app/";
+const TFIX: Record<string, { s?: string; logo?: string }> = {
+  "1766": { s: "Atlético-MG" },
+  "1768": { s: "Athletico-PR" },
+  "4287": { s: "Remo" },
+};
+const short = (t: any) => TFIX[String(t?.id)]?.s || t?.shortName || t?.name || "?";
+const crest = (t: any) => { const f = TFIX[String(t?.id)]?.logo; return f ? (f.startsWith("http") ? f : SITE + f) : (t?.crest || null) };
 function fdStandings(j: any) {
   const groups = (j.standings || []).filter((s: any) => s.type === "TOTAL").map((s: any) => ({
     name: s.group ? String(s.group).replace("GROUP_", "Grupo ") : (s.stage === "LEAGUE_STAGE" ? "Fase de liga" : ""),
-    rows: (s.table || []).map((r: any) => ({ id: String(r.team?.id), n: r.team?.name, s: short(r.team), ab: r.team?.tla, logo: r.team?.crest || null, p: r.points, j: r.playedGames, v: r.won, e: r.draw, d: r.lost, gp: r.goalsFor, gc: r.goalsAgainst, sg: r.goalDifference, rk: r.position })),
+    rows: (s.table || []).map((r: any) => ({ id: String(r.team?.id), n: r.team?.name, s: short(r.team), ab: r.team?.tla, logo: crest(r.team), p: r.points, j: r.playedGames, v: r.won, e: r.draw, d: r.lost, gp: r.goalsFor, gc: r.goalsAgainst, sg: r.goalDifference, rk: r.position })),
   }));
   const st = j.season?.startDate ? +String(j.season.startDate).slice(0, 4) : null, en = j.season?.endDate ? +String(j.season.endDate).slice(0, 4) : null;
   return { season: st, label: st && en && st !== en ? `${st}/${String(en).slice(2)}` : String(st || ""), round: j.season?.currentMatchday ?? null, groups };
@@ -46,7 +55,7 @@ function fdEvents(j: any, comp: string) {
     return {
       id: `fd:${m.id}`, comp, season: m.season?.startDate ? +String(m.season.startDate).slice(0, 4) : new Date(m.utcDate).getUTCFullYear(), starts_at: m.utcDate, status: state,
       home: short(m.homeTeam), away: short(m.awayTeam), home_id: m.homeTeam?.id != null ? String(m.homeTeam.id) : null, away_id: m.awayTeam?.id != null ? String(m.awayTeam.id) : null,
-      home_logo: m.homeTeam?.crest || null, away_logo: m.awayTeam?.crest || null,
+      home_logo: crest(m.homeTeam), away_logo: crest(m.awayTeam),
       hs: state === "pre" ? null : num((rt || ft).home), as_: state === "pre" ? null : num((rt || ft).away),
       detail: state === "in" ? "Ao vivo" : state === "post" ? "Encerrado" : (m.matchday ? `Rodada ${m.matchday}` : String(m.stage || "").toLowerCase()),
       data: { md: m.matchday ?? null, stage: m.stage || null, group: m.group || null }, updated_at: new Date().toISOString(),
@@ -116,6 +125,29 @@ async function f1(full: boolean) {
   return n;
 }
 
+// ---------------- elenco de um time (pedido pelo site ao tocar no time da tabela; guardado 12 h) ----------------
+const POS: Record<string, string> = { Goalkeeper: "gol", Defence: "def", Midfield: "mei", Offence: "ata" };
+function posOf(p: string) { if (!p) return "out"; if (POS[p]) return POS[p]; if (/keeper/i.test(p)) return "gol"; if (/back|defen/i.test(p)) return "def"; if (/midfield/i.test(p)) return "mei"; if (/wing|forward|striker|offen/i.test(p)) return "ata"; return "out" }
+async function squad(id: string) {
+  if (!/^\d{1,7}$/.test(id)) return { error: "time inválido" };
+  const k = `sq:${id}`;
+  const old = (await rest(`sp_cache?k=eq.${k}&select=data,updated_at`).then(r => r.json()).catch(() => []))?.[0];
+  if (old && Date.now() - Date.parse(old.updated_at) < 12 * 3600e3) return { ...old.data, cached: true };
+  // só times que aparecem nas tabelas do site (evita gastar a cota da API com qualquer id)
+  const sts = await rest(`sp_cache?k=like.st:*&select=data`).then(r => r.json()).catch(() => []);
+  if (!JSON.stringify(sts).includes(`"id":"${id}"`) && !JSON.stringify(sts).includes(`"id": "${id}"`)) return old ? { ...old.data, cached: true } : { error: "time fora das ligas do site" };
+  let t: any;
+  try { t = await fd(`/teams/${id}`) } catch (e) { return old ? { ...old.data, cached: true, stale: true } : { error: "A fonte dos elencos está ocupada. Tente de novo em 1 minuto.", detail: String((e as Error).message || e).slice(0, 120) } }
+  const data = {
+    id, name: t.name, s: short(t), crest: crest(t), founded: t.founded || null, venue: t.venue || null, colors: t.clubColors || null, site: t.website || null,
+    coach: t.coach?.name ? { n: t.coach.name, nat: t.coach.nationality || null } : null,
+    players: (t.squad || []).map((p: any) => ({ n: p.name, pos: posOf(p.position), pd: p.position || null, nat: p.nationality || null, born: p.dateOfBirth ? String(p.dateOfBirth).slice(0, 10) : null, num: p.shirtNumber ?? null })),
+    at: new Date().toISOString(),
+  };
+  await cache(k, data);
+  return data;
+}
+
 async function sync(full: boolean) {
   const comps = await rest("sp_comps?active=eq.true&select=*").then(r => r.json());
   const out: Record<string, unknown> = {};
@@ -127,8 +159,10 @@ async function sync(full: boolean) {
 }
 
 (globalThis as any).Deno?.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "use POST" }, 405);
   let b: any = {}; try { b = await req.json() } catch { return json({ error: "corpo inválido" }, 400) }
+  if (b.squad != null) { try { return json(await squad(String(b.squad))) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) } }
   const hk = await rest(`app_secrets?k=eq.sp_hook&select=v`).then(r => r.json()).catch(() => []);
   if (!hk?.[0]?.v || b.hook !== hk[0].v) return json({ error: "não autorizado" }, 401);
   try { return json(await sync(!!b.full)) } catch (e) { return json({ error: String((e as Error).message || e) }, 502) }
