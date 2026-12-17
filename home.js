@@ -254,7 +254,7 @@ function hmTrailer() {
 function trailerOpen() {
   if ($("#trl-ov")) return;
   const o = document.createElement("div"); o.id = "trl-ov"; o.className = "trl-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Trailer do Jogos Enzola");
-  o.innerHTML = `<div class="trl-box"><video src="videos/trailer.mp4" poster="videos/trailer.jpg" controls autoplay playsinline></video><button class="trl-x" data-trl-x aria-label="Fechar">✕</button></div>`;
+  o.innerHTML = `<div class="trl-box"><video src="${window.MEDIA_HOST || ""}videos/trailer.mp4" poster="videos/trailer.jpg" controls autoplay playsinline></video><button class="trl-x" data-trl-x aria-label="Fechar">✕</button></div>`;
   document.body.appendChild(o);
   const v = o.querySelector("video"); v.play().catch(() => { });
   const close = () => { v.pause(); o.remove(); document.removeEventListener("keydown", esc_) };

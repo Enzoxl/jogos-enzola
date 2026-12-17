@@ -1,0 +1,9 @@
+# Não vai para o Vercel (cada publicação guarda uma cópia do site e conta no limite de 10 GB de "Deployment Storage").
+# Músicas, áudios do show e vídeos ficam no GitHub Pages (window.MEDIA_HOST em config.js).
+musica/
+premios/audio/
+videos/*.mp4
+supabase/
+*.sql
+*.md
+.nojekyll

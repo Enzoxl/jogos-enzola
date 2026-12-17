@@ -657,7 +657,7 @@
     const fresh = giveSkin();
     const o = document.createElement("div"); o.className = "el-vic"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Você venceu");
     o.innerHTML = `<div class="el-vic-in">
-      <video src="videos/presidente-vitoria.mp4" poster="videos/presidente-vitoria.jpg" playsinline autoplay></video>
+      <video src="${window.MEDIA_HOST || ""}videos/presidente-vitoria.mp4" poster="videos/presidente-vitoria.jpg" playsinline autoplay></video>
       <div class="el-vic-top"><span>🏆</span><b>VOCÊ VENCEU!</b><small>Enzola terminou o mandato com ${Math.round(E.aprov)}% de aprovação</small></div>
       <button class="el-vic-snd" data-elv="snd" aria-label="Som">🔊</button>
       <div class="el-vic-bot"><div class="el-vic-skin"><img src="loja/a-presidente.webp" alt=""><div><b>${fresh ? "Skin desbloqueada!" : "Skin Enzola Presidente"}</b><small>${fresh ? "Enzola Presidente, com a faixa. Equipe na loja de skins." : "Você já tem essa skin. Equipe na loja de skins."}</small></div></div>
