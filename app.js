@@ -1063,7 +1063,8 @@ function show(h) {
   tab = (t === "jogo" && routeArg) || (t === "amigo" && routeArg) ? t : TABS.includes(t) ? t : "inicio";
   const hl = tab === "movimento" ? "inicio" : tab === "amigo" || tab === "amigos" ? "salas" : CAT_SUBS.includes(tab) ? "catalogo" : tab;
   const cn = $("#cat-nav"); cn.hidden = !CAT_SUBS.includes(tab) || tab === "esportes";
-  const jm = $("#jg-mode"); if (jm) { jm.hidden = !CAT_SUBS.includes(tab); for (const b of jm.querySelectorAll("[data-jg]")) { const on = (b.dataset.jg === "sp") === (tab === "esportes"); b.classList.toggle("on", on); b.setAttribute("aria-selected", on) } }
+  const jh = $("#jg-hero"); if (jh) { jh.hidden = !CAT_SUBS.includes(tab); if (!jh.hidden && typeof jgHero === "function") jgHero(tab) }
+  const jm = $("#jg-mode"); if (jm) { for (const b of jm.querySelectorAll("[data-jg]")) { const on = (b.dataset.jg === "sp") === (tab === "esportes"); b.classList.toggle("on", on); b.setAttribute("aria-selected", on) } }
   if (CAT_SUBS.includes(tab) && tab !== "esportes") lsSet("jogos-vg", tab);
   for (const b of cn.querySelectorAll("[data-sub]")) { const on = b.dataset.sub === tab; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); if (on && !cn.hidden) requestAnimationFrame(() => { try { b.scrollIntoView({ block: "nearest", inline: "center" }) } catch (e) { } }) }
   for (const b of $$("nav.tabs button")) b.setAttribute("aria-selected", b.dataset.tab === hl);

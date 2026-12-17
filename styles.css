@@ -4245,12 +4245,7 @@ header.top{position:relative}
 .hd-ano .hd-lights i{background:#fde047;color:#fde047}.hd-ano .hd-lights i:nth-child(odd){background:#fff;color:#fff}
 @keyframes hd-blink{50%{opacity:.35;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){.hd-lights i,.se-go{animation:none}}
-/* Jogos: Videogame × Esportes */
-.jg-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:420px;margin:2px 0 10px;padding:5px;border-radius:16px;background:var(--tile);border:1px solid var(--line)}
-.jg-mode[hidden]{display:none}
-.jg-mode button{padding:10px 12px;border-radius:12px;border:0;background:none;color:var(--muted);font:800 15px var(--f-head);cursor:pointer}
-.jg-mode button.on{background:linear-gradient(135deg,var(--accent),#7c3aed);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-@media (max-width:560px){.jg-mode{max-width:none}}
+
 /* Jogos › Esportes */
 .spx{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1000px;min-width:0}.spx>*,.sp-body,.sp-body>*{min-width:0}.sp-body{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .sp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.sp-head h2{margin:0}.sp-head p{margin:4px 0 0}
@@ -4295,3 +4290,88 @@ header.top{position:relative}
 .sp-f1t{display:inline-flex;align-items:center;gap:6px}.sp-f1t i{display:inline-block;width:4px;height:16px;border-radius:2px;flex:0 0 4px}
 .sp-f1l{width:20px;height:20px;object-fit:contain;flex:0 0 20px}
 img.sp-f1l,img.sp-lg{background-color:transparent!important}
+
+/* ===================== Jogos: capa (hero) e visual turbinado ===================== */
+.jgh{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;margin:0 0 16px;border:1px solid rgba(255,255,255,.08);box-shadow:0 18px 50px rgba(0,0,0,.35);background:#0b1030}
+.jgh[hidden]{display:none}
+.jgh-bg{position:absolute;inset:-20px;z-index:-2;display:grid;grid-template-columns:repeat(9,1fr);gap:8px;transform:rotate(-8deg) scale(1.25);opacity:.55;filter:saturate(1.2) blur(1.5px)}
+.jgh-bg img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;animation:jgh-drift 40s linear infinite alternate}
+.jgh-bg img:nth-child(odd){animation-direction:alternate-reverse}
+@keyframes jgh-drift{from{transform:translateY(-6%)}to{transform:translateY(6%)}}
+.jgh::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 140% at 0% 0%,rgba(124,58,237,.55),transparent 55%),linear-gradient(90deg,rgba(8,11,32,.95) 0%,rgba(8,11,32,.78) 45%,rgba(8,11,32,.35) 100%)}
+.jgh.vg:not(:has(.jgh-bg img))::before{background:radial-gradient(120% 140% at 0% 0%,rgba(124,58,237,.6),transparent 60%),radial-gradient(90% 120% at 100% 100%,rgba(59,130,246,.45),transparent 60%),#0b1030}
+.jgh-in{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:26px 28px 10px;min-height:150px}
+.jgh-txt{min-width:0}
+.jgh-txt small{display:inline-block;font:800 11px var(--f-head);letter-spacing:.16em;text-transform:uppercase;color:#c4b5fd;padding:4px 10px;border-radius:999px;background:rgba(124,58,237,.25);border:1px solid rgba(196,181,253,.3)}
+.jgh-txt h2{margin:10px 0 0;font:900 clamp(28px,5vw,44px)/1.05 var(--f-head);letter-spacing:-.02em;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.5)}
+.jgh-wave{display:inline-block;animation:jgh-wave 2.4s ease-in-out infinite;transform-origin:70% 80%}
+@keyframes jgh-wave{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(14deg)}80%{transform:rotate(-8deg)}90%{transform:rotate(10deg)}}
+.jgh-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.jgh-stats span{padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:13px;color:#e2e8f0;white-space:nowrap}
+.jgh-stats b{font:900 16px var(--f-head);color:#fff;margin-right:3px}
+.jgh-fan{display:grid;justify-items:center;gap:8px;flex:0 0 auto;padding-right:8px}
+.jgh-fan small{font:800 10.5px var(--f-head);letter-spacing:.14em;text-transform:uppercase;color:#fde68a}
+.jgh-fan>div{display:flex;align-items:flex-end;height:150px}
+.jgh-cv{width:96px;margin:0 -16px;padding:0;border:0;background:none;cursor:pointer;transform:rotate(calc(var(--i) * 9deg)) translateY(calc(var(--i) * var(--i) * 8px));transition:transform .35s var(--ease-out,cubic-bezier(.2,.8,.2,1));filter:drop-shadow(0 12px 18px rgba(0,0,0,.55))}
+.jgh-cv img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:2px solid rgba(255,255,255,.85)}
+.jgh-cv:hover,.jgh-cv:focus-visible{transform:rotate(0) translateY(-14px) scale(1.08);z-index:2}
+.jg-mode{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:440px;margin:12px 28px 22px;padding:5px;border-radius:18px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.jg-mode button{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 12px;border-radius:13px;border:0;background:none;color:#cbd5e1;font:800 15px var(--f-head);cursor:pointer;transition:background .25s,color .25s,transform .15s}
+.jg-mode button span{font-size:18px;transition:transform .3s}
+.jg-mode button:hover span{transform:scale(1.2) rotate(-8deg)}
+.jg-mode button.on{background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;box-shadow:0 6px 20px rgba(124,58,237,.45)}
+.jgh.sp .jg-mode button.on{background:linear-gradient(135deg,#16a34a,#65a30d);box-shadow:0 6px 20px rgba(22,163,74,.45)}
+/* modo Esportes: estádio */
+.jgh.sp{background:#04140c}
+.jgh.sp::before{background:radial-gradient(90% 120% at 15% 0%,rgba(250,204,21,.22),transparent 55%),linear-gradient(90deg,rgba(2,12,8,.92),rgba(2,12,8,.55) 60%,rgba(2,12,8,.25))}
+.jgh.sp .jgh-bg{transform:none;opacity:1;filter:none;display:block;inset:0}
+.jgh-pitch{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#166534 0 60px,#15803d 60px 120px);opacity:.85}
+.jgh-pitch::after{content:"";position:absolute;right:12%;top:50%;width:180px;height:180px;border:3px solid rgba(255,255,255,.35);border-radius:50%;transform:translate(50%,-50%)}
+.jgh-lights{position:absolute;top:-40%;left:-10%;width:60%;height:180%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.18) 50%,transparent 60%);animation:jgh-beam 7s ease-in-out infinite alternate}
+.jgh-lights.r{left:auto;right:-10%;transform:scaleX(-1);animation-delay:-3s}
+@keyframes jgh-beam{from{opacity:.4;translate:-8% 0}to{opacity:1;translate:8% 0}}
+.jgh.sp .jgh-txt small{color:#bbf7d0;background:rgba(22,163,74,.3);border-color:rgba(187,247,208,.3)}
+.jgh-ball{font-size:84px;line-height:1;filter:drop-shadow(0 14px 18px rgba(0,0,0,.5));animation:jgh-bounce 1.6s cubic-bezier(.3,0,.5,1) infinite alternate;margin-right:30px}
+@keyframes jgh-bounce{from{transform:translateY(-14px) rotate(0)}to{transform:translateY(10px) rotate(200deg)}}
+@media (max-width:640px){
+  .jgh{border-radius:22px}.jgh-in{padding:20px 18px 6px;min-height:0}.jg-mode{margin:10px 14px 16px;max-width:none}
+  .jgh-fan{display:none}.jgh-ball{font-size:56px;margin-right:6px}.jgh-stats span{font-size:12px;padding:6px 10px}.jgh-stats b{font-size:14px}
+  .jgh-bg{grid-template-columns:repeat(5,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.jgh-bg img,.jgh-wave,.jgh-lights,.jgh-ball{animation:none}}
+/* subabas com indicador */
+#cat-nav{position:relative}
+#cat-nav button[aria-current="page"],#cat-nav button.on{box-shadow:inset 0 -3px 0 #a78bfa}
+/* títulos das seções menores (a capa já é o destaque) */
+#catalogo .sec-head h2,#galeria .sec-head h2,#tier .sec-head h2,#desejos .sec-head h2{font-size:clamp(24px,3.4vw,30px)}
+/* catálogo: linhas com faixa colorida pelo status e capa maior */
+#list .row:not(.head){position:relative}
+#list .row:not(.head)::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--st,transparent);opacity:.9}
+#list .row:not(.head):has(.st-Finalizado)::before{--st:#22c55e}#list .row:not(.head):has(.st-Jogando)::before{--st:#f59e0b}#list .row:not(.head):has(.st-Nao-iniciado)::before{--st:#60a5fa}#list .row:not(.head):has(.st-Nao-comprado)::before{--st:#f87171}
+#list .row:not(.head):hover{background:linear-gradient(90deg,rgba(124,58,237,.12),transparent 70%)}
+#list .row .mini{border-radius:10px;box-shadow:0 6px 14px rgba(0,0,0,.35);transition:transform .25s}
+#list .row:hover .mini{transform:scale(1.08) rotate(-2deg)}
+#list .row .num{font:800 14px var(--f-head);color:var(--muted)}
+/* galeria: brilho, inclinação e sombra colorida */
+#grid .card .poster,#wgrid .card .poster{box-shadow:0 10px 24px rgba(0,0,0,.35);border-radius:14px}
+#grid .card .poster::after,#wgrid .card .poster::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 60%);transform:translateX(-120%);transition:transform .7s var(--ease-out,ease)}
+@media (hover:hover){
+  #grid .card:hover .poster,#wgrid .card:hover .poster{transform:translateY(-8px) rotate(-1.2deg) scale(1.02);box-shadow:0 22px 40px rgba(0,0,0,.5),0 0 0 2px rgba(167,139,250,.55)}
+  #grid .card:hover .poster::after,#wgrid .card:hover .poster::after{transform:translateX(120%)}
+  #grid .card:hover .cv{transform:scale(1.06)}
+}
+#grid .card .t,#grid .card>div:not(.poster){font-weight:800}
+/* tier list: faixas com brilho e fundo tingido */
+.tier{border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.28)}
+.tier .lab{text-shadow:0 2px 0 rgba(255,255,255,.35);font-weight:900}
+.tier .lab::before{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(0deg,rgba(0,0,0,.12),transparent)}
+.tier .zone{background:linear-gradient(90deg,rgba(255,255,255,.035),transparent)}
+.tc{transition:transform .2s,box-shadow .2s}
+@media (hover:hover){.tc:hover{transform:translateY(-4px) scale(1.05);box-shadow:0 10px 18px rgba(0,0,0,.45)}}
+/* desejos: selo de desconto pulsando */
+#wgrid .cut{animation:jgh-pulse 1.8s ease-in-out infinite;box-shadow:0 0 0 0 rgba(34,197,94,.6)}
+@keyframes jgh-pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media (prefers-reduced-motion:reduce){#wgrid .cut{animation:none}}
+/* Esportes: a capa já tem o título */
+#esportes .sp-head h2,#esportes .sp-head p{display:none}
+#esportes .sp-head{justify-content:flex-end;margin-top:-4px}
