@@ -307,3 +307,12 @@ insert into public.earn_rules(source, per_call, per_day) values ('eleicao-conq',
 -- send_aviso(title, body, url, img): manda um aviso para todos os perfis não banidos.
 -- pg_cron: 'feliz-natal' (25/12 12:00 UTC = 9h Brasília) e 'feliz-ano-novo' (1/1 13:00 UTC = 10h Brasília).
 -- O SQL completo está no histórico de migrações do Supabase: season_events, wallet_claim_skin_season, aviso_notifications_holidays.
+
+-- ===== Esportes (17/12/2026) =====
+-- Tabelas: sp_comps, sp_cache, sp_events, sp_picks, sp_seasons, sp_season_picks, sp_leagues, sp_league_members (RLS: leitura pública
+-- dos dados; palpites só do dono; ligas só para membros). Funções: sp_pick, sp_season_pick, sp_settle (servidor), sp_credit (servidor),
+-- sp_season_settle (admin), sp_points, sp_rank, sp_me, sp_league_create/info/join/leave, sp_my_leagues, sp_sync (pg_net → função enzola-esportes).
+-- Palpites só valem para jogos a partir de 01/01/2027 (sp_start). Skin 'esportista' = 300 pontos no ano (ramo no wallet_claim_skin).
+-- pg_cron: 'esportes-sync' (7 e 37 de cada hora) e 'esportes-full' (a cada 6 h). Segredo app_secrets.sp_hook protege a função.
+-- Futebol vem do football-data.org (segredo de Edge Function FOOTBALL_DATA_KEY); F1 do Jolpica (sem chave).
+-- SQL completo no histórico de migrações do Supabase: esportes (+ ajustes em sp_pick, sp_seasons e wallet_claim_skin).

@@ -12,9 +12,9 @@ const labCls = n => n.length > 8 ? " xl" : n.length > 5 ? " md" : n.length > 3 ?
 const TIERS = [["S", "#F28B82"], ["A", "#F6B26B"], ["B", "#F5DC78"], ["C", "#A8D5A2"], ["D", "#9CC0F5"]];
 const PLATS = ["PC", "PlayStation", "Xbox", "Switch", "Outro"];
 const PLATCOL = { "PC": "#6C93FF", "PlayStation": "#4F8BE8", "Xbox": "#4ADE9B", "Switch": "#FF7A7A", "Outro": "#A88BFA" };
-const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "idiomas", "config", "pc", "pacote"];
+const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "idiomas", "config", "esportes", "pacote"];
 // aba "Jogos": Catálogo, Galeria, Tier List, Lista de desejos, Resumo e Montador de PC ficam juntos, com submenu
-const CAT_SUBS = ["catalogo", "galeria", "tier", "desejos", "pc"];
+const CAT_SUBS = ["catalogo", "galeria", "tier", "desejos", "esportes"];
 // endereços amigáveis (#jogos, #minigames, #grupos) — os ids internos continuam os mesmos para não quebrar links antigos
 const TAB_ALIAS = { ferramentas: () => "pacote", jogos: () => (lsGet("jogos-sub") === "resumo" ? "" : lsGet("jogos-sub")) || "catalogo", minigames: () => "idiomas", grupos: () => "salas", galeria: () => "galeria", tierlist: () => "tier", resumo: () => "catalogo" };
 const NEW_COLS = ["hours", "metacritic", "playtime", "rawg_id", "steam_id", "target_price", "price", "price_checked_at"];
@@ -1055,19 +1055,22 @@ function show(h) {
   let [t, ...rest] = h.split("/"); routeArg = rest.join("/");
   if (TAB_ALIAS[t] && !TABS.includes(t)) { const to = TAB_ALIAS[t](); if (t === "minigames" && routeArg && typeof hubGo === "function") { hubGo(routeArg, true); routeArg = "" } t = to }
   if (t === "post" && /^[0-9a-f-]{36}$/i.test(routeArg)) { if (typeof hm !== "undefined") hm.focus = routeArg; t = "inicio"; routeArg = "" }   // link de notificação: abre o post
+  if (t === "pc") { t = "pacote"; routeArg = "pc" + (routeArg ? "/" + routeArg : "") }   // o Montador de PC mudou para as Ferramentas
   if (t === "trocas") { mgTab = "album"; window.xfOpenInbox = true; t = "idiomas" }
   if (t === "duelo") { mgTab = "arcade"; if (typeof arSel !== "undefined") arSel = "cards"; if (typeof cg !== "undefined") { cg.view = "menu"; cg.pv = null } t = "idiomas" }
   if (t === "amigos" && typeof sl !== "undefined") { sl.home = true; t = "salas" }   // aba Amigos virou o início de "Grupos"
   const prev = tab;
   tab = (t === "jogo" && routeArg) || (t === "amigo" && routeArg) ? t : TABS.includes(t) ? t : "inicio";
   const hl = tab === "movimento" ? "inicio" : tab === "amigo" || tab === "amigos" ? "salas" : CAT_SUBS.includes(tab) ? "catalogo" : tab;
-  const cn = $("#cat-nav"); cn.hidden = !CAT_SUBS.includes(tab);
+  const cn = $("#cat-nav"); cn.hidden = !CAT_SUBS.includes(tab) || tab === "esportes";
+  const jm = $("#jg-mode"); if (jm) { jm.hidden = !CAT_SUBS.includes(tab); for (const b of jm.querySelectorAll("[data-jg]")) { const on = (b.dataset.jg === "sp") === (tab === "esportes"); b.classList.toggle("on", on); b.setAttribute("aria-selected", on) } }
+  if (CAT_SUBS.includes(tab) && tab !== "esportes") lsSet("jogos-vg", tab);
   for (const b of cn.querySelectorAll("[data-sub]")) { const on = b.dataset.sub === tab; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); if (on && !cn.hidden) requestAnimationFrame(() => { try { b.scrollIntoView({ block: "nearest", inline: "center" }) } catch (e) { } }) }
   for (const b of $$("nav.tabs button")) b.setAttribute("aria-selected", b.dataset.tab === hl);
   $("#who-btn").classList.toggle("on", tab === "perfil" || tab === "config");
   for (const s of $$("main.wrap > section")) s.hidden = s.id !== tab;
   if (CAT_SUBS.includes(tab)) lsSet("jogos-sub", tab);
-  if (tab === "pc") { closeMenus(); if (typeof pcRender === "function") pcRender(); else lazyTab("pc", ["pc.js", "pc-arte.js", "pc3d.js"], () => pcRender()); window.scrollTo({ top: 0 }); return }
+  if (tab === "esportes") { closeMenus(); if (typeof spRender === "function") spRender(routeArg); else lazyTab("esportes", ["esportes.js"], () => spRender(routeArg)); window.scrollTo({ top: 0 }); return }
   if (tab !== "pacote" && typeof pkStop === "function") pkStop();
   if (tab === "pacote") { closeMenus(); if (typeof pkRender === "function") pkRender(routeArg); window.scrollTo({ top: 0 }); return }
   if (tab === "idiomas") { renderLingo(); window.scrollTo({ top: 0 }); if (window.xfOpenInbox) { window.xfOpenInbox = false; if (typeof xfStart === "function") { xf.st = { step: "inbox" }; xfRender(); xfLoad() } } return }
@@ -1110,6 +1113,7 @@ document.addEventListener("click", async e => {
   if (c("#who-btn")) { const m = $("#menu"); m.hidden = !m.hidden; $("#who-btn").setAttribute("aria-expanded", String(!m.hidden)); return }
   if (c("#theme-btn")) { closeMenus(); setTheme(curTheme() === "light" ? "dark" : "light"); return }
   if (c("#logout")) { closeMenus(); await pushLogout(); await sb.auth.signOut(); location.hash = ""; return }
+  if (b = c("[data-jg]")) { location.hash = b.dataset.jg === "sp" ? "esportes" : (lsGet("jogos-vg") || "catalogo"); return }
   if (b = c("[data-go]")) { closeMenus(); const h = b.dataset.go; if (location.hash.slice(1) === h) route(); else location.hash = h; return }
   if (b = c("[data-prices]")) { openPrices(b.dataset.prices); return }
   if (b = c("[data-refresh-price]")) { const id = b.dataset.refreshPrice, inModal = !!c(".modal"); await refreshPrices(true, id); if (inModal && $("#modal .modal")) openPrices(id); return }

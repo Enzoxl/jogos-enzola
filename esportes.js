@@ -1,0 +1,345 @@
+/* Jogos Enzola — Jogos › Esportes.
+   📊 Campeonatos: tabela, jogos, simulador e palpite da temporada (campeão) de cada campeonato.
+   🎯 Palpites: placar dos jogos de futebol e pódio das corridas de F1 (fecham no início do jogo/corrida).
+   👥 Bolão: ranking com amigos, geral e ligas com link de convite.
+   Os dados vêm do servidor (tabelas sp_*, atualizadas pela função enzola-esportes a cada 30 min).
+   Pontos: placar exato 10 · vencedor e saldo 7 · só o vencedor/empate 5 · F1: piloto na posição certa 10, no pódio 4, pódio perfeito 40.
+   Temporada: campeão certo 60 (F1: + equipe campeã 40). Moedas: metade dos pontos (placar exato 10). Os palpites valem a partir de 2027. */
+(function () {
+  const START = Date.parse("2027-01-01T03:00:00Z"), SKIN_PTS = 300;
+  const ZONES = {
+    bra1: { top: [[4, "z1", "Libertadores"], [6, "z2", "Pré-Libertadores"], [12, "z3", "Sul-Americana"]], bot: [4, "Rebaixamento"] },
+    eng1: { top: [[4, "z1", "Champions"], [5, "z3", "Europa League"], [6, "z2", "Conference"]], bot: [3, "Rebaixamento"] },
+    esp1: { top: [[4, "z1", "Champions"], [5, "z3", "Europa League"], [6, "z2", "Conference"]], bot: [3, "Rebaixamento"] },
+    ita1: { top: [[4, "z1", "Champions"], [5, "z3", "Europa League"], [6, "z2", "Conference"]], bot: [3, "Rebaixamento"] },
+    ger1: { top: [[4, "z1", "Champions"], [5, "z3", "Europa League"], [6, "z2", "Conference"]], bot: [2, "Rebaixamento"] },
+    fra1: { top: [[3, "z1", "Champions"], [4, "z2", "Pré-Champions"], [5, "z3", "Europa League"]], bot: [2, "Rebaixamento"] },
+    ucl: { top: [[8, "z1", "Oitavas de final"], [24, "z3", "Playoffs"]], bot: [12, "Eliminado"] },
+  };
+  const S = { tab: "camp", comp: lsGet("sp-comp") || "bra1", view: "tabela", f1v: "pil", comps: [], seasons: [], cache: {}, ev: {}, picks: {}, spicks: {}, me: null, rk: "amigos", rows: null, leagues: null, join: null, rd: null, simRd: null, loaded: false, busy: {} };
+  let root = null;
+  const now = () => Date.now();
+  const comp = id => S.comps.find(c => c.id === id) || {};
+  const fmtD = iso => { const d = new Date(iso); return d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "") };
+  const fmtH = iso => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const logo = (u, alt) => u ? `<img class="sp-lg" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : `<span class="sp-lg sp-lg0">${esc((alt || "?").slice(0, 1))}</span>`;
+  const left = iso => { const m = Math.round((Date.parse(iso) - now()) / 60000); return m < 60 ? `fecha em ${Math.max(1, m)} min` : m < 1440 ? `fecha em ${Math.round(m / 60)} h` : `fecha em ${Math.round(m / 1440)} d` };
+  const err = e => toast(String((e && e.message) || e || "Erro").replace(/^.*?:\s*/, ""));
+
+  /* ---------------- dados ---------------- */
+  async function boot() {
+    if (S.loaded) return; S.loaded = true;
+    const [c, s] = await Promise.all([sb.from("sp_comps").select("*").eq("active", true).order("ord"), sb.from("sp_seasons").select("*")]);
+    S.comps = c.data || []; S.seasons = s.data || [];
+    if (!S.comps.some(x => x.id === S.comp) && S.comps[0]) S.comp = S.comps[0].id;
+  }
+  async function cacheGet(k) { if (S.cache[k] !== undefined) return S.cache[k]; const { data } = await sb.from("sp_cache").select("data,updated_at").eq("k", k).maybeSingle(); S.cache[k] = data ? { ...data.data, _at: data.updated_at } : null; return S.cache[k] }
+  async function evComp(id, force) {
+    if (S.ev[id] && !force) return S.ev[id];
+    const from = new Date(now() - 10 * 864e5).toISOString(), to = new Date(now() + 30 * 864e5).toISOString();
+    let q = sb.from("sp_events").select("*").eq("comp", id).order("starts_at");
+    q = id === "f1" ? q.gte("starts_at", new Date(now() - 400 * 864e5).toISOString()) : q.gte("starts_at", from).lte("starts_at", to);
+    const { data } = await q.limit(500); return S.ev[id] = data || [];
+  }
+  async function myPicks() {
+    const [a, b] = await Promise.all([sb.from("sp_picks").select("*").eq("user_id", user.id), sb.from("sp_season_picks").select("*").eq("user_id", user.id)]);
+    S.picks = {}; (a.data || []).forEach(p => S.picks[p.event_id] = p);
+    S.spicks = {}; (b.data || []).forEach(p => S.spicks[p.comp + ":" + p.season] = p);
+  }
+  async function meLoad() { const { data } = await sb.rpc("sp_me", { p_year: null }); S.me = data || { pts: 0, exatos: 0, palpites: 0 } }
+
+  /* ---------------- tela ---------------- */
+  function shell(body) {
+    const me = S.me || { pts: 0, exatos: 0 };
+    return `<div class="sp">
+      <div class="sp-head"><div><h2 class="h">⚽ Esportes</h2><p class="muted">Tabelas, simuladores e palpites que valem Enzola Coins.</p></div>
+        <button class="sp-mebox" data-sp-tab="bolao"><b>${me.pts}</b><span>pontos${now() < START ? " (a partir de 2027)" : ""}</span><small>${me.exatos} placares exatos</small></button></div>
+      <div class="pk-seg big sp-tabs">${[["camp", "📊 Campeonatos"], ["palpites", "🎯 Palpites"], ["bolao", "👥 Bolão"]].map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-sp-tab="${k}">${n}</button>`).join("")}</div>
+      <div class="sp-body">${body}</div></div>`;
+  }
+  async function render() {
+    root = $("#esportes"); if (!root || !user || !sb) return;
+    if (!S.loaded) root.innerHTML = typeof hippoLoad === "function" ? hippoLoad("Abrindo os campeonatos…") : "Carregando…";
+    try { await boot(); if (!S.me) await Promise.all([meLoad(), myPicks()]) } catch (e) { root.innerHTML = `<div class="panel empty"><b>Não consegui carregar agora</b>Confira a internet e tente de novo.</div>`; S.loaded = false; return }
+    let body = "";
+    try { body = S.tab === "palpites" ? await palpitesHTML() : S.tab === "bolao" ? await bolaoHTML() : await campHTML() } catch (e) { console.error(e); body = `<p class="muted">Algo deu errado ao carregar. Tente de novo.</p>` }
+    if ($("#esportes") !== root) return;
+    root.innerHTML = shell(body);
+  }
+
+  /* ---------- Campeonatos ---------- */
+  async function campHTML() {
+    const c = comp(S.comp);
+    const chips = `<div class="sp-chips">${S.comps.map(x => `<button class="${x.id === S.comp ? "on" : ""}" data-sp-comp="${x.id}">${x.emoji} ${esc(x.name)}</button>`).join("")}</div>`;
+    const views = [["tabela", "Tabela"], ["jogos", c.sport === "f1" ? "Corridas" : "Jogos"], ["sim", "Simulador"], ["temp", "Palpite da temporada"]];
+    let body = "";
+    if (S.view === "tabela") body = await tabelaHTML(c);
+    else if (S.view === "jogos") body = await jogosHTML(c);
+    else if (S.view === "sim") body = c.sport === "f1" ? await simF1HTML() : await simFutHTML(c);
+    else body = await tempHTML(c);
+    return `${chips}<div class="sp-views">${views.map(([k, n]) => `<button class="${S.view === k ? "on" : ""}" data-sp-view="${k}">${n}</button>`).join("")}</div>${body}`;
+  }
+  const noData = c => `<div class="sp-empty">📡 Os dados ${c.sport === "f1" ? "da F1" : "deste campeonato"} ainda não chegaram. O servidor atualiza a cada 30 minutos.</div>`;
+  function zoneOf(cid, pos, n) {
+    const z = ZONES[cid]; if (!z) return ["", ""];
+    if (z.bot && pos > n - z.bot[0]) return ["zr", z.bot[1]];
+    for (const [k, cls, nm] of z.top) if (pos <= k) return [cls, nm];
+    return ["", ""];
+  }
+  function futTable(cid, rows, grp) {
+    const n = rows.length, z = ZONES[cid], legend = z ? [...z.top.map(t => [t[1], t[2]]), ["zr", z.bot[1]]] : [];
+    return `${grp ? `<h4 class="sp-h">${esc(grp)}</h4>` : ""}<div class="sp-tw"><table class="sp-tb"><thead><tr><th>#</th><th class="l">Time</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th class="hm">GP</th><th class="hm">GC</th><th>SG</th></tr></thead><tbody>
+      ${rows.map((r, i) => { const pos = r.rk || i + 1, [zc, zn] = zoneOf(cid, pos, n); return `<tr class="${zc}" title="${esc(zn)}"><td><b>${pos}</b></td><td class="l"><span class="sp-tm">${logo(r.logo, r.s)}${esc(r.s || r.n)}</span></td><td><b>${r.p ?? 0}</b></td><td>${r.j ?? 0}</td><td>${r.v ?? 0}</td><td>${r.e ?? 0}</td><td>${r.d ?? 0}</td><td class="hm">${r.gp ?? 0}</td><td class="hm">${r.gc ?? 0}</td><td>${(r.sg ?? 0) > 0 ? "+" : ""}${r.sg ?? 0}</td></tr>` }).join("")}</tbody></table></div>
+      ${legend.length ? `<div class="sp-leg">${legend.map(([k, n]) => `<span class="${k}"><i></i>${esc(n)}</span>`).join("")}</div>` : ""}`;
+  }
+  async function tabelaHTML(c) {
+    if (c.sport === "f1") {
+      const d = await cacheGet("st:f1"); if (!d || !(d.drivers || []).length) return noData(c);
+      const tog = `<div class="sp-mini">${[["pil", "Pilotos"], ["eq", "Equipes"]].map(([k, n]) => `<button class="${S.f1v === k ? "on" : ""}" data-sp-f1v="${k}">${n}</button>`).join("")}</div>`;
+      const t = S.f1v === "eq"
+        ? `<table class="sp-tb"><thead><tr><th>#</th><th class="l">Equipe</th><th>Pontos</th><th>Vitórias</th></tr></thead><tbody>${d.teams.map(r => `<tr class="${r.pos === 1 ? "z1" : ""}"><td><b>${r.pos}</b></td><td class="l">${esc(r.name)}</td><td><b>${r.pts}</b></td><td>${r.wins}</td></tr>`).join("")}</tbody></table>`
+        : `<table class="sp-tb"><thead><tr><th>#</th><th class="l">Piloto</th><th class="l hm">Equipe</th><th>Pontos</th><th>Vit.</th></tr></thead><tbody>${d.drivers.map(r => `<tr class="${r.pos === 1 ? "z1" : ""}"><td><b>${r.pos}</b></td><td class="l"><b class="sp-code">${esc(r.code || "")}</b> ${esc(r.name)}</td><td class="l hm">${esc(r.team || "")}</td><td><b>${r.pts}</b></td><td>${r.wins}</td></tr>`).join("")}</tbody></table>`;
+      return `<p class="muted sp-sub">Temporada ${d.season} · depois da etapa ${d.round}</p>${tog}<div class="sp-tw">${t}</div>`;
+    }
+    const d = await cacheGet("st:" + c.id); if (!d || !(d.groups || []).length) return noData(c);
+    return `<p class="muted sp-sub">Temporada ${esc(d.label || d.season || "")}${d.round ? ` · rodada ${d.round}` : ""}</p>${d.groups.map(g => futTable(c.id, g.rows, d.groups.length > 1 ? g.name : "")).join("")}`;
+  }
+  function evRow(e, pickable) {
+    const live = e.status === "in", done = e.status === "post", p = S.picks[e.id];
+    const sc = done || live ? `<b class="sp-sc${live ? " live" : ""}">${e.hs ?? "-"} <i>×</i> ${e.as_ ?? "-"}</b>` : `<span class="sp-hr">${fmtH(e.starts_at)}</span>`;
+    return `<div class="sp-ev${live ? " live" : ""}"><span class="sp-t h">${esc(e.home)}${logo(e.home_logo, e.home)}</span>${sc}<span class="sp-t a">${logo(e.away_logo, e.away)}${esc(e.away)}</span>
+      <small class="sp-ed">${live ? "🔴 Ao vivo" : done ? "Encerrado" : esc(e.detail || "")}${p ? ` · seu palpite ${p.pick.h}×${p.pick.a}${p.points != null ? ` (+${p.points})` : ""}` : ""}</small></div>`;
+  }
+  function byDate(list, fn) {
+    const g = {}; list.forEach(e => { const k = new Date(e.starts_at).toDateString(); (g[k] = g[k] || []).push(e) });
+    return Object.values(g).map(l => `<h4 class="sp-h">${fmtD(l[0].starts_at)}</h4><div class="sp-evs">${l.map(fn).join("")}</div>`).join("");
+  }
+  async function jogosHTML(c) {
+    const ev = await evComp(c.id);
+    if (c.sport === "f1") {
+      if (!ev.length) return noData(c);
+      const ss = Math.max(...ev.map(e => e.season)), list = ev.filter(e => e.season === ss);
+      return `<p class="muted sp-sub">Calendário ${ss}</p><div class="sp-evs">${list.map(e => `<div class="sp-race${e.status === "post" ? " done" : ""}"><span class="sp-rd">${(e.data && e.data.round) || ""}</span><div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} · ${esc(e.detail || "")}</small></div>
+        ${e.status === "post" && e.data.top ? `<div class="sp-pod">${e.data.top.slice(0, 3).map((d, i) => `<span>${["🥇", "🥈", "🥉"][i]} ${esc(d.code || d.name)}</span>`).join("")}</div>` : `<span class="muted">${e.status === "in" ? "aguardando resultado" : fmtH(e.starts_at)}</span>`}</div>`).join("")}</div>`;
+    }
+    if (!ev.length) return noData(c);
+    const past = ev.filter(e => e.status !== "pre" && Date.parse(e.starts_at) > now() - 7 * 864e5), next = ev.filter(e => e.status === "pre" && Date.parse(e.starts_at) < now() + 14 * 864e5);
+    return `${next.length ? `<h3 class="sp-h2">Próximos jogos</h3>${byDate(next, e => evRow(e))}` : `<p class="muted">Nenhum jogo nos próximos 14 dias.</p>`}
+      ${past.length ? `<h3 class="sp-h2">Resultados recentes</h3>${byDate(past.reverse(), e => evRow(e))}` : ""}`;
+  }
+
+  /* ---------- Simulador de futebol ---------- */
+  const simKey = (cid, s) => `sp-sim:${cid}:${s}`;
+  function poisson(l) { let L = Math.exp(-l), k = 0, p = 1; do { k++; p *= Math.random() } while (p > L); return Math.min(k - 1, 7) }
+  async function simFutHTML(c) {
+    const d = await cacheGet("st:" + c.id); if (!d || !(d.groups || []).length) return noData(c);
+    const season = d.season;
+    if (!S.busy["sim" + c.id]) { const { data } = await sb.from("sp_events").select("*").eq("comp", c.id).eq("season", season).in("status", ["pre", "in"]).order("starts_at").limit(600); S.busy["sim" + c.id] = data || [] }
+    const rest = S.busy["sim" + c.id].filter(e => !e.data || !e.data.stage || /LEAGUE|REGULAR|GROUP/.test(e.data.stage));
+    if (!rest.length) return `<div class="sp-empty">🏁 Não sobrou jogo para simular nesta temporada (${esc(d.label || season)}). O simulador volta quando a próxima temporada começar.</div>`;
+    const sim = lsGet(simKey(c.id, season)) || {};
+    const rounds = [...new Set(rest.map(e => (e.data && e.data.md) || fmtD(e.starts_at)))];
+    if (S.simRd == null || !rounds.includes(S.simRd)) S.simRd = rounds[0];
+    const cur = rest.filter(e => ((e.data && e.data.md) || fmtD(e.starts_at)) === S.simRd);
+    /* tabela projetada */
+    const T = {}; d.groups.forEach(g => g.rows.forEach(r => T[r.id] = { ...r, p: r.p || 0, j: r.j || 0, v: r.v || 0, e: r.e || 0, d: r.d || 0, gp: r.gp || 0, gc: r.gc || 0, grp: g.name }));
+    rest.forEach(e => { const s = sim[e.id]; if (!s || !T[e.home_id] || !T[e.away_id]) return; const [h, a] = s, H = T[e.home_id], A = T[e.away_id];
+      H.j++; A.j++; H.gp += h; H.gc += a; A.gp += a; A.gc += h; if (h > a) { H.v++; A.d++; H.p += 3 } else if (a > h) { A.v++; H.d++; A.p += 3 } else { H.e++; A.e++; H.p++; A.p++ } });
+    const groups = d.groups.map(g => ({ name: g.name, rows: Object.values(T).filter(r => r.grp === g.name).map(r => ({ ...r, sg: r.gp - r.gc })).sort((a, b) => b.p - a.p || b.v - a.v || b.sg - a.sg || b.gp - a.gp).map((r, i) => ({ ...r, rk: i + 1 })) }));
+    const filled = rest.filter(e => sim[e.id]).length, champ = groups.length === 1 && filled === rest.length ? groups[0].rows[0] : null;
+    return `<p class="muted sp-sub">Simule os ${rest.length} jogos que faltam e veja como a tabela fica. Fica salvo só neste aparelho.</p>
+      <div class="sp-simbar"><button class="btn sm" data-sp-sim="auto">🎲 Simular o que falta</button><button class="btn ghost sm" data-sp-sim="clear">🧹 Limpar</button><span class="muted">${filled}/${rest.length} jogos</span></div>
+      ${champ ? `<div class="sp-champ">🏆 Campeão na sua simulação: <b>${esc(champ.s || champ.n)}</b> com ${champ.p} pontos</div>` : ""}
+      <div class="sp-rds">${rounds.map(r => `<button class="${r === S.simRd ? "on" : ""}" data-sp-simrd="${esc(String(r))}">${typeof r === "number" ? r + "ª" : esc(r)}</button>`).join("")}</div>
+      <div class="sp-evs">${cur.map(e => { const s = sim[e.id] || ["", ""]; return `<div class="sp-ev sim"><span class="sp-t h">${esc(e.home)}${logo(e.home_logo, e.home)}</span><span class="sp-in"><input inputmode="numeric" maxlength="2" data-sp-s="${e.id}:0" value="${s[0]}" aria-label="Gols ${esc(e.home)}"><i>×</i><input inputmode="numeric" maxlength="2" data-sp-s="${e.id}:1" value="${s[1]}" aria-label="Gols ${esc(e.away)}"></span><span class="sp-t a">${logo(e.away_logo, e.away)}${esc(e.away)}</span><small class="sp-ed">${fmtD(e.starts_at)}</small></div>` }).join("")}</div>
+      <h3 class="sp-h2">Tabela projetada</h3>${groups.map(g => futTable(c.id, g.rows, groups.length > 1 ? g.name : "")).join("")}`;
+  }
+  function simAuto(c) {
+    const d = S.cache["st:" + c.id], list = S.busy["sim" + c.id] || []; if (!d) return;
+    const T = {}; d.groups.forEach(g => g.rows.forEach(r => T[r.id] = r));
+    const ppg = id => { const r = T[id]; return r && r.j ? r.p / r.j : 1.35 };
+    const sim = lsGet(simKey(c.id, d.season)) || {};
+    list.forEach(e => { if (sim[e.id]) return; const h = ppg(e.home_id), a = ppg(e.away_id), sh = (h + .2) / (h + a + .4);
+      sim[e.id] = [poisson(2.7 * sh * 1.08), poisson(2.7 * (1 - sh) * .92)] });
+    lsSet(simKey(c.id, d.season), sim);
+  }
+
+  /* ---------- Simulador da F1 ---------- */
+  const PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  async function simF1HTML() {
+    const d = await cacheGet("st:f1"), ev = await evComp("f1");
+    if (!d || !(d.drivers || []).length) return noData({ sport: "f1" });
+    const rest = ev.filter(e => e.season === d.season && e.status !== "post");
+    if (!rest.length) return `<div class="sp-empty">🏁 A temporada ${d.season} da F1 acabou. O simulador da próxima abre quando o calendário for publicado e a primeira corrida acontecer.</div>
+      <h3 class="sp-h2">Classificação final ${d.season}</h3><div class="sp-tw"><table class="sp-tb"><tbody>${d.drivers.slice(0, 10).map(r => `<tr class="${r.pos === 1 ? "z1" : ""}"><td><b>${r.pos}</b></td><td class="l">${esc(r.name)}</td><td><b>${r.pts}</b></td></tr>`).join("")}</tbody></table></div>`;
+    const key = "sp-simf1:" + d.season, sim = lsGet(key) || {};
+    const D = {}; d.drivers.forEach(r => D[r.id] = { ...r, sp: r.pts }); const Tm = {}; d.teams.forEach(t => Tm[t.id] = { ...t, sp: t.pts });
+    rest.forEach(e => (sim[e.id] || []).forEach((id, i) => { if (id && D[id]) { D[id].sp += PTS[i] || 0; if (Tm[D[id].team_id]) Tm[D[id].team_id].sp += PTS[i] || 0 } }));
+    const dr = Object.values(D).sort((a, b) => b.sp - a.sp), tm = Object.values(Tm).sort((a, b) => b.sp - a.sp);
+    const opts = sel => `<option value="">—</option>` + d.drivers.map(r => `<option value="${r.id}"${r.id === sel ? " selected" : ""}>${esc(r.code || r.name)} · ${esc(r.name)}</option>`).join("");
+    return `<p class="muted sp-sub">Escolha o top 3 (ou o top 10 inteiro com 🎲) das ${rest.length} corridas que faltam. Pontos: 25-18-15-12-10-8-6-4-2-1 (sem sprint).</p>
+      <div class="sp-simbar"><button class="btn sm" data-sp-sim="f1auto">🎲 Simular o que falta</button><button class="btn ghost sm" data-sp-sim="f1clear">🧹 Limpar</button></div>
+      <div class="sp-evs">${rest.map(e => { const s = sim[e.id] || []; return `<div class="sp-race sim"><span class="sp-rd">${e.data.round}</span><div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)}</small></div><div class="sp-f1s">${[0, 1, 2].map(i => `<label>${["🥇", "🥈", "🥉"][i]}<select data-sp-f1="${e.id}:${i}">${opts(s[i])}</select></label>`).join("")}</div></div>` }).join("")}</div>
+      <div class="sp-two"><div><h3 class="sp-h2">Pilotos (projeção)</h3><div class="sp-tw"><table class="sp-tb"><tbody>${dr.slice(0, 12).map((r, i) => `<tr class="${i === 0 ? "z1" : ""}"><td><b>${i + 1}</b></td><td class="l">${esc(r.name)}</td><td><b>${r.sp}</b></td><td class="muted">${r.sp > r.pts ? "+" + (r.sp - r.pts) : ""}</td></tr>`).join("")}</tbody></table></div></div>
+        <div><h3 class="sp-h2">Equipes (projeção)</h3><div class="sp-tw"><table class="sp-tb"><tbody>${tm.map((r, i) => `<tr class="${i === 0 ? "z1" : ""}"><td><b>${i + 1}</b></td><td class="l">${esc(r.name)}</td><td><b>${r.sp}</b></td></tr>`).join("")}</tbody></table></div></div></div>`;
+  }
+  function simF1Auto() {
+    const d = S.cache["st:f1"], ev = S.ev.f1 || []; if (!d) return; const key = "sp-simf1:" + d.season, sim = lsGet(key) || {};
+    ev.filter(e => e.season === d.season && e.status !== "post").forEach(e => {
+      const cur = (sim[e.id] || []).slice(0, 3), pool = d.drivers.filter(r => !cur.includes(r.id)), out = cur.slice();
+      while (out.length < 10 && pool.length) { const w = pool.map(r => Math.pow((r.pts || 0) + 15, 1.6)), t = w.reduce((a, b) => a + b, 0); let x = Math.random() * t, k = 0; while ((x -= w[k]) > 0 && k < w.length - 1) k++; for (let i = 0; i < 10; i++) if (!out[i]) { out[i] = pool[k].id; break } pool.splice(k, 1) }
+      sim[e.id] = out;
+    });
+    lsSet(key, sim);
+  }
+
+  /* ---------- Palpite da temporada ---------- */
+  async function tempHTML(c) {
+    const ss = S.seasons.filter(s => s.comp === c.id).sort((a, b) => b.season - a.season);
+    if (!ss.length) return `<div class="sp-empty">Sem palpite de temporada para este campeonato por enquanto.</div>`;
+    let h = "";
+    for (const s of ss) {
+      const my = S.spicks[c.id + ":" + s.season], open = Date.parse(s.lock_at) > now() && !s.settled_at;
+      let teams = [], drivers = [];
+      if (c.sport === "f1") { const g = await cacheGet("f1:grid:" + s.season); drivers = g ? g.drivers : []; teams = g ? g.teams : [] }
+      else { const d = await cacheGet("st:" + c.id); if (d && d.season === s.season) teams = d.groups.flatMap(g => g.rows).map(r => ({ id: r.id, name: r.s || r.n })) }
+      teams.sort((a, b) => a.name.localeCompare(b.name));
+      const sel = (k, list, cur) => `<select data-sp-tp="${k}">${`<option value="">Escolha…</option>` + list.map(x => `<option value="${esc(x.id)}" data-n="${esc(x.name)}"${x.id === cur ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
+      const pts = c.sport === "f1" ? "Campeão de pilotos certo: 60 pontos · equipe campeã: 40 pontos" : "Campeão certo: 60 pontos e 30 Enzola Coins";
+      h += `<div class="sp-card" data-sp-season="${c.id}:${s.season}"><h3>🏆 ${esc(c.name)} ${esc(s.label)}</h3><p class="muted">${pts}. ${open ? `Palpites até ${new Date(s.lock_at).toLocaleDateString("pt-BR")}.` : s.settled_at ? "Temporada encerrada." : "Palpites fechados."}</p>`;
+      if (s.settled_at) h += `<p>Campeão: <b>${esc((s.winner && (s.winner.champ_n || s.winner.champ)) || "")}</b>${c.sport === "f1" && s.winner ? ` · Equipe: <b>${esc(s.winner.team_n || s.winner.team || "")}</b>` : ""}${my ? ` · seu palpite: ${esc(my.pick.champ_n || my.pick.champ)} (+${my.points || 0})` : ""}</p>`;
+      else if (open && (c.sport === "f1" ? drivers.length : teams.length)) h += `<div class="sp-tform">${c.sport === "f1" ? `<label>Piloto campeão ${sel("champ", drivers.map(x => ({ id: x.id, name: x.name })), my && my.pick.champ)}</label><label>Equipe campeã ${sel("team", teams, my && my.pick.team)}</label>` : `<label>Time campeão ${sel("champ", teams, my && my.pick.champ)}</label>`}<button class="btn sm" data-sp="tsave">Salvar palpite</button></div>${my ? `<p class="sp-ok">✅ Seu palpite: <b>${esc(my.pick.champ_n || my.pick.champ)}</b>${my.pick.team ? ` e <b>${esc(my.pick.team_n || my.pick.team)}</b>` : ""}</p>` : ""}`;
+      else if (open) h += `<p class="muted">📋 A lista de ${c.sport === "f1" ? "pilotos" : "times"} de ${esc(s.label)} ainda não saiu. O palpite abre assim que ela chegar.</p>`;
+      else if (my) h += `<p>Seu palpite: <b>${esc(my.pick.champ_n || my.pick.champ)}</b>. Resultado quando a temporada acabar.</p>`;
+      if (typeof hmAdm !== "undefined" && hmAdm && !s.settled_at && !open) h += `<div class="sp-adm"><small>Admin: encerrar a temporada</small>${c.sport === "f1" ? `${sel("wchamp", drivers.map(x => ({ id: x.id, name: x.name })))}${sel("wteam", teams)}` : sel("wchamp", teams)}<button class="btn ghost sm" data-sp="settle">Confirmar campeão</button></div>`;
+      h += `</div>`;
+    }
+    return h;
+  }
+
+  /* ---------- Palpites ---------- */
+  async function palpitesHTML() {
+    const from = new Date(Math.max(now(), START)).toISOString(), to = new Date(Math.max(now(), START) + 14 * 864e5).toISOString();
+    const [o, r] = await Promise.all([
+      sb.from("sp_events").select("*").eq("status", "pre").gte("starts_at", from).lte("starts_at", to).order("starts_at").limit(300),
+      sb.from("sp_events").select("*").in("id", Object.keys(S.picks).slice(-60).length ? Object.keys(S.picks).slice(-60) : ["-"]),
+    ]);
+    const open = (o.data || []).filter(e => Date.parse(e.starts_at) > now()), mine = (r.data || []).filter(e => e.status !== "pre").sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
+    const grid = {}; for (const e of open.filter(e => e.comp === "f1")) { const g = await cacheGet("f1:grid:" + e.season); grid[e.season] = g ? g.drivers : ((await cacheGet("st:f1")) || {}).drivers || [] }
+    const me = S.me || { pts: 0 }, has = typeof skinHas === "function" && skinHas("esportista");
+    const intro = `<div class="sp-rules"><div class="sp-skin"><img src="loja/h-esportista.webp" alt=""><div><b>Skin Enzola Esportista</b><small>${has ? "Você já tem! 🎉" : `Faça ${SKIN_PTS} pontos em palpites no ano.`}</small><i class="sp-bar"><b style="width:${Math.min(100, me.pts / SKIN_PTS * 100)}%"></b></i><small>${Math.min(me.pts, SKIN_PTS)}/${SKIN_PTS} pontos</small>${!has && me.pts >= SKIN_PTS ? `<button class="btn sm" data-sp="skin">🎁 Resgatar skin</button>` : ""}</div></div>
+      <details><summary>Como funciona a pontuação</summary><ul><li>⚽ <b>Placar exato</b>: 10 pontos e 10 moedas · <b>vencedor e saldo de gols</b>: 7 pontos · <b>só o vencedor (ou empate)</b>: 5 pontos.</li><li>🏎️ <b>F1</b>: cada piloto na posição certa do pódio vale 10 pontos, no pódio mas fora de ordem vale 4. Pódio perfeito vale 40.</li><li>🏆 <b>Temporada</b>: campeão certo vale 60 pontos (na F1, a equipe campeã vale mais 40).</li><li>Os palpites fecham na hora do jogo e abrem até 14 dias antes. As moedas caem sozinhas quando o resultado sai.</li></ul></details></div>`;
+    const pre = now() < START ? `<div class="sp-empty big">🗓️ <b>Os palpites começam na temporada 2027!</b><br>A partir de 1º de janeiro os jogos aparecem aqui conforme forem chegando perto. Enquanto isso, já dá pra fazer o <b>palpite da temporada</b> (em Campeonatos › Palpite da temporada), montar seu <b>Bolão</b> com os amigos e brincar no simulador.</div>` : "";
+    const fut = open.filter(e => e.comp !== "f1"), f1 = open.filter(e => e.comp === "f1");
+    const futH = fut.length ? byDate(fut, e => { const p = S.picks[e.id], c = comp(e.comp); return `<div class="sp-ev ppk"><small class="sp-cp">${c.emoji} ${esc(c.name)}</small><span class="sp-t h">${esc(e.home)}${logo(e.home_logo, e.home)}</span><span class="sp-in"><input inputmode="numeric" maxlength="2" data-sp-p="${e.id}:h" value="${p ? p.pick.h : ""}" aria-label="Gols ${esc(e.home)}"><i>×</i><input inputmode="numeric" maxlength="2" data-sp-p="${e.id}:a" value="${p ? p.pick.a : ""}" aria-label="Gols ${esc(e.away)}"></span><span class="sp-t a">${logo(e.away_logo, e.away)}${esc(e.away)}</span><small class="sp-ed">${fmtH(e.starts_at)} · ${left(e.starts_at)}${p ? " · ✅ salvo" : ""}</small></div>` }) : "";
+    const f1H = f1.map(e => { const p = S.picks[e.id], g = grid[e.season] || [], o_ = cur => `<option value="">—</option>` + g.map(x => `<option value="${x.id}"${x.id === cur ? " selected" : ""}>${esc(x.code || "")} ${esc(x.name)}</option>`).join("");
+      return `<div class="sp-race ppk"><span class="sp-rd">🏎️</span><div><b>${esc(e.home)}</b><small>${fmtD(e.starts_at)} ${fmtH(e.starts_at)} · ${left(e.starts_at)}${p ? " · ✅ salvo" : ""}</small></div><div class="sp-f1s">${[1, 2, 3].map(i => `<label>${["🥇", "🥈", "🥉"][i - 1]}<select data-sp-pf="${e.id}:${i}">${o_(p && p.pick["p" + i])}</select></label>`).join("")}</div></div>` }).join("");
+    const minH = mine.length ? `<h3 class="sp-h2">Seus palpites recentes</h3><div class="sp-evs">${mine.slice(0, 20).map(e => { const p = S.picks[e.id]; return `<div class="sp-ev done"><small class="sp-cp">${comp(e.comp).emoji} ${fmtD(e.starts_at)}</small><span class="sp-t h">${esc(e.home)}</span><b class="sp-sc">${e.comp === "f1" ? "🏁" : `${e.hs ?? "-"} × ${e.as_ ?? "-"}`}</b><span class="sp-t a">${esc(e.away || "")}</span><small class="sp-ed">seu palpite: ${e.comp === "f1" ? "pódio" : `${p.pick.h}×${p.pick.a}`} · ${p.points == null ? "aguardando" : `<b class="${p.points ? "sp-g" : ""}">+${p.points} pts${p.coins ? ` · +${p.coins} 🪙` : ""}</b>`}</small></div>` }).join("")}</div>` : "";
+    return `${intro}${pre}${futH || f1H ? `<h3 class="sp-h2">Abertos para palpite</h3>${f1H}${futH}` : now() >= START ? `<p class="muted">Nenhum jogo aberto para palpite agora. Os jogos aparecem até 14 dias antes.</p>` : ""}${minH}`;
+  }
+
+  /* ---------- Bolão ---------- */
+  async function bolaoHTML() {
+    if (S.leagues == null) { const { data } = await sb.rpc("sp_my_leagues"); S.leagues = data || [] }
+    let join = "";
+    if (S.join) {
+      const { data } = await sb.rpc("sp_league_info", { p_code: S.join });
+      join = data ? `<div class="sp-card sp-join"><h3>👥 Convite para o bolão <b>${esc(data.name)}</b></h3><p class="muted">${data.members} ${data.members === 1 ? "participante" : "participantes"}</p>${data.in ? `<p class="sp-ok">✅ Você já está nesse bolão.</p>` : `<button class="btn" data-sp="join" data-code="${esc(data.code)}">Entrar no bolão</button>`}</div>` : `<div class="sp-empty">Convite inválido ou bolão apagado.</div>`;
+    }
+    const scopes = [["amigos", "👫 Amigos"], ["geral", "🌎 Geral"], ...S.leagues.map(l => ["liga:" + l.id, "🏆 " + l.name])];
+    if (!scopes.some(s => s[0] === S.rk)) S.rk = "amigos";
+    const [sc, lid] = S.rk.split(":");
+    const { data, error } = await sb.rpc("sp_rank", { p_scope: sc, p_league: lid || null, p_year: null });
+    const rows = error ? [] : (data || []);
+    if (typeof loadProfiles === "function") await loadProfiles(rows.map(r => r.user_id));
+    const lg = lid && S.leagues.find(l => l.id === lid);
+    const link = lg ? `${location.origin}${location.pathname}#esportes/liga/${lg.code}` : "";
+    const table = rows.length ? `<div class="sp-tw"><table class="sp-tb sp-rk"><thead><tr><th>#</th><th class="l">Jogador</th><th>Pontos</th><th>Exatos</th><th class="hm">Palpites</th></tr></thead><tbody>${rows.map((r, i) => { const p = r.user_id === user.id ? { nickname: nick(), avatar: profile && profile.avatar } : (pOf(r.user_id) || {});
+      return `<tr class="${r.user_id === user.id ? "me" : ""}"><td><b>${i < 3 && r.pts > 0 ? ["🥇", "🥈", "🥉"][i] : i + 1}</b></td><td class="l"><span class="sp-tm"><span class="av xs">${avatar(p.avatar)}</span>${esc(p.nickname || p.username || "jogador")}${r.user_id === user.id ? " (você)" : ""}</span></td><td><b>${r.pts}</b></td><td>${r.exatos}</td><td class="hm">${r.palpites}</td></tr>` }).join("")}</tbody></table></div>`
+      : `<div class="sp-empty">${now() < START ? "O ranking começa em 2027, junto com os palpites. 🏁" : "Ninguém pontuou ainda. Faça seus palpites! 🎯"}</div>`;
+    return `${join}<div class="sp-chips">${scopes.map(([k, n]) => `<button class="${S.rk === k ? "on" : ""}" data-sp-rk="${esc(k)}">${esc(n)}</button>`).join("")}</div>
+      ${lg ? `<div class="sp-lgbar"><span>Código <b>${esc(lg.code)}</b> · ${lg.members} ${lg.members === 1 ? "participante" : "participantes"}</span><button class="btn sm" data-sp="share" data-link="${esc(link)}" data-name="${esc(lg.name)}">📤 Convidar</button><button class="btn ghost sm" data-sp="copy" data-link="${esc(link)}">📋 Copiar link</button><button class="btn ghost sm" data-sp="leave" data-id="${lg.id}">Sair</button></div>` : ""}
+      ${table}
+      <div class="sp-card"><h3>➕ Criar um bolão</h3><p class="muted">Dispute com a família, a turma da escola ou os amigos do grupo. Quem tiver o link entra.</p><div class="sp-new"><input id="sp-lgname" maxlength="40" placeholder="Nome do bolão (ex.: Bolão da Família)"><button class="btn" data-sp="create">Criar</button></div>
+        <div class="sp-new"><input id="sp-lgcode" maxlength="6" placeholder="Tem um código? Ex.: A1B2C3" autocapitalize="characters"><button class="btn ghost" data-sp="code">Entrar</button></div></div>`;
+  }
+
+  /* ---------------- ações ---------------- */
+  const pend = {};
+  async function savePick(eid, pick, el) {
+    clearTimeout(pend[eid]); pend[eid] = setTimeout(async () => {
+      const { data, error } = await sb.rpc("sp_pick", { p_event: eid, p_pick: pick });
+      if (error) return err(error);
+      if (data) S.picks[eid] = { ...(S.picks[eid] || {}), event_id: eid, pick: data, points: null };
+      const ed = el && el.closest(".sp-ev,.sp-race") && el.closest(".sp-ev,.sp-race").querySelector(".sp-ed,small"); if (ed && !/salvo/.test(ed.textContent)) ed.textContent += " · ✅ salvo";
+      toast("✅ Palpite salvo");
+    }, 500);
+  }
+  document.addEventListener("input", e => {
+    const t = e.target; if (!root || !root.contains(t)) return;
+    if (t.dataset.spP) {
+      t.value = t.value.replace(/\D/g, "").slice(0, 2); const eid = t.dataset.spP.slice(0, t.dataset.spP.lastIndexOf(":")), box = t.closest(".sp-in"), [h, a] = [...box.querySelectorAll("input")].map(i => i.value);
+      if (h !== "" && a !== "") savePick(eid, { h: +h, a: +a }, t);
+      else if (t.value !== "") { const o = [...box.querySelectorAll("input")].find(i => i !== t && i.value === ""); if (o && t.value.length) o.focus() }
+    } else if (t.dataset.spS) {
+      t.value = t.value.replace(/\D/g, "").slice(0, 2); const eid = t.dataset.spS.slice(0, t.dataset.spS.lastIndexOf(":")), c = comp(S.comp), d = S.cache["st:" + c.id], key = simKey(c.id, d.season), sim = lsGet(key) || {};
+      const box = t.closest(".sp-in"), [h, a] = [...box.querySelectorAll("input")].map(x => x.value);
+      if (h !== "" && a !== "") sim[eid] = [+h, +a]; else delete sim[eid]; lsSet(key, sim);
+      clearTimeout(pend.sim); pend.sim = setTimeout(() => { const f = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.spS; render().then(() => { if (f) { const x = root.querySelector(`[data-sp-s="${f}"]`); if (x) x.focus() } }) }, 900);
+    }
+  });
+  document.addEventListener("change", e => {
+    const t = e.target; if (!root || !root.contains(t)) return;
+    if (t.dataset.spPf) { const eid = t.dataset.spPf.slice(0, t.dataset.spPf.lastIndexOf(":")), box = t.closest(".sp-f1s"), v = [...box.querySelectorAll("select")].map(s => s.value); if (v.every(Boolean)) { if (new Set(v).size < 3) return toast("Escolha 3 pilotos diferentes"); savePick(eid, { p1: v[0], p2: v[1], p3: v[2] }, t) } }
+    else if (t.dataset.spF1) { const eid = t.dataset.spF1.slice(0, t.dataset.spF1.lastIndexOf(":")), i = t.dataset.spF1.slice(t.dataset.spF1.lastIndexOf(":") + 1), d = S.cache["st:f1"], key = "sp-simf1:" + d.season, sim = lsGet(key) || {}; const a = (sim[eid] || []).slice(0, 3); a[+i] = t.value; sim[eid] = a; lsSet(key, sim); render() }
+  });
+  document.addEventListener("click", async e => {
+    if (!root || !document.body.contains(root)) return; let b;
+    if ((b = e.target.closest("[data-sp-tab]"))) { S.tab = b.dataset.spTab; S.join = null; const h = S.tab === "camp" ? "esportes" : "esportes/" + S.tab; if (location.hash.slice(1) === h) render(); else location.hash = h; return }
+    if (!root.contains(e.target)) return;
+    if ((b = e.target.closest("[data-sp-comp]"))) { S.comp = b.dataset.spComp; lsSet("sp-comp", S.comp); S.simRd = null; return render() }
+    if ((b = e.target.closest("[data-sp-view]"))) { S.view = b.dataset.spView; return render() }
+    if ((b = e.target.closest("[data-sp-f1v]"))) { S.f1v = b.dataset.spF1v; return render() }
+    if ((b = e.target.closest("[data-sp-simrd]"))) { const v = b.dataset.spSimrd; S.simRd = /^\d+$/.test(v) ? +v : v; return render() }
+    if ((b = e.target.closest("[data-sp-rk]"))) { S.rk = b.dataset.spRk; return render() }
+    if ((b = e.target.closest("[data-sp-sim]"))) {
+      const a = b.dataset.spSim, c = comp(S.comp);
+      if (a === "auto") simAuto(c); else if (a === "clear") { const d = S.cache["st:" + c.id]; if (d) lsSet(simKey(c.id, d.season), {}) }
+      else if (a === "f1auto") simF1Auto(); else if (a === "f1clear") { const d = S.cache["st:f1"]; if (d) lsSet("sp-simf1:" + d.season, {}) }
+      return render();
+    }
+    if ((b = e.target.closest("[data-sp]"))) {
+      const a = b.dataset.sp;
+      if (a === "tsave") {
+        const card = b.closest("[data-sp-season]"), [cid, season] = card.dataset.spSeason.split(":"), g = k => card.querySelector(`[data-sp-tp="${k}"]`);
+        const ch = g("champ"), tm = g("team"); if (!ch || !ch.value) return toast("Escolha o campeão"); if (tm && !tm.value) return toast("Escolha a equipe campeã");
+        const pick = { champ: ch.value, champ_n: ch.selectedOptions[0].dataset.n }; if (tm) Object.assign(pick, { team: tm.value, team_n: tm.selectedOptions[0].dataset.n });
+        const { data, error } = await sb.rpc("sp_season_pick", { p_comp: cid, p_season: +season, p_pick: pick }); if (error) return err(error);
+        S.spicks[cid + ":" + season] = { comp: cid, season: +season, pick: data }; toast("🏆 Palpite da temporada salvo!"); return render();
+      }
+      if (a === "settle") {
+        const card = b.closest("[data-sp-season]"), [cid, season] = card.dataset.spSeason.split(":"), ch = card.querySelector('[data-sp-tp="wchamp"]'), tm = card.querySelector('[data-sp-tp="wteam"]');
+        if (!ch || !ch.value) return toast("Escolha o campeão");
+        const w = { champ: ch.value, champ_n: ch.selectedOptions[0].dataset.n }; if (tm && tm.value) Object.assign(w, { team: tm.value, team_n: tm.selectedOptions[0].dataset.n });
+        const { data, error } = await sb.rpc("sp_season_settle", { p_comp: cid, p_season: +season, p_winner: w }); if (error) return err(error);
+        toast(`Temporada encerrada · ${data} palpites conferidos`); S.loaded = false; return render();
+      }
+      if (a === "create") { const n = ($("#sp-lgname") || {}).value || ""; const { data, error } = await sb.rpc("sp_league_create", { p_name: n.trim() }); if (error) return err(error); S.leagues = null; S.rk = "liga:" + data.id; toast("🏆 Bolão criado! Agora é só convidar."); return render() }
+      if (a === "code") { const c = (($("#sp-lgcode") || {}).value || "").trim().toUpperCase(); if (c.length < 6) return toast("Digite o código de 6 letras"); location.hash = "esportes/liga/" + c; return }
+      if (a === "join") { const { data, error } = await sb.rpc("sp_league_join", { p_code: b.dataset.code }); if (error) return err(error); S.leagues = null; S.join = null; S.rk = "liga:" + data.id; toast(`👥 Você entrou no bolão ${data.name}!`); location.hash = "esportes/bolao"; return }
+      if (a === "leave") { if (!confirm("Sair deste bolão?")) return; const { error } = await sb.rpc("sp_league_leave", { p_id: b.dataset.id }); if (error) return err(error); S.leagues = null; S.rk = "amigos"; return render() }
+      if (a === "copy") { navigator.clipboard && navigator.clipboard.writeText(b.dataset.link).then(() => toast("📋 Link copiado!"), () => toast(b.dataset.link)); return }
+      if (a === "share") { const t = `Entra no meu bolão "${b.dataset.name}" no Jogos Enzola! ⚽🏎️ Palpites do Brasileirão, Champions e F1: ${b.dataset.link}`; if (navigator.share) navigator.share({ title: b.dataset.name, text: t }).catch(() => { }); else window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); return }
+      if (a === "skin") { const r = await walletCall("wallet_claim_skin", { p_id: "esportista" }); if (!r) return; try { lg = lg || lgLoad(); lg.skins = { ...(lg.skins || {}), esportista: true }; lsSet(lgKey(), lg) } catch (er) { } toast("🎉 Skin Enzola Esportista liberada! Equipe em Editar perfil › Pacotes."); return render() }
+    }
+  });
+
+  window.spRender = function (arg) {
+    arg = arg || ""; const [a, b] = arg.split("/");
+    S.join = null;
+    if (a === "liga" && b) { S.tab = "bolao"; S.join = b.toUpperCase() }
+    else if (a === "palpites" || a === "bolao") S.tab = a;
+    else S.tab = "camp";
+    render();
+  };
+})();

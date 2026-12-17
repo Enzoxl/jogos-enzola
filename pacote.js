@@ -10,6 +10,7 @@ const PK_TOOLS = [
   { id: "pedia", e: "🔎", n: "Enzolapédia", d: "Pesquise qualquer coisa: sites, vídeos, imagens, notícias e receitas.", c1: "#f59e0b", c2: "#ea580c" },
   { id: "conv", e: "📄", n: "Conversor de arquivos", d: "PDF, Word e imagens: juntar, dividir, girar, comprimir e converter.", c1: "#ef4444", c2: "#991b1b" },
   { id: "editor", e: "🎬", n: "Estúdio de foto e vídeo", d: "Filtros, cortes, textos, figurinhas e cortar vídeos.", c1: "#a855f7", c2: "#6d28d9" },
+  { id: "pc", e: "🖥️", n: "Montador de PC", d: "Monte seu PC peça por peça: preço, compatibilidade, FPS nos jogos e montagem passo a passo.", c1: "#06b6d4", c2: "#1e3a8a" },
   { id: "camp", e: "🏆", n: "Criador de Campeonato", d: "Pontos corridos, mata-mata ou grupos estilo Copa, com tabela, chave e placares.", c1: "#eab308", c2: "#15803d" },
   { id: "sorteio", e: "🎲", n: "Sorteador", d: "Sorteie nomes, números, times, dado e moeda.", c1: "#10b981", c2: "#047857" },
   { id: "calc", e: "🧮", n: "Calculadora", d: "Normal, científica, financeira (juros, financiamento, parcelado), conversor e porcentagens.", c1: "#64748b", c2: "#334155" },
