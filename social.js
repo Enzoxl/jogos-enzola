@@ -201,10 +201,11 @@ const NTXT = {
   transfer: n => { const w = `<b>${esc(pName(pOf(n.actor)))}</b>`, e = n.payload && n.payload.ev; return e === "accept" ? `${w} aceitou sua proposta 🎉` : e === "decline" ? `${w} recusou sua proposta` : e === "trade" ? `${w} propôs uma troca de fotos 🔁` : `${w} enviou um presente pra você 🎁` },
   ring: n => `<b>${esc((n.payload && n.payload.who) || pName(pOf(n.actor)))}</b> ${n.payload && n.payload.video ? "fez uma chamada de vídeo" : "te ligou"} 📞`,
   pix: n => { const P = n.payload || {}, c = P.coins || 0, u = P.user ? "@" + P.user : pName(pOf(n.actor)); return `<span class="nt-pix"><b>Pix recebido</b><span>Pix no valor de <strong>${c} ${c === 1 ? "Enzola Coin" : "Enzola Coins"}</strong> recebido de <strong>${esc(u)}</strong>.</span>${P.msg ? `<span class="nnote">“${esc(P.msg)}”</span>` : ""}</span>` },
+  aviso: n => { const P = n.payload || {}; return `<span class="nt-pix"><b>${esc(P.title || "Jogos Enzola")}</b><span>${esc(P.body || "")}</span></span>` },
   call: n => `<b>${esc((n.payload && n.payload.who) || pName(pOf(n.actor)))}</b> entrou numa call no grupo <b>${esc((n.payload && n.payload.name) || "")}</b> 🎧`,
   duel: n => { const w = `<b>${esc(pName(pOf(n.actor)))}</b>`, e = n.payload && n.payload.ev; return e === "accept" ? `${w} aceitou seu duelo de cartas ⚔️` : e === "decline" ? `${w} recusou seu duelo de cartas` : `${w} desafiou você pro Duelo de Cartas ⚔️` },
 };
-const NICON = { ring: "phone", pix: "gift", call: "headset", poke: "hand", suggest: "gift", message: "message", friend_request: "userplus", friend_accept: "users", tag: "userplus", like: "heart", comment: "message", duel: "layers", transfer: "gift" };
+const NICON = { aviso: "bell", ring: "phone", pix: "gift", call: "headset", poke: "hand", suggest: "gift", message: "message", friend_request: "userplus", friend_accept: "users", tag: "userplus", like: "heart", comment: "message", duel: "layers", transfer: "gift" };
 function nActions(n) {
   const a = n.actor;
   if (n.kind === "poke") return `<button class="btn ghost sm" data-fr="poke" data-id="${a}">${ic("hand")}Cutucar de volta</button>`;
@@ -236,7 +237,7 @@ function updateBell() {
 function renderNotifs() {
   const el = $("#npanel");
   el.innerHTML = `<div class="np-h"><b>Notificações</b>${fr.notifs.some(n => !n.read_at) ? `<button class="link" data-nt="readall">Marcar todas como lidas</button>` : ""}</div>${pushPromo()}
-    <div class="np-list">${fr.notifs.length ? fr.notifs.map(n => `<div class="nt ${n.read_at ? "" : "new"}"><span class="av xs">${avatar(pOf(n.actor).avatar)}</span><span class="nt-ic ${n.kind}">${ic(NICON[n.kind] || "bell")}</span>
+    <div class="np-list">${fr.notifs.length ? fr.notifs.map(n => `<div class="nt ${n.read_at ? "" : "new"}"><span class="av xs">${n.kind === "aviso" ? `<img src="${esc((n.payload && n.payload.img) || "hipopotamo.webp")}" alt="">` : avatar(pOf(n.actor).avatar)}</span><span class="nt-ic ${n.kind}">${ic(NICON[n.kind] || "bell")}</span>
       <div class="nt-b"><p>${(NTXT[n.kind] || (() => ""))(n)}</p>${n.kind === "suggest" && n.payload.cover_url ? `<span class="nt-cover"><img alt="" referrerpolicy="no-referrer" loading="lazy" src="${esc(n.payload.cover_url)}"></span>` : ""}<time>${rel(n.created_at)}</time><div class="nt-a">${nActions(n)}</div></div></div>`).join("")
       : `<div class="empty" style="padding:28px 16px"><b>Nada por aqui</b>Cutucadas, sugestões e mensagens dos amigos aparecem aqui.</div>`}</div>`;
 }
@@ -259,6 +260,7 @@ async function onNotif(n) {
   const txt = { poke: `${who} cutucou você! 👉`, suggest: `${who} sugeriu ${n.payload && n.payload.name || "um jogo"} para você`, message: `Nova mensagem de ${who}`, friend_request: `${who} quer ser seu amigo`, friend_accept: `${who} aceitou seu pedido de amizade`, tag: `${who} marcou você`, like: `${who} curtiu sua publicação`, transfer: n.payload && n.payload.ev === "accept" ? `${who} aceitou sua proposta 🎉` : n.payload && n.payload.ev === "decline" ? `${who} recusou sua proposta` : n.payload && n.payload.ev === "trade" ? `${who} propôs uma troca de fotos 🔁` : `${who} enviou um presente pra você 🎁`, duel: n.payload && n.payload.ev === "accept" ? `${who} aceitou seu duelo de cartas ⚔️` : n.payload && n.payload.ev === "decline" ? `${who} recusou o duelo` : `${who} desafiou você pro Duelo de Cartas ⚔️`, comment: `${who} comentou na sua publicação` }[n.kind];
   if (n.kind === "message" && chat && chat.uid === n.actor && $("#chat-list")) return;
   if (n.kind === "ring") { if (typeof lgIncoming === "function") lgIncoming(n.actor, n.payload && n.payload.video, n.created_at); return }
+  if (n.kind === "aviso") { const P = n.payload || {}; toast(`${P.title || ""} ${P.body || ""}`.trim()); return }
   if (n.kind === "pix") { pixPop(n); if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() }); return }
   if (txt) { toast(txt); sysNotify("Jogos Enzola", txt) }
   if (n.kind === "transfer" && typeof xfLoad === "function") xfLoad();
