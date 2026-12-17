@@ -17,6 +17,10 @@ const TL_TPL = [
   { id: "esportes", n: "Esportes", i: "⚽", items: "⚽ Futebol|🏀 Basquete|🎾 Tênis|🏐 Vôlei|🏊 Natação|🏈 Futebol americano|🥊 Boxe|🏎️ Automobilismo|🏓 Tênis de mesa|⛸️ Patinação|🏋️ Musculação|🚴 Ciclismo|🏉 Rúgbi|⚾ Beisebol|🥋 Judô|🛹 Skate|🏄 Surfe|🎯 Dardos|🏹 Arco e flecha|⛳ Golfe|🤾 Handebol|🏒 Hóquei|⛷️ Esqui|🏂 Snowboard|🤸 Ginástica|🏃 Atletismo|🏃 Maratona|🦘 Salto com vara|🥅 Futsal|🤼 MMA|🥋 Jiu-jitsu|🥋 Karatê|🥋 Taekwondo|🕺 Capoeira|🤺 Esgrima|🚣 Remo|🛶 Canoagem|⛵ Vela|🤿 Mergulho|🧗 Escalada|🤸 Parkour|🎳 Boliche|🎱 Sinuca|♟️ Xadrez|🎮 E-sports|🏸 Badminton|🤽 Polo aquático|🏏 Críquete|🎣 Pesca|🏇 Equitação|🏊 Triatlo|🏋️ Crossfit|🧘 Yoga|🏐 Vôlei de praia|⚽ Futevôlei|🪁 Peteca", more: "🛼 Patins|🏹 Tiro com arco|🔫 Tiro esportivo|🏌️ Minigolfe|🏓 Padel|🎾 Beach tennis|🚵 Mountain bike|🛷 Trenó|🥌 Curling|🤿 Snorkel|🪂 Paraquedismo|🪂 Parapente|🚤 Jet ski|🏍️ Motocross|🏁 Fórmula 1|🧗 Boulder|🥏 Frisbee|🪃 Bumerangue|🎽 Corrida de rua|🧑‍🦽 Paralimpíadas" },
   { id: "frutas", n: "Frutas", i: "🍓", items: "🍎 Maçã|🍌 Banana|🍇 Uva|🍓 Morango|🍉 Melancia|🍍 Abacaxi|🥭 Manga|🍑 Pêssego|🍊 Laranja|🥝 Kiwi|🍒 Cereja|🍋 Limão|🥥 Coco|🍐 Pera|🫐 Mirtilo|🍈 Melão|🥑 Abacate|🍅 Tomate|🍏 Maçã verde|🍋 Limão siciliano|🍒 Acerola|🥣 Açaí|🍐 Goiaba|🍊 Caju|🍇 Jabuticaba|🍋 Maracujá|🍒 Pitanga|🍈 Graviola|🍈 Cupuaçu|🍈 Jaca|🍒 Lichia|🍓 Framboesa|🫐 Amora|🍇 Figo|🍎 Romã|🍋 Tamarindo|⭐ Carambola|🍉 Pitaya|🍅 Caqui|🍑 Ameixa|🍑 Damasco|🍊 Tangerina|🍊 Mexerica|🍌 Banana-prata|🍇 Uva verde|🍑 Nectarina|🍋 Cajá|🍈 Mamão|🍎 Maçã gala|🍎 Maçã fuji|🍐 Pera williams|🥭 Manga rosa|🍍 Abacaxi pérola", more: "🍈 Melão cantaloupe|🍓 Morango silvestre|🫒 Azeitona|🍊 Laranja-lima|🍋 Limão taiti|🥭 Manga espada|🥝 Kiwi dourado|🍇 Uva passa|🍎 Maçã do amor|🥥 Água de coco|🍈 Fruta-do-conde|🍒 Cereja do bolo|🍓 Morango do amor|🍌 Banana split|🍍 Piña colada|🍉 Melancia sem semente" },
 ];
+/* onde a tier list personalizada aparece: na aba Jogos › Tier List (padrão) ou na ferramenta "Criador de Tier List" (tlHost) */
+let tlHost = null;
+const tlView = () => tlHost ? tlHost.view : $("#tl-view");
+const tlRerender = () => tlHost ? tlHost.render() : renderTier();
 let tl = { loaded: false, loading: false, lists: [], cur: null, sel: null, drag: null, timer: null, busy: false };
 const TL_EN = Object.fromEntries("Cachorro=dog|Gato=cat|Leão=lion|Elefante=elephant|Pinguim=penguin|Raposa=fox|Panda=panda|Golfinho=dolphin|Girafa=giraffe|Tartaruga=turtle|Coruja=owl|Polvo=octopus|Hipopótamo=hippopotamus|Canguru=kangaroo|Coelho=rabbit|Tubarão=shark|Águia=eagle|Urso=bear|Borboleta=butterfly|Cavalo=horse|Macaco=monkey|Jacaré=alligator|Arara=macaw|Lobo=wolf|Cobra=snake|Ouriço=hedgehog|Lontra=otter|Sapo=frog|Preguiça=sloth|Tigre=tiger|Zebra=zebra|Rinoceronte=rhinoceros|Camelo=camel|Vaca=cow|Porco=pig|Ovelha=sheep|Cabra=goat|Galo=rooster|Pato=duck|Cisne=swan|Flamingo=flamingo|Pavão=peacock|Baleia=whale|Foca=seal|Caranguejo=crab|Lagosta=lobster|Abelha=bee|Formiga=ant|Morcego=bat|Coala=koala|Onça=jaguar|Esquilo=squirrel|Gorila=gorilla|Veado=deer|Orangotango=orangutan|Dromedário=dromedary|Javali=wild boar|Texugo=badger|Gambá=skunk|Castor=beaver|Peru=turkey bird|Pomba=dove|Dodô=dodo|Baiacu=pufferfish|Peixe=fish|Lula=squid|Caracol=snail|Escorpião=scorpion|Aranha=spider|Grilo=cricket insect|Joaninha=ladybug|Lagarto=lizard|Dragão=komodo dragon|T-Rex=dinosaur|Brontossauro=dinosaur|Bisão=bison|Rato=mouse|Hamster=hamster|Lhama=llama|Poodle=poodle|Gato preto=black cat|Tigre-de-bengala=bengal tiger|Maçã=apple|Banana=banana|Uva=grapes|Morango=strawberry|Melancia=watermelon|Abacaxi=pineapple|Manga=mango|Pêssego=peach|Laranja=orange fruit|Kiwi=kiwi fruit|Cereja=cherry|Limão=lemon|Coco=coconut|Pera=pear|Mirtilo=blueberry|Melão=melon|Abacate=avocado|Tomate=tomato|Maçã verde=green apple|Limão siciliano=lemon|Acerola=acerola|Açaí=acai|Goiaba=guava|Caju=cashew fruit|Jabuticaba=jabuticaba|Maracujá=passion fruit|Pitanga=pitanga|Graviola=soursop|Cupuaçu=cupuacu|Jaca=jackfruit|Lichia=lychee|Framboesa=raspberry|Amora=blackberry|Figo=fig|Romã=pomegranate|Tamarindo=tamarind|Carambola=star fruit|Pitaya=dragon fruit|Caqui=persimmon|Ameixa=plum|Damasco=apricot|Tangerina=tangerine|Mexerica=mandarin|Banana-prata=banana|Uva verde=green grapes|Nectarina=nectarine|Cajá=yellow mombin|Mamão=papaya|Maçã gala=red apple|Maçã fuji=apple|Pera williams=pear|Manga rosa=mango|Abacaxi pérola=pineapple|Melão cantaloupe=cantaloupe|Morango silvestre=wild strawberry|Azeitona=olive|Laranja-lima=orange|Limão taiti=lime|Manga espada=mango|Kiwi dourado=golden kiwi|Uva passa=raisins|Maçã do amor=candy apple|Água de coco=coconut water|Fruta-do-conde=sugar apple|Cereja do bolo=cherry cake|Morango do amor=chocolate strawberry|Banana split=banana split|Piña colada=pina colada|Melancia sem semente=watermelon|Pizza=pizza|Hambúrguer=hamburger|Sushi=sushi|Macarrão=pasta|Taco=tacos|Batata frita=french fries|Chocolate=chocolate|Sorvete=ice cream|Salada=salad|Frango frito=fried chicken|Panqueca=pancakes|Donut=donut|Pastel=fried pastry|Bolo=cake|Pipoca=popcorn|Sanduíche=sandwich|Cachorro-quente=hot dog|Curry=curry|Croissant=croissant|Lámen=ramen|Queijo=cheese|Bacon=bacon|Biscoito=cookies|Feijoada=feijoada|Arroz=rice|Bife=steak|Churrasco=barbecue|Coxinha=chicken croquette|Brigadeiro=chocolate truffle|Pão de queijo=cheese bread|Tapioca=tapioca|Lasanha=lasagna|Estrogonofe=stroganoff|Omelete=omelette|Pudim=flan|Torta=pie|Cupcake=cupcake|Waffle=waffle|Sopa=soup|Kebab=kebab|Burrito=burrito|Nachos=nachos|Temaki=sushi roll|Empada=pie|Paçoca=peanut candy|Milkshake=milkshake|Refrigerante=soda|Suco=juice|Café=coffee|Pão francês=bread|Camarão=shrimp|Espetinho=skewers|Purê=mashed potatoes|Cenoura=carrot|Brócolis=broccoli|Strogonoff de cogumelo=mushroom|Batata-doce=sweet potato|Milho=corn|Ovo cozido=boiled egg|Mel=honey|Pirulito=lollipop|Mochi=mochi|Onigiri=onigiri|Marmita=lunch box|Bolo de lua=mooncake|Raspadinha=shaved ice|Picolé=popsicle|Biscoito da sorte=fortune cookie|Pão sírio=pita bread|Pretzel=pretzel|Bagel=bagel|Falafel=falafel|Enlatados=canned food|Molho de tomate=tomato sauce|Alho=garlic|Cebola=onion|Pimenta=chili pepper|Pepino=cucumber|Berinjela=eggplant|Futebol=soccer|Basquete=basketball|Tênis=tennis|Vôlei=volleyball|Natação=swimming|Futebol americano=american football|Boxe=boxing|Automobilismo=motorsport|Tênis de mesa=table tennis|Patinação=ice skating|Musculação=weightlifting|Ciclismo=cycling|Rúgbi=rugby|Beisebol=baseball|Judô=judo|Skate=skateboard|Surfe=surfing|Dardos=darts|Arco e flecha=archery|Golfe=golf|Handebol=handball|Hóquei=hockey|Esqui=skiing|Snowboard=snowboarding|Ginástica=gymnastics|Atletismo=athletics track|Maratona=marathon|Salto com vara=pole vault|Futsal=futsal|MMA=mma fighting|Jiu-jitsu=jiu jitsu|Karatê=karate|Taekwondo=taekwondo|Capoeira=capoeira|Esgrima=fencing|Remo=rowing|Canoagem=canoeing|Vela=sailing|Mergulho=scuba diving|Escalada=rock climbing|Parkour=parkour|Boliche=bowling|Sinuca=snooker|Xadrez=chess|E-sports=esports gaming|Badminton=badminton|Polo aquático=water polo|Críquete=cricket sport|Pesca=fishing|Equitação=horse riding|Triatlo=triathlon|Crossfit=crossfit|Yoga=yoga|Vôlei de praia=beach volleyball|Futevôlei=footvolley|Peteca=shuttlecock|Patins=roller skates|Tiro com arco=archery|Tiro esportivo=shooting sport|Minigolfe=mini golf|Padel=padel|Beach tennis=beach tennis|Mountain bike=mountain biking|Trenó=sled|Curling=curling|Snorkel=snorkeling|Paraquedismo=skydiving|Parapente=paragliding|Jet ski=jet ski|Motocross=motocross|Fórmula 1=formula 1|Boulder=bouldering|Frisbee=frisbee|Bumerangue=boomerang|Corrida de rua=running|Paralimpíadas=paralympic".split("|").map(x => x.split("=")));   // nome em inglês: a Pixabay acerta bem mais assim
 const TL_CAT = { animais: "animals", comidas: "food", frutas: "food", esportes: "sports" };
@@ -44,7 +48,7 @@ async function tlLoad(force) {
   function normalize(d) { d = d && typeof d === "object" ? d : {}; const items = Array.isArray(d.items) ? d.items.slice(0, TL_MAX_ITEMS) : []; const tp = TL_TPL.find(t => t.id === d.tpl);
     if (tp && !tp.np) for (const i of items) if (i.t === "emoji") { if (d.pv !== 2) { i.u = null; i.s = 0; i.f = 1; i.e = TL_EN[i.n] || "" } else if (i.s === undefined && !i.u) i.f = 1 }
     return { theme: TL_THEMES[d.theme] ? d.theme : "escuro", tpl: d.tpl || "", qs: d.qs !== undefined ? d.qs : (TL_Q[d.tpl] || ""), pv: 2, cat: TL_CAT[d.tpl] || "", more: !!d.more, rows: Array.isArray(d.rows) && d.rows.length ? d.rows.slice(0, 12) : tlRowsFor(TL_THEMES.escuro), items } }
-  if (tab === "tier") renderTier();
+  if (tlHost) tlHost.render(); else if (tab === "tier") renderTier();
 }
 function tlSaveSoon() { clearTimeout(tl.timer); tl.timer = setTimeout(tlSaveNow, 800) }
 async function tlSaveNow() {
@@ -56,28 +60,17 @@ window.addEventListener("pagehide", () => { if (tl.timer) tlSaveNow() });
 
 /* chamado no começo de renderTier(); devolve true quando a lista personalizada está na tela */
 function tlHook() {
-  const sec = $("#tier"); if (!sec) return false;
-  if (tl.uid !== (user && user.id)) tl = { loaded: false, loading: false, lists: [], cur: null, sel: null, drag: null, timer: null, busy: false, uid: user && user.id };
-  if (!tl.loaded) tlLoad();
-  const custom = !!tl.cur && !!tlList(); if (!custom) tl.cur = null;
-  const bar = $("#tl-bar");
-  bar.innerHTML = `<button class="chip" data-tl="go:" aria-pressed="${!custom}">🎮 Jogos</button>` +
-    tl.lists.map(l => `<button class="chip" data-tl="go:${l.id}" aria-pressed="${l.id === tl.cur}">${esc(l.title)}</button>`).join("") +
-    `<button class="btn sm tl-create" data-tl="new">${ic("plus")}Criar tierlist personalizada</button>`;
-  for (const s of [".tier-btns", ".sel-hint", ".tier-wrap"]) { const e = sec.querySelector(s); if (e) e.hidden = custom || (s === ".sel-hint" ? true : false) }
-  const sub = sec.querySelector(".sec-head .muted"); if (sub) sub.textContent = custom ? "Toque num item e depois na linha (ou arraste). Tudo é salvo sozinho na sua conta." : "Arraste um jogo para uma linha. No celular, toque no jogo e depois na linha.";
-  if (!custom) { const h = sec.querySelector(".sec-head .h"); if (h) h.textContent = "Tier List"; const hint = sec.querySelector(".sel-hint"); hint.hidden = !selected }
-  $("#tl-view").hidden = !custom;
-  if (!custom) return false;
-  const h = sec.querySelector(".sec-head .h"); if (h) h.textContent = tlList().title;
-  tlRender(); return true;
+  /* as tier lists personalizadas agora ficam só em Ferramentas › Criador de Tier List; a aba Jogos › Tier List é só dos jogos */
+  const bar = $("#tl-bar"); if (bar) { bar.innerHTML = ""; bar.hidden = true }
+  const v = $("#tl-view"); if (v) v.hidden = true;
+  return false;
 }
 const tlTile = (it, sel) => {
   const face = it.t === "img" && tlImgOk(it.v) ? `<img src="${it.v}" alt="" draggable="false">` : TL_MODELOS && it.u && tlUrlOk(it.u) ? `<img src="${esc(it.u)}" alt="" draggable="false" crossorigin="anonymous" referrerpolicy="no-referrer" loading="lazy" data-fb="${esc(it.v)}" data-fid="${it.id}">` : `<span class="tl-f ${it.t}">${esc(it.v)}</span>`;
   return `<div class="tlw"><button class="tli" draggable="true" data-ti="${it.id}" aria-pressed="${sel === it.id}" title="${esc(it.n || it.v)}">${face}</button>${it.n && it.t !== "text" ? `<span class="tln">${esc(it.n)}</span>` : ""}</div>`;
 };
 function tlRender() {
-  const l = tlList(), d = l.d, th = tlTheme(d), v = $("#tl-view");
+  const l = tlList(), d = l.d, th = tlTheme(d), v = tlView();
   const rows = d.rows.map(r => `<div class="tlrow"><div class="tllab" style="background:${esc(r.c)}"><span>${esc(r.n)}</span></div><div class="tlz" data-row="${r.id}">${d.items.filter(i => i.row === r.id).map(i => tlTile(i, tl.sel)).join("") || `<span class="zhint">Solte aqui</span>`}</div></div>`).join("");
   const pool = d.items.filter(i => !i.row || !d.rows.find(r => r.id === i.row));
   const tpl = TL_TPL.find(t => t.id === d.tpl);
@@ -112,7 +105,7 @@ async function tlCreate(title, tplId) {
   const { data, error } = await sb.from("custom_tiers").insert({ title, data: d }).select("id,title,data").single();
   tl.busy = false;
   if (error || !data) { toast(error && /row-level|policy/i.test(error.message) ? `Limite de ${TL_MAX_LISTS} tier lists atingido.` : "Não foi possível criar a tier list."); return }
-  tl.lists.unshift({ id: data.id, title: data.title, d }); tl.cur = data.id; tl.sel = null; closeModal(); renderTier(); toast("Tier list criada!");
+  tl.lists.unshift({ id: data.id, title: data.title, d }); tl.cur = data.id; tl.sel = null; closeModal(); tlRerender(); toast("Tier list criada!");
 }
 function tlNewOpen() {
   if (tl.lists.length >= TL_MAX_LISTS) { toast(`Limite de ${TL_MAX_LISTS} tier lists atingido.`); return }
@@ -186,10 +179,10 @@ async function tlExport() {
 
 /* ---------- eventos ---------- */
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-tl], #tl-view [data-ti]"); if (!b) return;
+  const b = e.target.closest("[data-tl], .tl-view [data-ti]"); if (!b) return;
   if (b.dataset.ti) { tl.sel = tl.sel === b.dataset.ti ? null : b.dataset.ti; tlRender(); return }
   const [a, v] = b.dataset.tl.split(":"), l = tlList(), d = l && l.d;
-  if (a === "go") { await tlSaveNow(); tl.cur = v || null; tl.sel = null; renderTier() }
+  if (a === "go") { await tlSaveNow(); tl.cur = v || null; tl.sel = null; tlRerender() }
   else if (a === "new") tlNewOpen();
   else if (a === "add") tlAddOpen();
   else if (a === "more") { const t = TL_TPL.find(x => x.id === d.tpl); if (t) { const room = TL_MAX_ITEMS - d.items.length; const have = new Set(d.items.map(i => i.v + "|" + i.n)); d.items.push(...tlParse(t.more, !t.np).filter(i => !have.has(i.v + "|" + i.n)).slice(0, room)); d.more = true; tlRender(); tlSaveSoon(); toast("Mais opções adicionadas!") } }
@@ -200,17 +193,17 @@ document.addEventListener("click", async e => {
   else if (a === "rowrm") b.closest(".tl-re").remove();
   else if (a === "rowup") { const r = b.closest(".tl-re"); if (r.previousElementSibling) r.parentNode.insertBefore(r, r.previousElementSibling) }
   else if (a === "rowdn") { const r = b.closest(".tl-re"); if (r.nextElementSibling) r.parentNode.insertBefore(r.nextElementSibling, r) }
-  else if (a === "ren") { const n = (prompt("Novo nome da tier list:", l.title) || "").trim().slice(0, 60); if (n) { l.title = n; renderTier(); tlSaveSoon() } }
+  else if (a === "ren") { const n = (prompt("Novo nome da tier list:", l.title) || "").trim().slice(0, 60); if (n) { l.title = n; tlRerender(); tlSaveSoon() } }
   else if (a === "img") { b.disabled = true; try { await tlExport() } catch (x) { toast("Não consegui gerar a imagem.") } b.disabled = false }
   else if (a === "del") { if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.add("sure"); toast("Toque de novo para excluir esta tier list."); return }
     const { error } = await sb.from("custom_tiers").delete().eq("id", l.id); if (error) { toast("Não foi possível excluir."); return }
-    tl.lists = tl.lists.filter(x => x.id !== l.id); tl.cur = null; renderTier(); toast("Tier list excluída.") }
+    tl.lists = tl.lists.filter(x => x.id !== l.id); tl.cur = null; tlRerender(); toast("Tier list excluída.") }
   else if (a === "unrank") tlPlace(tl.sel, null);
   else if (a === "rm") { d.items = d.items.filter(i => i.id !== tl.sel); tl.sel = null; tlRender(); tlSaveSoon() }
   else if (a === "cap") { const it = d.items.find(i => i.id === tl.sel); if (it) { const n = prompt("Legenda do item:", it.n || ""); if (n !== null) { it.n = n.trim().slice(0, 30); tlRender(); tlSaveSoon() } } }
 });
 document.addEventListener("click", e => {   // toque numa linha com um item selecionado
-  const z = e.target.closest("#tl-view .tlz"); if (!z || !tl.sel || e.target.closest("[data-ti]")) return;
+  const z = e.target.closest(".tl-view .tlz"); if (!z || !tl.sel || e.target.closest("[data-ti]")) return;
   tlPlace(tl.sel, z.dataset.row || null);
 });
 document.addEventListener("change", e => { if (e.target.id === "tl-theme") { const d = tlList().d; d.theme = e.target.value; const pal = TL_THEMES[d.theme].pal; d.rows.forEach((r, i) => r.c = pal[i % pal.length]); tlRender(); tlSaveSoon() } });
@@ -219,10 +212,10 @@ document.addEventListener("submit", e => {
   else if (e.target.id === "tl-add") { e.preventDefault(); tlAddSubmit() }
   else if (e.target.id === "tl-rows") { e.preventDefault(); tlRowsSave() }
 });
-document.addEventListener("dragstart", e => { const b = e.target.closest && e.target.closest("#tl-view [data-ti]"); if (b) { tl.drag = b.dataset.ti; e.dataTransfer.setData("text/plain", tl.drag); e.dataTransfer.effectAllowed = "move" } });
-document.addEventListener("dragover", e => { const z = e.target.closest && e.target.closest("#tl-view .tlz"); if (z && tl.drag) { e.preventDefault(); for (const o of $$(".tlz.over")) if (o !== z) o.classList.remove("over"); z.classList.add("over") } });
+document.addEventListener("dragstart", e => { const b = e.target.closest && e.target.closest(".tl-view [data-ti]"); if (b) { tl.drag = b.dataset.ti; e.dataTransfer.setData("text/plain", tl.drag); e.dataTransfer.effectAllowed = "move" } });
+document.addEventListener("dragover", e => { const z = e.target.closest && e.target.closest(".tl-view .tlz"); if (z && tl.drag) { e.preventDefault(); for (const o of $$(".tlz.over")) if (o !== z) o.classList.remove("over"); z.classList.add("over") } });
 document.addEventListener("dragleave", e => { const z = e.target.closest && e.target.closest(".tlz"); if (z && !z.contains(e.relatedTarget)) z.classList.remove("over") });
-document.addEventListener("drop", e => { const z = e.target.closest && e.target.closest("#tl-view .tlz"); if (!z || !tl.drag) return; e.preventDefault(); const bf = e.target.closest("[data-ti]"); tlPlace(tl.drag, z.dataset.row || null, bf && bf.dataset.ti !== tl.drag ? bf.dataset.ti : null); tl.drag = null });
+document.addEventListener("drop", e => { const z = e.target.closest && e.target.closest(".tl-view .tlz"); if (!z || !tl.drag) return; e.preventDefault(); const bf = e.target.closest("[data-ti]"); tlPlace(tl.drag, z.dataset.row || null, bf && bf.dataset.ti !== tl.drag ? bf.dataset.ti : null); tl.drag = null });
 document.addEventListener("dragend", () => { tl.drag = null; for (const o of $$(".tlz.over")) o.classList.remove("over") });
 
 /* ---------- fotos automáticas (Wikipédia / Wikimedia Commons, buscadas no navegador) ---------- */

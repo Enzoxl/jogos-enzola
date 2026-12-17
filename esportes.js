@@ -62,7 +62,7 @@
     return `<div class="spx">
       <div class="sp-head"><div><h2 class="h">⚽ Esportes</h2><p class="muted">Tabelas, simuladores e palpites que valem Enzola Coins.</p></div>
         <button class="sp-mebox" data-sp-tab="bolao"><b>${me.pts}</b><span>pontos${now() < START ? " (a partir de 2027)" : ""}</span><small>${me.exatos} placares exatos</small></button></div>
-      <div class="pk-seg big sp-tabs">${[["camp", "📊 Campeonatos"], ["palpites", "🎯 Palpites"], ["bolao", "👥 Bolão"]].map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-sp-tab="${k}">${n}</button>`).join("")}</div>
+      <div class="pk-seg big sp-tabs">${[["camp", "📊 Campeonatos"], ["tier", "🏅 Tier List"], ["palpites", "🎯 Palpites"], ["bolao", "👥 Bolão"]].map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-sp-tab="${k}">${n}</button>`).join("")}</div>
       <div class="sp-body">${body}</div></div>`;
   }
   async function render() {
@@ -70,7 +70,7 @@
     if (!S.loaded) root.innerHTML = typeof hippoLoad === "function" ? hippoLoad("Abrindo os campeonatos…") : "Carregando…";
     try { await boot(); if (!S.me) await Promise.all([meLoad(), myPicks()]) } catch (e) { root.innerHTML = `<div class="panel empty"><b>Não consegui carregar agora</b>Confira a internet e tente de novo.</div>`; S.loaded = false; return }
     let body = "";
-    try { body = S.tab === "palpites" ? await palpitesHTML() : S.tab === "bolao" ? await bolaoHTML() : await campHTML() } catch (e) { console.error(e); body = `<p class="muted">Algo deu errado ao carregar. Tente de novo.</p>` }
+    try { body = S.tab === "tier" ? await tierHTML() : S.tab === "palpites" ? await palpitesHTML() : S.tab === "bolao" ? await bolaoHTML() : await campHTML() } catch (e) { console.error(e); body = `<p class="muted">Algo deu errado ao carregar. Tente de novo.</p>` }
     if ($("#esportes") !== root) return;
     root.innerHTML = shell(body);
   }
@@ -342,11 +342,71 @@
     }
   });
 
+  /* ---------- Tier List dos times (uma por liga; salva no aparelho e na conta: game_saves "sp-tier") ---------- */
+  const TRS = [["S", "#F28B82"], ["A", "#F6B26B"], ["B", "#F5DC78"], ["C", "#A8D5A2"], ["D", "#9CC0F5"]];
+  let TL = null, tlT = null, tlSel = null, tlDrag = null;
+  async function tlData() {
+    if (TL) return TL;
+    TL = lsGet("sp-tier:" + user.id) || {};
+    try { const { data } = await sb.from("game_saves").select("data").eq("user_id", user.id).eq("game", "sp-tier").maybeSingle(); if (data && data.data && (data.data.ts || 0) > (TL.ts || 0)) TL = data.data } catch (e) { }
+    return TL;
+  }
+  function tlSave() {
+    TL.ts = Date.now(); lsSet("sp-tier:" + user.id, TL); clearTimeout(tlT);
+    tlT = setTimeout(() => sb.from("game_saves").upsert({ user_id: user.id, game: "sp-tier", data: TL, updated_at: new Date().toISOString() }).then(() => { }, () => { }), 1200);
+  }
+  async function tierTeams(c) {
+    if (c.sport === "f1") { const d = await cacheGet("st:f1"); return d && d.teams ? d.teams.map(t => ({ k: t.id, n: t.name, f1: t.id })) : [] }
+    const d = await cacheGet("st:" + c.id); if (!d || !d.groups) return [];
+    const seen = new Set(), out = [];
+    for (const g of d.groups) for (const r of g.rows) { const k = String(r.id || r.n); if (!seen.has(k)) { seen.add(k); out.push({ k, n: r.s || r.n, logo: r.logo }) } }
+    return out;
+  }
+  const tTile = t => `<button class="spt-t${tlSel === t.k ? " on" : ""}" draggable="true" data-spt="${esc(t.k)}" title="${esc(t.n)}">${t.f1 ? f1i(t.f1) : logo(t.logo, t.n)}<span>${esc(t.n)}</span></button>`;
+  async function tierHTML() {
+    const c = comp(S.comp);
+    const chips = `<div class="sp-chips">${S.comps.map(x => `<button class="${x.id === S.comp ? "on" : ""}" data-sp-comp="${x.id}">${cLogo(x)} ${esc(x.name)}</button>`).join("")}</div>`;
+    const [teams, d] = await Promise.all([tierTeams(c), tlData()]);
+    if (!teams.length) return chips + noData(c);
+    const m = d[c.id] || {}, by = k => teams.filter(t => m[t.k] === k), pool = teams.filter(t => !TRS.some(([k]) => m[t.k] === k));
+    return `${chips}<div class="spt-tools"><p class="muted">${c.sport === "f1" ? "Arraste as equipes" : "Arraste os times"} para as linhas. No celular, toque ${c.sport === "f1" ? "na equipe" : "no time"} e depois na linha.</p>
+      <div><button class="btn ghost sm" data-spt-a="tab">📊 Montar pela tabela</button><button class="btn ghost sm" data-spt-a="clear">🧹 Zerar</button><button class="btn ghost sm" data-spt-a="img">🖼️ Salvar imagem</button></div></div>
+      <div class="spt" id="spt-board"><div class="spt-title">${cLogo(c)} ${esc(c.name)}</div>${TRS.map(([k, col]) => `<div class="tier"><div class="lab" style="background:${col}"><span>${k}</span></div><div class="zone spt-z" data-spt-row="${k}">${by(k).map(tTile).join("") || `<span class="zhint">Solte aqui</span>`}</div></div>`).join("")}</div>
+      <h4 class="sp-h">${c.sport === "f1" ? "Equipes" : "Times"} para classificar · ${pool.length}</h4><div class="panel zone spt-z spt-pool" data-spt-row="">${pool.map(tTile).join("") || `<span class="muted" style="padding:8px">Tudo classificado! 🎉</span>`}</div>`;
+  }
+  function tlPlace(k, row) { const c = S.comp; TL[c] = TL[c] || {}; if (row) TL[c][k] = row; else delete TL[c][k]; tlSel = null; tlSave(); render() }
+  async function tlAction(a) {
+    const c = comp(S.comp), teams = await tierTeams(c);
+    if (a === "clear") { if (!confirm("Zerar a tier list desta liga?")) return; TL[c.id] = {}; tlSave(); return render() }
+    if (a === "tab") { const n = teams.length, m = {}; teams.forEach((t, i) => m[t.k] = TRS[Math.min(4, Math.floor(i * 5 / n))][0]); TL[c.id] = m; tlSave(); toast("Montei pela posição na tabela. Agora é só ajustar!"); return render() }
+    if (a === "img") {
+      const el = $("#spt-board"); if (!el) return;
+      const m = TL[c.id] || {}, W = 900, RH = 96, H = 70 + TRS.length * (RH + 8) + 20, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      const x = cv.getContext("2d"); x.fillStyle = "#0f1530"; x.fillRect(0, 0, W, H); x.fillStyle = "#fff"; x.font = "800 30px system-ui,sans-serif"; x.fillText(c.name + " · Tier List", 20, 46);
+      const imgs = {}; await Promise.all(teams.map(t => new Promise(r => { const src = t.f1 ? (F1L.includes(t.f1) ? `esportes/f1/${t.f1}.webp` : null) : t.logo; if (!src) return r(); const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => { imgs[t.k] = im; r() }; im.onerror = r; im.src = src; setTimeout(r, 4000) })));
+      TRS.forEach(([k, col], i) => {
+        const y = 66 + i * (RH + 8); x.fillStyle = col; x.fillRect(20, y, 80, RH); x.fillStyle = "#121a33"; x.font = "800 40px system-ui,sans-serif"; x.textAlign = "center"; x.fillText(k, 60, y + RH / 2 + 14); x.textAlign = "left";
+        x.fillStyle = "#1a2142"; x.fillRect(104, y, W - 124, RH);
+        teams.filter(t => m[t.k] === k).forEach((t, j) => { const px = 112 + j * 62; if (px > W - 70) return; const im = imgs[t.k]; if (im) x.drawImage(im, px, y + 8, 54, 54); else { x.fillStyle = "#334"; x.fillRect(px, y + 8, 54, 54) } x.fillStyle = "#cbd5e1"; x.font = "600 10px system-ui,sans-serif"; x.fillText(t.n.slice(0, 10), px, y + 80) });
+      });
+      try { const a = document.createElement("a"); a.download = `tier-${c.id}.png`; a.href = cv.toDataURL("image/png"); a.click() } catch (e) { toast("Não consegui gerar a imagem (algum escudo bloqueou). Tente um print!") }
+    }
+  }
+  document.addEventListener("click", e => {
+    if (!root || !root.contains(e.target) || S.tab !== "tier") return; let b;
+    if ((b = e.target.closest("[data-spt-a]"))) return tlAction(b.dataset.sptA);
+    if ((b = e.target.closest("[data-spt]"))) { tlSel = tlSel === b.dataset.spt ? null : b.dataset.spt; for (const t of root.querySelectorAll("[data-spt]")) t.classList.toggle("on", t.dataset.spt === tlSel); return }
+    if ((b = e.target.closest("[data-spt-row]")) && tlSel) tlPlace(tlSel, b.dataset.sptRow);
+  });
+  document.addEventListener("dragstart", e => { const b = e.target.closest && e.target.closest("[data-spt]"); if (b) { tlDrag = b.dataset.spt; e.dataTransfer.setData("text/plain", tlDrag) } });
+  document.addEventListener("dragover", e => { const z = e.target.closest && e.target.closest("[data-spt-row]"); if (z && tlDrag) e.preventDefault() });
+  document.addEventListener("drop", e => { const z = e.target.closest && e.target.closest("[data-spt-row]"); if (!z || !tlDrag) return; e.preventDefault(); const k = tlDrag; tlDrag = null; tlPlace(k, z.dataset.sptRow) });
+
   window.spRender = function (arg) {
     arg = arg || ""; const [a, b] = arg.split("/");
     S.join = null;
     if (a === "liga" && b) { S.tab = "bolao"; S.join = b.toUpperCase() }
-    else if (a === "palpites" || a === "bolao") S.tab = a;
+    else if (a === "palpites" || a === "bolao" || a === "tier") S.tab = a;
     else S.tab = "camp";
     render();
   };
