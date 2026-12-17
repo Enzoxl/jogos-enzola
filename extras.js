@@ -608,7 +608,7 @@ function resumeCtx() { try { if (bgm.ctx && bgm.ctx.state !== "running") bgm.ctx
 function bgmInit() {
   if (bgm.el) return bgm.el;
   const a = new Audio(); a.preload = "auto"; a.setAttribute("playsinline", "");
-  a.src = `musica/${curTrack()[0]}.mp3`;
+  mediaSrc(a, `musica/${curTrack()[0]}.mp3`);
   bgm.el = a; bgm.gain = wire(a, musicVol());
   a.addEventListener("ended", () => musicSkip(1));
   // arquivo que não carregou: pula para a próxima (no máximo 3 seguidas, para não ficar em looping sem internet)
@@ -634,7 +634,7 @@ function musicSkip(dir) {
   const a = bgmInit();
   if (dir < 0 && a.currentTime > 6) { a.currentTime = 0; return }   // como nos players: volta ao começo antes de voltar faixa
   bgm.pos = (bgm.pos + dir + bgm.order.length) % bgm.order.length;
-  a.src = `musica/${curTrack()[0]}.mp3`;
+  mediaSrc(a, `musica/${curTrack()[0]}.mp3`);
   if (!blocked()) { const pr = a.play(); resumeCtx(); pr.then(() => { bgm.started = true; fade(bgm.gain, a, musicVol(), 300) }).catch(() => { }) }
   musicUI(); mediaSession();
 }
@@ -740,7 +740,7 @@ const splash = { el: null, gain: null, started: false };
 const splashOpen = () => !!document.getElementById("welcome");
 function splashSound() {
   if (!splashOpen() || (splash.el && !splash.el.paused)) return;
-  if (!splash.el) { const a = new Audio("musica/entrada.mp3"); a.loop = true; a.preload = "auto"; a.setAttribute("playsinline", ""); splash.el = a; splash.gain = wire(a, .55) }
+  if (!splash.el) { const a = mediaSrc(new Audio(), "musica/entrada.mp3"); a.loop = true; a.preload = "auto"; a.setAttribute("playsinline", ""); splash.el = a; splash.gain = wire(a, .55) }
   const pr = splash.el.play(); resumeCtx();
   pr.then(() => { splash.started = true; fade(splash.gain, splash.el, .55, 500); const h = $("#w-sound"); if (h) h.classList.add("on") }).catch(() => { });
 }

@@ -52,5 +52,6 @@
         }
       ]
     }
-  ]
+  ],
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)supabase' ':(exclude)*.sql' ':(exclude)*.md'"
 }

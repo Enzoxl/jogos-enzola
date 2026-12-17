@@ -150,7 +150,7 @@ function shBuild() {
 /* ---------- áudio ---------- */
 function shSnd(name, o = {}) {
   try {
-    const a = new Audio(SH_AUDIO + name); a.volume = o.vol == null ? 1 : o.vol; a.loop = !!o.loop;
+    const a = mediaSrc(new Audio(), SH_AUDIO + name); a.volume = o.vol == null ? 1 : o.vol; a.loop = !!o.loop;
     let failed = false; const bad = () => { if (failed) return; failed = true; if (o.fb) o.fb() };
     a.addEventListener("error", bad); if (o.onend) a.addEventListener("ended", o.onend);
     const p = a.play(); if (p && p.catch) p.catch(bad);
@@ -163,7 +163,7 @@ function shStop(list) { (list || []).forEach(a => { try { a.pause(); a.currentTi
 let shBg = null;
 function shMusic(vol) {
   try {
-    if (!shBg) { shBg = new Audio(SH_AUDIO + "fundo.mp3"); shBg.loop = true; shBg.volume = vol; const p = shBg.play(); if (p && p.catch) p.catch(() => { }); return }
+    if (!shBg) { shBg = mediaSrc(new Audio(), SH_AUDIO + "fundo.mp3"); shBg.loop = true; shBg.volume = vol; const p = shBg.play(); if (p && p.catch) p.catch(() => { }); return }
     shBg.volume = vol; if (shBg.paused) { const p = shBg.play(); if (p && p.catch) p.catch(() => { }) }
   } catch (e) { }
 }

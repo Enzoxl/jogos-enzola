@@ -17,3 +17,14 @@ window.APP_CONFIG = {
   // Prefira colocar a chave como segredo YOUTUBE_KEY na função, que guarda os vídeos em cache para todos.
   YOUTUBE_KEY: ""
 };
+
+/* Músicas e vídeos podem vir de outro endereço (ex.: GitHub Pages) para não gastar a cota de transferência do Vercel.
+   Vazio = usa os arquivos do próprio site. Se o outro endereço falhar, volta sozinho para o arquivo do site. */
+window.MEDIA_HOST = "";
+window.mediaSrc = function (el, path) {
+  const h = window.MEDIA_HOST;
+  if (!h) { el.src = path; return el }
+  el.addEventListener("error", function f() { el.removeEventListener("error", f); el.src = path; try { el.load() } catch (e) { } }, { once: true });
+  el.src = h + path; return el;
+};
+
