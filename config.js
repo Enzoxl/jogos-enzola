@@ -6,6 +6,8 @@ window.APP_CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF0aWp5Z25ubWNubXJuYXhpbHBpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3Njg0NjksImV4cCI6MjExMDM0NDQ2OX0.gyyga0NGF5Jo64S4dRmUx9eeH8rx4iYVa0e110X1Pfc",
   // Chave gratuita em https://rawg.io/apidocs (deixe vazio para desligar a busca de jogos)
   RAWG_KEY: "56cfadacd55a4283a45ce415e7d346ab",
+  // Chave gratuita do TMDB (themoviedb.org) para a aba Filmes e séries. Feita para uso no navegador.
+  TMDB_KEY: "9be7d84c62ff249fc5fa3f609df621c6",
 
   // Função do servidor (pasta supabase/functions/enzola). Depois de publicar, escreva "enzola" aqui.
   // Ela ativa: sinopse e análises em português, preço da Steam Brasil,
