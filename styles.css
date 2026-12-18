@@ -4906,3 +4906,21 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .pf-body{grid-template-columns:minmax(0,1fr)}.pf-body>*,.acv{min-width:0}.acv-bar .btn{flex:0 0 auto}
 @media (max-width:520px){.acv-link{flex-direction:column;align-items:flex-start;gap:8px}.acv-arr{position:absolute;top:12px;right:12px}.acv-texto{padding:16px 14px 12px}.acv-tx{font-size:15px}}
 .lg-langs{overflow-x:auto;scrollbar-width:none;max-width:100%}.lg-langs button{flex:0 0 auto}@media (max-width:620px){.lg-langs button:not([aria-checked="true"]) .lg-ln{display:none}}
+/* ===== Loja de skins: raridade e vitrine ===== */
+.lgs-card{--rc:#94a3b8;--rc2:#475569;position:relative;overflow:hidden;padding:0 10px 12px;border:0;background:linear-gradient(var(--tile),var(--tile)) padding-box,linear-gradient(160deg,var(--rc),transparent 55%,var(--rc2)) border-box;border:2px solid transparent;transition:transform .18s,box-shadow .18s}
+.lgs-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px -14px var(--rc)}
+.lgs-card.on{box-shadow:0 0 0 2px var(--accent),0 14px 30px -14px var(--accent)}
+.lgs-card .lgs-img{position:relative;height:124px;margin:0 -10px;width:calc(100% + 20px);background:radial-gradient(ellipse 62% 58% at 50% 66%,color-mix(in srgb,var(--rc) 50%,transparent),transparent 72%),radial-gradient(circle at 1px 1px,rgba(255,255,255,.09) 1px,transparent 0) 0 0/14px 14px,linear-gradient(160deg,color-mix(in srgb,var(--rc2) 45%,#0b1026),#0b1026);border-bottom:1px solid rgba(255,255,255,.08);overflow:hidden}
+.lgs-card .lgs-img img{position:relative;z-index:1;max-height:112px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55));align-self:end}
+.lgs-card .lgs-img.chr img{width:92px;height:92px;align-self:center;box-shadow:0 0 0 3px var(--rc),0 10px 20px rgba(0,0,0,.5)}
+.lgs-card .lgs-img::before{content:"";position:absolute;z-index:2;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-18deg);transition:left .6s}
+.lgs-card:hover .lgs-img::before{left:130%}
+.lgs-rar{position:absolute;z-index:3;top:7px;left:7px;padding:3px 8px;border-radius:99px;font:800 10px/1.2 var(--f-head);letter-spacing:.06em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,var(--rc),var(--rc2));box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.lgs-prev .lgs-rar{position:static;display:inline-block;margin-top:4px}
+.r-co{--rc:#94a3b8;--rc2:#475569}.r-ra{--rc:#60a5fa;--rc2:#1d4ed8}.r-ep{--rc:#c084fc;--rc2:#6b21a8}.r-le{--rc:#facc15;--rc2:#a16207}.r-ex{--rc:#f472b6;--rc2:#9d174d}.r-ev{--rc:#38bdf8;--rc2:#0e7490}.r-cl{--rc:#34d399;--rc2:#047857}
+.lgs-card.r-le{animation:lgsLeg 3s ease-in-out infinite}@keyframes lgsLeg{50%{box-shadow:0 0 22px -6px #facc15}}
+@media (prefers-reduced-motion:reduce){.lgs-card.r-le{animation:none}.lgs-card .lgs-img::before{display:none}}
+.lgs-prev{position:relative;overflow:hidden;background:linear-gradient(90deg,#0b1026 52%,rgba(11,16,38,.1)),var(--ban) right center/auto 100% no-repeat,#0b1026;color:#fff;padding:14px 16px;min-height:96px}
+.lgs-prev small{opacity:.75}.lgs-prev b{font:700 18px var(--f-head)}
+.lgs-pack{opacity:.85}
+.lgs-card .lgs-img img{background:none!important}.lgs-prev{background:linear-gradient(90deg,#0b1026 74%,rgba(11,16,38,0) 88%),var(--ban) right center/auto 100% no-repeat,#0b1026}

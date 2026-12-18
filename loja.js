@@ -49,6 +49,8 @@ const LG_SKINS = [
   { id: "c16", kind: "chr", name: "CJ", img: "convite/c16.jpg", price: 175 },
 ];
 const skinAvatarSrc = id => { const s = LG_SKINS.find(x => x.id === id); return s ? (s.kind === "hip" ? `loja/a-${s.id}.webp` : s.img) : null };
+/* raridade (só visual): pela forma de conseguir e pelo preço */
+const skinRar = s => s.season ? ["ev", "Evento"] : s.group ? ["ex", "Exclusiva"] : s.price >= 400 ? ["le", "Lendária"] : s.price >= 200 ? ["ep", "Épica"] : s.price >= 120 ? ["ra", "Rara"] : s.price > 0 ? ["co", "Comum"] : ["cl", "Clássica"];
 const skinOf = id => LG_SKINS.find(s => s.id === id) || LG_SKINS[0];
 const skinHas = id => id === "classico" || !!(lg && lg.skins && lg.skins[id]);
 function lgSkinImg() {
@@ -115,12 +117,13 @@ function lgShopRender() {
   lgShopBox().innerHTML = `<div class="lgs"><button class="iconbtn lgs-x" data-lgs-close aria-label="Fechar a loja">${ic("x")}</button>
     <header class="lgs-h"><div class="lgs-t"><h2>${ic("store")}Loja de skins</h2><p class="muted">Cada skin é um pacote: mascote, avatar e banner temáticos para o perfil.</p></div>
       <div class="lgs-bal" aria-label="Seu saldo">${gbI("big")}<b>${bal}</b></div></header>
-    <div class="lgs-prev"><div class="lgs-pv${cur.kind === "chr" ? " chr" : ""}"><img src="${cur.img}" alt=""></div><div><small class="muted">Equipado agora</small><b>${esc(cur.name)}</b></div></div>
+    <div class="lgs-prev" style="--ban:url('loja/b-${cur.id}.webp')"><div class="lgs-pv${cur.kind === "chr" ? " chr" : ""}"><img src="${cur.img}" alt=""></div><div><small>Equipado agora</small><b>${esc(cur.name)}</b><span class="lgs-rar r-${skinRar(cur)[0]}">${skinRar(cur)[1]}</span></div></div>
     ${typeof chestShopHTML === "function" ? chestShopHTML(bal) : ""}
     <div class="lgs-tabs" role="tablist"><button role="tab" aria-selected="${lgsTab === "hip"}" data-lgs-tab="hip">🦛 Hipopótamo</button><button role="tab" aria-selected="${lgsTab === "chr"}" data-lgs-tab="chr">🫧 Personagens</button></div>
     <div class="lgs-grid">${list.map(sk => {
       const own = skinHas(sk.id), on = lg.skin === sk.id || (!lg.skin && sk.id === "classico"), can = bal >= sk.price;
-      return `<div class="lgs-card${on ? " on" : ""}"><div class="lgs-img${sk.kind === "chr" ? " chr" : ""}"><img src="${sk.img}" alt=""></div><b>${esc(sk.name)}</b>
+      const [rk, rn] = skinRar(sk);
+      return `<div class="lgs-card r-${rk}${on ? " on" : ""}${own ? " own" : ""}"><div class="lgs-img${sk.kind === "chr" ? " chr" : ""}"><span class="lgs-rar r-${rk}">${rn}</span><img src="${sk.img}" alt="" loading="lazy"></div><b>${esc(sk.name)}</b>
         <div class="lgs-pack" title="O pacote inclui skin, avatar e banner"><img src="${skinAvatarSrc(sk.id)}" alt="" class="pk-av"><img src="loja/b-${sk.id}.webp" alt="" class="pk-ban" loading="lazy"></div>
         ${on ? `<span class="lgs-eq">${ic("check")}Equipado</span>` : own ? `<button class="btn sm" data-lgs-equip="${sk.id}">Equipar</button>` : sk.group ? `<span class="lgs-lock">🔒 ${esc(sk.lock || "Conquista especial")}</span>` : `<button class="btn sm lgs-buy${can ? "" : " lack"}" data-lgs-buy="${sk.id}" aria-label="Comprar ${esc(sk.name)} por ${sk.price} Enzola Coins">${gbI()}${sk.price}</button>`}
         ${sk.price > 0 && !sk.group && typeof xfStart === "function" ? `<button class="btn ghost sm lgs-gift" data-xf="giftskin:${sk.id}" aria-label="Presentear um amigo com ${esc(sk.name)}">🎁 Presentear</button>` : ""}
