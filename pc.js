@@ -332,7 +332,22 @@ let PC_CUSTOM = []; try { PC_CUSTOM = JSON.parse(localStorage.getItem("pc-custom
 PC_CUSTOM = PC_CUSTOM.filter(p => p && p.k && PC_DB[p.k]);
 PC_CUSTOM.forEach(p => PC_DB[p.k].push(p));
 const pcCustomSave = () => { try { localStorage.setItem("pc-custom", JSON.stringify(PC_CUSTOM)) } catch (e) { } };
-const pcOf = (k, id) => (PC_DB[k === "ssd2" ? "ssd" : k] || []).find(p => p.id === id);
+/* peças de notebook: só para o Gaming test (não entram no montador, que é de PC de mesa). Índices estimados a partir de testes publicados. */
+const PC_NB = {
+  cpu: [
+    ["nb-r5-5500u", "Ryzen 5 5500U", "amd", 40, 10, "6 núcleos · Radeon Vega 7"], ["nb-r7-5825u", "Ryzen 7 5825U", "amd", 46, 10, "8 núcleos · Radeon Vega 8"],
+    ["nb-r5-7535hs", "Ryzen 5 7535HS", "amd", 55, 18, "6 núcleos · Radeon 660M"], ["nb-r7-7735hs", "Ryzen 7 7735HS", "amd", 58, 24, "8 núcleos · Radeon 680M"],
+    ["nb-r7-8845hs", "Ryzen 7 8845HS", "amd", 64, 30, "8 núcleos · Radeon 780M"], ["nb-i5-1235u", "Core i5-1235U", "intel", 44, 10, "10 núcleos · Iris Xe"],
+    ["nb-i5-12450h", "Core i5-12450H", "intel", 54, 8, "8 núcleos · UHD"], ["nb-i5-13420h", "Core i5-13420H", "intel", 56, 8, "8 núcleos · UHD"],
+    ["nb-i7-12650h", "Core i7-12650H", "intel", 60, 8, "10 núcleos · UHD"], ["nb-i7-13620h", "Core i7-13620H", "intel", 62, 8, "10 núcleos · UHD"],
+  ].map(([id, name, brand, g, igpu, c]) => ({ id, name: name + " (notebook)", brand, g, w: g, igpu, nb: 1, c })),
+  gpu: [
+    ["nb-gtx1650", "GTX 1650 (notebook) 4 GB", 4, 33], ["nb-rtx2050", "RTX 2050 (notebook) 4 GB", 4, 38], ["nb-rtx3050", "RTX 3050 (notebook) 4 GB", 4, 50],
+    ["nb-rtx3050-6", "RTX 3050 (notebook) 6 GB", 6, 55], ["nb-rtx3060", "RTX 3060 (notebook) 6 GB", 6, 82], ["nb-rtx4050", "RTX 4050 (notebook) 6 GB", 6, 85],
+    ["nb-rtx4060", "RTX 4060 (notebook) 8 GB", 8, 95], ["nb-rtx5050", "RTX 5050 (notebook) 8 GB", 8, 98], ["nb-rtx4070", "RTX 4070 (notebook) 8 GB", 8, 110], ["nb-rtx5060", "RTX 5060 (notebook) 8 GB", 8, 112],
+  ].map(([id, name, vram, gi]) => ({ id, name, brand: "nvidia", vram, gi, nb: 1 })),
+};
+const pcOf = (k, id) => (PC_DB[k === "ssd2" ? "ssd" : k] || []).find(p => p.id === id) || ((PC_NB[k] || []).find(p => p.id === id));
 const pcBRL = v => "R$ " + Math.round(v).toLocaleString("pt-BR");
 const pcRange = p => [Math.round(p.price * .9 / 10) * 10, Math.round(p.price * 1.12 / 10) * 10];
 const pcShop = p => `https://www.kabum.com.br/busca/${encodeURIComponent(p.name.replace(/\(.*?\)/g, "").replace(/ · .*/, "").trim().toLowerCase().replace(/\s+/g, "-"))}`;
@@ -380,7 +395,7 @@ const PC_AAA = ["Cyberpunk 2077", "Red Dead Redemption 2", "Hogwarts Legacy", "B
 function pcGi(b = pcB.b) {
   const cpu = pcOf("cpu", b.cpu), gpu = pcOf("gpu", b.gpu); if (!gpu) return 0;
   if (gpu.id === "igpu") return cpu && cpu.igpu ? (PC_IGI[cpu.igpu] || cpu.igpu * 1.2) : 0;
-  return PC_GI[gpu.id] || (gpu.g || 0) * 2.9;
+  return PC_GI[gpu.id] || gpu.gi || (gpu.g || 0) * 2.9;
 }
 /* FPS de um jogo: [[res, fps]...] + avisos */
 function pcFpsRaw(name, b = pcB.b) {
@@ -446,8 +461,10 @@ function pcGtCalc() {
 function pcGtHTML() {
   pcGtDefaults();
   const opt = (k, sel, fmt) => PC_DB[k].filter(p => !p.custom || true).map(p => `<option value="${p.id}"${p.id === sel ? " selected" : ""}>${esc(fmt ? fmt(p) : p.name)}</option>`).join("");
-  const cpuOpts = ["amd", "intel"].map(br => `<optgroup label="${br === "amd" ? "AMD Ryzen" : "Intel"}">${PC_DB.cpu.filter(p => p.brand === br).sort((a, b) => a.g - b.g).map(p => `<option value="${p.id}"${p.id === pcGT.cpu ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("");
-  const gpuOpts = PC_DB.gpu.slice().sort((a, b) => (PC_GI[a.id] || 0) - (PC_GI[b.id] || 0)).map(p => `<option value="${p.id}"${p.id === pcGT.gpu ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+  const o = p => `<option value="${p.id}"${p.id === pcGT.cpu || p.id === pcGT.gpu ? " selected" : ""}>${esc(p.name)}</option>`;
+  const cpuOpts = ["amd", "intel"].map(br => `<optgroup label="${br === "amd" ? "AMD Ryzen" : "Intel"} · PC de mesa">${PC_DB.cpu.filter(p => p.brand === br).sort((a, b) => a.g - b.g).map(o).join("")}</optgroup>`).join("")
+    + `<optgroup label="Notebook">${PC_NB.cpu.slice().sort((a, b) => a.g - b.g).map(o).join("")}</optgroup>`;
+  const gpuOpts = `<optgroup label="PC de mesa">${PC_DB.gpu.slice().sort((a, b) => (PC_GI[a.id] || 0) - (PC_GI[b.id] || 0)).map(o).join("")}</optgroup><optgroup label="Notebook">${PC_NB.gpu.map(o).join("")}</optgroup>`;
   const games = Object.keys(PC_PERF).sort((a, b) => a.localeCompare(b, "pt-BR"));
   const r = pcGT.ran ? pcGtCalc() : null;
   const out = !r ? `<div class="gt-idle">🎮 Escolha as peças e o jogo e aperte <b>Rodar teste</b>.</div>`
@@ -469,7 +486,7 @@ function pcGtHTML() {
       <div class="gt-acts"><button class="btn" data-gt-run>▶ Rodar teste</button>${pcB.b && pcB.b.cpu ? `<button class="btn ghost sm" data-gt-mine>Usar as peças da minha montagem</button>` : ""}</div>
     </div>
     <div class="gt-out" id="gt-out">${out}</div>
-    <p class="muted pc-note">Estimativa em qualidade ALTA, sem ray tracing e sem DLSS/FSR (com eles o FPS sobe bastante), baseada em médias de testes publicados. Não confere se as peças encaixam entre si: para isso, use a aba Peças.</p></div>`;
+    <p class="muted pc-note">Estimativa em qualidade ALTA, sem ray tracing e sem DLSS/FSR (com eles o FPS sobe bastante), baseada em médias de testes publicados. Não confere se as peças encaixam entre si: para isso, use a aba Peças. Peças de notebook: o resultado varia bastante com o modelo do notebook (refrigeração e consumo de energia).</p></div>`;
 }
 function pcGtRun() {
   pcGtSave(); const out = $("#gt-out"); if (!out) return;
