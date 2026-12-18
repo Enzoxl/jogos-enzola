@@ -1,7 +1,7 @@
 /* Jogos Enzola — eventos sazonais e datas especiais.
    • Eventos (tabela season_events): na semana de cada data (Natal, Réveillon, Carnaval, Páscoa, Festa Junina, Dia das Crianças,
-     Halloween) aparece um card no feed. Quem jogar N partidas valendo Enzola Coins durante o evento resgata a skin sazonal.
-     O servidor conta as partidas (wallet_log) e confere tudo no wallet_claim_skin.
+     Halloween) aparece um card no feed. Quem jogar N partidas de qualquer jogo durante o evento resgata a skin sazonal.
+     Cada fim de partida (mgEarn ou hubScore) chama season_play no servidor (máx. 1 a cada 20 s); o servidor confere tudo no wallet_claim_skin.
    • Datas especiais (24–25/12 e 31/12–1/1): decoração no site (neve/luzinhas ou fogos) e uma mensagem do Enzola
      na primeira entrada do dia. As notificações de 25/12 e 1/1 saem do servidor (pg_cron → send_aviso). */
 (function () {
@@ -43,7 +43,7 @@
     return `<div class="se-card${p.has ? " got" : ""}" style="--c1:${c1};--c2:${c2}"><img class="se-skin" src="loja/h-${esc(e.skin)}.webp" alt="">
       <div class="se-info"><small>${e.emoji} Evento de ${esc(e.name)} · ${dd(e.start_d)} a ${dd(e.end_d)}</small>
         <b>${p.has ? `Você já tem a skin ${esc(SKIN[e.skin])}! 🎉` : `Ganhe a skin ${esc(SKIN[e.skin])}`}</b>
-        ${p.has ? `<span>Equipe em Editar perfil › Pacotes.</span>` : `<span>Jogue ${p.need} partidas que valem Enzola Coins (minigames, Enzolingo, Show…) até ${dd(e.end_d)}.</span>
+        ${p.has ? `<span>Equipe em Editar perfil › Pacotes.</span>` : `<span>Jogue ${p.need} partidas de qualquer jogo (minigames, Enzolingo, Show, cartas…) até ${dd(e.end_d)}.</span>
         <i class="se-bar"><b style="width:${c / p.need * 100}%"></b></i><span class="se-n">${c}/${p.need} partidas${ended ? " · evento encerrado, resgate até " + dd(addD(e.end_d, 2)) : left === 0 ? " · último dia!" : left === 1 ? " · termina amanhã" : ` · faltam ${left} dias`}</span>`}
         <div class="se-btns">${p.has ? `<button class="btn sm" data-se="equip">Equipar</button>` : done ? `<button class="btn sm se-go" data-se="claim">🎁 Resgatar skin</button>` : ended ? "" : `<button class="btn sm" data-go="minigames">🎮 Jogar agora</button>`}</div></div></div>`;
   }
@@ -53,13 +53,24 @@
     const orig = hmToday;
     hmToday = function () { seLoad(); return `<div id="se-box">${cardHTML()}</div>` + orig() };
   }
-  /* depois de ganhar moedas, atualiza o progresso do evento */
-  let tw = 0;
+  /* cada partida de qualquer jogo conta para o evento (o servidor aceita no máximo 1 a cada 20 s) */
+  let lastPlay = 0;
+  function played(game) {
+    if (!user || !cur() || (SE.prog && SE.prog.has) || Date.now() - lastPlay < 20000) return;
+    lastPlay = Date.now();
+    sb.rpc("season_play", { p_game: String(game || "jogo").slice(0, 40) }).then(async r => {
+      if (!r || r.error || !r.data) return;
+      const b = SE.prog ? SE.prog.count : 0; await seLoad(true); const p = SE.prog;
+      if (p && !p.has && p.count > b) toast(p.count >= p.need ? "🎁 Missão do evento completa! Resgate sua skin no Início." : `🎄 Partida do evento: ${Math.min(p.count, p.need)}/${p.need}`);
+    }, () => { });
+  }
+  if (typeof hubScore === "function") { const oh = hubScore; hubScore = function (id, ...r) { try { played(id) } catch (e) { } return oh.call(this, id, ...r) } }
+  /* fim de partida com moedas também conta (mesma regra de 1 a cada 20 s) */
   if (typeof mgEarn === "function") {
     const orig = mgEarn;
     mgEarn = async function (...a) {
+      try { played(a[0]) } catch (e) { }
       const got = await orig.apply(this, a);
-      if (got > 0 && cur()) { clearTimeout(tw); tw = setTimeout(async () => { const b = SE.prog ? SE.prog.count : 0; await seLoad(true); const p = SE.prog, e = cur(); if (p && e && !p.has && p.count > b) toast(p.count >= p.need ? `${e.emoji} Evento: skin ${SKIN[e.skin]} liberada! Resgate no feed 🎁` : `${e.emoji} Evento de ${e.name}: ${Math.min(p.count, p.need)}/${p.need} partidas`) }, 1200) }
       return got;
     };
   }
