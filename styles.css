@@ -4528,3 +4528,18 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .gt-warn{margin:0;padding:8px 12px;border-radius:12px;background:rgba(234,179,8,.12);color:#fde68a;font-size:13px}
 @media (max-width:520px){.gt-bars>div{grid-template-columns:110px 1fr 40px}}
 @media (prefers-reduced-motion:reduce){.gt-spin,.gt-prog i{animation:none}}
+/* Ferramentas › Teste de traços autistas (AQ-10) */
+.aq{display:grid;gap:12px;max-width:640px;margin:0 auto}
+.aq-card{padding:20px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+.aq-intro{text-align:left}.aq-intro h3{margin:6px 0}.aq-intro ul{padding-left:18px;line-height:1.5;display:grid;gap:6px}.aq-ic{font-size:40px}
+.aq-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.aq-bar i{display:block;height:100%;background:linear-gradient(90deg,#0ea5e9,#6366f1);transition:width .3s}
+.aq-n{color:var(--muted);font-weight:700}
+.aq-q{font:800 clamp(18px,3vw,21px)/1.4 var(--f-head);margin:0 0 14px}
+.aq-opts{display:grid;gap:8px}
+.aq-o{padding:13px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:700 15px var(--f-body,inherit);text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.aq-o:hover{border-color:#6366f1}.aq-o.on{border-color:#6366f1;background:rgba(99,102,241,.18)}
+.aq-nav{display:flex;justify-content:space-between}
+.aq-res{display:grid;gap:8px;text-align:center}.aq-res h3{margin:4px 0 0}.aq-res p{margin:0;line-height:1.5;text-align:left}
+.aq-sc{font:900 54px/1 var(--f-head)}.aq-sc b{color:#a5b4fc}
+.aq-help{text-align:left;padding:12px 14px;border-radius:14px;background:rgba(14,165,233,.1);border:1px solid rgba(14,165,233,.25)}.aq-help ul{margin:6px 0 0;padding-left:18px;line-height:1.5}
+.aq-src{font-size:12px;text-align:left}
