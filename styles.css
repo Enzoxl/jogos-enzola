@@ -5013,3 +5013,4 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .qr-form input,.qr-form textarea,.qr-form select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:15px var(--f-body)}
 .qr-out{display:grid;justify-items:center;gap:8px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}.qr-out canvas{width:100%;max-width:300px;height:auto;border-radius:12px;image-rendering:pixelated}
 @media (max-width:640px){.qr-mk{grid-template-columns:1fr}}
+.qc3d{display:block;width:100%;aspect-ratio:2/1;cursor:grab;touch-action:pan-y}.qc3d:active{cursor:grabbing}.qc-car:has(.qc3d){filter:none}

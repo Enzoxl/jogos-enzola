@@ -163,7 +163,11 @@
     return `<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg" class="${o.cls || "qc-svg"}" aria-hidden="true">${s}</svg>`;
   }
   /* carro em 3D na garagem: o desenho de lado vira um "bloco" com profundidade (camadas em CSS 3D) e gira na plataforma */
-  function car3D(c) {
+  function car3D(c) {   // modelo 3D desenhado em canvas pelo car3d.js (o código antigo, em camadas CSS, fica como reserva)
+    if (window.Car3D) return `<canvas class="qc3d" role="img" aria-label="Seu carro em 3D (arraste para girar)" data-car="${esc(JSON.stringify(c))}"></canvas>`;
+    return car3Dcss(c);
+  }
+  function car3Dcss(c) {
     const m = QC_MODELS[c.model] || QC_MODELS.hatch, N = 34, dark = `<svg viewBox="0 0 200 100" class="qc-svg"><path d="${m.body}" fill="${c.body}"/>${m.bed ? `<path d="${m.bed}" fill="#111827"/>` : ""}${m.cage ? `<path d="${m.cage}" fill="none" stroke="${c.accent}" stroke-width="5"/>` : ""}</svg>`;
     const side = carSVG(c), lay = [];
     for (let i = 0; i < N; i++) { const f = i / (N - 1) - .5, edge = i === 0 || i === N - 1; lay.push(`<i class="qc3-l${edge ? " e" : ""}" style="transform:translateZ(calc(${f.toFixed(3)} * var(--dp)))${i === 0 ? " rotateY(180deg) scaleX(-1)" : ""};${edge ? "" : `filter:brightness(.6)`}">${edge ? side : dark}</i>`) }

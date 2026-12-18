@@ -124,14 +124,19 @@
   const SKY = [["#7fd0ff", "#e8f7ff", "#5cb85c", "#8b5a2b"], ["#ff9a6b", "#ffe0a8", "#6aa84f", "#7a4a25"], ["#10193a", "#34406f", "#2f6f4a", "#4a3220"], ["#8fb7ff", "#f0f6ff", "#e8f2ff", "#9bb0c8"]];
   const lerpC = (a, b, t) => { const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), A = p(a), B = p(b); return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",") + ")" };
   function palette(m) { const f = m / 450, i = Math.floor(f) % 4, j = (i + 1) % 4, t = sstep((f - Math.floor(f) - .6) / .4); return SKY[i].map((c, k) => lerpC(c, SKY[j][k], t)) }
+  /* desempenho: emojis desenhados uma vez em imagens pequenas (fillText de emoji é lento no celular) e gradientes reaproveitados */
+  const SPR = {};
+  function spr(ch, px) { const k = ch + px; if (SPR[k]) return SPR[k]; const c = document.createElement("canvas"); c.width = c.height = px * 2; const x = c.getContext("2d"); x.font = Math.round(px * 1.5) + "px system-ui"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ch, px, px * 1.1); return SPR[k] = c }
+  let gSky = null, gSkyK = "", gDark = null, gCtx = null, perf = { n: 0, t: 0, low: false };
   function draw(cv) {
     if (!R) return; const cx = cv.getContext("2d"), S_ = R, pal = palette(S_.maxX / 40);
+    if (gCtx !== cx) { gCtx = cx; gSky = null; gDark = cx.createLinearGradient(0, 0, 0, H); gDark.addColorStop(0, "rgba(0,0,0,0)"); gDark.addColorStop(1, "rgba(0,0,0,.5)") }
     cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
     const tx = S_.x - W * .33 + S_.vx * .12, ty = S_.y - H * .6;
     if (!S_.camInit) { S_.cam.x = tx; S_.cam.y = ty; S_.camInit = 1 }
     S_.cam.x += (tx - S_.cam.x) * .12; S_.cam.y += (ty - S_.cam.y) * .06;
     const camX = S_.cam.x, camY = S_.cam.y + (S_.sh > 0 ? (Math.random() - .5) * S_.sh * 16 : 0);
-    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    const sk = pal[0] + pal[1]; if (!gSky || sk !== gSkyK) { gSkyK = sk; gSky = cx.createLinearGradient(0, 0, 0, H); gSky.addColorStop(0, pal[0]); gSky.addColorStop(1, pal[1]) } cx.fillStyle = gSky; cx.fillRect(0, 0, W, H);
     cx.fillStyle = "rgba(255,246,168,.9)"; cx.beginPath(); cx.arc(W * .8, 70, 26, 0, 7); cx.fill();
     for (let L = 0; L < 2; L++) {
       cx.fillStyle = L ? "rgba(0,0,0,.14)" : "rgba(0,0,0,.08)"; cx.beginPath(); cx.moveTo(0, H);
@@ -142,7 +147,7 @@
     const pts = []; for (let x = -10; x <= W + 10; x += 6) pts.push([x, H_(x + camX) - camY]);
     cx.beginPath(); cx.moveTo(-10, H + 10); pts.forEach(p => cx.lineTo(p[0], p[1])); cx.lineTo(W + 10, H + 10); cx.closePath();
     cx.fillStyle = pal[3]; cx.fill();
-    const dg = cx.createLinearGradient(0, 0, 0, H); dg.addColorStop(0, "rgba(0,0,0,0)"); dg.addColorStop(1, "rgba(0,0,0,.5)"); cx.fillStyle = dg; cx.fill();
+    cx.fillStyle = gDark; cx.fill();
     cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.strokeStyle = pal[2]; cx.lineWidth = 10; cx.lineJoin = "round"; cx.stroke();
     cx.font = "700 12px system-ui"; cx.textAlign = "center";
     for (let m = Math.ceil(camX / 4000) * 100; m * 40 < camX + W; m += 100) { const x = m * 40 - camX, y = H_(m * 40) - camY; cx.fillStyle = "#fff"; cx.fillRect(x - 1, y - 40, 3, 40); cx.fillStyle = "#f97316"; cx.fillRect(x - 22, y - 56, 44, 18); cx.fillStyle = "#fff"; cx.fillText(m + " m", x, y - 43) }
@@ -150,9 +155,9 @@
     for (const it of S_.items) {
       if (it.got) continue; const x = it.x - camX; if (x < -30 || x > W + 30) continue; const y = it.y - camY + Math.sin(S_.t * 4 + it.x) * 3;
       if (it.k === "coin") { cx.fillStyle = it.g ? "#fb923c" : "#facc15"; cx.beginPath(); cx.arc(x, y, it.g ? 11 : 8, 0, 7); cx.fill(); cx.strokeStyle = "#a16207"; cx.lineWidth = 2; cx.stroke(); cx.fillStyle = "rgba(255,255,255,.55)"; cx.fillRect(x - 2, y - 5, 3, 8) }
-      else cx.fillText(it.k === "fuel" ? "⛽" : "🔥", x, y);
+      else cx.drawImage(spr(it.k === "fuel" ? "⛽" : "🔥", 14), x - 14, y - 14);
     }
-    for (const p of S_.parts) { cx.globalAlpha = Math.max(0, p.l / p.m); if (p.s) { cx.font = p.z + "px system-ui"; cx.fillText(p.s, p.x - camX, p.y - camY) } else { cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x - camX, p.y - camY, p.z * (.6 + .6 * (1 - p.l / p.m)), 0, 7); cx.fill() } } cx.globalAlpha = 1;
+    for (const p of S_.parts) { cx.globalAlpha = Math.max(0, p.l / p.m); if (p.s) { const im = spr(p.s, 8); cx.drawImage(im, p.x - camX - 8, p.y - camY - 8) } else { cx.fillStyle = p.c; cx.beginPath(); cx.arc(p.x - camX, p.y - camY, p.z * (.6 + .6 * (1 - p.l / p.m)), 0, 7); cx.fill() } } cx.globalAlpha = 1;
     const c = R.car, P = S_.P;
     cx.save(); cx.translate(S_.x - camX, S_.y - camY); cx.rotate(S_.a);
     if (c.neon) { const ng = cx.createLinearGradient(0, 17 * S, 0, 36 * S); ng.addColorStop(0, c.neon); ng.addColorStop(1, "rgba(0,0,0,0)"); cx.globalAlpha = .75; cx.fillStyle = ng; cx.fillRect(-92 * S, 14 * S, 184 * S, 20 * S); cx.globalAlpha = 1 }
@@ -168,8 +173,9 @@
   function tick(dt) {
     const S_ = R; if (!S_) return;
     const c = S_.car, ca = Math.cos(S_.a), sa = Math.sin(S_.a);
-    S_.pops.forEach(p => p.t += dt * 1.4); S_.pops = S_.pops.filter(p => p.t < 1); if (S_.sh > 0) S_.sh = Math.max(0, S_.sh - dt);
-    S_.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt }); S_.parts = S_.parts.filter(p => p.l > 0);
+    if (S_.sh > 0) S_.sh = Math.max(0, S_.sh - dt);
+    { const A = S_.pops; let j = 0; for (let i = 0; i < A.length; i++) { const p = A[i]; p.t += dt * 1.4; if (p.t < 1) A[j++] = p } A.length = j }
+    { const A = S_.parts; let j = 0; for (let i = 0; i < A.length; i++) { const p = A[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.l -= dt; if (p.l > 0) A[j++] = p } A.length = j }
     if (S_.st !== "run") return;
     step(S_, { gas: keys.gas, brake: keys.brake, nit: keys.nit }, dt);
     const m = QC.models[c.model] || QC.models.hatch, rx = (m.sx - 100) * S * ca - (50 - 60) * S * sa, ry = (m.sx - 100) * S * sa + (50 - 60) * S * ca;
@@ -195,6 +201,8 @@
     if (n) n.style.width = Math.max(0, R.nit) + "%";
     const bn = document.querySelector("[data-ec-nit]"); if (bn) bn.classList.toggle("empty", R.nit <= 0);
   }
+  /* mede o tempo real entre quadros; se ficar lento por ~2 s, diminui a resolução do canvas */
+  function perfTick() { const now = performance.now(); if (perf.last) { const d = now - perf.last; if (d < 200) { perf.t += d; perf.n++ } } perf.last = now; if (perf.n >= 120) { if (!perf.low && perf.t / perf.n > 24) { perf.low = true; fit() } perf.n = 0; perf.t = 0 } }
   function frame(dt) { tick(dt); if (R && (R.t - lastUi > .08 || R.st !== "run")) { lastUi = R.t; ui() } }
   function ov(html, cls) { const o = $("#ec-ov"); if (!o) return; o.className = "ar-ov mg-ov " + (cls || ""); o.innerHTML = html; o.hidden = !html }
   function readyUi() {
@@ -221,7 +229,7 @@
     const cv = $("#ec-cv"); if (!cv) return; const box = cv.parentElement.getBoundingClientRect(), wpx = Math.max(280, box.width), mob = innerWidth < 700;
     let hpx = mob ? Math.min(innerHeight * .5, wpx * .72) : Math.min(innerHeight - 250, wpx * .52); hpx = Math.max(210, hpx);
     W = Math.round(H * wpx / hpx); cv.style.height = hpx + "px"; cv.style.width = "100%";
-    const dpr = Math.min(2.5, devicePixelRatio || 1); cv.width = Math.round(wpx * dpr); cv.height = Math.round(hpx * dpr);
+    const dpr = perf.low ? 1 : Math.min(1.75, devicePixelRatio || 1); cv.width = Math.round(wpx * dpr); cv.height = Math.round(hpx * dpr); gCtx = null;
   }
   function setKey(k, v) { keys[k] = v ? 1 : 0; if (v && R && R.st === "ready") go() }
   function bindPad(el, k) {
@@ -238,7 +246,7 @@
       <p class="muted ec-help">Teclado: → acelera · ← freia/ré · Espaço turbo. No ar, acelerar levanta o nariz e frear abaixa.</p></div>`;
     fit(); ui(); readyUi();
     bindPad($("[data-ec-gas]"), "gas"); bindPad($("[data-ec-brake]"), "brake"); bindPad($("[data-ec-nit]"), "nit");
-    if (stopLoop) stopLoop(); stopLoop = mgLoop($("#ec-cv"), frame, () => draw($("#ec-cv")), DT_HZ);
+    if (stopLoop) stopLoop(); stopLoop = mgLoop($("#ec-cv"), frame, () => { perfTick(); draw($("#ec-cv")) }, DT_HZ);
     const isG = k => k === "ArrowRight" || k === "d" || k === "D", isB = k => k === "ArrowLeft" || k === "a" || k === "A", isN = k => k === " " || k === "ArrowUp" || k === "n" || k === "N";
     kb = { d: e => { if (e.target && /input|textarea/i.test(e.target.tagName)) return; const k = e.key; if (isG(k)) { setKey("gas", 1); e.preventDefault() } else if (isB(k)) { setKey("brake", 1); e.preventDefault() } else if (isN(k)) { setKey("nit", 1); e.preventDefault() } },
       u: e => { const k = e.key; if (isG(k)) keys.gas = 0; else if (isB(k)) keys.brake = 0; else if (isN(k)) keys.nit = 0 } };
