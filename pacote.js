@@ -9,6 +9,7 @@ const PK_TOOLS = [
   { id: "drive", e: "🗂️", n: "Enzola Drive", d: "Suas pastas e arquivos guardados na nuvem, em qualquer aparelho.", c1: "#3b82f6", c2: "#1e3a8a" },
   { id: "docs", e: "📝", n: "Enzola Docs", d: "Bloco de anotações com cara de Word: formatação, imagens, tabelas e exportar.", c1: "#2563eb", c2: "#0ea5e9" },
   { id: "slides", e: "📊", n: "Enzola Slides", d: "Apresentações com cara de PowerPoint: modelos, temas, modo apresentação e baixar em .pptx ou PDF.", c1: "#f97316", c2: "#db2777" },
+  { id: "qr", e: "🔳", n: "Leitor de QR code", d: "Leia QR codes pela câmera ou por foto (links, Wi-Fi, Pix, contatos) e crie os seus.", c1: "#111827", c2: "#4f46e5" },
   { id: "pedia", e: "🔎", n: "Enzolapédia", d: "Pesquise qualquer coisa: sites, vídeos, imagens, notícias e receitas.", c1: "#f59e0b", c2: "#ea580c" },
   { id: "conv", e: "📄", n: "Conversor de arquivos", d: "PDF, Word e imagens: juntar, dividir, girar, comprimir e converter.", c1: "#ef4444", c2: "#991b1b" },
   { id: "editor", e: "🎬", n: "Estúdio de foto e vídeo", d: "Filtros, cortes, textos, figurinhas e cortar vídeos.", c1: "#a855f7", c2: "#6d28d9" },
