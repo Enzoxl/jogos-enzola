@@ -343,7 +343,7 @@ function renderFriendPage() {
   const since = rel0 && rel0.created_at ? new Date(rel0.created_at).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) : "";
   const unread = fr.unread[uid] || 0, v3 = caps.v3;
   const sub = fpv.sub;
-  const subs = [["geral", "Visão geral"], ["biblioteca", `Biblioteca · ${lib.length}`], ["comum", `Em comum · ${common.length}`], ["desejos", `Desejos · ${wl.length}`]];
+  const subs = [["geral", "Visão geral"], ["acervo", "🗂️ Acervo"], ["biblioteca", `Biblioteca · ${lib.length}`], ["comum", `Em comum · ${common.length}`], ["desejos", `Desejos · ${wl.length}`]];
   gs.forEach(g => qvGames.set("f:" + g.id, { g, owner: pName(p) }));
   const gameCard = g => `<button class="card" data-qv="f:${g.id}" aria-label="Ver resumo de ${esc(g.name)}"><div class="poster"><span class="tag badge ${stClass(g.status)}">${esc(g.status)}</span>${cover(g)}</div><div class="t">${esc(g.name)}</div><div class="meta">${[g.platform, g.rating != null ? "nota " + rateTxt(g) : ""].filter(Boolean).map(esc).join(" · ")}</div></button>`;
   let body = "";
@@ -358,6 +358,8 @@ function renderFriendPage() {
     </div><aside>
       <div class="blk"><div class="blk-h"><h3>${ic("clock")}Atividade recente</h3></div><div class="panel act">${act.length ? act.map(e => { const [c, i] = actIcon(e); return `<div class="actrow"><span class="dot ${c}">${ic(i)}</span><span class="tx">${actText(e)}<span class="tm">${rel(e.t)}</span></span></div>` }).join("") : `<div class="empty" style="padding:24px 12px">Sem atividade ainda.</div>`}</div></div>
     </aside></div>`;
+  } else if (sub === "acervo") {
+    body = `<div id="acv-box" class="acv"></div>`;
   } else if (sub === "biblioteca") {
     const q = norm(fpv.q), list = lib.filter(g => (!q || norm(g.name).includes(q)) && (!fpv.st || g.status === fpv.st));
     body = `<div class="bar"><span class="inp grow">${ic("search")}<input type="search" id="fpq" placeholder="Buscar na biblioteca de ${esc(pName(p))}" value="${esc(fpv.q)}"></span></div>
@@ -383,17 +385,20 @@ function renderFriendPage() {
   </div>
   ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
   <div class="fp-acts">
-    ${v3 ? `<button class="btn" data-fr="chat" data-id="${uid}">${ic("message")}Mensagem${unread ? ` <span class="ubadge light">${unread}</span>` : ""}</button><button class="btn ghost" data-ligar="${uid}">${ic("phone")}Ligar</button><button class="btn ghost" data-ligar="${uid}:v">📹 Vídeo</button>
+    ${v3 ? `<button class="btn" data-fr="chat" data-id="${uid}">${ic("message")}Mensagem${unread ? ` <span class="ubadge light">${unread}</span>` : ""}</button><button class="btn ghost" data-ligar="${uid}">${ic("phone")}Ligar</button>` : ""}
+    <details class="fp-more"><summary class="btn ghost">⋯ Mais</summary><div class="fp-menu">
+    ${v3 ? `<button class="btn ghost" data-ligar="${uid}:v">📹 Chamada de vídeo</button>
     <button class="btn ghost" data-fr="poke" data-id="${uid}">${ic("hand")}Cutucar</button>
     <button class="btn ghost" data-fr="duel" data-id="${uid}">⚔️ Desafiar</button>
     <button class="btn ghost" data-fr="xfgift" data-id="${uid}">🎁 Presentear</button>
     <button class="btn ghost" data-fr="xftrade" data-id="${uid}">🔁 Trocar fotos</button>
     <button class="btn ghost" data-fr="suggest" data-id="${uid}">${ic("gift")}Sugerir jogo</button>` : ""}
     <button class="btn ghost" data-fp-sub="comum">${ic("users")}Comparar</button>
-    <button class="btn ghost danger-text" data-fr="unfriend" data-id="${rel0.id}" title="Remover amigo">${ic("trash")}<span>Remover amigo</span></button>
+    <button class="btn ghost danger-text" data-fr="unfriend" data-id="${rel0.id}" title="Remover amigo">${ic("trash")}<span>Remover amigo</span></button></div></details>
   </div>
   <div class="subtabs" role="tablist">${subs.map(([k, l]) => `<button role="tab" aria-selected="${sub === k}" data-fp-sub="${k}">${l}</button>`).join("")}</div>
   <div class="fp-body">${body}</div>`;
+  if (sub === "acervo") { const box = $("#acv-box"), go = () => window.ACV && ACV.mount(box, uid, false); if (window.ACV) go(); else loadJs("acervo.js").then(go, () => { }) }
 }
 document.addEventListener("input", e => { if (e.target.id === "fpq" && fpv) { fpv.q = e.target.value; const pos = e.target.selectionStart; renderFriendPage(); const i = $("#fpq"); if (i) { i.focus(); i.setSelectionRange(pos, pos) } } });
 

@@ -336,52 +336,43 @@ function renderProfile() {
     slots.push(g ? `<button class="fav" data-open="${g.id}"><div class="poster"><span class="rank">${i + 1}</span>${cover(g)}</div><div class="n">${esc(g.name)}</div><div class="r">${g.exp ? esc(g.exp) : "Sem experiência"}${g.rating != null ? " · " + rateTxt(g) : ""}</div></button>`
       : `<button class="fav slot" data-act="edit-profile" aria-label="Escolher um favorito"><div class="poster">${ic("plus")}</div></button>`);
   }
-  el.innerHTML = `
-  ${bannerHTML(p, cur)}
-    <div class="ban-acts">
-      <button class="btn ghost sm" data-act="quick-banner" title="Escolher uma imagem da sua galeria">${ic("image")}<span>Trocar banner</span></button>
-      ${p.is_public ? `<button class="btn ghost sm" data-act="share-profile">${ic("share")}<span>Compartilhar</span></button>` : ""}
-      <button class="btn ghost sm" data-act="edit-profile">${ic("pencil")}<span>Editar perfil</span></button></div></div>
-  <div class="phead">
-    <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-    <div class="pid"><h1>${esc(nick())}</h1><div class="un">@${esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubtag">${ic("globe")}Perfil público</span>` : ""}</div><button class="bday-tag${p.birthday ? "" : " none"}" data-ag-open="cal" title="Definir aniversário">🎂 ${p.birthday && typeof agBdayTxt === "function" ? "Aniversário: " + agBdayTxt(p.birthday) : "Adicionar meu aniversário"}</button></div>
-    <div class="pstats">
-      <div class="pstat"><b>${games.length}</b><span>Jogos</span></div>
-      <div class="pstat"><b>${fin}</b><span>Zerados</span></div>
-      <div class="pstat"><b>${avg}</b><span>Nota média</span></div>
-      ${hrs ? `<div class="pstat"><b>${Math.round(hrs).toLocaleString("pt-BR")}</b><span>Horas</span></div>` : ""}
-    </div>
-  </div>
-  <p class="bio ${p.bio ? "" : "empty-bio"}">${p.bio ? esc(p.bio) : "Escreva uma pequena descrição sobre você em “Editar perfil”."}</p>
-
-  <div class="pgrid">
-    <div>
+  const ptab = window.profTab || "acervo";
+  const favSlots = favs.map((g, i) => slots[i]).concat(favs.length < 5 ? [`<button class="fav slot" data-act="edit-profile" aria-label="Escolher um favorito"><div class="poster">${ic("plus")}</div></button>`] : []);
+  const stat = (e, v, l) => `<span class="pst"><b>${v}</b> ${l}</span>`;
+  let body;
+  if (ptab === "jogos") body = `
       <div class="blk"><div class="blk-h"><h3>${ic("play")}Jogo do momento</h3><button class="link" data-act="edit-profile">Alterar</button></div>
         ${cur ? `<button class="now" data-open="${cur.id}"><div class="poster">${cover(cur)}</div><div class="now-b"><span class="k">Jogando agora</span><span class="t">${esc(cur.name)}</span>
           <span class="m">${[cur.platform, cur.genre, cur.year, hoursTxt(cur.hours)].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</span>
-          <span><span class="badge ${stClass(cur.status)}">${esc(cur.status)}</span></span>
           ${cur.review ? `<span class="q">“${esc(cur.review)}”</span>` : ""}</div></button>`
-      : `<div class="panel empty"><b>Nenhum jogo no momento</b>Escolha o que você está jogando agora.<br><button class="btn sm" data-act="edit-profile">Escolher jogo</button></div>`}</div>
-
-      <div class="blk"><div class="blk-h"><h3>${ic("heart")}Jogos favoritos</h3><button class="link" data-act="edit-profile">Escolher (até 5)</button></div>
-        <div class="favgrid">${slots.join("")}</div></div>
-
-      <div class="blk"><div class="blk-h"><h3>${ic("message")}Avaliações e comentários</h3></div>
-        ${revs.length ? `<div class="revs">${revs.map(g => `<button class="rev" data-open="${g.id}"><div class="mini">${cover(g)}</div><div class="rev-b"><div class="rev-t"><span>${esc(g.name)}</span><span class="sc">${rateTxt(g)}</span></div><div class="rev-q">${esc(g.review)}</div></div></button>`).join("")}</div>`
-      : `<div class="panel empty"><b>Nenhuma análise ainda</b>Abra um jogo e escreva o que você achou dele.</div>`}</div>
-    </div>
-
-    <aside>
-      <div class="blk"><div class="blk-h"><h3>${ic("clock")}Atividade recente</h3></div>
-        <div class="panel act">${act.length ? act.map(e => { const [c, i] = actIcon(e); return `<button data-open="${e.g.id}"><span class="dot ${c}">${ic(i)}</span><span class="tx">${actText(e)}<span class="tm">${rel(e.t)}</span></span></button>` }).join("")
-      : `<div class="empty" style="padding:24px 12px"><b>Sem atividade</b>Adicione, zere ou avalie um jogo.</div>`}</div></div>
-
-      <div class="blk"><div class="blk-h"><h3>${ic("bookmark")}Lista de desejos</h3><button class="link" data-go="desejos">Ver preços</button></div>
-        <div class="panel">${wl.length ? `<div class="wmini">${wl.slice(0, 6).map(g => { const b = bestOf(g); return `<button data-open="${g.id}" title="${esc(g.name)}"><div class="poster">${cover(g)}${b ? `<span class="ptag">${money(brl(b), "BRL")}</span>` : ""}</div></button>` }).join("")}</div>`
-      : `<div class="empty" style="padding:24px 12px"><b>Lista vazia</b>Guarde aqui o que quer jogar depois.</div>`}</div></div>
-    </aside>
-  </div>`;
+      : `<div class="panel empty"><b>Nenhum jogo no momento</b><button class="btn sm" data-act="edit-profile">Escolher jogo</button></div>`}</div>
+      <div class="blk"><div class="blk-h"><h3>${ic("heart")}Favoritos</h3><button class="link" data-act="edit-profile">Escolher (até 5)</button></div>
+        <div class="favgrid">${favSlots.join("")}</div></div>
+      ${revs.length ? `<div class="blk"><div class="blk-h"><h3>${ic("message")}Avaliações</h3></div><div class="revs">${revs.map(g => `<button class="rev" data-open="${g.id}"><div class="mini">${cover(g)}</div><div class="rev-b"><div class="rev-t"><span>${esc(g.name)}</span><span class="sc">${rateTxt(g)}</span></div><div class="rev-q">${esc(g.review)}</div></div></button>`).join("")}</div></div>` : ""}
+      ${wl.length ? `<div class="blk"><div class="blk-h"><h3>${ic("bookmark")}Lista de desejos</h3><button class="link" data-go="desejos">Ver preços</button></div>
+        <div class="wmini">${wl.slice(0, 8).map(g => { const b = bestOf(g); return `<button data-open="${g.id}" title="${esc(g.name)}"><div class="poster">${cover(g)}${b ? `<span class="ptag">${money(brl(b), "BRL")}</span>` : ""}</div></button>` }).join("")}</div></div>` : ""}`;
+  else if (ptab === "atividade") body = `<div class="panel act pf-act">${act.length ? act.map(e => { const [c, i] = actIcon(e); return `<button data-open="${e.g.id}"><span class="dot ${c}">${ic(i)}</span><span class="tx">${actText(e)}<span class="tm">${rel(e.t)}</span></span></button>` }).join("")
+      : `<div class="empty" style="padding:24px 12px"><b>Sem atividade</b>Adicione, zere ou avalie um jogo.</div>`}</div>`;
+  else body = `<div id="acv-box" class="acv"></div>`;
+  el.innerHTML = `
+  ${bannerHTML(p, cur)}
+    <div class="ban-acts">
+      <button class="btn ghost sm icon-only" data-act="quick-banner" title="Trocar banner" aria-label="Trocar banner">${ic("image")}</button>
+      ${p.is_public ? `<button class="btn ghost sm icon-only" data-act="share-profile" title="Compartilhar perfil" aria-label="Compartilhar perfil">${ic("share")}</button>` : ""}
+      <button class="btn ghost sm" data-act="edit-profile">${ic("pencil")}<span>Editar</span></button></div></div>
+  <div class="phead pf-clean">
+    <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
+    <div class="pid"><h1>${esc(nick())}</h1><div class="un">@${esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div></div>
+  </div>
+  <div class="pf-meta">
+    ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
+    <div class="pf-line">${stat("🎮", games.length, games.length === 1 ? "jogo" : "jogos")}${stat("🏆", fin, fin === 1 ? "zerado" : "zerados")}${avg !== "—" ? stat("⭐", avg, "de média") : ""}${hrs ? stat("⏱️", Math.round(hrs).toLocaleString("pt-BR"), "horas") : ""}${p.birthday && typeof agBdayTxt === "function" ? `<button class="pst bd" data-ag-open="cal">🎂 ${agBdayTxt(p.birthday)}</button>` : ""}</div>
+  </div>
+  <div class="pf-tabs" role="tablist">${[["acervo", "🗂️ Acervo"], ["jogos", "🎮 Jogos"], ["atividade", "🕒 Atividade"]].map(([k, l]) => `<button role="tab" aria-selected="${ptab === k}" data-pf-tab="${k}">${l}</button>`).join("")}</div>
+  <div class="pf-body">${body}</div>`;
+  if (ptab === "acervo") { const box = $("#acv-box"); const go = () => window.ACV && ACV.mount(box, user.id, true); if (window.ACV) go(); else if (typeof loadJs === "function") loadJs("acervo.js").then(go, () => { box.innerHTML = "" }) }
 }
+document.addEventListener("click", e => { const b = e.target.closest("[data-pf-tab]"); if (!b) return; window.profTab = b.dataset.pfTab; renderProfile() });
 async function quickImage(kind) {
   const url = await pickAndUpload(kind); if (!url) return;
   if (await saveProfile(kind === "avatar" ? { avatar: url } : { banner: url })) toast(kind === "avatar" ? "Foto atualizada." : "Banner atualizado.");
@@ -938,12 +929,14 @@ async function showPublic(u) {
   <div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(p.nickname || p.username)}</h1><div class="un">@${esc(p.username)}${p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : ""}</div></div>
     <div class="pstats"><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin.length}</b><span>Zerados</span></div><div class="pstat"><b>${avg}</b><span>Nota média</span></div></div></div>
   ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
+  <div class="blk pub-acv" hidden><div class="blk-h"><h3>🗂️ Acervo</h3></div><div id="acv-pub" class="acv"></div></div>
   <div class="pub-grid">
     ${cur ? `<div class="blk"><div class="blk-h"><h3>${ic("play")}Jogando agora</h3></div><div class="now nohover"><div class="poster">${cover(cur)}</div><div class="now-b"><span class="k">Jogando agora</span><span class="t">${esc(cur.name)}</span><span class="m">${[cur.platform, cur.genre, cur.year].filter(Boolean).map(esc).join(" · ")}</span>${cur.review ? `<span class="q">“${esc(cur.review)}”</span>` : ""}</div></div></div>` : ""}
     ${favs.length ? `<div class="blk"><div class="blk-h"><h3>${ic("heart")}Favoritos</h3></div><div class="favgrid">${favs.map((g, i) => `<div class="fav"><div class="poster"><span class="rank">${i + 1}</span>${cover(g)}</div><div class="n">${esc(g.name)}</div><div class="r">${g.exp ? esc(g.exp) : ""}${g.rating != null ? " · " + rateTxt(g) : ""}</div></div>`).join("")}</div></div>` : ""}
     ${tiers.length ? `<div class="blk"><div class="blk-h"><h3>${ic("layers")}Tier list</h3></div>${tiers.map(([t, c, l]) => `<div class="tier"><div class="lab${labCls(tierNm(t, p.tier_names))}" style="background:${c}"><span>${esc(tierNm(t, p.tier_names))}</span></div><div class="zone">${l.map(g => `<div class="tcw"><div class="tc" title="${esc(g.name)}">${cover(g)}</div><span class="tcn">${esc(g.name)}</span></div>`).join("")}</div></div>`).join("")}</div>` : ""}
     ${fin.length ? `<div class="blk"><div class="blk-h"><h3>${ic("trophy")}Zerados · ${fin.length}</h3></div><div class="grid">${fin.map(g => `<div class="card"><div class="poster">${cover(g)}</div><div class="t">${esc(g.name)}</div><div class="meta">${g.rating != null ? "Nota " + rateTxt(g) : ""}</div></div>`).join("")}</div></div>` : ""}
   </div>`;
+  loadJs("acervo.js").then(async () => { const box = $("#acv-pub"); if (!box) return; await ACV.mount(box, p.user_id, !!(user && user.id === p.user_id)); if (box.querySelector(".acv-grid")) box.closest(".pub-acv").hidden = false }, () => { });
 }
 
 /* ---------- login ---------- */
