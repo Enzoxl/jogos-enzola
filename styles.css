@@ -4707,3 +4707,9 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 @media (max-width:520px){.pl-sum{grid-template-columns:1fr 1fr}.pl-sum>div:last-child{grid-column:1/-1}.pl-rr{grid-template-columns:92px 50px 1fr 30px}.pl-rings{width:100%;justify-content:space-around}}
 
 .pl-row>.pl-em{flex:0 0 58px}
+
+/* Novo story: a tela rola em vez de espremer (o botão Marcar amigos ficava por cima da prévia quando aparecia a legenda) */
+.hm-sc{display:flex;flex-direction:column;align-items:stretch}
+.hm-sc>*{flex-shrink:0}
+.hm-scv{height:min(60vh,560px);width:auto;max-width:100%;aspect-ratio:9/14;margin-inline:auto}
+.hm-sc:has(.hm-scv.has-media) .hm-bgs{display:none}

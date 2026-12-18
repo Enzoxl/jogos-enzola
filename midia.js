@@ -19,6 +19,7 @@ function mdPrepVideo(f, max) {
     v.preload = "auto"; v.playsInline = true; v.muted = true; v.src = u;
     const meta = await new Promise(r => { v.onloadedmetadata = () => r(true); v.onerror = () => r(false); setTimeout(() => r(v.readyState >= 1), 8000) });
     if (!meta) { URL.revokeObjectURL(u); toast("Não consegui abrir esse vídeo. Tente outro (MP4)."); return res(null) }
+    if (!v.videoWidth) { URL.revokeObjectURL(u); toast("Este aparelho não consegue ler o formato desse vídeo (ex.: HEVC do iPhone). Grave pela câmera do site ou envie em MP4."); return res(null) }
     const dur = isFinite(v.duration) ? v.duration : 0;
     if (f.size <= MD_MAXMB * 1048576 && dur && dur <= max + .5 && /mp4|webm/.test(f.type || "")) { URL.revokeObjectURL(u); return res(f) }
     if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) { URL.revokeObjectURL(u); toast(`Vídeo grande demais (máximo ${MD_MAXMB} MB) e este navegador não consegue diminuir. Grave pela câmera do site.`); return res(null) }
@@ -26,29 +27,34 @@ function mdPrepVideo(f, max) {
     const W = Math.max(2, Math.round((v.videoWidth || 854) * sc / 2) * 2), H = Math.max(2, Math.round((v.videoHeight || 480) * sc / 2) * 2);
     const box = mdOv("md-prep", `<div class="md-mic"><b>🎬 Preparando o vídeo…</b><small class="muted">Deixando leve para postar${dur > max + .5 ? ` (só os primeiros ${max} s)` : ""}</small><div class="md-pbar"><i id="md-pb"></i></div><span id="md-pp">0%</span><button class="btn ghost sm" data-prep-x>Cancelar</button></div>`);
     let cancel = false; box.querySelector("[data-prep-x]").onclick = () => { cancel = true };
+    // o vídeo precisa estar na página (mesmo invisível): fora dela, celulares não desenham os quadros e o resultado sai preto
+    v.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"; document.body.appendChild(v);
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     const stream = c.captureStream(30);
     let ac = null;
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); try { await ac.resume() } catch (e) { } const src = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); v.muted = false; v.volume = 1 } catch (e) { ac = null }
     if (!ac && v.captureStream) { try { v.muted = false; v.captureStream().getAudioTracks().forEach(t => stream.addTrack(t)) } catch (e) { } }
     const mime = mdPick(["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"]);
-    let rec; try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: Math.min(1200000, Math.floor((MD_MAXMB * 8e6 * .85) / len) - 64000), audioBitsPerSecond: 64000 }) } catch (e) { box.remove(); URL.revokeObjectURL(u); toast("Não consegui preparar o vídeo neste navegador."); return res(null) }
+    let rec; try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: Math.min(1200000, Math.floor((MD_MAXMB * 8e6 * .85) / len) - 64000), audioBitsPerSecond: 64000 }) } catch (e) { box.remove(); v.remove(); URL.revokeObjectURL(u); toast("Não consegui preparar o vídeo neste navegador."); return res(null) }
     const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
     const done = () => new Promise(r => { rec.onstop = r; try { rec.stop() } catch (e) { r() } });
     v.currentTime = 0; await new Promise(r => { v.onseeked = r; setTimeout(r, 1500) });
-    rec.start(500);
     try { await v.play() } catch (e) { v.muted = true; try { await v.play() } catch (e2) { } }
+    // espera o primeiro quadro de verdade antes de começar a gravar (senão o começo sai preto)
+    await new Promise(r => { const ok = () => v.readyState >= 2 && v.currentTime > 0; if (ok()) return r(); const t0 = Date.now(); const w = () => ok() || Date.now() - t0 > 4000 ? r() : requestAnimationFrame(w); w() });
+    x.drawImage(v, 0, 0, W, H);
+    rec.start(500);
     await new Promise(r => {
       const step = () => {
         if (cancel || v.ended || v.currentTime >= len) return r();
-        x.drawImage(v, 0, 0, W, H);
+        if (v.readyState >= 2) x.drawImage(v, 0, 0, W, H);
         const p = Math.min(100, Math.round(v.currentTime / len * 100)), b = document.getElementById("md-pb"), t = document.getElementById("md-pp"); if (b) b.style.width = p + "%"; if (t) t.textContent = p + "%";
         (v.requestVideoFrameCallback ? v.requestVideoFrameCallback.bind(v) : requestAnimationFrame)(step);
       };
       step(); setTimeout(r, (len + 15) * 1000);
     });
     v.pause(); await done(); stream.getTracks().forEach(t => t.stop()); try { ac && ac.close() } catch (e) { }
-    URL.revokeObjectURL(u); box.remove();
+    URL.revokeObjectURL(u); box.remove(); v.remove();
     if (cancel) return res(null);
     const type = (rec.mimeType || mime || "video/webm").split(";")[0], out = new Blob(chunks, { type });
     if (!out.size) { toast("Não consegui preparar o vídeo. Tente gravar pela câmera do site."); return res(null) }
