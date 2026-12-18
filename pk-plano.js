@@ -1,4 +1,4 @@
-/* Ferramentas — Planejamento: Hoje (rotina do dia, foco e humor), Tarefas, Hábitos, Dinheiro (previsão do mês) e Metas do ano.
+/* Ferramentas — Planejamento: Hoje (rotina do dia, foco e humor), Tarefas, Hábitos, Treino, Dieta, Lembretes, Dinheiro (previsão do mês) e Metas do ano.
    Tudo salvo no aparelho e na conta (tabela game_saves, jogo "plano"). Só a própria pessoa vê. */
 (function () {
   let root = null, D = null, saveT = null, tab = "hoje", ym = null, edit = null;
@@ -32,7 +32,9 @@
     D.ts = Date.now(); const { _u, ...out } = D;
     try { localStorage.setItem("plano:" + user.id, JSON.stringify(out)) } catch (e) { }
     clearTimeout(saveT); saveT = setTimeout(() => sb.from("game_saves").upsert({ user_id: user.id, game: "plano", data: out, updated_at: new Date().toISOString() }).then(() => { }, () => { }), 1200);
+    if (window.PLX) PLX.sync(C);
   }
+  const C = { get D() { return D }, save: () => save(), render: () => render(), uid: () => uid(), dkey: d => dkey(d), esc: v => esc(v), confetti: () => confetti(), ring: (a, b, x) => ring(a, b, x) };
   function confetti() { const s = document.createElement("div"); s.className = "pl-conf"; s.innerHTML = Array.from({ length: 36 }, () => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * .5}s;background:hsl(${Math.random() * 360} 90% 60%)"></i>`).join(""); document.body.appendChild(s); setTimeout(() => s.remove(), 2600) }
   const ring = (p, lab, sub) => `<div class="pl-ring" style="--p:${Math.round(p * 100)}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" class="bg"/><circle cx="18" cy="18" r="15.9" class="fg" pathLength="100"/></svg><b>${lab}</b><small>${sub}</small></div>`;
 
@@ -50,7 +52,7 @@
         <p class="muted">Dia ${dayN} de ${yLen} · ${Math.round(dayN / yLen * 100)}% do ano já foi. Bora fazer valer!</p></div>
         <div class="pl-rings">${ring(R.length ? done.filter(id => R.some(r => r.id === id)).length / R.length : 0, `${done.filter(id => R.some(r => r.id === id)).length}/${R.length}`, "rotina")}${ring(D.habits.length ? habDone / D.habits.length : 0, `${habDone}/${D.habits.length}`, "hábitos")}${ring(D.goals.length ? D.goals.filter(g => g.done).length / D.goals.length : 0, `${D.goals.filter(g => g.done).length}/${D.goals.length}`, "metas")}</div></div>
       <div class="pl-cols"><div class="pl-card"><div class="pl-ch"><h4>🕒 Rotina de ${type === "semana" ? "dia de semana" : type === "sab" ? "sábado" : "domingo"}</h4><button class="btn ghost sm" data-pl="rot-edit">✏️ Editar</button></div>
-        <div class="pl-tl">${R.map((r, i) => `<button class="pl-tli${done.includes(r.id) ? " ok" : ""}${i === cur ? " now" : ""}" data-pl-rd="${r.id}"><span class="pl-th">${r.h}</span><span class="pl-te">${r.e}</span><span class="pl-tt">${esc(r.t)}${i === cur ? ` <em>agora</em>` : ""}</span><span class="pl-tc">${done.includes(r.id) ? "✅" : "○"}</span></button>`).join("") || `<p class="muted">Sem rotina. Toque em Editar.</p>`}</div></div>
+        <div class="pl-tl">${R.map((r, i) => `<button class="pl-tli${done.includes(r.id) ? " ok" : ""}${i === cur ? " now" : ""}" data-pl-rd="${r.id}"><span class="pl-th">${r.h}</span><span class="pl-te">${r.e}</span><span class="pl-tt">${esc(r.t)}${i === cur ? ` <em>agora</em>` : ""}</span><span class="pl-tc">${D.nt && D.nt.on && D.nt.on["rot:" + r.id] ? `<small class="pl-nb" title="Notificação ligada">🔔</small>` : ""}${done.includes(r.id) ? "✅" : "○"}</span></button>`).join("") || `<p class="muted">Sem rotina. Toque em Editar.</p>`}</div></div>
         <div class="pl-side"><div class="pl-card"><h4>🎯 Foco de hoje <small>(até 3 tarefas)</small></h4>
           ${foco.length ? foco.map(t => taskRow(t, 1)).join("") : `<p class="muted">Escolha até 3 tarefas pra hoje.</p>`}
           ${pend.length && foco.length < 3 ? `<select class="pl-in" data-pl-foco><option value="">+ Adicionar ao foco…</option>${pend.filter(t => !foco.includes(t)).map(t => `<option value="${t.id}">${PRIO[t.p || 0][0]} ${esc(t.t)}</option>`).join("")}</select>` : !pend.length ? `<p class="muted">Sem tarefas pendentes. 🎉 Crie em Tarefas.</p>` : ""}</div>
@@ -63,7 +65,8 @@
     return `<div class="pl-card"><div class="pl-ch"><h4>✏️ Editar rotina</h4><button class="btn sm" data-pl="rot-ok">Pronto</button></div>
       <div class="chips">${[["semana", "Seg a sex"], ["sab", "Sábado"], ["dom", "Domingo"]].map(([k, n]) => `<button class="chip" aria-pressed="${type === k}" data-pl-rtype="${k}">${n}</button>`).join("")}</div>
       <p class="muted">Usar modelo: ${Object.entries(TPL).map(([k, [n]]) => `<button class="btn ghost sm" data-pl-tpl="${k}">${n}</button>`).join(" ")}</p>
-      <div class="pl-re">${R.map(r => `<div class="pl-rr"><input type="time" value="${r.h}" data-pl-rf="h" data-id="${r.id}" class="pl-in"><input value="${esc(r.e)}" maxlength="4" data-pl-rf="e" data-id="${r.id}" class="pl-in pl-em" aria-label="Emoji"><input value="${esc(r.t)}" maxlength="60" data-pl-rf="t" data-id="${r.id}" class="pl-in" aria-label="Atividade"><button class="iconbtn" data-pl-rdel="${r.id}" aria-label="Apagar">✕</button></div>`).join("")}</div>
+      <div class="pl-re">${R.map(r => `<div class="pl-rr"><input type="time" value="${r.h}" data-pl-rf="h" data-id="${r.id}" class="pl-in"><input value="${esc(r.e)}" maxlength="4" data-pl-rf="e" data-id="${r.id}" class="pl-in pl-em" aria-label="Emoji"><input value="${esc(r.t)}" maxlength="60" data-pl-rf="t" data-id="${r.id}" class="pl-in" aria-label="Atividade">${window.PLX ? PLX.bell(C, "rot:" + r.id, r.t) : ""}<button class="iconbtn" data-pl-rdel="${r.id}" aria-label="Apagar">✕</button></div>`).join("")}</div>
+      <p class="muted">🔔 = me avisar nesse horário (ative as notificações na aba Lembretes).</p>
       <button class="btn ghost sm" data-pl="rot-add">+ Adicionar horário</button></div>`;
   }
 
@@ -131,14 +134,16 @@
   /* ---------- tela ---------- */
   async function render() {
     if (!root) return;
-    if (!D) { root.innerHTML = typeof hippoLoad === "function" ? hippoLoad("Abrindo seu planejamento…") : "…"; await load() }
-    const tabs = [["hoje", "☀️ Hoje"], ["tarefas", "✅ Tarefas"], ["habitos", "🔁 Hábitos"], ["dinheiro", "💰 Dinheiro"], ["metas", "🎯 Metas do ano"]];
+    if (!D || !window.PLX) { root.innerHTML = typeof hippoLoad === "function" ? hippoLoad("Abrindo seu planejamento…") : "…"; await load(); if (!window.PLX) { try { await loadJs("pk-plano-fit.js") } catch (e) { } } if (window.PLX) { PLX._c = C; PLX.sync(C) } if (!root) return }
+    const tabs = [["hoje", "☀️ Hoje"], ["tarefas", "✅ Tarefas"], ["habitos", "🔁 Hábitos"], ["treino", "🏋️ Treino"], ["dieta", "🥗 Dieta"], ["dinheiro", "💰 Dinheiro"], ["metas", "🎯 Metas do ano"], ["lembretes", "🔔 Lembretes"]];
+    const X = window.PLX;
     const pendN = D.tasks.filter(t => !t.done).length;
-    const body = edit ? rotEditHTML() : tab === "tarefas" ? tarefasHTML() : tab === "habitos" ? habitosHTML() : tab === "dinheiro" ? dinheiroHTML() : tab === "metas" ? metasHTML() : hojeHTML();
+    const body = edit ? rotEditHTML() : tab === "tarefas" ? tarefasHTML() : tab === "habitos" ? habitosHTML() : tab === "dinheiro" ? dinheiroHTML() : tab === "metas" ? metasHTML() : X && tab === "treino" ? X.treinoHTML(C) : X && tab === "dieta" ? X.dietaHTML(C) : X && tab === "lembretes" ? X.lembretesHTML(C) : hojeHTML();
     root.innerHTML = `<div class="pl"><nav class="pl-tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" class="${tab === k ? "on" : ""}" aria-selected="${tab === k}" data-pl-tab="${k}">${n}${k === "tarefas" && pendN ? ` <i>${pendN}</i>` : ""}</button>`).join("")}</nav>${body}<p class="muted pl-priv">🔒 Só você vê o seu planejamento. Fica salvo na sua conta.</p></div>`;
   }
   const num = s => +String(s || "").replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".") || 0;
   document.addEventListener("submit", e => {
+    const px = e.target.closest && e.target.closest("[data-px-form]"); if (px && root && root.contains(px) && window.PLX) { e.preventDefault(); return PLX.submit(C, px) }
     const f = e.target.closest && e.target.closest("[data-pl-form]"); if (!f || !root || !root.contains(f)) return; e.preventDefault();
     const fd = new FormData(f), g = k => String(fd.get(k) || "").trim(), kind = f.dataset.plForm;
     if (kind === "task") { if (!g("t")) return; D.tasks.push({ id: uid(), t: g("t"), p: +g("p") || 0, due: g("due") || null, cat: g("cat") || null, done: false }); toast("Tarefa adicionada!") }
@@ -151,13 +156,15 @@
   });
   document.addEventListener("change", e => {
     if (!root || !root.contains(e.target)) return; const t = e.target;
+    if (window.PLX && PLX.change(C, t)) return;
     if (t.matches("[data-pl-foco]") && t.value) { const k = dkey(); D.foco[k] = (D.foco[k] || []).concat(t.value).slice(0, 3); save(); render() }
     else if (t.matches("[data-pl-rf]")) { const r = D.rot[edit.type].find(x => x.id === t.dataset.id); if (r) { r[t.dataset.plRf] = t.value; save() } }
     else if (t.matches("[data-pl-mtype]")) { const c = root.querySelector("[data-pl-mcat]"); if (c) c.innerHTML = (t.value === "in" ? CAT_IN : CAT_OUT).map(([e, n]) => `<option>${e} ${n}</option>`).join("") }
   });
   document.addEventListener("click", e => {
     if (!root || !root.contains(e.target)) return; let b; const q = s => (b = e.target.closest(s));
-    if (q("[data-pl-tab]")) { tab = b.dataset.plTab; edit = null; return render() }
+    if (q("[data-pl-tab]")) { tab = b.dataset.plTab; edit = null; if (window.PLX) PLX.reset(); return render() }
+    if (window.PLX && PLX.click(C, e)) return;
     if (q("[data-pl]")) {
       const a = b.dataset.pl;
       if (a === "rot-edit") edit = { type: dayType() }; else if (a === "rot-ok") edit = null;
@@ -186,5 +193,5 @@
     if (q("[data-pl-gdel]")) { if (!confirm("Apagar esta meta?")) return; D.goals = D.goals.filter(g => g.id !== b.dataset.plGdel); save(); return render() }
     if (q("[data-pl-step]")) { const [id, i] = b.dataset.plStep.split("|"), g = D.goals.find(x => x.id === id), s = g.steps[+i]; s.done = !s.done; if (g.steps.every(x => x.done) && !g.done) toast("Todos os passos feitos! Marque a meta como concluída ✅"); save(); return render() }
   });
-  PK.plano = { mount(el, sub) { root = el; if (["hoje", "tarefas", "habitos", "dinheiro", "metas"].includes(sub)) tab = sub; edit = null; render() }, stop() { root = null; edit = null } };
+  PK.plano = { mount(el, sub) { root = el; if (["hoje", "tarefas", "habitos", "treino", "dieta", "dinheiro", "metas", "lembretes"].includes(sub)) tab = sub; edit = null; render() }, stop() { root = null; edit = null } };
 })();
