@@ -64,7 +64,7 @@ function renderConfig() {
     <section class="panel cfg-sec" id="cfg-convite"><h3>${ic("userplus")}Convidar amigos</h3>
       <p class="hint" style="margin:0 0 10px">Mande este link para quem você quer por aqui. Quando a pessoa criar a conta (ou entrar), ela já envia um pedido de amizade para você.</p>
       <span class="bar" style="margin:0"><input type="text" readonly value="${esc(inviteUrl(uname()))}" class="grow" id="inv-link" aria-label="Link de convite"><button class="btn sm" data-cfg-act="inv-copy">${ic("file")}Copiar link</button></span>
-      <div class="inv-acts"><button class="btn ghost sm" data-cfg-act="inv-share">${ic("share")}Compartilhar</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("🦛🎮 Bora jogar comigo no Jogos Enzola! Tem minigames, o Enzola Car, bichinho virtual, chamada com a galera e um monte de ferramentas. Entra pelo meu convite que a gente já vira amigo:" + " " + inviteUrl(uname()))}">WhatsApp</a></div>
+      <div class="inv-acts"><button class="btn ghost sm" data-cfg-act="inv-share">${ic("share")}Compartilhar</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("🦛🎮 Bora jogar comigo no Jogos Enzola! Tem minigames, palpites de futebol e F1, filmes e séries, grupos com a galera e um monte de ferramentas. Entra pelo meu convite que a gente já vira amigo:" + " " + inviteUrl(uname()))}">WhatsApp</a></div>
     </section>
     <section class="panel cfg-sec" id="cfg-aparencia"><h3>${ic("sun")}Aparência</h3>
       ${row("Tema", "“Automático” segue o tema do seu celular ou computador.", `<div class="seg sm" role="radiogroup">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]].map(([v, l]) => `<button role="radio" aria-checked="${t === v}" data-cfg-theme="${v}">${l}</button>`).join("")}</div>`)}
@@ -396,7 +396,7 @@ document.addEventListener("click", async e => {
   if (b = c("[data-rc]")) { if (b.dataset.rc === "copy") copyText(modal2.code, "Código copiado."); else { const bl = new Blob([modal2.txt], { type: "text/plain;charset=utf-8" }); shareOrDownload(bl, "codigo-recuperacao-jogos-enzola.txt", "Código de recuperação") } return }
   if (c("#rc-done")) { closeModal2(); if (afterRecovery) afterRecovery = false; return }
   if (b = c("[data-cfg-act=inv-copy]")) { copyText(inviteUrl(uname()), "Link de convite copiado."); return }
-  if (b = c("[data-cfg-act=inv-share]")) { const url = inviteUrl(uname()), text = "🦛🎮 Bora jogar comigo no Jogos Enzola! Tem minigames, o Enzola Car, bichinho virtual, chamada com a galera e um monte de ferramentas. Entra pelo meu convite que a gente já vira amigo:";
+  if (b = c("[data-cfg-act=inv-share]")) { const url = inviteUrl(uname()), text = "🦛🎮 Bora jogar comigo no Jogos Enzola! Tem minigames, palpites de futebol e F1, filmes e séries, grupos com a galera e um monte de ferramentas. Entra pelo meu convite que a gente já vira amigo:";
     if (navigator.share) { try { await navigator.share({ title: "Jogos Enzola", text, url }) } catch (er) { if (er.name !== "AbortError") copyText(url, "Link de convite copiado.") } } else copyText(url, "Link de convite copiado."); return }
   if (b = c("[data-cfg-jump]")) { e.preventDefault(); const s = $("#cfg-" + b.dataset.cfgJump); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); return }
   if (b = c("[data-cfg-theme]")) { setTheme(b.dataset.cfgTheme); return }
@@ -458,7 +458,7 @@ const inviteUrl = u => location.origin + location.pathname + "?convite=" + encod
     const msg = document.getElementById("auth-msg");
     if (msg && !document.getElementById("invite-note")) {
       const n = document.createElement("div"); n.id = "invite-note"; n.className = "invite-note";
-      n.innerHTML = `<img src="ia-enzola.webp" alt="" width="64" height="64"><div><small>CONVITE ESPECIAL 🎉</small><b>@${esc(u)} te chamou para o Jogos Enzola!</b><span>Crie sua conta em 10 segundos e vocês já viram amigos para jogar, conversar e entrar em chamada juntos.</span><ul><li>🎮 Minigames</li><li>🦛 Bichinho</li><li>🎧 Chamadas</li><li>🧰 Ferramentas</li></ul></div>`;
+      n.innerHTML = `<img src="ia-enzola.webp" alt="" width="64" height="64"><div><small>CONVITE ESPECIAL 🎉</small><b>@${esc(u)} te chamou para o Jogos Enzola!</b><span>Crie sua conta em 10 segundos e vocês já viram amigos para jogar, conversar e entrar em chamada juntos.</span><ul><li>🎮 Minigames</li><li>⚽ Esportes</li><li>🎬 Filmes</li><li>🧰 Ferramentas</li><li>👥 Grupos</li></ul></div>`;
       msg.parentNode.insertBefore(n, msg);
     }
   } catch (er) { }
@@ -760,11 +760,11 @@ function showSplash() {
       <div class="w-stage cast"><div class="w-cast" aria-hidden="true">${CAST_FILES.map((f, i) => `<span class="cb" style="--i:${i};--d:${(4 + Math.random() * 2.6).toFixed(1)}s"><img src="convite/${f}.jpg" alt="" loading="eager" draggable="false"></span>`).join("")}</div>
       ${inv ? `<div class="w-ticket"><div class="w-tk-art"><img src="ia-enzola.webp" alt="" width="150" height="150"><span>VIP</span></div>
         <div class="w-tk-body"><small>🎟️ CONVITE ESPECIAL</small><b>@${esc(inv)}</b><span>te chamou para jogar no</span><strong>Jogos Enzola</strong>
-        <ul><li>🎮 Minigames</li><li>🦛 Bichinho</li><li>🎧 Chamadas</li><li>🧰 Ferramentas</li></ul></div>
+        <ul><li>🎮 Minigames</li><li>⚽ Esportes</li><li>🎬 Filmes</li><li>🧰 Ferramentas</li><li>👥 Grupos</li></ul></div>
         <div class="w-tk-stub" aria-hidden="true"><span>ENTRADA LIBERADA</span></div></div>`
       : `<img class="w-hippo" src="hipopotamo.webp" alt="Filhote de hipopótamo nadando na sua direção" width="300">`}</div>
       <h1 id="w-title">${inv ? "Você foi convidado! 🎉" : "Jogos Enzola"}</h1>
-      <p>${inv ? `Entra com a gente: tem minigames, o Enzola Car, bichinho virtual, chamadas e muito mais. Assim que você criar a conta, você e <b>@${esc(inv)}</b> viram amigos.` : "Minigames, amigos, chamadas e ferramentas. Tudo num lugar só."}</p>
+      <p>${inv ? `Entra com a gente: tem minigames, palpites de futebol e F1, filmes e séries, ferramentas, grupos e muito mais. Assim que você criar a conta, você e <b>@${esc(inv)}</b> viram amigos.` : "Minigames, esportes, filmes, ferramentas e grupos com a galera. Tudo num lugar só."}</p>
       <button class="btn w-go${inv ? " inv" : ""}" id="w-go">${inv ? "Aceitar convite" : "Entrar"}</button></div>`;
   document.body.append(w); document.documentElement.classList.add("splash-on");
   const stage = w.querySelector(".w-stage.cast"), relayout = () => layoutCast(stage);

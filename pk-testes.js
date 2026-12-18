@@ -128,6 +128,7 @@
     const last = (() => { try { return JSON.parse(localStorage.getItem("ts-last") || "{}") } catch (e) { return {} } })();
     const card = (t, serious) => `<button class="ts-card${serious ? " sv" : ""}" data-ts-open="${t.id}"><span class="ts-e">${t.e}</span><span class="ts-tx"><b>${esc(t.n)}</b><small>${esc(t.d)}</small>${!serious && last[t.id] ? `<em>Seu último resultado: ${esc(last[t.id])}</em>` : ""}</span></button>`;
     root.innerHTML = `<div class="ts"><div class="ts-hero"><span>🧪</span><div><h3>Testes</h3><p class="muted">Quizzes pra se divertir com os amigos e avaliações de triagem sérias, separadinhos.</p></div></div>
+      <button class="ts-feat" data-ts-open="ideologia"><span class="ts-fe">🧭</span><span class="ts-ft"><small>⭐ O carro-chefe</small><b>Teste político completo</b><em>Bússola política, 5 eixos, ideologia mais próxima, seu governo ideal, 11 temas e estilo de pensamento.</em>${last.ideologia ? `<i>Seu último resultado: ${esc(last.ideologia)}</i>` : ""}</span><span class="ts-fgo">Fazer o teste →</span></button>
       <h4 class="ts-h">🎭 Quizzes de personalidade <small>só diversão</small></h4><div class="ts-grid">${QZ.map(t => card(t)).join("")}</div>
       <h4 class="ts-h">🩺 Avaliações <small>triagem séria · não é diagnóstico</small></h4><div class="ts-grid">${AV.map(t => card(t, 1)).join("")}</div></div>`;
   }
@@ -199,12 +200,14 @@
     if (!root) return;
     if (!view.id) return home();
     if (view.id === "aq10") return aqRender();
+    if (view.id === "ideologia") { if (window.IDEO) return IDEO.render(root, back); root.innerHTML = back + (typeof hippoLoad === "function" ? hippoLoad("Abrindo o teste…") : ""); loadJs("pk-ideologia.js").then(() => { if (view.id === "ideologia" && window.IDEO) { IDEO.reset(); IDEO.render(root, back) } }, () => { root.innerHTML = back + `<p class="muted">Não consegui abrir o teste. Confira a internet.</p>` }); return }
     return quiz();
   }
   document.addEventListener("click", e => {
     if (!root || !root.contains(e.target)) return; let b;
+    if (view.id === "ideologia" && window.IDEO && !e.target.closest("[data-ts-home]") && IDEO.click(e, root, back)) return;
     if ((b = e.target.closest("[data-ts-home]"))) { view = { id: null }; st = { step: -1, ans: [] }; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return }
-    if ((b = e.target.closest("[data-ts-open]"))) { view = { id: b.dataset.tsOpen, step: 0, ans: [], tie: Math.floor(Math.random() * 8) }; st = { step: -1, ans: [] }; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return }
+    if ((b = e.target.closest("[data-ts-open]"))) { if (window.IDEO) IDEO.reset(); view = { id: b.dataset.tsOpen, step: 0, ans: [], tie: Math.floor(Math.random() * 8) }; st = { step: -1, ans: [] }; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return }
     if ((b = e.target.closest("[data-ts-a]"))) { view.ans[view.step] = +b.dataset.tsA; view.step++; render(); return }
     if ((b = e.target.closest("[data-ts-prev]"))) { view.step = Math.max(0, view.step - 1); render(); return }
     if ((b = e.target.closest("[data-ts-again]"))) { view = { id: view.id, step: 0, ans: [], tie: Math.floor(Math.random() * 8) }; render(); return }
@@ -217,5 +220,5 @@
     if ((b = e.target.closest("[data-aq-a]"))) { st.ans[st.step] = +b.dataset.aqA; st.step++; render(); return }
     if ((b = e.target.closest("[data-aq]"))) { const a = b.dataset.aq; if (a === "start") st = { step: 0, ans: [] }; else if (a === "back") st.step = Math.max(0, st.step - 1); else if (a === "reset") st = { step: -1, ans: [] }; render() }
   });
-  PK.testes = { mount(el, sub) { root = el; view = { id: null }; st = { step: -1, ans: [] }; if (sub && (QZ.some(x => x.id === sub) || sub === "aq10")) view = { id: sub, step: 0, ans: [], tie: 0 }; render() }, stop() { root = null; view = { id: null }; st = { step: -1, ans: [] } } };
+  PK.testes = { mount(el, sub) { root = el; view = { id: null }; st = { step: -1, ans: [] }; if (sub && (QZ.some(x => x.id === sub) || sub === "aq10" || sub === "ideologia")) view = { id: sub, step: 0, ans: [], tie: 0 }; render() }, stop() { root = null; view = { id: null }; st = { step: -1, ans: [] } } };
 })();
