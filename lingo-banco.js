@@ -1,5 +1,5 @@
 /* =====================================================================
-   Enzolingo — banco de frases (português, inglês, espanhol)
+   Enzolingo — banco de frases (português, inglês, espanhol; francês, italiano e alemão ficam em lingo-fr.js, lingo-it.js e lingo-de.js)
    Cada item: [português, inglês, espanhol]. Quando há mais de uma tradução certa, separe com "|":
    a primeira é a que aparece (blocos, alternativas, voz); todas valem na hora de digitar.
    As unidades vão do básico (A1) ao intermediário-avançado (B2). Mantenha a ordem: o progresso salvo usa a posição.

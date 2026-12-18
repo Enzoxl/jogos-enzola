@@ -12,6 +12,9 @@
 const LG_LANGS = {
   en: { name: "Inglês", flag: "🇺🇸", voice: "en-US", hello: "Bora treinar inglês?" },
   es: { name: "Espanhol", flag: "🇪🇸", voice: "es-ES", hello: "¿Vamos a practicar español?" },
+  fr: { name: "Francês", flag: "🇫🇷", voice: "fr-FR", hello: "On s'entraîne en français ?" },
+  it: { name: "Italiano", flag: "🇮🇹", voice: "it-IT", hello: "Allora, pratichiamo l'italiano?" },
+  de: { name: "Alemão", flag: "🇩🇪", voice: "de-DE", hello: "Wollen wir Deutsch üben?" },
 };
 // LG_UNITS (o banco de frases) fica em lingo-banco.js
 const LG_LESSONS = 4;          // lições por unidade
@@ -23,7 +26,17 @@ function lgStreakTick() {
 }
 const LG_GOAL = 30;            // meta diária de XP
 const LG_CHEERS = ["Mandou bem!", "Isso aí!", "Perfeito!", "Boa!", "Show!", "Arrasou!"];
-const LG_IDX = { en: 1, es: 2 };
+const LG_IDX = { en: 1, es: 2, fr: 3, it: 4, de: 5 };
+/* idiomas extras (lingo-fr.js, lingo-it.js, lingo-de.js): encaixa cada tradução na posição do idioma em cada frase e palavra */
+(function lgMerge() {
+  const M = window.LG_MORE || {};
+  Object.entries(M).forEach(([k, U]) => {
+    const ix = LG_IDX[k]; if (!ix) return;
+    const fix = s => k === "fr" ? String(s).replace(/ ([?!:;»])/g, "\u00a0$1") : s;   // francês: espaço fino antes de ? ! : ;
+    U.forEach((u, i) => { const o = LG_UNITS[i]; if (!o) return; o.items.forEach((it, j) => { if (u.i[j]) it[ix] = fix(u.i[j]) }); (o.words || []).forEach((w, j) => { if (u.w[j]) w[ix] = u.w[j] }) });
+  });
+  Object.keys(LG_LANGS).forEach(k => { if (LG_IDX[k] > 2 && !M[k]) delete LG_LANGS[k] });
+})();
 
 /* ---------- progresso ---------- */
 const lgKey = () => "lingo:" + (user ? user.id : "anon");
@@ -96,7 +109,7 @@ const lgMain = s => String(s).split("|")[0];
 const lgAlts = s => String(s).split("|");
 const lgShuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
 const lgTokens = s => s.replace(/[.,!?¡¿]/g, " ").split(/\s+/).filter(Boolean);
-const lgNorm = s => norm(String(s).replace(/[¡¿]/g, "").replace(/['’`´]/g, ""));   // "I'm" = "Im" (apóstrofo não conta)
+const lgNorm = s => norm(String(s).replace(/ß/g, "ss").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/[¡¿]/g, "").replace(/['’`´]/g, ""));   // "I'm" = "Im" (apóstrofo não conta)
 function lgPool(units) { return units.flatMap(u => LG_UNITS[u].items) }
 /* ---------- dificuldade ----------
    d = unidade + lição/4 (0 a ~14). Quanto maior: mais digitação e ditado, 4 alternativas parecidas,
@@ -104,6 +117,9 @@ function lgPool(units) { return units.flatMap(u => LG_UNITS[u].items) }
 const lgLevel = (u, l) => u + l / LG_LESSONS;
 const LG_TWINS = {
   en: { is: "are", are: "is", was: "were", were: "was", has: "have", have: "has", do: "does", does: "do", did: "does", a: "an", an: "a", the: "a", would: "will", will: "would", had: "has", can: "could", could: "can", "don't": "doesn't", "doesn't": "don't", me: "my", my: "me", to: "for", for: "to", in: "on", on: "in", at: "in", been: "being", than: "then", then: "than", their: "there", there: "their", your: "you're", its: "it's", "it's": "its", should: "would", if: "when", when: "if", since: "for", ago: "before" },
+  fr: { est: "es", es: "est", suis: "es", le: "la", la: "le", un: "une", une: "un", du: "de", de: "du", au: "à", à: "au", les: "des", des: "les", a: "as", as: "a", ai: "as", sont: "est", était: "étais", étais: "était", ce: "cette", cette: "ce", mon: "ma", ma: "mon", son: "sa", sa: "son", qui: "que", que: "qui", pour: "par", par: "pour", dans: "en", en: "dans", serait: "aurait", aurait: "serait" },
+  it: { è: "sono", sono: "è", ho: "ha", ha: "ho", il: "la", la: "il", lo: "il", un: "una", una: "un", di: "da", da: "di", nel: "nella", nella: "nel", al: "alla", alla: "al", che: "chi", chi: "che", per: "con", con: "per", mio: "mia", mia: "mio", era: "ero", ero: "era", sarebbe: "avrebbe", avrebbe: "sarebbe", gli: "i", i: "gli" },
+  de: { ist: "sind", sind: "ist", bin: "ist", der: "die", die: "der", das: "der", den: "dem", dem: "den", ein: "eine", eine: "ein", einen: "einem", einem: "einen", habe: "hat", hat: "habe", war: "waren", waren: "war", mein: "meine", meine: "mein", in: "im", im: "in", zu: "zum", zum: "zu", wenn: "als", als: "wenn", wäre: "hätte", hätte: "wäre", würde: "wird", wird: "würde", dass: "das", mit: "bei", bei: "mit" },
   es: { es: "está", está: "es", estoy: "soy", soy: "estoy", fue: "era", era: "fue", ha: "he", he: "ha", el: "la", la: "el", un: "una", una: "un", que: "qué", habría: "había", había: "habría", por: "para", para: "por", me: "mi", mi: "me", tu: "tú", tú: "tu", si: "sí", sí: "si", hay: "ha", se: "sé", de: "del", del: "de", muy: "mucho", mucho: "muy", pero: "sino", sino: "pero", aunque: "porque", porque: "aunque" },
 };
 // forma "quase certa" de uma palavra (para blocos e alternativas de completar)
@@ -203,8 +219,8 @@ function renderLingo0() {
   const allDone = !cur;
   const best = lg.best[lg.lang] || 0;
   el.innerHTML = `
-    <div class="sec-head"><div><h2 class="h">Enzolingo</h2><p class="muted">Inglês e espanhol em lições de 2 minutos, com o hipopótamo.</p></div>
-      <div class="lg-tools"><div class="lg-langs" role="radiogroup" aria-label="Idioma">${Object.entries(LG_LANGS).map(([k, v]) => `<button role="radio" aria-checked="${k === lg.lang}" data-lg-lang="${k}"><span class="lg-flag">${v.flag}</span>${v.name}</button>`).join("")}</div><button class="btn sh-btn lg-show" data-show-open aria-label="Show do Enzolão">🎤<span>Show do<br>Enzolão</span></button><button class="btn ghost lg-shop" data-lg-shop aria-label="Loja de skins" title="Loja de skins">${ic("store")}<span>Loja</span></button></div></div>
+    <div class="sec-head"><div><h2 class="h">Enzolingo</h2><p class="muted">Inglês, espanhol, francês, italiano e alemão em lições de 2 minutos, com o hipopótamo.</p></div>
+      <div class="lg-tools"><div class="lg-langs" role="radiogroup" aria-label="Idioma">${Object.entries(LG_LANGS).map(([k, v]) => `<button role="radio" aria-checked="${k === lg.lang}" data-lg-lang="${k}"><span class="lg-flag">${v.flag}</span><span class="lg-ln">${v.name}</span></button>`).join("")}</div><button class="btn sh-btn lg-show" data-show-open aria-label="Show do Enzolão">🎤<span>Show do<br>Enzolão</span></button><button class="btn ghost lg-shop" data-lg-shop aria-label="Loja de skins" title="Loja de skins">${ic("store")}<span>Loja</span></button></div></div>
     <div class="lg-top">
       <div class="lg-hero">${lgHippo("idle", allDone ? "Você zerou a trilha! Treine no desafio." : L.hello)}</div>
       <div class="lg-stats">

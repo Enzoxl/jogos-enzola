@@ -4905,3 +4905,4 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .acv-empty{margin-top:4px}
 .pf-body{grid-template-columns:minmax(0,1fr)}.pf-body>*,.acv{min-width:0}.acv-bar .btn{flex:0 0 auto}
 @media (max-width:520px){.acv-link{flex-direction:column;align-items:flex-start;gap:8px}.acv-arr{position:absolute;top:12px;right:12px}.acv-texto{padding:16px 14px 12px}.acv-tx{font-size:15px}}
+.lg-langs{overflow-x:auto;scrollbar-width:none;max-width:100%}.lg-langs button{flex:0 0 auto}@media (max-width:620px){.lg-langs button:not([aria-checked="true"]) .lg-ln{display:none}}

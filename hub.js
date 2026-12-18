@@ -17,7 +17,7 @@ const HUB = [
   { id: "termo", cat: "dia", e: "🟩", name: "Termo do Enzola", d: "Palavra do dia e jogo do dia. Vale ofensiva!", c1: "#16a34a", c2: "#065f46", tag: "Diário" },
   { id: "contexto", cat: "dia", e: "🧭", name: "Contexto do Enzola", d: "Chute palavras: quanto mais perto do sentido da secreta, mais quente.", c1: "#f97316", c2: "#9a3412", tag: "Novo", src: "termo-mais.js" },
   { id: "pet", cat: "aprender", e: "🐣", name: "Meu Bichinho", d: "Cuide do Enzola: comida, banho, roupas e brincadeiras.", c1: "#f59e0b", c2: "#b45309" },
-  { id: "lingo", cat: "aprender", e: "🦛", name: "Enzolingo", d: "Inglês e espanhol em lições de 2 minutos.", c1: "#22c55e", c2: "#15803d" },
+  { id: "lingo", cat: "aprender", e: "🦛", name: "Enzolingo", d: "Inglês, espanhol, francês, italiano e alemão em lições de 2 minutos.", c1: "#22c55e", c2: "#15803d" },
   { id: "show", cat: "aprender", e: "🎤", name: "Show do Enzolão", d: "Quiz de 20 perguntas valendo prêmios.", c1: "#eab308", c2: "#a16207" },
   { id: "album", cat: "aprender", e: "📖", name: "Álbum de Figurinhas", d: "Abra baús, complete o álbum e troque com amigos.", c1: "#ec4899", c2: "#9d174d" },
   { id: "dueto", cat: "palavras", e: "2️⃣", name: "Termo Dueto", d: "Duas palavras ao mesmo tempo, 7 tentativas.", c1: "#0ea5e9", c2: "#1e40af", tag: "Novo", src: "termo-mais.js" },
