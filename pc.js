@@ -421,6 +421,82 @@ function pcFps(g, b = pcB.b) {
   if (r.capped) w.push(`O jogo trava em ${r.capped} FPS`); else if (r.cpuLim && v < 240) w.push("O processador segura o FPS aqui");
   return { res: r.res, verdict, ramWarn: w.join(" · ") };
 }
+
+/* ---------- Gaming test: escolhe processador, placa de vídeo, memória e jogo e vê o FPS (sem precisar montar o PC inteiro) ---------- */
+const pcGT = (() => { try { return JSON.parse(localStorage.getItem("pc-gt") || "null") || {} } catch (e) { return {} } })();
+pcGT.res = pcGT.res || "1080p";
+function pcGtSave() { try { localStorage.setItem("pc-gt", JSON.stringify({ cpu: pcGT.cpu, gpu: pcGT.gpu, ram: pcGT.ram, game: pcGT.game, res: pcGT.res })) } catch (e) { } }
+function pcGtDefaults() {
+  const b = pcB.b || {};
+  if (!pcGT.cpu || !pcOf("cpu", pcGT.cpu)) pcGT.cpu = b.cpu || "r5-7600";
+  if (!pcGT.gpu || !pcOf("gpu", pcGT.gpu)) pcGT.gpu = b.gpu || "rtx4060";
+  if (!pcGT.ram || !pcOf("ram", pcGT.ram)) pcGT.ram = b.ram || "d5-32";
+  if (!pcGT.game || !PC_PERF[pcGT.game]) pcGT.game = "Cyberpunk 2077";
+}
+function pcGtCalc() {
+  const b = { cpu: pcGT.cpu, gpu: pcGT.gpu, ram: pcGT.ram }, cpu = pcOf("cpu", b.cpu), gpu = pcOf("gpu", b.gpu), ram = pcOf("ram", b.ram);
+  if (gpu && gpu.id === "igpu" && !(cpu && cpu.igpu)) return { err: "Esse processador não tem vídeo integrado. Escolha uma placa de vídeo ou um processador com vídeo." };
+  const r = pcFpsRaw(pcGT.game, b), f = pcFps([pcGT.game], b); if (!r) return { err: "Não tenho dados desse jogo ainda." };
+  const d = PC_PERF[pcGT.game], gi = pcGi(b), ri = { "1080p": 0, "1440p": 1, "4K": 2 }[pcGT.res], k = [1, d[4], d[5]][ri];
+  let cpuF = d[1] * Math.pow((cpu.g || 50) / 100, 1.1); if (ram && ram.mods === 1) cpuF *= .87;
+  const gpuF = d[0] * (gi / 100) * k, fps = r.res[ri][1];
+  const lim = d[3] && fps >= d[3] ? "jogo" : cpuF < gpuF * .92 ? "cpu" : "gpu";
+  return { fps, low: Math.round(fps * (lim === "cpu" ? .68 : .76)), all: r.res, verdict: f.verdict, warn: f.ramWarn, lim, cpuF, gpuF, cpu, gpu, ram };
+}
+function pcGtHTML() {
+  pcGtDefaults();
+  const opt = (k, sel, fmt) => PC_DB[k].filter(p => !p.custom || true).map(p => `<option value="${p.id}"${p.id === sel ? " selected" : ""}>${esc(fmt ? fmt(p) : p.name)}</option>`).join("");
+  const cpuOpts = ["amd", "intel"].map(br => `<optgroup label="${br === "amd" ? "AMD Ryzen" : "Intel"}">${PC_DB.cpu.filter(p => p.brand === br).sort((a, b) => a.g - b.g).map(p => `<option value="${p.id}"${p.id === pcGT.cpu ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</optgroup>`).join("");
+  const gpuOpts = PC_DB.gpu.slice().sort((a, b) => (PC_GI[a.id] || 0) - (PC_GI[b.id] || 0)).map(p => `<option value="${p.id}"${p.id === pcGT.gpu ? " selected" : ""}>${esc(p.name)}</option>`).join("");
+  const games = Object.keys(PC_PERF).sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const r = pcGT.ran ? pcGtCalc() : null;
+  const out = !r ? `<div class="gt-idle">🎮 Escolha as peças e o jogo e aperte <b>Rodar teste</b>.</div>`
+    : r.err ? `<div class="gt-idle">⚠️ ${esc(r.err)}</div>`
+    : `<div class="gt-res ${r.verdict[0]}"><div class="gt-big"><small>${esc(pcGT.game)} · ${pcGT.res} · qualidade alta</small><strong data-gt-count="${r.fps}">${r.fps}</strong><span>FPS médio</span><em>1% low ≈ ${r.low} FPS</em></div>
+        <div class="gt-verd">${r.verdict[0] === "no" ? "❌" : r.verdict[0] === "ok" ? "✅" : "⚠️"} ${esc(r.verdict[1])}</div>
+        <div class="gt-all">${r.all.map(([res, v]) => `<button class="${res === pcGT.res ? "on" : ""}" data-gt-res="${res}"><small>${res}</small><b>${v}</b></button>`).join("")}</div>
+        <div class="gt-bot"><span>Quem segura o FPS:</span><b>${r.lim === "jogo" ? `🔒 o próprio jogo (limite de ${PC_PERF[pcGT.game][3]} FPS)` : r.lim === "cpu" ? "🧠 o processador" : "🖥️ a placa de vídeo"}</b>
+          <div class="gt-bars"><div><small>Processador aguenta</small><i style="--w:${Math.min(100, r.cpuF / Math.max(r.cpuF, r.gpuF) * 100)}%"></i><b>${Math.round(r.cpuF)}</b></div><div><small>Placa de vídeo entrega</small><i style="--w:${Math.min(100, r.gpuF / Math.max(r.cpuF, r.gpuF) * 100)}%"></i><b>${Math.round(r.gpuF)}</b></div></div>
+          <p class="muted">${r.lim === "cpu" ? "Uma placa de vídeo mais forte quase não aumentaria o FPS aqui; um processador melhor, sim." : r.lim === "gpu" ? "Isso é o normal em jogos pesados: uma placa de vídeo melhor (ou abaixar a resolução) aumenta o FPS." : "Nem um PC mais forte passa disso."}</p></div>
+        ${r.warn ? `<p class="gt-warn">⚠️ ${esc(r.warn)}</p>` : ""}</div>`;
+  return `<div class="gt">
+    <div class="gt-form">
+      <label><span>🧠 Processador</span><select data-gt="cpu">${cpuOpts}</select></label>
+      <label><span>🖥️ Placa de vídeo</span><select data-gt="gpu">${gpuOpts}</select></label>
+      <label><span>🧵 Memória RAM</span><select data-gt="ram">${opt("ram", pcGT.ram)}</select></label>
+      <label><span>🎮 Jogo</span><select data-gt="game">${games.map(g => `<option${g === pcGT.game ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
+      <div class="gt-resb"><span>Resolução</span>${["1080p", "1440p", "4K"].map(x => `<button class="${x === pcGT.res ? "on" : ""}" data-gt-res="${x}">${x}</button>`).join("")}</div>
+      <div class="gt-acts"><button class="btn" data-gt-run>▶ Rodar teste</button>${pcB.b && pcB.b.cpu ? `<button class="btn ghost sm" data-gt-mine>Usar as peças da minha montagem</button>` : ""}</div>
+    </div>
+    <div class="gt-out" id="gt-out">${out}</div>
+    <p class="muted pc-note">Estimativa em qualidade ALTA, sem ray tracing e sem DLSS/FSR (com eles o FPS sobe bastante), baseada em médias de testes publicados. Não confere se as peças encaixam entre si: para isso, use a aba Peças.</p></div>`;
+}
+function pcGtRun() {
+  pcGtSave(); const out = $("#gt-out"); if (!out) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { pcGT.ran = true; pcRender(); return }
+  out.innerHTML = `<div class="gt-load"><div class="gt-spin">🎮</div><b id="gt-st">Abrindo ${esc(pcGT.game)}…</b><div class="gt-prog"><i></i></div></div>`;
+  const st = ["Carregando o mapa…", "Medindo os quadros por segundo…", "Calculando o resultado…"];
+  st.forEach((t, i) => setTimeout(() => { const e = $("#gt-st"); if (e) e.textContent = t }, 420 * (i + 1)));
+  setTimeout(() => {
+    pcGT.ran = true; pcRender();
+    const c = document.querySelector("[data-gt-count]"); if (!c) return;
+    const to = +c.dataset.gtCount, t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 700); c.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step) };
+    requestAnimationFrame(step);
+  }, 1700);
+}
+document.addEventListener("change", e => {
+  const s = e.target.closest && e.target.closest("[data-gt]"); if (!s) return;
+  pcGT[s.dataset.gt] = s.value; pcGT.ran = false; pcGtSave(); pcRender();
+});
+document.addEventListener("click", e => {
+  let b;
+  if ((b = e.target.closest("[data-gt-run]"))) return pcGtRun();
+  if ((b = e.target.closest("[data-gt-res]"))) { pcGT.res = b.dataset.gtRes; pcGtSave(); pcRender(); return }
+  if ((b = e.target.closest("[data-gt-mine]"))) { const m = pcB.b || {}; if (m.cpu) pcGT.cpu = m.cpu; if (m.gpu) pcGT.gpu = m.gpu; if (m.ram) pcGT.ram = m.ram; pcGT.ran = false; pcGtSave(); pcRender(); return }
+});
+
 /* ---------- montar para um valor ---------- */
 function pcAuto(budget) {
   let best = null;
@@ -485,7 +561,7 @@ function pcRender() {
   const el = $("#pc"); if (!el) return; pcLoad();
   const total = pcTotal(), chk = pcCheck(), bad = chk.filter(c => c[0] === "bad"), sc = pcScores(), chosen = PC_SLOTS.filter(([k]) => pcB.b[k]).length;
   const lo = PC_SLOTS.reduce((s, [k]) => { const p = pcSel(k); return s + (p ? pcRange(p)[0] : 0) }, 0), hi = PC_SLOTS.reduce((s, [k]) => { const p = pcSel(k); return s + (p ? pcRange(p)[1] : 0) }, 0);
-  const tabs = [["pecas", "🧩 Peças"], ["desempenho", "🎮 Desempenho"], ["montagem", "🔧 Montagem"], ["orcamento", "💰 Orçamento"]];
+  const tabs = [["pecas", "🧩 Peças"], ["desempenho", "🎮 Desempenho"], ["gt", "🕹️ Gaming test"], ["montagem", "🔧 Montagem"], ["orcamento", "💰 Orçamento"]];
   let body = "";
   if (pcB.tab === "pecas") {
     const [k, lbl, ico] = PC_SLOTS.find(s => s[0] === pcB.cat), list = PC_DB[k === "ssd2" ? "ssd" : k], qn = pcNorm(pcB.q), hit = (p, q) => q.split(" ").every(w => pcNorm(p.name + " " + (p.c || "") + " " + (p.sock || "") + " " + (p.ddr || "") + " " + (p.gb ? p.gb + "gb" : "") + " " + (p.vram ? p.vram + "gb" : "")).includes(w)), shown = pcView(k, qn ? list.filter(p => hit(p, qn)) : list),
@@ -500,6 +576,8 @@ function pcRender() {
       ${!shown.length && !pcB.q.trim() ? `<p class="muted pc-note">Nenhuma peça com esse filtro${pcB.only ? " que encaixe no que você já escolheu" : ""}. Toque em “Todos” ou desmarque “Só o que encaixa”.</p>` : ""}
       ${pcB.add ? pcAddForm(k === "ssd2" ? "ssd" : k) : ""}${pcB.q.trim() ? `<p class="muted pc-note">${shown.length ? shown.length + " resultado(s) para “" + esc(pcB.q.trim()) + "”." : "Nada encontrado para “" + esc(pcB.q.trim()) + "” aqui."}${others.length ? " Também achei em: " + others.map(([kk, l2, n2]) => `<a href="#" data-pc-cat="${kk}">${l2} (${n2})</a>`).join(", ") + "." : ""}${shown.length ? "" : " Não achou? Use “➕ Peça fora da lista” para cadastrar com o seu preço."}</p>` : ""}
       <div class="pc-grid">${k === "ssd2" ? `<article class="pc-item${!pcB.b.ssd2 ? " on" : ""}" data-pc-pick="ssd2:"><div class="pc-th">${`<svg viewBox="0 0 120 70"><rect x="20" y="12" width="80" height="46" rx="6" fill="#0f172a" stroke="#475569" stroke-dasharray="4 3"/></svg>`}</div><div><b>Sem segundo armazenamento</b><small>Só o principal</small><em class="pc-pr incl">—</em></div></article>` : ""}${shown.map(p => { const on = pcB.b[k] === p.id, [a, z] = pcRange(p), sub = k === "gpu" && p.id !== "igpu" ? `${p.vram} GB de vídeo · ${p.w} W · ${p.len} mm` : p.c || ""; return `<article class="pc-item${on ? " on" : ""}" data-pc-pick="${k}:${p.id}" role="button" tabindex="0" aria-pressed="${on}"><div class="pc-th">${pcThumb(k, p)}</div><div><b>${esc(p.name)}${on ? ` <span class="pc-ok">✔</span>` : ""}</b><small>${esc(sub)}</small><em class="pc-pr${p.incl ? " incl" : ""}">${p.incl ? "Incluso" : pcBRL(p.price)}</em>${p.est ? `<small class="pc-est" title="A loja não listava este modelo na hora da pesquisa">preço estimado</small>` : ""}${p.custom ? `<small class="pc-est mine">sua peça · <a href="#" data-pc-del="${p.id}">remover</a></small>` : ""}${p.incl ? "" : `<small class="pc-rg">${pcBRL(a)} a ${pcBRL(z)}</small><a class="pc-shop" href="${pcShop(p)}" target="_blank" rel="noopener" data-pc-shop>Ver na loja ↗</a>`}</div></article>` }).join("")}</div>`;
+  } else if (pcB.tab === "gt") {
+    body = pcGtHTML();
   } else if (pcB.tab === "desempenho") {
     const gauge = (v, l, d) => `<div class="pc-gauge" style="--v:${v}"><svg viewBox="0 0 120 70"><path d="M10 64 A50 50 0 0 1 110 64" class="bg"/><path d="M10 64 A50 50 0 0 1 110 64" class="fg" pathLength="100" style="stroke-dasharray:${v} 100"/></svg><b>${v}</b><span>${l}</span><small>${d}</small></div>`;
     const lvl = v => v >= 90 ? "Topo de linha" : v >= 75 ? "Muito forte" : v >= 60 ? "Forte" : v >= 45 ? "Intermediário" : v >= 25 ? "Entrada" : "Básico";

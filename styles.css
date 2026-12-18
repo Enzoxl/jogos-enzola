@@ -4501,3 +4501,30 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .mt-gl{display:grid;gap:4px}.mt-gl .a{text-align:right}.mt-gl small{color:var(--muted)}
 .mt-lu{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mt-lu>div{display:grid;gap:3px;font-size:13px}.mt-lu i{font-style:normal;display:inline-block;min-width:22px;color:#86efac;font-weight:800}
 @media (max-width:520px){.mt-tm .sp-lg{width:44px;height:44px}.mt-pl strong{font-size:30px}}
+/* Montar PC › Gaming test */
+.gt{display:grid;gap:14px}
+.gt-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:14px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.gt-form label{display:grid;gap:5px;font:800 12.5px var(--f-head);color:var(--muted)}
+.gt-form select{width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:var(--fg,#fff);font:600 14px var(--f-body,inherit)}
+.gt-form select option,.gt-form select optgroup{color:#111}
+.gt-resb{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:800 12.5px var(--f-head);color:var(--muted)}
+.gt-resb button,.gt-all button{padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:800 13px var(--f-head);cursor:pointer}
+.gt-resb button.on{background:linear-gradient(135deg,#6366f1,#a855f7);border-color:transparent;color:#fff}
+.gt-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;grid-column:1/-1}
+.gt-idle{padding:22px;text-align:center;border-radius:18px;border:1px dashed rgba(255,255,255,.18);color:var(--muted)}
+.gt-load{display:grid;justify-items:center;gap:10px;padding:26px;border-radius:18px;background:radial-gradient(120% 140% at 50% 0%,rgba(124,58,237,.25),rgba(255,255,255,.03))}
+.gt-spin{font-size:42px;animation:gt-b .6s ease-in-out infinite alternate}@keyframes gt-b{to{transform:translateY(-8px) rotate(-8deg)}}
+.gt-prog{width:min(320px,80%);height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.gt-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#a3e635);animation:gt-p 1.7s ease-out forwards}@keyframes gt-p{to{width:100%}}
+.gt-res{display:grid;gap:12px;padding:18px;border-radius:20px;background:radial-gradient(120% 140% at 50% 0%,rgba(34,197,94,.18),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1)}
+.gt-res.mid{background:radial-gradient(120% 140% at 50% 0%,rgba(234,179,8,.2),rgba(255,255,255,.03))}.gt-res.low,.gt-res.no{background:radial-gradient(120% 140% at 50% 0%,rgba(239,68,68,.2),rgba(255,255,255,.03))}
+.gt-big{display:grid;justify-items:center;text-align:center}
+.gt-big small{color:var(--muted);font-weight:700}.gt-big strong{font:900 clamp(56px,12vw,88px)/1 var(--f-head);letter-spacing:-.03em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff,#a7f3d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gt-big span{font:800 14px var(--f-head);text-transform:uppercase;letter-spacing:.14em;color:#86efac}.gt-big em{font-style:normal;color:var(--muted);font-size:12.5px;margin-top:2px}
+.gt-verd{text-align:center;font:900 18px var(--f-head)}
+.gt-all{display:flex;justify-content:center;gap:8px}.gt-all button{display:grid;justify-items:center;min-width:78px}.gt-all button small{color:var(--muted)}.gt-all button.on{border-color:#a78bfa;background:rgba(167,139,250,.15)}
+.gt-bot{display:grid;gap:6px;padding:12px;border-radius:14px;background:rgba(0,0,0,.2)}.gt-bot>span{color:var(--muted);font-size:12.5px}.gt-bot p{margin:0;font-size:12.5px}
+.gt-bars{display:grid;gap:6px}.gt-bars>div{display:grid;grid-template-columns:140px 1fr 44px;align-items:center;gap:8px;font-size:12px}
+.gt-bars i{display:block;height:10px;border-radius:99px;background:linear-gradient(90deg,#6366f1,#a855f7);width:var(--w)}.gt-bars b{text-align:right;font-variant-numeric:tabular-nums}
+.gt-warn{margin:0;padding:8px 12px;border-radius:12px;background:rgba(234,179,8,.12);color:#fde68a;font-size:13px}
+@media (max-width:520px){.gt-bars>div{grid-template-columns:110px 1fr 40px}}
+@media (prefers-reduced-motion:reduce){.gt-spin,.gt-prog i{animation:none}}
