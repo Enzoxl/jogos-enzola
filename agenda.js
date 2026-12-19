@@ -103,6 +103,7 @@ function agWxPaint() {
   const c = w.current, [e] = WMO(c.weather_code);
   ic0.textContent = (c.is_day === 0 && c.weather_code <= 1) ? "🌙" : e; tp.textContent = `${Math.round(c.temperature_2m)}°`;
   if ($("#ag-wx")) agWxHTML();
+  const hw = $("#hm-wx"); if (hw && typeof hmWxHTML === "function") hw.outerHTML = hmWxHTML();
 }
 function agWxHTML() {
   const el = $("#ag-wx"); if (!el) return; const w = AG.wx, loc = agLoc();

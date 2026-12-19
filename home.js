@@ -573,6 +573,19 @@ document.addEventListener("focusout", e => { if (e.target.id === "hm-svi" && !e.
 document.addEventListener("submit", e => { if (e.target.id !== "hm-svr") return; e.preventDefault(); const i = $("#hm-svi"), t = i.value.trim(); if (!t) return; i.value = ""; i.blur(); hmStoryReply(t, "r"); hmStoryPause(false) });
 
 /* ---------- faixa "Hoje": aura, termo e missões em cartões pequenos que abrem ao tocar ---------- */
+/* previsão do tempo compacta no feed (mesma cidade e dados do relógio do topo) */
+function hmWxHTML() {
+  if (typeof AG === "undefined" || typeof agWeather !== "function") return "";
+  const w = AG.wx; if (!w && !AG.wxBusy && (!AG.wxAt || Date.now() - AG.wxAt > 5 * 60e3)) setTimeout(() => agWeather(), 0);
+  let inner = "🌡️ Previsão do tempo";
+  if (w && w.current) {
+    const c = w.current, [e, t] = WMO(c.weather_code), d = w.daily, loc = typeof agLoc === "function" ? agLoc() : {};
+    const mx = d && d.temperature_2m_max ? Math.round(d.temperature_2m_max[0]) : null, mn = d && d.temperature_2m_min ? Math.round(d.temperature_2m_min[0]) : null, ch = d && d.precipitation_probability_max ? d.precipitation_probability_max[0] : null;
+    inner = `<span class="hm-wx-e">${(c.is_day === 0 && c.weather_code <= 1) ? "🌙" : e}</span><b>${Math.round(c.temperature_2m)}°</b><span class="hm-wx-t">${esc(t)}${mx != null ? ` · ↑${mx}° ↓${mn}°` : ""}${ch ? ` · 💧${ch}%` : ""}${loc.name ? ` · ${esc(String(loc.name).split(",")[0])}` : ""}</span>`;
+  }
+  return `<button class="hm-wx" id="hm-wx" data-hm-wx aria-label="Ver previsão do tempo">${inner}<span aria-hidden="true">›</span></button>`;
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-hm-wx]") && typeof agOpenWeather === "function") agOpenWeather() });
 function hmToday() {
   const a = auGet(), t = a ? auTier(a.v) : null;
   let tm = { v: "Jogar", done: false, n: "" };
@@ -581,7 +594,7 @@ function hmToday() {
   const open = hm.today;
   const tile = (k, attrs, e, lbl, val, done, extra = "") => `<button class="hm-td${open === k ? " on" : ""}${done ? " done" : ""}" ${attrs} aria-expanded="${open === k}"${extra}><span class="hm-td-e" aria-hidden="true">${e}</span><span class="hm-td-t"><small>${lbl}</small><b>${val}</b></span></button>`;
   const body = open === "aura" ? hmAura() : open === "mis" && typeof misHTML === "function" ? misHTML() : "";
-  return `<div class="hm-today"><div class="hm-td-h"><span>☀️ Hoje</span></div><div class="hm-td-row">
+  return `<div class="hm-today"><div class="hm-td-h"><span>☀️ Hoje</span>${hmWxHTML()}</div><div class="hm-td-row">
     ${tile("aura", `data-hm="today" data-k="aura"`, t ? t.emoji : "🔮", "Aura", t ? `${a.v}% · ${esc(t.name)}` : "Medir", !!t, t ? ` style="--c1:${t.c1};--c2:${t.c2}"` : "")}
     ${tile("termo", `data-tm="open"`, tm.done ? "🏆" : "🟩", "Termo " + tm.n, tm.v, tm.done)}
     ${ms ? tile("mis", `data-hm="today" data-k="mis"`, "🎯", "Missões", `${ms.d}/3${ms.d === 3 ? " 🏆" : ""}`, ms.d === 3) : ""}

@@ -203,7 +203,7 @@ function hubRender(el) {
     : `<section class="hub-sec"><div class="hub-grid">${list.map(hubCard).join("") || `<div class="hub-none">Nenhum jogo encontrado para “${esc(hub.q)}”.</div>`}</div></section>`;
   el.innerHTML = `<div class="hub">
     <div class="hub-head"><div><h2 class="h">Minigames</h2><p class="muted">${HUB.length} jogos para jogar sozinho ou com a turma.</p></div>
-      <button class="hub-coins" data-hub="album" title="Suas Enzola Coins"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${coins}</b><span>Enzola Coins</span></button></div>
+      <button class="hub-coins" data-hub="shop" title="Suas Enzola Coins · abrir a loja"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${coins}</b><span>Enzola Coins</span></button></div>
     ${!q && hub.cat === "todos" ? `<div class="hub-hero">
       <article class="hub-feat" data-hub="${day.id}" style="--c1:${day.c1};--c2:${day.c2}" role="button" tabindex="0" aria-label="Destaque do dia: ${esc(day.name)}">
         <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="hub-gold${hubBonusGot() ? " got" : ""}">${hubBonusGot() ? "✔ Bônus de hoje recebido" : "🪙 +" + HUB_BONUS + " de bônus no 1º ganho de moedas hoje"}</span><span class="btn hub-play">Jogar agora ▶</span></div>${HUB_ART.has(day.id) ? `<img class="hub-feat-img" src="capas/${day.id}.webp" alt="" aria-hidden="true">` : `<span class="hub-feat-e" aria-hidden="true">${day.e}</span>`}</article>
@@ -257,7 +257,7 @@ document.addEventListener("click", e => {
   if ((b = t.closest("[data-hub-how]"))) { e.stopPropagation(); if (typeof arHow === "function") arHow(b.dataset.hubHow); return }
   if ((b = t.closest("[data-hub-cat]"))) { hub.cat = b.dataset.hubCat; renderLingo(); return }
   if ((b = t.closest("[data-hub-home]"))) { hubHome(); return }
-  if ((b = t.closest("[data-hub]"))) { hubGo(b.dataset.hub); return }
+  if ((b = t.closest("[data-hub]"))) { if (b.dataset.hub === "shop") { if (typeof lgShopOpen === "function") lgShopOpen(); return } hubGo(b.dataset.hub); return }
 });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-hub][role=button]")) { e.preventDefault(); hubGo(e.target.dataset.hub) } });
 document.addEventListener("input", e => { if (e.target.id === "hub-q") { hub.q = e.target.value; hub.focusQ = true; renderLingo() } });
