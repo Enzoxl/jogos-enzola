@@ -266,7 +266,7 @@ async function push(b: any) {
   else if (n.kind === "suggest") { title = `${who} sugeriu um jogo`; body = `${P.name || "Um jogo"}${P.note ? ` — “${String(P.note).slice(0, 90)}”` : ""}`; url = P.rawg_id ? `#jogo/${P.rawg_id}` : P.steam_id ? `#jogo/s${P.steam_id}` : "#desejos" }
   else if (n.kind === "message") {
     const [m] = await rest(`messages?sender=eq.${n.actor}&recipient=eq.${n.user_id}&order=created_at.desc&limit=1&select=body`).then((r) => r.json());
-    title = `Mensagem de ${who}`; body = m ? String(m.body).slice(0, 140) : "Nova mensagem"; url = `#amigo/${n.actor}`; tag = `msg-${n.actor}`;
+    title = `Mensagem de ${who}`; const clean = m ? String(m.body).replace(/\s*⟦[^⟧]*⟧/g, "").replace(/\s+/g, " ").trim() : ""; body = clean ? clean.slice(0, 140) : m ? "📎 Enviou um anexo" : "Nova mensagem"; url = `#amigo/${n.actor}`; tag = `msg-${n.actor}`;
   }
   else if (n.kind === "friend_request") { title = "Novo pedido de amizade"; body = `${who} quer ser seu amigo no Jogos Enzola.`; url = "#amigos" }
   else if (n.kind === "tag") { title = `${who} marcou você`; body = P.text ? `“${String(P.text).slice(0, 100)}”` : (P.in === "comment" ? "Num comentário." : "Numa publicação."); url = P.post_id ? `#post/${P.post_id}` : "#inicio"; tag = `tag-${n.id}` }
