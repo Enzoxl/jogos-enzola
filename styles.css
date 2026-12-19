@@ -5031,3 +5031,9 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .tb-shop{flex-direction:row!important;height:38px}
 @media (max-width:1400px){.tb-shop span{display:none}.tb-shop{padding:0!important;width:38px!important;justify-content:center}.search-pill{min-width:0}}
 @media (min-width:861px) and (max-width:1100px){.search-pill .sp-t{display:none!important}.search-pill{padding:0 11px!important}}
+/* relógio + tempo saíram do topo e ficam no feed, na linha "Hoje" */
+.who .clk{display:none!important}
+.hm-clk{display:inline-flex!important;flex:none;text-transform:none;letter-spacing:0;color:var(--text,var(--fg))}
+.hm-clk button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:0;border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer}
+.hm-clk button:hover{background:rgba(150,170,230,.14)}
+.hm-clk .clk-t b{font:600 14px var(--f-head);font-variant-numeric:tabular-nums}.hm-clk .clk-w b{font:700 13px var(--f-body)}

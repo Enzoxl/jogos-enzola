@@ -577,15 +577,12 @@ document.addEventListener("submit", e => { if (e.target.id !== "hm-svr") return;
 function hmWxHTML() {
   if (typeof AG === "undefined" || typeof agWeather !== "function") return "";
   const w = AG.wx; if (!w && !AG.wxBusy && (!AG.wxAt || Date.now() - AG.wxAt > 5 * 60e3)) setTimeout(() => agWeather(), 0);
-  let inner = "🌡️ Previsão do tempo";
-  if (w && w.current) {
-    const c = w.current, [e, t] = WMO(c.weather_code), d = w.daily, loc = typeof agLoc === "function" ? agLoc() : {};
-    const mx = d && d.temperature_2m_max ? Math.round(d.temperature_2m_max[0]) : null, mn = d && d.temperature_2m_min ? Math.round(d.temperature_2m_min[0]) : null, ch = d && d.precipitation_probability_max ? d.precipitation_probability_max[0] : null;
-    inner = `<span class="hm-wx-e">${(c.is_day === 0 && c.weather_code <= 1) ? "🌙" : e}</span><b>${Math.round(c.temperature_2m)}°</b><span class="hm-wx-t">${esc(t)}${mx != null ? ` · ↑${mx}° ↓${mn}°` : ""}${ch ? ` · 💧${ch}%` : ""}${loc.name ? ` · ${esc(String(loc.name).split(",")[0])}` : ""}</span>`;
-  }
-  return `<button class="hm-wx" id="hm-wx" data-hm-wx aria-label="Ver previsão do tempo">${inner}<span aria-hidden="true">›</span></button>`;
+  const n = new Date(), p2_ = x => String(x).padStart(2, "0"), bd = typeof agBdaysOn === "function" && typeof agMD === "function" && agBdaysOn(agMD(n)).length > 0;
+  let wx = `<span class="hm-wx-e">🌡️</span><b>--°</b>`;
+  if (w && w.current) { const c = w.current, [e] = WMO(c.weather_code); wx = `<span class="hm-wx-e">${(c.is_day === 0 && c.weather_code <= 1) ? "🌙" : e}</span><b>${Math.round(c.temperature_2m)}°</b>` }
+  return `<div class="clk hm-clk" id="hm-wx"><button class="clk-t" data-hm-cal aria-label="Abrir calendário" title="Calendário, feriados e agenda"><b id="hm-clk-h">${p2_(n.getHours())}:${p2_(n.getMinutes())}</b>${bd ? `<i class="clk-b" title="Aniversário hoje">🎂</i>` : ""}</button><button class="clk-w" data-hm-wx aria-label="Previsão do tempo" title="Previsão do tempo">${wx}</button></div>`;
 }
-document.addEventListener("click", e => { if (e.target.closest("[data-hm-wx]") && typeof agOpenWeather === "function") agOpenWeather() });
+document.addEventListener("click", e => { if (e.target.closest("[data-hm-wx]") && typeof agOpenWeather === "function") agOpenWeather(); else if (e.target.closest("[data-hm-cal]") && typeof agOpenCal === "function") agOpenCal() });
 function hmToday() {
   const a = auGet(), t = a ? auTier(a.v) : null;
   let tm = { v: "Jogar", done: false, n: "" };

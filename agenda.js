@@ -64,6 +64,7 @@ function agTick() {
   box.hidden = !on; if (!on) return;
   const n = new Date();
   $("#clk-h").textContent = `${p2(n.getHours())}:${p2(n.getMinutes())}`;
+  const hh = $("#hm-clk-h"); if (hh) hh.textContent = `${p2(n.getHours())}:${p2(n.getMinutes())}`;
   const d = $("#clk-d"); const t = `${AG_DIAS[n.getDay()].split("-")[0].slice(0, 3)}, ${n.getDate()} ${AG_MESES[n.getMonth()].slice(0, 3)}`;
   if (d.textContent !== t) d.textContent = t;
   const b = agBdaysOn(agMD(n)).length > 0; $("#clk-b").hidden = !b;
