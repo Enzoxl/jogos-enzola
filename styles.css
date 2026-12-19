@@ -4237,7 +4237,7 @@ html.lg2-on{overflow:hidden}
 @keyframes hd-fall{to{transform:translate(var(--dx),105vh)}}
 .hd-fw{position:absolute;width:6px;height:6px;border-radius:50%;color:var(--c);animation:hd-boom 4.6s ease-out infinite;opacity:0}
 @keyframes hd-boom{0%{opacity:0;box-shadow:0 0 0 0 currentColor}8%{opacity:1}30%{opacity:1;box-shadow:0 -46px 0 -1px currentColor,33px -33px 0 -1px currentColor,46px 0 0 -1px currentColor,33px 33px 0 -1px currentColor,0 46px 0 -1px currentColor,-33px 33px 0 -1px currentColor,-46px 0 0 -1px currentColor,-33px -33px 0 -1px currentColor}45%,100%{opacity:0;box-shadow:0 -60px 0 -3px currentColor,42px -42px 0 -3px currentColor,60px 0 0 -3px currentColor,42px 42px 0 -3px currentColor,0 60px 0 -3px currentColor,-42px 42px 0 -3px currentColor,-60px 0 0 -3px currentColor,-42px -42px 0 -3px currentColor}}
-header.top{position:relative}
+/* o topo continua "sticky" (já serve de referência para as luzes de Natal) */
 .hd-lights{position:absolute;left:0;right:0;bottom:-7px;height:14px;display:flex;justify-content:space-between;pointer-events:none;overflow:hidden;z-index:2}
 .hd-lights::before{content:"";position:absolute;left:0;right:0;top:2px;height:2px;background:rgba(255,255,255,.25)}
 .hd-lights i{width:8px;height:11px;border-radius:50% 50% 45% 45%;margin-top:3px;background:#ef4444;box-shadow:0 0 8px currentColor;color:#ef4444;animation:hd-blink 1.4s ease-in-out infinite;animation-delay:var(--d)}
