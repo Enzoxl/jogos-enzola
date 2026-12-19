@@ -85,13 +85,47 @@ async function slOpen() {
   slRender(); if (sl.gid) slEnter(sl.gid);
   if (sl.home) loadFriends();
   fr.groups.forEach(g => { try { slChan(g.id) } catch (e) { } });   // presença de todos os grupos, para mostrar quem está em chamada
+  slGunSub(); slGunLoad();
 }
 function slEnter(gid) {
-  sl.gid = gid; slChan(gid); slTextSub(gid); slFixCh();
+  sl.gid = gid; slMarkRead(gid); slChan(gid); slTextSub(gid); slFixCh();
   if (!sl.loaded[gid]) slLoadMsgs(gid);
   slLoadChans(gid);
   slLvl(gid, user.id).then(v => { if (sl.glv[gid] !== v) { sl.glv[gid] = v; if (sl.open && sl.gid === gid) slRenderList() } });
 }
+/* ---------- mensagens novas nos grupos (bolinha com número) ---------- */
+const slReadK = () => "sl-read:" + (user ? user.id : "");
+function slReadMap() { try { return JSON.parse(localStorage.getItem(slReadK()) || "{}") } catch (e) { return {} } }
+function slGun(gid) { return (sl.gun || {})[gid] || 0 }
+function slGunTotal() { return Object.values(sl.gun || {}).reduce((a, x) => a + x, 0) }
+function slGunPaint() {
+  if (typeof updateBadge === "function") updateBadge();
+  const r = document.querySelector("#salas .sl-rail"); if (r && sl.open && !sl.ordering) r.innerHTML = slRailHTML();
+}
+function slMarkRead(gid) {
+  if (!gid) return; const m = slReadMap(); m[gid] = new Date().toISOString(); try { localStorage.setItem(slReadK(), JSON.stringify(m)) } catch (e) { }
+  if (slGun(gid)) { sl.gun[gid] = 0; slGunPaint() }
+}
+const slViewing = gid => sl.open && !sl.home && sl.gid === gid && typeof tab !== "undefined" && tab === "salas" && !document.hidden;
+async function slGunLoad() {
+  if (!user || !sb || !fr.groups || !fr.groups.length || (sl.gunAt && Date.now() - sl.gunAt < 30000)) return; sl.gunAt = Date.now(); sl.gun = sl.gun || {};
+  const m = slReadMap(), since = new Date(Date.now() - 14 * 864e5).toISOString();
+  await Promise.all(fr.groups.map(async g => {
+    if (!m[g.id]) { m[g.id] = new Date().toISOString(); return }   // primeira vez: começa do zero
+    try { const { count } = await sb.from("group_messages").select("id", { count: "exact", head: true }).eq("group_id", g.id).neq("user_id", user.id).gt("created_at", m[g.id] > since ? m[g.id] : since); sl.gun[g.id] = slViewing(g.id) ? 0 : (count || 0) } catch (e) { }
+  }));
+  try { localStorage.setItem(slReadK(), JSON.stringify(m)) } catch (e) { }
+  slGunPaint();
+}
+function slGunSub() {
+  if (sl.gunCh || !user || !sb) return;
+  sl.gunCh = sb.channel("gm-all-" + user.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, p => {
+    const m = p.new; if (!m || m.user_id === user.id || !fr.groups.some(g => g.id === m.group_id)) return;
+    if (slViewing(m.group_id)) { slMarkRead(m.group_id); return }
+    sl.gun = sl.gun || {}; sl.gun[m.group_id] = (sl.gun[m.group_id] || 0) + 1; slGunPaint();
+  }).subscribe();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sl.open && !sl.home && sl.gid) slMarkRead(sl.gid) });
 function slLeaveTab() { sl.open = false; document.documentElement.classList.remove("on-salas") }
 /* atalho flutuante enquanto você está numa chamada e navega por outras abas */
 function slPill() {
@@ -130,13 +164,13 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", () =
 /* ---------- renderização ---------- */
 /* prévia: quantas pessoas estão em chamada em cada grupo, antes de entrar */
 function slRailHTML() {
-  const pend = typeof frIn === "function" ? frIn().length : 0;
+  const pend = (typeof frIn === "function" ? frIn().length : 0) + Object.values(fr.unread || {}).reduce((a, x) => a + x, 0);
   const slHue = n => { let h = 0; for (const ch of String(n || "")) h = (h * 31 + ch.codePointAt(0)) % 360; return h };
   const home = `<button class="sl-srv home${sl.home ? " on" : ""}" data-sl="home" title="Amigos, pedidos e grupos" aria-label="Amigos" aria-pressed="${!!sl.home}">${ic("users")}${pend ? `<i class="sl-bd">${pend}</i>` : ""}</button><span class="sl-sep"></span>`;
   const ord = !!sl.ordering;
   return home + grpSorted().map(g => {
     const ro = slRoster(g.id), n = Object.values(ro).reduce((a, l) => a + l.length, 0), who = Object.values(ro).flat().slice(0, 4).map(m => slName(slP(m.uid))).join(", ");
-    return (ord ? `<div class="sl-ordw" data-gid="${g.id}"><button class="sl-oa" data-sl="gmove:${g.id}|-1" aria-label="Subir ${esc(g.name)}">▲</button>` : "") + `<button class="sl-srv${ord ? " drag" : ""}${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}" style="--g1:${slHue(g.name)}${g.photo ? `;background:center/cover url('${esc(g.photo)}');color:transparent;text-shadow:none` : ""}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}</button>` + (ord ? `<button class="sl-oa" data-sl="gmove:${g.id}|1" aria-label="Descer ${esc(g.name)}">▼</button></div>` : "");
+    return (ord ? `<div class="sl-ordw" data-gid="${g.id}"><button class="sl-oa" data-sl="gmove:${g.id}|-1" aria-label="Subir ${esc(g.name)}">▲</button>` : "") + `<button class="sl-srv${ord ? " drag" : ""}${!sl.home && g.id === sl.gid ? " on" : ""}${sl.call && sl.call.gid === g.id ? " live" : ""}" data-sl="srv:${g.id}" title="${esc(g.name)}${n ? " · " + n + " em chamada: " + esc(who) : ""}" aria-label="${esc(g.name)}${n ? ", " + n + " em chamada" : ""}" aria-pressed="${g.id === sl.gid}" style="--g1:${slHue(g.name)}${g.photo ? `;background:center/cover url('${esc(g.photo)}');color:transparent;text-shadow:none` : ""}">${esc([...g.name.trim()][0] || "?").toUpperCase()}${n ? `<i class="sl-n">${n}</i>` : ""}${slGun(g.id) ? `<i class="sl-bd">${slGun(g.id) > 99 ? "99+" : slGun(g.id)}</i>` : ""}</button>` + (ord ? `<button class="sl-oa" data-sl="gmove:${g.id}|1" aria-label="Descer ${esc(g.name)}">▼</button></div>` : "");
   }).join("") + (ord ? "" : `<button class="sl-srv add" data-sl="newgroup" title="Novo grupo" aria-label="Novo grupo">+</button>`) + (fr.groups.length > 1 ? `<button class="sl-ord${ord ? " on" : ""}" data-sl="gorder" title="${ord ? "Pronto" : "Mudar a ordem dos grupos"}" aria-label="${ord ? "Terminar de organizar" : "Mudar a ordem dos grupos"}" aria-pressed="${ord}">${ord ? "✓" : "⇅"}</button>` : "");
 }
 function slRender() {
@@ -224,6 +258,7 @@ function slPush(m) {
   const l = sl.msgs[m.group_id] = sl.msgs[m.group_id] || [];
   if (l.some(x => x.id === m.id)) return; l.push(m); if (l.length > 200) l.shift();
   if (m.group_id === sl.gid && slMsgCh(m, m.group_id) === sl.ch) slRenderMsgs(false);
+  if (slViewing(m.group_id)) slMarkRead(m.group_id);
 }
 async function slSendMsg() {
   const i = $("#sl-in"); if (!i) return; const body = i.value.trim(); if (!body || !sl.gid || sl.sending) return;

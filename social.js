@@ -5,6 +5,15 @@ const other = f => f.requester === user.id ? f.addressee : f.requester;
 const pOf = id => fr.profs[id] || { user_id: id, username: "usuário", nickname: "" };
 const pName = p => p.nickname || p.username || "usuário";
 const frAccepted = () => fr.rows.filter(f => f.status === "accepted");
+/* número de amigos de qualquer pessoa (função friend_count no banco); fica em cache por 5 min */
+const frnCache = {};
+async function frnFill(root) {
+  for (const el of (root || document).querySelectorAll("[data-frn]")) {
+    const id = el.dataset.frn, c = frnCache[id];
+    if (c && Date.now() - c.t < 3e5) { el.textContent = c.n.toLocaleString("pt-BR"); continue }
+    try { const { data, error } = await sb.rpc("friend_count", { p: id }); if (!error && data != null) { frnCache[id] = { n: data, t: Date.now() }; el.textContent = Number(data).toLocaleString("pt-BR") } } catch (e) { }
+  }
+}
 const frIn = () => fr.rows.filter(f => f.status === "pending" && f.addressee === user.id);
 const frOut = () => fr.rows.filter(f => f.status === "pending" && f.requester === user.id);
 const frRel = id => fr.rows.find(f => other(f) === id);
@@ -33,10 +42,12 @@ async function loadFriends() {
   if (frHere()) renderFriends(); if (tab === "amigo") renderFriendPage(); if (tab === "jogo" && gv) renderGame();
   if (tab === "salas" && typeof slGroupsChanged === "function") slGroupsChanged();
   if (typeof slResume === "function") slResume();
+  if (typeof slGunSub === "function") { slGunSub(); slGunLoad() }
 }
 function updateBadge() {
   const b = $("#fr-badge"); if (!b) return;
-  const n = user ? frIn().length + Object.values(fr.unread).reduce((a, x) => a + x, 0) : 0;
+  const n = user ? frIn().length + Object.values(fr.unread).reduce((a, x) => a + x, 0) + (typeof slGunTotal === "function" ? slGunTotal() : 0) : 0;
+  const r = typeof sl !== "undefined" && sl.open && !sl.ordering ? document.querySelector("#salas .sl-rail") : null; if (r && typeof slRailHTML === "function") r.innerHTML = slRailHTML();
   b.hidden = !n; b.textContent = n > 9 ? "9+" : n;
 }
 
@@ -378,7 +389,7 @@ function renderFriendPage() {
     <div class="av lg">${avatar(p.avatar)}</div>
     <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}</div>
     <div class="pstats">
-      <div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin}</b><span>Zerados</span></div>
+      <div class="pstat"><b data-frn="${uid}">·</b><span>Amigos</span></div><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin}</b><span>Zerados</span></div>
       <div class="pstat"><b>${avg}</b><span>Nota média</span></div>${hrs ? `<div class="pstat"><b>${Math.round(hrs)}</b><span>Horas</span></div>` : ""}
       ${pct != null ? `<div class="pstat hl"><b>${pct}%</b><span>Compatível</span></div>` : ""}
     </div>
@@ -398,6 +409,7 @@ function renderFriendPage() {
   </div>
   <div class="subtabs" role="tablist">${subs.map(([k, l]) => `<button role="tab" aria-selected="${sub === k}" data-fp-sub="${k}">${l}</button>`).join("")}</div>
   <div class="fp-body">${body}</div>`;
+  frnFill(el);
   if (sub === "acervo") { const box = $("#acv-box"), go = () => window.ACV && ACV.mount(box, uid, false); if (window.ACV) go(); else loadJs("acervo.js").then(go, () => { }) }
 }
 document.addEventListener("input", e => { if (e.target.id === "fpq" && fpv) { fpv.q = e.target.value; const pos = e.target.selectionStart; renderFriendPage(); const i = $("#fpq"); if (i) { i.focus(); i.setSelectionRange(pos, pos) } } });

@@ -477,7 +477,7 @@ async function hmStoryViewers(id) {
 function hmStoryMsg(body, mine) {
   const m = /⟦story:([0-9a-z-]+)\|([^⟧]+)⟧/i.exec(body || ""); if (!m) return null;
   const s = (hm.stories || []).find(x => x.id === m[1]), txt = (typeof msgPlain === "function" ? msgPlain(body) : body).split("\n"), head = txt.shift(), rest = txt.join("\n");
-  const thumb = s ? (s.image ? `<img src="${esc(s.image)}" alt="">` : `<span class="hm-smt" style="background:${HM_BG[s.bg % HM_BG.length]}">${esc((s.caption || "").slice(0, 40))}</span>`) : `<span class="hm-smt gone">Story expirado</span>`;
+  const thumb = s ? (s.image ? `<img src="${esc(s.image)}" alt="">` : s.video ? `<video src="${esc(s.video)}#t=0.3" muted playsinline preload="metadata"></video>` : `<span class="hm-smth" style="background:${HM_BG[s.bg % HM_BG.length]}">${esc((s.caption || "").slice(0, 40))}</span>`) : `<span class="hm-smth gone">Story expirado</span>`;
   return `<button class="hm-smsg" ${s ? `data-hm="story" data-u="${s.user_id}"` : "disabled"}>${thumb}<span><small>${esc(head || "")}</small>${rest ? `<b>${esc(rest)}</b>` : ""}</span></button>`;
 }
 function hmStoryNext() { const v = hm.sv; if (!v) return; v.i++; if (v.i >= v.list.length) return hmStoryNextUser(); hmShowStory() }

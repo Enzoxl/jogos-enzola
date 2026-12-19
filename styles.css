@@ -2927,8 +2927,8 @@ html.lbad-on,html.lbad-on body{overflow:hidden}
 .hm-fwdc{width:100%;max-width:400px;display:grid;gap:10px;padding:16px;border-radius:20px;background:#111827;color:#fff;box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:slback .3s}
 .hm-fwdc h4{margin:0}.hm-fwdc .mg-inv-r{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(255,255,255,.1)}
 .hm-smsg{display:flex;gap:10px;align-items:center;border:0;background:rgba(255,255,255,.08);border-radius:14px;padding:6px;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%}
-.hm-smsg img,.hm-smt{width:54px;height:84px;flex:none;border-radius:10px;object-fit:cover;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;padding:4px;text-align:center;overflow:hidden}
-.hm-smt.gone{background:#334155;color:#94a3b8}
+.hm-smsg img,.hm-smsg video,.hm-smth{width:54px;height:84px;flex:none;border-radius:10px;object-fit:cover;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;padding:4px;text-align:center;overflow:hidden}
+.hm-smth.gone{background:#334155;color:#94a3b8}
 .hm-smsg small{display:block;opacity:.8;font-size:12px}.hm-smsg b{display:block;font-weight:600;margin-top:3px;white-space:pre-wrap}
 
 /* ===== Confirmação de compra ===== */
@@ -5014,3 +5014,4 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .qr-out{display:grid;justify-items:center;gap:8px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}.qr-out canvas{width:100%;max-width:300px;height:auto;border-radius:12px;image-rendering:pixelated}
 @media (max-width:640px){.qr-mk{grid-template-columns:1fr}}
 .qc3d{display:block;width:100%;aspect-ratio:2/1;cursor:grab;touch-action:pan-y}.qc3d:active{cursor:grabbing}.qc-car:has(.qc3d){filter:none}
+.pub-frn{margin-top:4px;color:var(--muted);font-size:14px}.pub-frn b{color:var(--fg)}
