@@ -128,18 +128,20 @@
   /* ---------- Contexto do Enzola (pela IA) ---------- */
   const C = { guesses: [], busy: false, err: "", won: false };
   const CKEY = () => `ctx:${day()}:${user ? user.id : "x"}`;
-  function ctxLoad() { try { const o = JSON.parse(localStorage.getItem(CKEY()) || "null"); Object.assign(C, { guesses: [], won: false, err: "" }, o || {}) } catch (e) { } }
+  function ctxLoad() { try { const o = JSON.parse(localStorage.getItem(CKEY()) || "null"); Object.assign(C, { guesses: [], won: false, err: "" }, o || {}); C.guesses = C.guesses.filter(g => g.r) } catch (e) { } }   // palpites da versão antiga (só %) não valem mais
   function ctxSave() { try { localStorage.setItem(CKEY(), JSON.stringify({ guesses: C.guesses, won: C.won })) } catch (e) { } }
-  const heat = p => p >= 100 ? "🎯" : p >= 80 ? "🔥" : p >= 60 ? "🌶️" : p >= 40 ? "☀️" : p >= 20 ? "🌤️" : "🧊";
+  /* como no Contexto original: o que vale é a POSIÇÃO da palavra (1 = a secreta). Quanto menor, mais perto */
+  const heat = r => r <= 1 ? "🎯" : r <= 15 ? "🔥" : r <= 60 ? "🌶️" : r <= 200 ? "☀️" : r <= 500 ? "🌤️" : "🧊";
+  const zone = r => r <= 60 ? "g" : r <= 300 ? "y" : "r";
   function ctxPaint() {
     const root = $("#tx-root"); if (!root) return;
-    const sorted = [...C.guesses].sort((a, b) => b.p - a.p), last = C.guesses[C.guesses.length - 1];
-    const row = g => `<div class="cx-r${last && g.w === last.w ? " last" : ""}"><b>${esc(g.w)}</b><i style="--p:${g.p}%"><span></span></i><em>${g.p}% ${heat(g.p)}</em></div>`;
+    const sorted = [...C.guesses].sort((a, b) => a.r - b.r), last = C.guesses[C.guesses.length - 1];
+    const row = g => `<div class="cx-r z-${zone(g.r)}${last && g.w === last.w ? " last" : ""}"><b>${esc(g.w)}</b><i style="--p:${Math.max(3, g.p)}%"><span></span></i><em>${g.r <= 1 ? "🎯 1" : `${heat(g.r)} ${g.r.toLocaleString("pt-BR")}`}</em></div>`;
     root.innerHTML = `<div class="ar-game tx cx">${mgHud("🧭 Contexto do Enzola", [["Palpites", "cx-n", C.guesses.length]], `<button class="iconbtn" data-cx="help" aria-label="Como jogar">?</button>`)}
       ${C.won ? `<div class="tx-res"><b class="tx-big">🎯 Acertou: ${esc(C.won.toUpperCase())}!</b><p>Em ${C.guesses.length} palpites. Volte amanhã para uma palavra nova.</p></div>` : `<form class="cx-f" id="cx-f"><input id="cx-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="Digite uma palavra…" aria-label="Seu palpite"${C.busy ? " disabled" : ""}><button class="btn"${C.busy ? " disabled" : ""}>${C.busy ? "Medindo…" : "Chutar"}</button></form>`}
       ${C.err ? `<p class="dg-err" role="alert">${esc(C.err)}</p>` : ""}
       ${last && !C.won ? `<div class="cx-last">Último: ${row(last)}</div>` : ""}
-      <div class="cx-list">${sorted.map(row).join("") || `<p class="muted">A palavra secreta é a mesma para todo mundo hoje. Chute qualquer palavra: a IA diz o quão perto ela está do <b>sentido</b> da secreta (100% = acertou).</p>`}</div></div>`;
+      <div class="cx-list">${sorted.map(row).join("") || `<p class="muted">A palavra secreta é a mesma para todo mundo hoje. Chute qualquer palavra: ela ganha uma <b>posição</b> pelo sentido. A secreta é a nº 1; quanto menor o número, mais perto você está.</p>`}</div></div>`;
     const i = $("#cx-in"); if (i && !C.busy) i.focus({ preventScroll: true });
   }
   async function ctxGuess(w) {
@@ -149,7 +151,7 @@
     try {
       const { data, error } = await sb.functions.invoke("enzola-ia", { body: { action: "contexto", day: day(), guess: w } });
       if (error || !data || typeof data.p !== "number") throw new Error((data && data.error) || "off");
-      C.guesses.push({ w, p: Math.max(0, Math.min(100, Math.round(data.p))) });
+      C.guesses.push({ w, p: Math.max(0, Math.min(100, Math.round(data.p))), r: data.p >= 100 ? 1 : (Number(data.rank) || Math.max(2, Math.round((100 - data.p) * 10))) });
       if (data.p >= 100) { C.won = data.word || w; mgEarn("termo_mais", 20, "ctx:" + day()); if (typeof lgStreakTick === "function") lgStreakTick() }
       ctxSave();
     } catch (e) { C.err = /off|not found|500|501/.test(String(e.message)) ? "O Contexto precisa da IA do Enzola ligada no servidor (veja o LEIA-ME). Tente mais tarde." : "Não consegui medir agora. Tente de novo." }
@@ -178,7 +180,7 @@
     if ((b = e.target.closest("[data-tx]"))) { const a = b.dataset.tx; if (a === "again") { start(X.mode, true); paint() } else if (a === "copy") { const t = shareText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copiado!"), () => toast("Não deu para copiar.")) } else if (a === "help") help(); return }
     if ((b = e.target.closest("[data-txd]"))) { const a = b.dataset.txd; if (a === "leave") { if (D.R) D.R.leave(); D.R = null; D.view = "menu"; X = null; duelPaint() } else if (a === "go" && D.R && D.R.host) { const r = ((D.st && D.st.round) || 0) + 1; D.R.pub({ phase: "play", round: r, word: pick("treino", (Math.random() * 1e9) | 0)[0], win: null }) } return }
     if ((b = e.target.closest("[data-mg-create='termo-duelo']"))) { duelJoin(null, true); return }
-    if ((b = e.target.closest("[data-cx='help']"))) { modalShell(`<h2>❓ Contexto do Enzola</h2><div class="ar-help"><ol><li>Existe uma palavra secreta do dia.</li><li>Chute qualquer palavra. A IA mede o quanto o <b>sentido</b> dela se parece com o da secreta: 🧊 frio … 🔥 quente.</li><li>Use os palpites mais quentes para chegar lá. 100% é a palavra certa!</li></ol></div>`, false); return }
+    if ((b = e.target.closest("[data-cx='help']"))) { modalShell(`<h2>❓ Contexto do Enzola</h2><div class="ar-help"><ol><li>Existe uma palavra secreta do dia.</li><li>Chute qualquer palavra. Ela recebe uma <b>posição</b> de acordo com o quanto o sentido dela se parece com o da secreta, comparando com mais de mil palavras.</li><li>A palavra secreta é a <b>nº 1</b>. Posição 2 é a mais parecida de todas, 50 já é bem perto, 500 é longe. 🟢 perto · 🟡 morno · 🔴 longe.</li><li>Use as palavras com número menor para chegar lá!</li></ol></div>`, false); return }
   });
   document.addEventListener("submit", e => {
     if (e.target.id === "cx-f") { e.preventDefault(); ctxGuess($("#cx-in").value); return }

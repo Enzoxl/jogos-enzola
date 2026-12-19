@@ -5037,3 +5037,5 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .hm-clk button{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:0;border-radius:999px;background:none;color:inherit;font:inherit;cursor:pointer}
 .hm-clk button:hover{background:rgba(150,170,230,.14)}
 .hm-clk .clk-t b{font:600 14px var(--f-head);font-variant-numeric:tabular-nums}.hm-clk .clk-w b{font:700 13px var(--f-body)}
+.cx-r.z-g i span{background:#22c55e}.cx-r.z-y i span{background:#facc15}.cx-r.z-r i span{background:#ef4444}
+.cx-r.z-g em{color:#4ade80}.cx-r.z-y em{color:#facc15}.cx-r.z-r em{color:#f87171}
