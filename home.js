@@ -249,12 +249,12 @@ function hmFocusRun() {
 /* trailer do site: card no Início, botão na tela de login e player em tela cheia */
 function hmIntro() { const age = user && user.created_at ? Date.now() - new Date(user.created_at).getTime() : 1e12; if (age > 14 * 864e5) return ""; return `<div class="hm-intro"><button class="hm-intro-b" data-trailer><i>▶</i> Veja como usar o site <small>· 40 s</small></button></div>` }
 function hmTrailer() {
-  return `<button class="hm-trl" data-trailer><span class="hm-trl-th"><img src="videos/trailer.jpg?v=2" alt="" loading="lazy"><i>▶</i></span><span class="hm-trl-t"><b>🎬 Trailer do Jogos Enzola</b><small>Veja tudo o que dá para fazer no site em 40 segundos</small></span></button>`;
+  return `<button class="hm-trl" data-trailer><span class="hm-trl-th"><img src="videos/trailer.jpg?v=3" alt="" loading="lazy"><i>▶</i></span><span class="hm-trl-t"><b>🎬 Trailer do Jogos Enzola</b><small>Veja tudo o que dá para fazer no site em 40 segundos</small></span></button>`;
 }
 function trailerOpen() {
   if ($("#trl-ov")) return;
   const o = document.createElement("div"); o.id = "trl-ov"; o.className = "trl-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Trailer do Jogos Enzola");
-  o.innerHTML = `<div class="trl-box"><video src="${window.MEDIA_HOST || ""}videos/trailer.mp4?v=2" poster="videos/trailer.jpg?v=2" controls autoplay playsinline></video><button class="trl-x" data-trl-x aria-label="Fechar">✕</button></div>`;
+  o.innerHTML = `<div class="trl-box"><video src="${window.MEDIA_HOST || ""}videos/trailer.mp4?v=3" poster="videos/trailer.jpg?v=3" controls autoplay playsinline></video><button class="trl-x" data-trl-x aria-label="Fechar">✕</button></div>`;
   document.body.appendChild(o);
   const v = o.querySelector("video"); v.play().catch(() => { });
   const close = () => { v.pause(); o.remove(); document.removeEventListener("keydown", esc_) };
