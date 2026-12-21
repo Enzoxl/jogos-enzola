@@ -1,5 +1,5 @@
 /* Jogos Enzola — Meu Bichinho Enzola (aba "Bichinho" dos Minigames), bichinho virtual no estilo Pou / Talking Tom.
-   Cômodos: Cozinha (comer), Banheiro (sabonete e chuveiro), Sala (brincar, repetir a voz, atalho dos minigames),
+   Cômodos: Cozinha (comer), Banheiro (sabonete e chuveiro), Sala (brincar, repetir a voz, carinho na cachorra DiegaP, atalho dos minigames),
    Quarto (dormir e trocar de roupa) e Loja (roupas novas ao subir de nível; as roupas são as skins do Enzola, sem o banner).
    O estado fica no aparelho e é sincronizado no perfil (settings.pet). Não usa moedas. */
 const PT_ROOMS = [["kitchen", "🍳", "Cozinha"], ["bath", "🛁", "Banheiro"], ["living", "🛋️", "Sala"], ["bed", "🛏️", "Quarto"], ["shop", "👕", "Loja"]];
@@ -165,13 +165,42 @@ const ptBg = r => `<svg class="pt-bg" viewBox="0 0 400 300" preserveAspectRatio=
  ${PT_SVG[r] || ""}<rect width="400" height="192" fill="url(#pw-shade)"/><rect y="184" width="400" height="10" fill="#000" opacity=".12"/><ellipse cx="200" cy="284" rx="86" ry="11" fill="url(#pshadow)"/><rect width="400" height="300" fill="url(#pvig)"/></svg>`;
 function ptScene() {
   return `${ptBg(ptRoom)}<div class="pt-hipw"><div class="pt-say" id="pt-say"></div><div class="pt-hip ${ptMood()}${pt.sleep ? " sleep" : ""}" id="pt-hip"><img src="${ptImg(pt.wear)}" alt="${esc(pt.name || "Enzola")}" draggable="false"><div class="pt-foam" id="pt-foam"></div><span class="pt-zzz">💤</span></div></div>
-    <div class="pt-dark${pt.sleep ? " on" : ""}" id="pt-dark"></div><div class="pt-fx" id="pt-fx"></div>`;
+    ${ptRoom === "living" ? ptDogHTML() : ""}<div class="pt-dark${pt.sleep ? " on" : ""}" id="pt-dark"></div><div class="pt-fx" id="pt-fx"></div>`;
+}
+/* cachorra de estimação que fica na sala: dá para fazer carinho e trocar o nome (padrão DiegaP) */
+const ptDogName = () => (pt && pt.dog) || "DiegaP";
+function ptDogHTML() {
+  return `<div class="pt-dog" id="pt-dog"><div class="pt-dogn"><b id="pt-dogn">${esc(ptDogName())}</b><button class="iconbtn" data-pt="dogname" aria-label="Mudar o nome da cachorra" title="Mudar o nome">✏️</button></div>
+    <div class="pt-dsay" id="pt-dsay"></div><div class="pt-dogi" id="pt-dogi" role="button" tabindex="0" aria-label="Fazer carinho em ${esc(ptDogName())}"><img src="pet-diega.webp" alt="${esc(ptDogName())}" draggable="false"></div></div>`;
+}
+let ptDogT = 0, ptDogSayT = 0;
+function ptDogSay(t) { const b = $("#pt-dsay"); if (!b) return; b.textContent = t; b.classList.add("on"); clearTimeout(ptDogSayT); ptDogSayT = setTimeout(() => { const x = $("#pt-dsay"); if (x) x.classList.remove("on") }, 1500) }
+function ptPet(x, y) {
+  const d = $("#pt-dogi"), st = $("#pt-stage"), f = $("#pt-fx"); if (!d || !st || !f) return;
+  d.classList.remove("wag"); void d.offsetWidth; d.classList.add("wag");
+  const r = st.getBoundingClientRect(), s = document.createElement("span"); s.className = "pt-pop heart"; s.textContent = ["❤️", "💕", "🐾", "💖"][Math.floor(Math.random() * 4)];
+  s.style.left = (x - r.left - 14) + "px"; s.style.top = (y - r.top - 30) + "px"; s.style.bottom = "auto"; f.appendChild(s); setTimeout(() => s.remove(), 1300);
+  const now = Date.now(); if (now - ptDogT < 900) return; ptDogT = now;
+  ptDogSay(["Au au! 🐶", "Mais carinho! 🥰", "Que delícia! 💕", "*abana o rabo*", "Hehe 🐾"][Math.floor(Math.random() * 5)]);
+  if (pt.fun < 98) { pt.fun = ptClamp(pt.fun + 1); if (Math.random() < .25) ptGain(1); ptBars(); ptSave() }
+}
+function ptPetDrag(e) {
+  e.preventDefault(); ptPet(e.clientX, e.clientY); let lx = e.clientX, ly = e.clientY, acc = 0;
+  const mv = ev => { acc += Math.hypot(ev.clientX - lx, ev.clientY - ly); lx = ev.clientX; ly = ev.clientY; if (acc > 45) { acc = 0; ptPet(ev.clientX, ev.clientY) } },
+    up = () => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up) };
+  document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+}
+function ptAskDog() {
+  const st = $("#pt-wrap"); if (!st || $("#pt-nm")) return;
+  const o = document.createElement("div"); o.className = "pt-nm"; o.id = "pt-nm";
+  o.innerHTML = `<div class="pt-nmc"><h3>Nome da cachorra 🐶</h3><p class="muted">Ela mora na sala com o seu bichinho.</p><input class="inp" id="pt-dog-i" maxlength="14" placeholder="Ex.: DiegaP" value="${esc(ptDogName())}" autocomplete="off"><div class="cg-menu-a"><button class="btn" data-pt="dog-ok">Salvar</button><button class="btn ghost" data-pt="name-x">Cancelar</button></div></div>`;
+  st.appendChild(o); const i = $("#pt-dog-i"); if (i) { i.focus(); i.select() }
 }
 function ptTray() {
   if (ptRoom === "kitchen") return `<p class="pt-hint">Arraste a comida até o Enzola (ou toque nela).</p><div class="pt-foods">${PT_FOODS.map(f => `<button class="pt-food" data-food="${f.id}" aria-label="${f.n}"><span>${f.e}</span><small>${f.n}</small></button>`).join("")}</div>`;
   if (ptRoom === "bath") return `<p class="pt-hint">${ptTool === "soap" ? "Esfregue o sabonete no Enzola para fazer espuma." : "Passe o chuveiro para enxaguar a espuma."}</p>
     <div class="pt-tools"><button class="${ptTool === "soap" ? "on" : ""}" data-pt="tool:soap">🧼 Sabonete</button><button class="${ptTool === "shower" ? "on" : ""}" data-pt="tool:shower">🚿 Chuveiro</button></div>`;
-  if (ptRoom === "living") return `<p class="pt-hint">${ptMic ? "🎤 Estou ouvindo! Fale algo e o Enzola repete com voz de bichinho." : "Toque nele para fazer cócegas, brinque de bola ou fale no microfone."}</p>
+  if (ptRoom === "living") return `<p class="pt-hint">${ptMic ? "🎤 Estou ouvindo! Fale algo e o Enzola repete com voz de bichinho." : `Toque nele para fazer cócegas, faça carinho em ${esc(ptDogName())} ou fale no microfone.`}</p>
     <div class="pt-tools"><button class="${ptMic ? "on" : ""}" data-pt="mic">${ptMic ? "⏹ Parar de ouvir" : "🎤 Falar com ele"}</button><button data-pt="ball">🎾 Brincar de bola</button><button data-pt="games">🎮 Minigames</button></div>
     ${ptMic ? `<div class="pt-meter"><i id="pt-meter"></i></div>` : ""}`;
   if (ptRoom === "bed") return `<div class="pt-tools"><button class="${pt.sleep ? "on" : ""}" data-pt="sleep">${pt.sleep ? "☀️ Acordar" : "🌙 Apagar a luz e dormir"}</button></div>
@@ -357,6 +386,8 @@ document.addEventListener("click", e => {
   if (a === "exit") { ptListenStop(); mgTab = "arcade"; if (typeof arSel !== "undefined") arSel = null; renderLingo() }
   else if (a === "room") ptGoRoom(v);
   else if (a === "rename") ptAskName(false);
+  else if (a === "dogname") ptAskDog();
+  else if (a === "dog-ok") { const i = $("#pt-dog-i"), t = i ? i.value.replace(/\s+/g, " ").trim().slice(0, 14) : ""; if (!t) { toast("Escolha um nome para ela."); return } pt.dog = t; ptSave(); const n = $("#pt-nm"); if (n) n.remove(); const st = $("#pt-stage"); if (st) st.innerHTML = ptScene(); ptRoomTray(); ptFoamSync(); ptDogSay(`Agora eu sou ${t}! 🐶`) }
   else if (a === "name-x") { const n = $("#pt-nm"); if (n) n.remove() }
   else if (a === "name-ok") { const i = $("#pt-nm-i"), t = i ? i.value.replace(/\s+/g, " ").trim().slice(0, 14) : ""; if (!t) { toast("Escolha um nome para ele."); return } const first = !pt.name; pt.name = t; ptSave(); const n = $("#pt-nm"); if (n) n.remove(); ptRender(); ptSay(first ? `Oi! Eu sou ${t}! 🦛` : `Gostei de ${t}!`, 2400) }
   else if (a === "tool") { ptTool = v; ptRoomTray(); const tl = $("#pt-tool"); if (tl) tl.textContent = v === "soap" ? "🧼" : "🚿" }
@@ -370,9 +401,10 @@ document.addEventListener("click", e => {
     pt.got[v] = 1; pt.wear = v; ptSave(); toast(`👕 Roupa nova: ${o.name}!`); const i = document.querySelector("#pt-hip img"); if (i) i.src = ptImg(v); ptAnim("jump", 900); ptSay("Uau, roupa nova! 🎁", 2000); ptRoomTray(); ptBars();
   }
 });
-document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "pt-nm-i") { const b = document.querySelector('[data-pt="name-ok"]'); if (b) b.click() } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "pt-dog-i") { const b = document.querySelector('[data-pt="dog-ok"]'); if (b) b.click() } if ((e.key === "Enter" || e.key === " ") && e.target && e.target.id === "pt-dogi") { e.preventDefault(); const r = e.target.getBoundingClientRect(); ptPet(r.left + r.width / 2, r.top + r.height / 3) } if (e.key === "Enter" && e.target && e.target.id === "pt-nm-i") { const b = document.querySelector('[data-pt="name-ok"]'); if (b) b.click() } });
 document.addEventListener("pointerdown", e => {
   if (!pt || !$("#pt-root")) return;
+  const dg = e.target.closest("#pt-dogi"); if (dg && ptRoom === "living") { ptPetDrag(e); return }
   const food = e.target.closest(".pt-food"); if (food) { e.preventDefault(); ptFoodDrag(e, food); return }
   const st = $("#pt-stage"); if (ptRoom === "bath" && st && st.contains(e.target) && !e.target.closest("button")) {
     e.preventDefault(); const s = { on: true, x: e.clientX, y: e.clientY }; let tl = $("#pt-tool"); if (!tl) { tl = document.createElement("div"); tl.id = "pt-tool"; tl.className = "pt-tool"; st.appendChild(tl) } tl.textContent = ptTool === "soap" ? "🧼" : "🚿";

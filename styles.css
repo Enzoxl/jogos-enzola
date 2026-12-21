@@ -5039,3 +5039,19 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .hm-clk .clk-t b{font:600 14px var(--f-head);font-variant-numeric:tabular-nums}.hm-clk .clk-w b{font:700 13px var(--f-body)}
 .cx-r.z-g i span{background:#22c55e}.cx-r.z-y i span{background:#facc15}.cx-r.z-r i span{background:#ef4444}
 .cx-r.z-g em{color:#4ade80}.cx-r.z-y em{color:#facc15}.cx-r.z-r em{color:#f87171}
+
+/* Bichinho: cachorra de estimação na sala */
+.pt-dog{right:5%;bottom:4%;height:54%;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.pt-dogn{display:flex;align-items:center;gap:2px;margin-bottom:4px;padding:3px 4px 3px 10px;background:rgba(20,18,40,.72);color:#fff;border-radius:999px;font:800 13px system-ui;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.pt-dogn .iconbtn{width:24px;height:24px;min-width:0;font-size:12px;padding:0;background:transparent;border:0}
+.pt-dogi{flex:1;min-height:0;display:flex;align-items:flex-end;cursor:grab;touch-action:none;transform-origin:50% 100%;outline:none}
+.pt-dogi:focus-visible{outline:2px solid #fff;border-radius:12px}
+.pt-dogi img{height:100%;width:auto;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 6px 5px rgba(0,0,0,.28))}
+.pt-dogi.wag{animation:pt-wag .45s ease-in-out}
+@keyframes pt-wag{0%,100%{transform:none}30%{transform:rotate(-3deg) scale(1.02,.98)}65%{transform:rotate(3deg) scale(.99,1.02)}}
+.pt-dsay{position:absolute;bottom:100%;left:50%;translate:-50% -4px;width:max-content;max-width:160px;padding:5px 10px;background:#fff;color:#223;border-radius:12px;font:700 13px system-ui;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.pt-dsay.on{opacity:1}
+.pt-pop.heart{font-size:26px}
+.pt-living .pt-hipw{left:38%}
+.pt-dsay{translate:-50% -8px}
+@media (max-width:520px){.pt-dog{height:44%;right:1%}.pt-living .pt-hipw{left:33%;height:58%}}
