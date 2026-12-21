@@ -5055,3 +5055,6 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .pt-living .pt-hipw{left:40%}
 .pt-dsay{translate:-50% -8px}
 @media (max-width:520px){.pt-dog{height:44%;right:1%}.pt-living .pt-hipw{left:33%;height:58%}}
+
+/* ícones Lucide no lugar dos emojis (icons.js) */
+.lu-ic{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.16em;flex:none;overflow:visible;stroke-width:2}
