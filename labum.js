@@ -2,7 +2,7 @@
    Aparece logo depois de entrar no site (botão "Entrar" da tela de abertura ou login), no máximo 1 vez por dia
    em cada aparelho. Contagem regressiva antes de liberar o X; "Votar agora" abre o site da premiação.
    Para desligar ou trocar depois da premiação: mude LB_AD abaixo. */
-const LB_AD = { on: true, url: "https://labumawards.vercel.app/", until: "2027-02-01", secs: 5, vote: "2026-12-19T00:00:00-03:00" };   // vote: começo do dia da votação (contagem regressiva)
+const LB_AD = { on: false, url: "https://labumawards.vercel.app/", until: "2027-02-01", secs: 5, vote: "2026-12-19T00:00:00-03:00" };   // vote: começo do dia da votação (contagem regressiva)
 function lbCount() {
   const ms = new Date(LB_AD.vote) - Date.now(), day = ms <= 0 && ms > -864e5;
   if (ms <= 0) return day ? `<div class="lbad-cd today"><b>🗳️ É HOJE!</b><span>A votação está aberta</span></div>` : "";
