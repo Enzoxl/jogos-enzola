@@ -24,7 +24,9 @@ const tagOf = p => p && p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : "
 async function loadProfiles(ids) {
   ids = [...new Set(ids)].filter(x => x && x !== user.id && !fr.profs[x]);
   if (!ids.length) return;
-  const p = await sb.from("profiles").select(PCOLS()).in("user_id", ids);
+  // a função devolve o perfil completo só de amigos; de colega de grupo ou pedido pendente, só nome, foto e capa
+  let p = await sb.rpc("profiles_of", { ids });
+  if (p.error) p = await sb.from("profiles").select(PCOLS()).in("user_id", ids);
   (p.data || []).forEach(x => fr.profs[x.user_id] = x);
 }
 async function loadFriends() {
@@ -479,8 +481,8 @@ document.addEventListener("click", async e => {
   if (b = c("[data-nt]")) {
     const a = b.dataset.nt;
     if (a === "readall") markAllRead();
-    else if (a === "push-on") { if (await enablePush()) renderNotifs() }
-    else if (a === "push-no") { lsSet("push-promo-off", true); renderNotifs() }
+    else if (a === "push-on") { if (await enablePush()) pushPromoGone() }
+    else if (a === "push-no") { lsSet("push-promo-off", true); pushPromoGone() }
     else if (a === "addwish") {
       const n = fr.notifs.find(x => x.id === b.dataset.id); if (!n) return;
       $("#npanel").hidden = true;
@@ -546,6 +548,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "fq") { e.preventDefault(); frSearch() } });
 
+function pushPromoGone() { document.querySelectorAll(".np-push").forEach(x => x.remove()); renderNotifs() }
 function pushPromo() {
   if (pushOn() || lsGet("push-promo-off") || !("Notification" in window) || Notification.permission === "denied") return "";
   const ios = isIOS() && !standalone();

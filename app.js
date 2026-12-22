@@ -66,8 +66,6 @@ const caps = { games: true, pub: true, v3: true };
 function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3800) }
 // Nome de usuário: vem do cadastro (contas novas) ou, nas contas antigas, da parte antes do @ do e-mail interno.
 const uname = () => { if (!user) return ""; const md = user.user_metadata || {}; if (md.username) return md.username; if (profile && profile.username) return profile.username; return (user.email || "").split("@")[0] };
-// Conta antiga, criada só com usuário (e-mail interno usuario@gmail.com, que não é da pessoa).
-const isLegacy = () => !!user && !(user.user_metadata || {}).real_email && (user.email || "").toLowerCase() === uname() + "@gmail.com";
 const siteUrl = () => location.origin + location.pathname;
 const nick = () => (profile && profile.nickname) || uname();
 const myTag = () => profile && profile.tag ? "#" + profile.tag : "";
@@ -359,7 +357,7 @@ function renderProfile() {
     <div class="ban-acts">
       <button class="btn ghost sm icon-only" data-act="quick-banner" title="Trocar banner" aria-label="Trocar banner">${ic("image")}</button>
       ${p.is_public ? `<button class="btn ghost sm icon-only" data-act="share-profile" title="Compartilhar perfil" aria-label="Compartilhar perfil">${ic("share")}</button>` : ""}
-      <button class="btn ghost sm" data-act="edit-profile">${ic("pencil")}<span>Editar</span></button></div></div>
+      <button class="btn ghost sm" data-act="edit-profile" aria-label="Editar perfil">${ic("pencil")}<span>Editar</span></button></div></div>
   <div class="phead pf-clean">
     <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
     <div class="pid"><h1>${esc(nick())}</h1><div class="un">@${esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div></div>
@@ -948,10 +946,13 @@ function showAuth(show, msg) {
   if (msg !== undefined) { const m = $("#auth-msg"); m.textContent = msg; m.className = "auth-msg" }
   updateInstallUI();
 }
+/* Cada conta usa um e-mail interno do próprio site (usuario@jogos-enzola.vercel.app). Ele só identifica a conta: ninguém recebe nada nele.
+   Antes era usuario@gmail.com, um endereço que podia ser de outra pessoa. */
+const MAIL_DOMAIN = "jogos-enzola.vercel.app";
 function emailFor(u) {
   const b = String(CFG.EMAIL_BASE || "").trim();
   if (/^[^@\s+]+@[^@\s]+\.[^@\s]+$/.test(b)) { const [l, d] = b.split("@"); return `${l}+${u}@${d}` }
-  return u + "@gmail.com";
+  return `${u}@${MAIL_DOMAIN}`;
 }
 async function signInUser(u, pass) {
   let r = await sb.auth.signInWithPassword({ email: emailFor(u), password: pass });
@@ -959,6 +960,17 @@ async function signInUser(u, pass) {
   if (r.error && emailFor(u) !== legacy) r = await sb.auth.signInWithPassword({ email: legacy, password: pass });
   return r;
 }
+/* A senha já apareceu em vazamentos? Só os 5 primeiros caracteres do hash saem do aparelho (haveibeenpwned.com). Sem internet ou com erro, deixa passar. */
+async function pwLeaked(p) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 3500);
+  try {
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(p)))].map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const r = await fetch("https://api.pwnedpasswords.com/range/" + h.slice(0, 5), { signal: ac.signal, referrerPolicy: "no-referrer" });
+    if (!r.ok) return false;
+    return (await r.text()).split("\n").some(l => { const [s, n] = l.trim().split(":"); return s === h.slice(5) && +n > 0 });
+  } catch (e) { return false } finally { clearTimeout(t) }
+}
+const PW_LEAK_MSG = "Essa senha é muito comum e já apareceu em vazamentos na internet. Escolha outra.";
 let authMode = "login", authBusy = false, availT = 0;
 function setAuthMode(mode) {
   authMode = mode === "signup" ? "signup" : "login";
@@ -1001,6 +1013,7 @@ async function doAuth(signup) {
     if (signup) {
       const t = await sb.rpc("username_taken", { uname: u });
       if (!t.error && t.data === true) { m.textContent = "Esse usuário já existe. Escolha outro."; return }
+      if (await pwLeaked(pass)) { m.textContent = PW_LEAK_MSG; return }
       newSignup = true;
       r = await sb.auth.signUp({ email: emailFor(u), password: pass });
     } else r = await signInUser(u, pass);

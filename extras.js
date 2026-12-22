@@ -115,8 +115,9 @@ async function changePassword() {
   if (n1 === cur) return toast("A nova senha precisa ser diferente da atual.");
   const b = $("#pw-save"); b.disabled = true; b.textContent = "Salvando…";
   try {
-    const chk = await sb.auth.signInWithPassword({ email: user.email, password: cur });
+    const chk = await signInUser(uname(), cur);
     if (chk.error) return toast("Senha atual incorreta.");
+    if (await pwLeaked(n1)) return toast(PW_LEAK_MSG);
     const r = await sb.auth.updateUser({ password: n1 });
     if (r.error) return toast("Não foi possível trocar a senha: " + r.error.message);
     $("#pw-form").reset(); $("#pw-meter").className = "pwmeter"; toast("Senha alterada.");
@@ -169,6 +170,7 @@ async function doForgot() {
   if (p1 !== p2) return m.textContent = "As duas senhas não são iguais.";
   const b = $("#fg-go"); b.disabled = true; m.className = "auth-msg"; m.textContent = "Verificando…";
   try {
+    if (await pwLeaked(p1)) { m.textContent = PW_LEAK_MSG; return }
     const r = await api("recuperar", { username: u, code, password: p1 });
     if (!r || !r.ok) throw new Error("Usuário ou código inválido.");
     m.className = "auth-msg ok"; m.textContent = "Senha trocada! Entrando…";

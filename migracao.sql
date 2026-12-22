@@ -622,7 +622,7 @@ begin
 end $$;
 create or replace function public.w_json(uid uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('coins', w.coins, 'skins', w.skins, 'album', w.album, 'chests', w.chests,
+  select jsonb_build_object('coins', w.coins, 'skins', w.skins, 'album', w.album, 'chests', w.chests, 'crypto', to_jsonb(w)->'crypto',
     'free_left', greatest(0, 3 - case when w.free_day = public.w_today() then w.free_n else 0 end))
   from public.wallets w where w.user_id = uid $$;
 revoke all on function public.w_lock(uuid), public.w_json(uuid) from public, anon, authenticated;
