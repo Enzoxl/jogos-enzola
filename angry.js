@@ -160,7 +160,7 @@ function abStep(dt) {
   if (ab.state === "fly" && !ab.bodies.some(b => b.k === "en")) { ab.win = (ab.win || 0) + dt; if (ab.win > 1.6) { ab.bird = null; abEnd(true) } }
 }
 function abEnd(win) {
-  ab.state = win ? "won" : "lost";
+  ab.state = win ? "won" : "lost"; if (window.sePlay) sePlay("angry");
   if (win) {
     const left = ab.birds; ab.score += left * 10000; ab.stars = left >= Math.ceil(ab.total / 2) ? 3 : left >= 1 ? 2 : 1;
     const sv = abSave(); sv.s = sv.s || []; sv.hs = sv.hs || []; if ((sv.s[ab.lv] || 0) < ab.stars) sv.s[ab.lv] = ab.stars; if ((sv.hs[ab.lv] || 0) < ab.score) sv.hs[ab.lv] = ab.score; abPut(sv);

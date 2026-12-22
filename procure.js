@@ -131,7 +131,7 @@ function fhPaint(cv, now) {
   if (fh.state === "reveal") { const b = s.box; ring(b.x + b.w / 2, b.y + b.h / 2, Math.max(b.w, b.h) * (.75 + Math.sin(now / 150) * .06), "#ff5c6a") }
 }
 function fhOver(timeout) {
-  const st = fhStats(); st.plays++; st.best = Math.max(st.best || 0, fh.found);
+  if (window.sePlay) sePlay("find"); const st = fhStats(); st.plays++; st.best = Math.max(st.best || 0, fh.found);
   const want = FH.coins[Math.min(fh.found, FH.rounds)], room = Math.max(0, FH.dayCap - (st.earned || 0));
   fh.coins = Math.min(want, room); fh.capped = want > room;
   if (fh.coins > 0 && typeof lgAward === "function") { st.earned += fh.coins; lgAward(fh.coins, "find") } else lgSave(true);

@@ -41,7 +41,7 @@ function mmFlip(i) {
   mmRender();
 }
 function mmWin() {
-  mm.done = true; mm.sec = Math.max(1, Math.floor((Date.now() - mm.t0) / 1000)); clearInterval(mm.timer);
+  if (window.sePlay) sePlay("memory"); mm.done = true; mm.sec = Math.max(1, Math.floor((Date.now() - mm.t0) / 1000)); clearInterval(mm.timer);
   const b = mmBestGet(mm.diff);
   if (!b || mm.moves < b.moves || (mm.moves === b.moves && mm.sec < b.sec)) { mm.best = true; try { localStorage.setItem("mm-best-" + mm.diff, JSON.stringify({ moves: mm.moves, sec: mm.sec })) } catch { } }
 }

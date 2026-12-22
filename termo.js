@@ -145,6 +145,7 @@ function tmEnter() {
   } else tmRender(idx);
 }
 function tmFinish() {
+  if (window.sePlay) sePlay("termo"); 
   try {   // conta para a ofensiva individual (Enzolingo) e para a do grupo
     if (typeof lgStreakTick === "function") lgStreakTick(); else { lg = lg || lgLoad(); if (lg.last !== lgToday()) { lg.streak = (lg.streak || 0) + 1; lg.last = lgToday() } lgSave(true); if (typeof rewardsCheck === "function") rewardsCheck() }
     if (typeof grpLog === "function") grpLog(tm.won ? 10 : 5);

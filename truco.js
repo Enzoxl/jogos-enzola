@@ -131,6 +131,7 @@
   }
   function after() {
     const st = T.st; paint();
+    if (st.phase === "over" && !st.seen) { st.seen = true; if (window.sePlay) sePlay("truco"); }
     if (st.phase === "over" && st.over === T.me && !st.paid) { st.paid = true; mgEarn("truco", T.mode === "cpu" ? 12 : 18, "truco:" + Date.now()) }
     if (T.mode === "cpu" && !T.busy) { const a = cpuThink(st, 1); if (a) { T.busy = true; setTimeout(() => { T.busy = false; if (T.st !== st) return; act(st, 1, a); after() }, a.k === "play" ? 750 : 900) } }
   }
@@ -142,7 +143,7 @@
         if (R.host && pl.length >= 2 && (!T.st || T.st.wait)) { const st = newGame(); st.ids = [user.id, pl.find(p => p.id !== user.id).id]; T.st = st; T.me = 0; R.pub(st) }
         if (!T.st) T.st = { wait: true }; paint();
       },
-      onState: st => { T.st = st; T.me = st.ids ? st.ids.indexOf(user.id) : 0; if (T.me < 0) T.me = 0; paint(); if (st.phase === "over" && st.over === T.me && !T.paid) { T.paid = true; mgEarn("truco", 18, "truco:" + R.code + ":" + st.hn) } },
+      onState: st => { T.st = st; T.me = st.ids ? st.ids.indexOf(user.id) : 0; if (T.me < 0) T.me = 0; paint(); if (st.phase === "over" && window.sePlay) sePlay("truco", "truco:" + R.code + ":" + st.hn); if (st.phase === "over" && st.over === T.me && !T.paid) { T.paid = true; mgEarn("truco", 18, "truco:" + R.code + ":" + st.hn) } },
       onAct: (a, from) => { if (!R.host || !T.st || !T.st.ids) return; const p = T.st.ids.indexOf(from); if (p < 0) return; const e = act(T.st, p, a); if (!e) { R.pub(T.st); paint() } },
       onError: () => { T.R = null; T.st = null; T.err = "Não consegui entrar na sala. Confira o código ou tente de novo."; paint() },
       onFull: () => { R.leave(); T.R = null; T.st = null; T.err = "Essa sala já tem 2 jogadores."; paint() },

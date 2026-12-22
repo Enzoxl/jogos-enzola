@@ -1,7 +1,7 @@
 /* Jogos Enzola — eventos sazonais e datas especiais.
    • Eventos (tabela season_events): na semana de cada data (Natal, Réveillon, Carnaval, Páscoa, Festa Junina, Dia das Crianças,
      Halloween) aparece um card no feed. Quem jogar N partidas de qualquer jogo durante o evento resgata a skin sazonal.
-     Cada fim de partida (mgEarn ou hubScore) chama season_play no servidor (máx. 1 a cada 20 s); o servidor confere tudo no wallet_claim_skin.
+     Cada fim de partida (sePlay) chama season_play no servidor (intervalo mínimo de 5 s, com fila no aparelho); o servidor confere tudo no wallet_claim_skin.
    • Datas especiais (24–25/12 e 31/12–1/1): decoração no site (neve/luzinhas ou fogos) e uma mensagem do Enzola
      na primeira entrada do dia. As notificações de 25/12 e 1/1 saem do servidor (pg_cron → send_aviso). */
 (function () {
@@ -22,9 +22,9 @@
     if (!force && Date.now() - SE.at < 60e3) return;
     SE.loading = (async () => {
       try {
-        if (!SE.list.length || force) { const { data } = await sb.from("season_events").select("*").gte("end_d", addD(today(), -3)).order("start_d").limit(4); SE.list = data || [] }
-        const e = cur(); SE.prog = null;
-        if (e) { const { data } = await sb.rpc("season_progress"); SE.prog = data && data.id === e.id ? data : null }
+        if (!SE.list.length || force) { const { data, error } = await sb.from("season_events").select("*").gte("end_d", addD(today(), -3)).order("start_d").limit(4); if (error) throw error; SE.list = data || [] }
+        const e = cur(); if (!e) SE.prog = null;
+        if (e) { const { data, error } = await sb.rpc("season_progress"); if (error) throw error; SE.prog = data && data.id === e.id ? data : null }
         SE.at = Date.now();
       } catch (e) { }
       SE.loading = null; paint();
@@ -43,7 +43,7 @@
     return `<div class="se-card${p.has ? " got" : ""}" style="--c1:${c1};--c2:${c2}"><img class="se-skin" src="loja/h-${esc(e.skin)}.webp" alt="">
       <div class="se-info"><small>${e.emoji} Evento de ${esc(e.name)} · ${dd(e.start_d)} a ${dd(e.end_d)}</small>
         <b>${p.has ? `Você já tem a skin ${esc(SKIN[e.skin])}! 🎉` : `Ganhe a skin ${esc(SKIN[e.skin])}`}</b>
-        ${p.has ? `<span>Equipe em Editar perfil › Pacotes.</span>` : `<span>Jogue ${p.need} partidas de qualquer jogo (minigames, Enzolingo, Show, cartas…) até ${dd(e.end_d)}.</span>
+        ${p.has ? `<span>Equipe em Editar perfil › Pacotes.</span>` : `<span>Termine ${p.need} partidas de qualquer jogo, ganhando ou perdendo (minigames, Enzolingo, Show, cartas…) até ${dd(e.end_d)}.</span>
         <i class="se-bar"><b style="width:${c / p.need * 100}%"></b></i><span class="se-n">${c}/${p.need} partidas${ended ? " · evento encerrado, resgate até " + dd(addD(e.end_d, 2)) : left === 0 ? " · último dia!" : left === 1 ? " · termina amanhã" : ` · faltam ${left} dias`}</span>`}
         <div class="se-btns">${p.has ? `<button class="btn sm" data-se="equip">Equipar</button>` : done ? `<button class="btn sm se-go" data-se="claim">🎁 Resgatar skin</button>` : ended ? "" : `<button class="btn sm" data-go="minigames">🎮 Jogar agora</button>`}</div></div></div>`;
   }
@@ -53,27 +53,41 @@
     const orig = hmToday;
     hmToday = function () { seLoad(); return `<div id="se-box">${cardHTML()}</div>` + orig() };
   }
-  /* cada partida de qualquer jogo conta para o evento (o servidor aceita no máximo 1 a cada 20 s) */
-  let lastPlay = 0;
-  function played(game) {
-    if (!user || !cur() || (SE.prog && SE.prog.has) || Date.now() - lastPlay < 20000) return;
-    lastPlay = Date.now();
-    sb.rpc("season_play", { p_game: String(game || "jogo").slice(0, 40) }).then(async r => {
-      if (!r || r.error || !r.data) return;
-      const b = SE.prog ? SE.prog.count : 0; await seLoad(true); const p = SE.prog;
-      if (p && !p.has && p.count > b) toast(p.count >= p.need ? "🎁 Missão do evento completa! Resgate sua skin no Início." : `🎄 Partida do evento: ${Math.min(p.count, p.need)}/${p.need}`);
-    }, () => { });
+  /* Cada partida terminada de qualquer jogo conta para o evento, ganhando ou perdendo.
+     Os jogos chamam sePlay("id", chave opcional) no fim da partida; hubScore e mgEarn também avisam (é a mesma partida, conta uma vez).
+     As partidas entram numa fila salva no aparelho: partida curta, feed que não abriu ou internet caída não fazem perder nenhuma. */
+  const NOT = /^(missao|eleicao-conq|elei-voto|elei-aprov|destaque|palpite)/, seen = new Set();
+  const QK = () => "se-q:" + user.id, qGet = () => { try { const q = JSON.parse(localStorage.getItem(QK()) || "[]"); return Array.isArray(q) ? q : [] } catch (e) { return [] } }, qSet = q => { try { localStorage.setItem(QK(), JSON.stringify(q.slice(-40))) } catch (e) { } };
+  let lastPlay = 0, pumping = false, retry = 0;
+  function played(game, key) {
+    if (!user || !sb || NOT.test(game || "")) return;
+    if (key) { if (seen.has(key)) return; seen.add(key) }
+    if (Date.now() - lastPlay < 1500) return; lastPlay = Date.now();
+    if (SE.list.length && (!cur() || today() > cur().end_d)) return; if (SE.prog && SE.prog.has) return;
+    qSet(qGet().concat(String(game || "jogo").slice(0, 40))); pump();
   }
-  if (typeof hubScore === "function") { const oh = hubScore; hubScore = function (id, ...r) { try { played(id) } catch (e) { } return oh.call(this, id, ...r) } }
-  /* fim de partida com moedas também conta (mesma regra de 1 a cada 20 s) */
-  if (typeof mgEarn === "function") {
-    const orig = mgEarn;
-    mgEarn = async function (...a) {
-      try { played(a[0]) } catch (e) { }
-      const got = await orig.apply(this, a);
-      return got;
-    };
+  async function pump() {
+    if (pumping || !user || !sb || !qGet().length) return; pumping = true; clearTimeout(retry); let sent = 0, wait = 0; const uid = user.id;
+    try {
+      await seLoad();
+      if (!SE.at) wait = 20000;
+      else if (!cur() || (SE.prog && SE.prog.has)) qSet([]);
+      while (!wait && user && user.id === uid) {
+        const q = qGet(); if (!q.length) break;
+        const { data, error } = await sb.rpc("season_play", { p_game: q[0] });
+        if (error) wait = 30000;
+        else if (data === -1) wait = 5500;                       // o servidor pede um intervalo curto entre duas partidas
+        else { qSet(qGet().slice(1)); if (data) sent++ }
+      }
+      if (sent) { await seLoad(true); const p = SE.prog; if (p && !p.has) toast(p.count >= p.need ? "🎁 Missão do evento completa! Resgate sua skin no Início." : `${(cur() || {}).emoji || "🎁"} Partida do evento: ${Math.min(p.count, p.need)}/${p.need}`) }
+    } catch (e) { wait = 30000 }
+    pumping = false; if (wait) retry = setTimeout(pump, wait); else if (user && qGet().length) retry = setTimeout(pump, 1000);
   }
+  window.sePlay = (id, key) => { try { played(id, key) } catch (e) { } };
+  window.addEventListener("online", () => { try { pump() } catch (e) { } });
+  setInterval(() => { try { if (user && !SE.at && !document.hidden) seLoad().then(pump) } catch (e) { } }, 6000);   // carrega o evento mesmo sem passar pelo feed
+  if (typeof hubScore === "function") { const oh = hubScore; hubScore = function (id, ...r) { sePlay(id); return oh.call(this, id, ...r) } }
+  if (typeof mgEarn === "function") { const orig = mgEarn; mgEarn = function (...a) { sePlay(a[0]); return orig.apply(this, a) } }
   async function claim(btn) {
     const e = cur(); if (!e) return; btn.disabled = true; btn.textContent = "Resgatando…";
     const r = await walletCall("wallet_claim_skin", { p_id: e.skin });

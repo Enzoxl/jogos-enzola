@@ -209,7 +209,7 @@
     ov(`<div class="ec-start"><div class="ec-prev">${QC.svg(R.car, { cls: "qc-svg" })}</div><b>Enzola Car</b><small>Segure ACELERAR e suba as ladeiras. Não deixe o Enzola bater a cabeça!</small><div class="cg-menu-a"><button class="btn" data-ec="go">🏁 Largar</button><button class="btn ghost" data-ec="garage">🔧 Garagem</button></div></div>`, "rdy");
   }
   function end() {
-    if (!R || R.done) return; R.done = true;
+    if (!R || R.done) return; R.done = true; if (window.sePlay) sePlay("car");
     const d = Math.max(0, Math.floor(R.maxX / 40 - 1.5)), rec = d > 0 && hubScore("car", d), bonus = Math.floor(d / 20), gain = R.coins + bonus, c = R.car; c.coins += gain;
     try { ptGain(Math.min(12, Math.round(d / 120))); if (pt) { pt.fun = Math.min(100, pt.fun + 6); pt.en = Math.max(0, pt.en - 5) } ptSave() } catch (e) { }
     ui();

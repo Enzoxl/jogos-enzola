@@ -325,6 +325,7 @@ function lgNext() {
 }
 function lgFinish(failed) {
   const s = lgS, box = $("#lg-lesson"); if (!s || !box) return;
+  if (window.sePlay) sePlay("lingo");
   if (s.timer) { clearInterval(s.timer); s.timer = null }
   const secs = Math.round((Date.now() - s.t0) / 1000), total = s.right + s.wrong, acc = total ? Math.round(s.right / total * 100) : 0;
   let xp = 0, msg = "", title = "";

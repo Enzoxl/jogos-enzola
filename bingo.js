@@ -112,6 +112,7 @@ function bgRender() {
 }
 function bgUI() {
   const el = $("#bg-body"); if (bg.view !== "room" || !el) return; const S = bg.S;
+  if (S && S.phase === "end" && window.sePlay) sePlay("bingo", "bingo:" + bg.code + ":" + S.seed);
   if (!S) { el.innerHTML = `<div class="panel empty"><b>Entrando na sala…</b></div>`; return }
   const pn = id => { const p = bg.players.find(x => x.id === id); return p ? p.n : ((S.names && S.names[id]) || "Jogador") };
   const players = `<div class="bg-pl">${bg.players.map((p, i) => `<div class="bg-p${S.winner === p.id ? " win" : ""}"><span class="av xs">${avatar(p.a)}</span><span class="bg-pn">${esc(p.n)}${p.id === bg.me ? " (você)" : ""}${i === 0 ? " 👑" : ""}</span><b>${S.wins[p.id] || 0}🏆</b></div>`).join("")}</div>`;

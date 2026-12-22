@@ -43,7 +43,7 @@
     X.ans.forEach((a, i) => { if (X.solved[i] == null && norm(X.rows[X.rows.length - 1]) === norm(a)) X.solved[i] = X.rows.length - 1 });
     const all = X.ans.every((_, i) => X.solved[i] != null);
     if (all || X.rows.length >= M.max) {
-      X.over = true; X.won = all; if (MODES[X.mode]) record(all, X.rows.length); if (typeof lgStreakTick === "function") lgStreakTick();
+      X.over = true; X.won = all; if (window.sePlay) sePlay(MODES[X.mode] ? X.mode : "termo-duelo"); if (MODES[X.mode]) record(all, X.rows.length); if (typeof lgStreakTick === "function") lgStreakTick();
       if (all && MODES[X.mode]) mgEarn(M.src || "termo_mais", X.mode === "quarteto" ? 25 : X.mode === "dueto" ? 18 : 10, X.mode + ":" + X.day + ":" + (X.extra ? Date.now() : "d"));
     }
     if (MODES[X.mode]) save(); paint();

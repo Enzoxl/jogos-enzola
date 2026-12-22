@@ -95,7 +95,7 @@
     if (G.mode === "online" && !fromNet && ON.R) { if (ON.R.host) pubOnline(); else ON.R.send("act", { m: { path: m.path, caps: m.caps } }) }
   }
   function end() {
-    const o = G.over, youWin = G.mode === "local" ? null : o.w === G.me;
+    if (window.sePlay) sePlay("damas"); const o = G.over, youWin = G.mode === "local" ? null : o.w === G.me;
     if (youWin) mgEarn("damas", G.mode === "cpu" ? [6, 12, 20][G.lv] : 15, "damas:" + Date.now());
     setTimeout(() => { const ov = $("#dm-ov"); if (!ov || !G || !G.over) return; ov.innerHTML = `<div class="ar-card2"><h3>${o.w == null ? "🤝 Empate" : G.mode === "local" ? (o.w === W ? "🦛 Time do Enzola venceu!" : "🎭 Time das Máscaras venceu!") : youWin ? "🏆 Você venceu!" : "😵 Você perdeu"}</h3><p class="muted">${esc(o.why)}</p><div class="cg-menu-a">${G.mode === "online" ? (ON.R && ON.R.host ? `<button class="btn" data-dm="rematch">Revanche</button>` : `<p class="muted">Esperando o anfitrião pedir revanche…</p>`) : `<button class="btn" data-dm="again">Jogar de novo</button>`}<button class="btn ghost" data-dm="menu">Menu</button></div></div>`; ov.hidden = false }, 650);
   }

@@ -54,7 +54,7 @@
       max: 10,
       onPlayers: () => paint(),
       onState: st => {
-        const prev = S.st; S.st = st;
+        const prev = S.st; S.st = st; if (st.phase === "end" && (!prev || prev.phase !== "end") && window.sePlay) sePlay("stop");
         if (st.phase === "play" && (!prev || prev.round !== st.round || prev.phase !== "play")) { S.mine = {}; S.sentRound = 0; paint(); const f = document.querySelector("#st-f input"); if (f) f.focus() }
         else if (st.phase === "collect") { sendAnswers(); paint() }
         else paint();

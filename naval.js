@@ -66,7 +66,7 @@
     V.turn = r.hit ? "them" : "me"; paint();
     if (V.turn === "them") setTimeout(cpuTurn, 750);
   }
-  function end(won) { V.phase = "end"; V.over = won ? "me" : "them"; paint(); if (won) mgEarn("naval", V.mode === "cpu" ? 12 : 18, "naval:" + Date.now()) }
+  function end(won) { if (window.sePlay) sePlay("naval"); V.phase = "end"; V.over = won ? "me" : "them"; paint(); if (won) mgEarn("naval", V.mode === "cpu" ? 12 : 18, "naval:" + Date.now()) }
   /* ---------- online ---------- */
   function online(code) {
     if (ON.R) ON.R.leave(); ON.err = "";

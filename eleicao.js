@@ -808,6 +808,7 @@
   }
   /* reeleição: nova campanha contra outro adversário, mais difícil */
   function reel() {
+    if (window.sePlay) sePlay("eleicao");
     E.apF = E.aprov; if (E.aprov >= 80) conq("m80"); if (E.scn === 0 && E.rep >= 55) conq("ficha");
     hubScore("elei-aprov", Math.round(E.aprov));
     E.advs.push(E.adv); const opts = Object.keys(ADV).filter(k => !E.advs.includes(k)); E.adv = pick(opts.length ? opts : Object.keys(ADV).filter(k => k !== E.adv));

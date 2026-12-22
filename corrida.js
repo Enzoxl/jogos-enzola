@@ -173,6 +173,7 @@ document.addEventListener("click", e => {
       sb.rpc("race_bet", { p_round: rc.round, p_pick: rc.pick, p_bet: rc.bet }).then(({ data, error }) => {
         rc.betting = false;
         if (error) { toast(walletMsg(error)); rc.runners = null; rcRender(); return }
+        if (window.sePlay) sePlay("race");
         // a aposta sai do saldo na largada; o prêmio aparece quando a corrida termina
         lg.goiabas = Math.max(0, (lg.goiabas || 0) - rc.bet);
         rc.forced = { winner: data.winner | 0, pay: data.pay | 0, wallet: data.wallet, runners: rc.runners }; rc.res = null; rc.view = "race"; rcRender();

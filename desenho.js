@@ -215,6 +215,7 @@ function dgRender() {
 }
 function dgUI() {
   if (dg.view !== "room" || !$("#dg-ov")) return; const S = dg.S, ov = $("#dg-ov"), me = dg.me;
+  if (S && S.phase === "end" && window.sePlay) sePlay("draw", "draw:" + dg.code + ":" + S.turn + ":" + JSON.stringify(S.scores || {}));
   const pn = id => { const p = dg.players.find(x => x.id === id); return p ? p.n : "Jogador" };
   // jogadores
   const scores = (S && S.scores) || {}, order = dg.players.slice().sort((a, b) => (scores[b.id] || 0) - (scores[a.id] || 0));

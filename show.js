@@ -251,7 +251,7 @@ function shAnswer(i) {
 }
 /* errou: acabou o show. Tela própria, áudio e botão de reiniciar */
 function shLose(q, i) {
-  const s = sh; clearInterval(s.timer); shStopAll();
+  if (window.sePlay) sePlay("show"); const s = sh; clearInterval(s.timer); shStopAll();
   shMusic(.1); shSnd("vcerrou.mp3", { fb: () => shBeep("bad") });
   const gb = lgAward(s.right * (rewardsHas("silvio") ? 2 : 1), "show");
   // baú também para quem cai depois de 5 acertos (as mesmas regras do fim do show, sem o épico do gabarito)
@@ -264,7 +264,7 @@ function shLose(q, i) {
     <div class="sh-acts"><button class="btn sh-go" data-sh-start>Reiniciar</button><button class="btn ghost" data-sh-close>Voltar ao Enzolingo</button></div></div>`;
 }
 async function shEnd() {
-  const s = sh; clearInterval(s.timer); shStopAll();
+  if (window.sePlay) sePlay("show"); const s = sh; clearInterval(s.timer); shStopAll();
   const total = s.qs.length, perfect = s.right === total, owned = rewardsHas("silvio"), first = perfect && !owned, R = REWARDS.silvio;
   const gb = lgAward(s.right * (owned ? 2 : 1) + (perfect && owned ? 50 : 0), "show");
   shMusic(.12);
