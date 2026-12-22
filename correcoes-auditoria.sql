@@ -106,3 +106,29 @@ begin
 end $$;
 revoke all on function public.social_em_uso(text) from public, anon;
 grant execute on function public.social_em_uso(text) to authenticated;
+
+-- 10) Nome, foto e tag de qualquer pessoa do site para quem está logado (ranking geral, bolões e comentários mostravam "usuário").
+--     Capa só para quem tem relação; bio, favoritos e aniversário continuam só entre amigos.
+create or replace function public.profiles_of(ids uuid[]) returns table
+  (user_id uuid, username text, nickname text, avatar text, tag text, banner text, bio text, favorites jsonb, now_playing uuid, birthday text)
+language sql stable security definer set search_path = public as $$
+  select p.user_id, p.username, p.nickname, p.avatar, p.tag,
+         case when f.ok or public.is_related(auth.uid(), p.user_id) then p.banner end,
+         case when f.ok then p.bio end, case when f.ok then p.favorites else '[]'::jsonb end,
+         case when f.ok then p.now_playing end, case when f.ok then p.birthday end
+  from public.profiles p cross join lateral (select public.is_friend(auth.uid(), p.user_id) ok) f
+  where auth.uid() is not null and p.user_id = any(ids[1:500]);
+$$;
+revoke all on function public.profiles_of(uuid[]) from public, anon;
+grant execute on function public.profiles_of(uuid[]) to authenticated;
+
+-- 11) Funções de esportes e do evento: só para quem está logado
+do $$
+declare f regprocedure;
+begin
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in
+    ('season_progress','sp_is_member','sp_league_create','sp_league_info','sp_league_join','sp_league_leave','sp_me','sp_my_leagues','sp_pick','sp_rank','sp_season_pick','sp_season_settle') loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated, service_role', f);
+  end loop;
+end $$;
