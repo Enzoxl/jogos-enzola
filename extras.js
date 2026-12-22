@@ -617,7 +617,13 @@ function bgmInit() {
   ["playing", "pause"].forEach(ev => a.addEventListener(ev, musicUI));
   return a;
 }
-function blocked() { return !musicOn() || (typeof sl !== "undefined" && !!sl.call) || (typeof LG2 !== "undefined" && LG2.st !== "idle") || document.hidden || bgm.videoPaused || splashOpen() || !!document.getElementById("sh-ovl") }
+/* microfone aberto em algum lugar do site: a música de fundo para na hora (senão sai na gravação) e volta quando ele fecha */
+bgm.mic = new Set();
+function musicMic(who, on) {
+  if (on) { bgm.mic.add(who); musicPause(false); return }
+  if (bgm.mic.delete(who)) setTimeout(() => { if (!bgm.mic.size && bgm.started && !bgm.userPaused && bgm.el && bgm.el.paused) musicPlay() }, 400);
+}
+function blocked() { return bgm.mic.size > 0 || !musicOn() || (typeof sl !== "undefined" && !!sl.call) || (typeof LG2 !== "undefined" && LG2.st !== "idle") || document.hidden || bgm.videoPaused || splashOpen() || !!document.getElementById("sh-ovl") }
 async function musicPlay() {
   if (blocked()) return;
   const a = bgmInit();

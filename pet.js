@@ -289,11 +289,13 @@ function ptTickle() {
   if (!ptAwake()) return; ptAnim("giggle", 600); ptFx("😆", "up"); ptSay(["Hihi!", "Cócegas! 😂", "Ahahah!"][Math.floor(Math.random() * 3)], 1000);
   if (pt.fun < 98) { pt.fun = ptClamp(pt.fun + 1.5); ptBars(); ptSave() }
 }
+let ptMicAsk = false;
 async function ptListenStart() {
   if (ptMic || !ptAwake()) return;
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast("Seu navegador não deixa usar o microfone aqui."); return }
-  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }) /* sem o filtro de ruído do celular, que deixa a voz abafada: a limpeza é feita aqui depois */ } catch (e) { toast("Não consegui usar o microfone. Libere a permissão no navegador."); return }
-  if (!$("#pt-root") || ptRoom !== "living") { stream.getTracks().forEach(t => t.stop()); return }
+  if (ptMicAsk) return; ptMicAsk = true; musicMic("pet", true);
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }) /* sem o filtro de ruído do celular, que deixa a voz abafada: a limpeza é feita aqui depois */ } catch (e) { musicMic("pet", false); toast("Não consegui usar o microfone. Libere a permissão no navegador."); return } finally { ptMicAsk = false }
+  if (!$("#pt-root") || ptRoom !== "living") { stream.getTracks().forEach(t => t.stop()); musicMic("pet", false); return }
   const AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); try { await ac.resume() } catch (e) { }
   const src = ac.createMediaStreamSource(stream), proc = ac.createScriptProcessor(2048, 1, 1), mute = ac.createGain(); mute.gain.value = 0;
   src.connect(proc); proc.connect(mute); mute.connect(ac.destination);
@@ -363,7 +365,7 @@ function ptVoiceFix(x, sr, floor, rate) {
   return z;
 }
 function ptListenStop() {
-  const m = ptMic; if (!m) return; ptMic = null;
+  const m = ptMic; if (!m) return; ptMic = null; musicMic("pet", false);
   try { m.proc.onaudioprocess = null; m.src.disconnect(); m.proc.disconnect(); m.mute.disconnect() } catch (e) { }
   try { m.stream.getTracks().forEach(t => t.stop()) } catch (e) { } try { m.ac.close() } catch (e) { }
   const h = $("#pt-hip"); if (h) h.classList.remove("listen");

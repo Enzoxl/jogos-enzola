@@ -5,7 +5,7 @@
 const MD = { stream: null, rec: null, chunks: [], t0: 0, tick: 0, music: null, yt: null, ytBox: null };
 const mdFmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const mdPick = list => { try { if (typeof MediaRecorder === "undefined") return ""; return list.find(t => MediaRecorder.isTypeSupported(t)) || "" } catch (e) { return "" } };
-function mdStopStream() { if (MD.stream) { MD.stream.getTracks().forEach(t => t.stop()); MD.stream = null } clearInterval(MD.tick) }
+function mdStopStream() { if (MD.stream) { MD.stream.getTracks().forEach(t => t.stop()); MD.stream = null } clearInterval(MD.tick); musicMic("md", false) }
 function mdOv(id, html) { let o = document.getElementById(id); if (!o) { o = document.createElement("div"); o.id = id; o.className = "md-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); document.body.appendChild(o) } o.innerHTML = html; return o }
 
 /* vídeo escolhido da galeria: tamanho e duração */
@@ -79,9 +79,9 @@ function mdCamera({ max = 60 } = {}) {
       <div class="md-bot"><button class="md-b sm" data-md="photo" aria-label="Tirar foto">📸<small>Foto</small></button><button class="md-rec" data-md="rec" aria-label="Gravar vídeo"><i></i></button><span class="md-hint">Toque no botão vermelho para gravar (até ${max} s)</span></div></div>`);
     const live = o.querySelector(".md-live");
     const start = async () => {
-      mdStopStream();
+      mdStopStream(); musicMic("md", true);
       try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 854 }, height: { ideal: 480 } }, audio: true }) }
-      catch (e) { try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }) } catch (e2) { o.remove(); toast("Não consegui usar a câmera. Vou abrir a câmera do celular."); fallback(); return false } }
+      catch (e) { try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }) } catch (e2) { musicMic("md", false); o.remove(); toast("Não consegui usar a câmera. Vou abrir a câmera do celular."); fallback(); return false } }
       live.srcObject = MD.stream; live.classList.toggle("mirror", facing === "user"); try { await live.play() } catch (e) { } return true;
     };
     if (!(await start())) return;
@@ -127,12 +127,12 @@ function mdMic() {
       else if (a === "use") finish(result);
       else if (a === "rec") {
         if (MD.rec && MD.rec.state === "recording") { MD.rec.stop(); b.classList.remove("on"); clearInterval(MD.tick); return }
-        try { MD.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }) } catch (er) { toast("Libere o microfone no navegador para gravar."); return }
+        musicMic("md", true); try { MD.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }) } catch (er) { musicMic("md", false); toast("Libere o microfone no navegador para gravar."); return }
         const mime = mdPick(["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"]);
         MD.rec = new MediaRecorder(MD.stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 48000 }); MD.chunks = [];
         MD.rec.ondataavailable = ev => { if (ev.data && ev.data.size) MD.chunks.push(ev.data) };
         MD.rec.onstop = () => {
-          mdStopStream(); cancelAnimationFrame(MD.raf); const type = (MD.rec.mimeType || mime || "audio/webm").split(";")[0], bl = new Blob(MD.chunks, { type }); result = { kind: "audio", blob: bl };
+          mdStopStream(); cancelAnimationFrame(MD.raf); const type = (MD.rec && MD.rec.mimeType || mime || "audio/webm").split(";")[0], bl = new Blob(MD.chunks, { type }); result = { kind: "audio", blob: bl };
           const r = document.getElementById("md-mr"); if (r) r.innerHTML = `<audio src="${URL.createObjectURL(bl)}" controls></audio><div class="cg-menu-a"><button class="btn ghost sm" data-mm="rec2">↺ Regravar</button><button class="btn sm" data-mm="use">✔ Usar</button></div>`;
           const h = document.getElementById("md-mh"); if (h) h.textContent = "Ouça e escolha";
         };
