@@ -583,7 +583,9 @@ const PLAYLIST = [
 ];
 /* Playlists do YouTube: tocam no player oficial, numa janelinha que precisa ficar visível (regra do YouTube).
    Para incluir outra: [id da playlist, nome, quantidade de músicas]. */
-const YT_LISTS = [["PL8tKjHTEp8rt0vX-xbNPjNOs-wQFk1gF9", "Músicas do Pou", 16]];
+const YT_LISTS = [["PL8tKjHTEp8rt0vX-xbNPjNOs-wQFk1gF9", "Músicas do Pou"]];
+/* a duração só é conhecida quando o vídeo carrega: menos de 1 min é pulado; versão estendida (5 min ou mais) toca só a média das músicas do site */
+const YT_MIN = 60, YT_LONG = 300, YT_CUT = 143;
 const bgm = { el: null, ctx: null, gain: null, started: false, order: [], pos: 0 };
 const musicOn = () => lsGet("pref-music") !== false;
 const musicVol = () => { const v = lsGet("pref-music-vol"); return typeof v === "number" ? v : 0.3 };
@@ -630,7 +632,29 @@ function ytOpen(n) {
   const d = document.createElement("div"); d.id = "yt-mini"; d.className = "yt-mini"; d.setAttribute("role", "region"); d.setAttribute("aria-label", L[1]);
   d.innerHTML = `<div class="yt-h"><b>${esc(L[1])}</b><a class="iconbtn" href="https://www.youtube.com/playlist?list=${L[0]}" target="_blank" rel="noopener" aria-label="Abrir no YouTube" title="Abrir no YouTube">${ic("external")}</a><button class="iconbtn" data-mp="ytx" aria-label="Fechar e voltar para a música do site" title="Fechar">${ic("x")}</button></div>
     <iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=${L[0]}&autoplay=1&loop=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(L[1])}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
-  document.body.append(d); musicUI();
+  document.body.append(d); musicUI(); ytWatch(d);
+}
+async function ytWatch(d) {
+  try { await slYtApi() } catch (e) { return }   // sem a API a playlist toca normal, só não corta nem pula
+  if (ytBox() !== d) return;
+  let vid = "", heard = 0, last = 0, skips = 0, moved = false, vol = 0;
+  const next = () => { moved = true; try { pl.nextVideo() } catch (e) { } };
+  const pl = new YT.Player(d.querySelector("iframe"), { events: { onError: () => { if (++skips < 20) setTimeout(next, 800) } } });   // vídeo removido ou bloqueado: próxima
+  const tm = setInterval(() => {
+    if (ytBox() !== d) { clearInterval(tm); return }
+    try {
+      if (typeof pl.getPlayerState !== "function") return;
+      const now = performance.now(), dt = Math.min(2, (now - last) / 1000); last = now;
+      const id = (pl.getVideoData() || {}).video_id || "", dur = pl.getDuration() || 0;
+      if (id !== vid) { vid = id; heard = 0; moved = false; if (vol) { pl.setVolume(vol); vol = 0 } return }   // espera uma volta para a duração ser a do vídeo novo
+      if (pl.getPlayerState() !== 1 || !dur || moved) return;
+      if (dur < YT_MIN) { if (++skips < 20) next(); return }
+      skips = 0; heard += dt;
+      if (dur < YT_LONG) return;
+      if (heard >= YT_CUT) return next();
+      if (heard > YT_CUT - 3) { vol = vol || pl.getVolume() || 100; pl.setVolume(Math.round(Math.max(0, YT_CUT - heard) / 3 * vol)) }   // abaixa o som antes de trocar
+    } catch (e) { }
+  }, 500);
 }
 function ytClose(quiet) { const d = ytBox(); if (!d) return; d.remove(); if (!quiet) { bgm.userPaused = false; musicPlay() } musicUI() }
 // arrasta a janelinha pelo título
@@ -702,7 +726,7 @@ function musicPopOpen(confirm) {
        <div class="mp-a"><button class="btn ghost sm" data-mp="cancel">Cancelar</button><button class="btn danger sm" data-mp="off">Desativar</button></div>`
     : `<div class="mp-info"><span class="mp-s"></span><b class="mp-t"></b></div>
        <div class="mp-ctl"><button class="iconbtn" data-mp="prev" aria-label="Música anterior">${ic("prev")}</button><button class="iconbtn mp-main" data-mp="toggle"></button><button class="iconbtn" data-mp="next" aria-label="Próxima música">${ic("next")}</button></div>
-       ${YT_LISTS.map((l, i) => `<button class="btn ghost sm mp-yt" data-mp="yt" data-i="${i}">${ic("play")}${esc(l[1])} (${l[2]})</button>`).join("")}
+       ${YT_LISTS.map((l, i) => `<button class="btn ghost sm mp-yt" data-mp="yt" data-i="${i}">${ic("play")}${esc(l[1])} no YouTube</button>`).join("")}
        <button class="link mp-off" data-mp="ask">Desativar música</button>`;
   document.body.append(p);
   const r = $("#music-btn") && $("#music-btn").getBoundingClientRect();   // abre logo acima do botão, onde ele estiver
