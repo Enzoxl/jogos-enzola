@@ -1122,7 +1122,7 @@ document.addEventListener("click", async e => {
     location.hash = b.dataset.tab; return }
   if (c("#who-btn")) { const m = $("#menu"); m.hidden = !m.hidden; $("#who-btn").setAttribute("aria-expanded", String(!m.hidden)); return }
   if (c("#theme-btn")) { closeMenus(); setTheme(curTheme() === "light" ? "dark" : "light"); return }
-  if (c("#logout")) { closeMenus(); ytClose(true); await pushLogout(); await sb.auth.signOut(); location.hash = ""; return }
+  if (c("#logout")) { closeMenus(); await pushLogout(); await sb.auth.signOut(); location.hash = ""; return }
   if (b = c("[data-jg]")) { location.hash = b.dataset.jg === "sp" ? "esportes" : b.dataset.jg === "fm" ? "filmes" : (lsGet("jogos-vg") || "catalogo"); return }
   if (b = c("[data-go]")) { closeMenus(); const h = b.dataset.go; if (location.hash.slice(1) === h) route(); else location.hash = h; return }
   if (b = c("[data-prices]")) { openPrices(b.dataset.prices); return }
