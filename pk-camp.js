@@ -124,7 +124,7 @@
     if (S.view === "new" || (ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) && ae.type !== "checkbox")) { S.later = S.view !== "new"; return }
     S.later = false; render();
   }
-  function openCamp(id) { S.cur = id; S.view = "camp"; S.tab = ""; S.rd = 0; S.q = ""; S.tgt = ""; const c = cur(); if (!c) return; const nr = (c.matches || []).find(m => m.sa == null || m.sb == null); if (nr) S.rd = nr.r }
+  function openCamp(id) { S.cur = id; S.view = "camp"; S.tab = ""; S.rd = 0; S.q = ""; S.tgt = ""; S.pun = ""; const c = cur(); if (!c) return; const nr = (c.matches || []).find(m => m.sa == null || m.sb == null); if (nr) S.rd = nr.r }
   async function setMods(c, mods) {
     if (!user || !sb) { toast("Entre na sua conta para ter moderadores."); return }
     try {
@@ -148,7 +148,7 @@
   function tableP(c) {
     return c.teams.map(t => {
       const o = { id: t.id, p: 0, w: 0, j: 0, na: 0, r: {} };
-      c.quedas.forEach(q => { const e = q.r[t.id]; if (e && e.na) { o.na++; return } if (!has(e)) return; o.j++; o.p += pts(c, e); if (!c.cfg.dia && e.pos === 1) o.w++; c.cfg.rules.forEach(r => { const v = e.v && e.v[r.id]; if (v) { o.r[r.id] = (o.r[r.id] || 0) + v; if (isWin(r) && c.cfg.dia) o.w += v } }) }); return o;
+      c.quedas.forEach(q => { const e = q.r[t.id]; if (e && e.na) { o.na++; return } if (!has(e)) return; o.j++; o.p += pts(c, e); if (!c.cfg.dia && e.pos === 1) o.w++; c.cfg.rules.forEach(r => { const v = e.v && e.v[r.id]; if (v) { o.r[r.id] = (o.r[r.id] || 0) + v; if (isWin(r) && c.cfg.dia) o.w += v } }) }); o.pn = penOf(c, t.id); o.p -= o.pn; return o;
     }).sort((a, b) => b.p - a.p || b.w - a.w || ((b.r[(c.cfg.rules[0] || {}).id] || 0) - (a.r[(c.cfg.rules[0] || {}).id] || 0)) || tn(c, a.id).localeCompare(tn(c, b.id)));
   }
   const qDone = q => Object.values(q.r).some(e => has(e) || e.na);
@@ -180,22 +180,29 @@
   /* vencedor de um jogo do mata-mata (null = ainda não decidido) */
   function koWin(m, first) {
     if (first) { if (m.a == null && m.b == null) return null; if (m.a == null) return m.b; if (m.b == null) return m.a }
+    if (m.wo && m.a != null && m.b != null) return m.wo;
     if (m.a == null || m.b == null || m.sa == null || m.sb == null) return null;
     if (m.sa !== m.sb) return m.sa > m.sb ? m.a : m.b;
     if (m.pa == null || m.pb == null || m.pa === m.pb) return null; return m.pa > m.pb ? m.a : m.b;
   }
   const koLose = (m, first) => { const w = koWin(m, first); return w == null ? null : w === m.a ? m.b : m.a };
   /* recalcula quem chega em cada fase (se um placar antigo mudar, a fase seguinte é refeita) */
+  /* quem saiu do campeonato (k.out) perde por W.O. os jogos que ainda não tinham resultado */
+  function woSet(k, m, first) { delete m.wo; const O = k.out || []; if (m.a != null && m.b != null && (O.includes(m.a) || O.includes(m.b)) && koWin(m, first) == null) m.wo = O.includes(m.a) ? m.b : m.a }
   function koSync(k) {
+    k.rounds[0].forEach(m => woSet(k, m, true));
     for (let r = 1; r < k.rounds.length; r++) k.rounds[r].forEach((m, j) => {
       const a = koWin(k.rounds[r - 1][2 * j], r === 1), b = koWin(k.rounds[r - 1][2 * j + 1], r === 1);
       if (m.a !== a || m.b !== b) { m.a = a; m.b = b; m.sa = m.sb = m.pa = m.pb = null }
+      woSet(k, m, false);
     });
-    if (k.third) { const sf = k.rounds[k.rounds.length - 2]; if (sf && sf.length === 2) { const a = koLose(sf[0], k.rounds.length === 2), b = koLose(sf[1], k.rounds.length === 2); if (k.third.a !== a || k.third.b !== b) { Object.assign(k.third, { a, b, sa: null, sb: null, pa: null, pb: null }) } } }
+    if (k.third) { const sf = k.rounds[k.rounds.length - 2]; if (sf && sf.length === 2) { const a = koLose(sf[0], k.rounds.length === 2), b = koLose(sf[1], k.rounds.length === 2); if (k.third.a !== a || k.third.b !== b) { Object.assign(k.third, { a, b, sa: null, sb: null, pa: null, pb: null }) } } woSet(k, k.third, false) }
   }
   const rName = (n, i) => { const left = n - i; return left === 1 ? "Final" : left === 2 ? "Semifinal" : left === 3 ? "Quartas de final" : left === 4 ? "Oitavas de final" : left === 5 ? "16 avos de final" : `${i + 1}ª fase` };
 
   /* ---------- classificação ---------- */
+  const penOf = (c, id) => (c.pen || []).reduce((a, p) => a + (p.t === id ? p.p : 0), 0);
+  const hasPen = c => (c.pen || []).length > 0;
   function table(c, ms, ids) {
     const T = {}; ids.forEach(id => T[id] = { id, p: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 });
     const [pv, pe, pd = 0] = c.cfg.pts;
@@ -204,6 +211,7 @@
       A.j++; B.j++; A.gp += m.sa; A.gc += m.sb; B.gp += m.sb; B.gc += m.sa;
       if (m.sa > m.sb) { A.v++; B.d++; A.p += pv; B.p += pd } else if (m.sb > m.sa) { B.v++; A.d++; B.p += pv; A.p += pd } else { A.e++; B.e++; A.p += pe; B.p += pe }
     });
+    ids.forEach(id => { T[id].pn = penOf(c, id); T[id].p -= T[id].pn });
     return Object.values(T).sort((a, b) => b.p - a.p || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp || tn(c, a.id).localeCompare(tn(c, b.id)));
   }
   const groupIds = (c, g) => c.groups[g];
@@ -220,7 +228,7 @@
     if (c.fmt === "pontos") return [c.quedas.filter(qDone).length, c.quedas.length];
     if (c.matches) all = all.concat(c.matches);
     if (c.ko) { c.ko.rounds.forEach((r, i) => r.forEach(m => { if (!(i === 0 && (m.a == null || m.b == null))) all.push(m) })); if (c.ko.third) all.push(c.ko.third) }
-    done = all.filter(m => m.sa != null && m.sb != null).length; return [done, all.length];
+    done = all.filter(m => m.wo || m.sa != null && m.sb != null).length; return [done, all.length];
   }
   /* grupos terminados → monta o mata-mata cruzando 1º de um grupo com 2º do outro */
   function groupsToKo(c) {
@@ -240,13 +248,13 @@
   /* ---------- criar ---------- */
   function newForm() { S.form = { name: "", e: "⚽", fmt: "liga", names: "", ida: false, empate: true, terceiro: true, shuffle: true, ng: 0, pts: [3, 1, 0], nq: 1, game: "" }; setCfg(S.form, "zero"); S.view = "new" }
   function create() {
-    const f = S.form, names = f.names.split(/\n|;/).map(s => s.trim().slice(0, 40)).filter(Boolean).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
+    const nick = {}, f = S.form, names = f.names.split(/\n|;/).map(s => { const i = s.indexOf("="), n = (i > 0 ? s.slice(0, i) : s).trim().slice(0, 40); if (i > 0 && n) nick[n] = s.slice(i + 1); return n }).filter(Boolean).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
     const min = f.fmt === "grupos" ? 6 : f.fmt === "pontos" ? 2 : 3;
     if (f.fmt === "pontos" && !f.rules.length && (f.dia || !f.pos.length)) { toast("Crie pelo menos um critério que valha pontos."); return }
     if (names.length < min) { toast(`Coloque pelo menos ${min} participantes.`); return }
     if (names.length > 64) { toast("No máximo 64 participantes."); return }
     if (f.fmt === "liga" && names.length > 24) { toast("Pontos corridos aceita até 24 participantes."); return }
-    const teams = (f.shuffle && f.fmt !== "pontos" ? shuf(names) : names).map(n => ({ id: uid(), n }));
+    const teams = (f.shuffle && f.fmt !== "pontos" ? shuf(names) : names).map(n => ({ id: uid(), n, ...(nick[n] ? { al: nicks(nick[n]) } : {}) }));
     const ids = teams.map(t => t.id);
     const c = { id: uid(), name: (f.name.trim() || `Campeonato de ${ESP.find(x => x[0] === f.e)[1]}`).slice(0, 60), e: f.e, fmt: f.fmt, teams, cfg: { ida: f.ida, empate: f.fmt === "mata" ? false : f.empate, pts: f.pts.slice(), terceiro: f.terceiro }, matches: [], ko: null, created: Date.now(), upd: Date.now() };
     if (f.fmt === "pontos") { c.cfg = { dia: f.dia, unit: f.unit, pos: f.pos, rules: f.rules }; c.quedas = Array.from({ length: Math.max(1, Math.min(60, f.nq || 1)) }, () => ({ id: uid(), r: {} })); c.prints = []; if (f.game.trim() && f.e !== "🔥") c.game = f.game.trim().slice(0, 40) }
@@ -275,7 +283,7 @@
       <label class="cpk-f"><span>Nome do campeonato</span><input id="cpk-name" maxlength="60" value="${esc(f.name)}" placeholder="Ex.: Copa do Racha 2026"></label>
       <div class="cpk-f"><span>Modalidade</span><div class="cpk-chips">${ESP.map(([e, nm]) => `<button data-cpk-e="${e}" aria-pressed="${f.e === e}">${e} ${nm}</button>`).join("")}</div></div>
       <div class="cpk-f"><span>Formato</span><div class="cpk-fmts">${Object.keys(FMT).map(k => `<button class="cpk-fmt" data-cpk-fmt="${k}" aria-pressed="${f.fmt === k}"><span>${FMT[k][0]}</span><b>${FMT[k][1]}</b><small>${FMT[k][2]}</small></button>`).join("")}</div></div>
-      <label class="cpk-f"><span>Participantes (um por linha) · <b id="cpk-n">${n}</b></span><textarea id="cpk-names" rows="7" placeholder="Times ou jogadores&#10;Ex.:&#10;Flamenguinho&#10;Os Hipopótamos&#10;Enzola FC">${esc(f.names)}</textarea></label>
+      <label class="cpk-f"><span>Participantes (um por linha) · <b id="cpk-n">${n}</b></span><textarea id="cpk-names" rows="7" placeholder="Times ou jogadores&#10;Ex.:&#10;Flamenguinho&#10;Os Hipopótamos&#10;Enzola FC">${esc(f.names)}</textarea><small class="muted">O nick no jogo é diferente? Escreva assim: <b>Diego = xX_Dieguin_Xx</b>. A tabela mostra o nome, e o nick serve para achar a pessoa no print.</small></label>
       ${friends.length ? `<div class="cpk-f"><span>Adicionar amigos</span><div class="cpk-chips">${friends.slice(0, 30).map(nm => `<button data-cpk-fr="${esc(nm)}">+ ${esc(nm)}</button>`).join("")}</div></div>` : ""}
       ${f.fmt === "pontos" ? `${f.e === "🔥" ? "" : `<label class="cpk-f"><span>Qual jogo ou disputa? (opcional)</span><input id="cpk-game" maxlength="40" value="${esc(f.game)}" placeholder="Fortnite, Valorant, Mario Kart, pesca, leitura…"></label>`}<div class="cpk-f"><span>Comece por um modelo (depois mude o que quiser)</span><div class="cpk-chips">${Object.keys(PRE).map(k => `<button data-cpk-pre="${k}" aria-pressed="${f.pre === k}">${PRE[k][0]}</button>`).join("")}</div></div>${rulesHTML(f)}
       <label class="cpk-f cpk-short"><span>Quantas rodadas já criar (dá para adicionar depois)</span><input type="number" id="cpk-nq" min="1" max="60" value="${f.nq}"></label>` : ""}
@@ -302,12 +310,12 @@
   /* ---------- telas da pontuação personalizada ---------- */
   function tabPHTML(c) {
     const t = tableP(c), R = c.cfg.rules, pos = posOf(c).length;
-    return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th>#</th><th class="l">Participante</th><th>Pontos</th>${pos ? "<th>🏆 1º</th>" : ""}${R.map(r => `<th>${esc(r.n)}</th>`).join("")}<th>Jogou</th><th>Média</th></tr></thead><tbody>${t.map((x, i) => `<tr class="${i === 0 && x.j ? "q" : ""}"><td>${i + 1}</td><td class="l">${esc(tn(c, x.id))}</td><td><b>${nf(x.p)}</b></td>${pos ? `<td>${x.w}</td>` : ""}${R.map(r => `<td>${nf(x.r[r.id] || 0)}</td>`).join("")}<td>${x.j}${x.na ? ` <small class="muted">(${x.na} N/A)</small>` : ""}</td><td>${x.j ? nf(x.p / x.j) : "–"}</td></tr>`).join("")}</tbody></table></div>
+    return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th>#</th><th class="l">Participante</th><th>Pontos</th>${pos ? "<th>🏆 1º</th>" : ""}${R.map(r => `<th>${esc(r.n)}</th>`).join("")}${hasPen(c) ? "<th>Punição</th>" : ""}<th>Jogou</th><th>Média</th></tr></thead><tbody>${t.map((x, i) => `<tr class="${i === 0 && x.j ? "q" : ""}"><td>${i + 1}</td><td class="l">${esc(tn(c, x.id))}</td><td><b>${nf(x.p)}</b></td>${pos ? `<td>${x.w}</td>` : ""}${R.map(r => `<td>${nf(x.r[r.id] || 0)}</td>`).join("")}${hasPen(c) ? `<td class="cpk-neg">${x.pn ? "−" + nf(x.pn) : ""}</td>` : ""}<td>${x.j}${x.na ? ` <small class="muted">(${x.na} N/A)</small>` : ""}</td><td>${x.j ? nf((x.p + x.pn) / x.j) : "–"}</td></tr>`).join("")}</tbody></table></div>
       <p class="muted cpk-leg">${[...(pos ? [`1º lugar = ${nf(posOf(c)[0])} pts`] : []), ...R.map(r => `${esc(r.n)} = ${nf(r.v)} pts cada`)].join(" · ")}. N/A não conta na média. Desempate: ${pos ? "primeiros lugares, depois " : R.some(isWin) ? "vitórias, depois " : ""}${R[0] ? esc(R[0].n.toLowerCase()) : "nome"}.</p>
       ${c.quedas.some(qDone) ? `<button class="btn ${c.fim ? "ghost" : ""}" data-cpk="fim">${c.fim ? "↩ Reabrir campeonato" : "🏁 Encerrar e coroar o campeão"}</button>` : ""}`;
   }
   function sheetHTML(c) {
-    return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th class="l">Participante</th>${c.quedas.map((q, i) => `<th><button class="cpk-lnk" data-cpk-q="${q.id}">${esc(qName(c, i))}</button></th>`).join("")}<th>Total</th></tr></thead><tbody>${tableP(c).map(x => `<tr><td class="l">${esc(tn(c, x.id))}</td>${c.quedas.map(q => { const e = q.r[x.id]; return `<td class="${e && e.na ? "na" : ""}">${e && e.na ? "N/A" : has(e) ? `<b>${nf(pts(c, e))}</b><small>${c.cfg.rules.map(r => e.v && e.v[r.id] != null ? `${nf(e.v[r.id])} ${esc(r.n.toLowerCase())}` : "").filter(Boolean).join(" · ")}</small>` : "–"}</td>` }).join("")}<td><b>${nf(x.p)}</b></td></tr>`).join("")}</tbody></table></div><button class="btn ghost sm" data-cpk="csv">⬇️ Baixar para Excel (.csv)</button>`;
+    return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th class="l">Participante</th>${c.quedas.map((q, i) => `<th><button class="cpk-lnk" data-cpk-q="${q.id}">${esc(qName(c, i))}</button></th>`).join("")}${hasPen(c) ? "<th>Punição</th>" : ""}<th>Total</th></tr></thead><tbody>${tableP(c).map(x => `<tr><td class="l">${esc(tn(c, x.id))}</td>${c.quedas.map(q => { const e = q.r[x.id]; return `<td class="${e && e.na ? "na" : ""}">${e && e.na ? "N/A" : has(e) ? `<b>${nf(pts(c, e))}</b><small>${c.cfg.rules.map(r => e.v && e.v[r.id] != null ? `${nf(e.v[r.id])} ${esc(r.n.toLowerCase())}` : "").filter(Boolean).join(" · ")}</small>` : "–"}</td>` }).join("")}${hasPen(c) ? `<td class="cpk-neg">${x.pn ? "−" + nf(x.pn) : ""}</td>` : ""}<td><b>${nf(x.p)}</b></td></tr>`).join("")}</tbody></table></div><button class="btn ghost sm" data-cpk="csv">⬇️ Baixar para Excel (.csv)</button>`;
   }
   const curQ = c => { let q = c.quedas.find(x => x.id === S.q); if (!q) { q = c.quedas.find(x => !qDone(x)) || c.quedas[c.quedas.length - 1]; S.q = q ? q.id : "" } return q };
   function launchHTML(c) {
@@ -323,8 +331,73 @@
       <div class="cpk-acts"><button class="btn sm" data-cpk-tab="prints">📸 Preencher com print</button><button class="btn ghost sm" data-cpk="qna">Quem ficou vazio = N/A</button>${c.quedas.length > 1 ? `<button class="btn ghost sm cpk-del" data-cpk="qdel">🗑️ Apagar ${esc(qName(c, i))}</button>` : ""}</div>`;
   }
   function rulesTab(c) {
-    return `<div class="cpk-form">${c.fmt === "pontos" ? `<p class="muted cpk-leg">Mudou um valor aqui? A tabela inteira é recalculada na hora.</p>${rulesHTML(c.cfg)}
-      <div class="cpk-f"><span>Participantes</span>${c.teams.map(t => `<div class="cpk-rule"><input data-cpk-tn="${t.id}" maxlength="40" value="${esc(t.n)}" aria-label="Nome do participante"><button class="iconbtn" data-cpk-tdel="${t.id}" aria-label="Tirar ${esc(t.n)}" title="Tirar">✖</button></div>`).join("")}<button class="btn ghost sm" data-cpk="tadd">➕ Participante</button></div>` : ptsHTML(c.cfg.pts, c.cfg.empate)}</div>`;
+    return `<div class="cpk-form">${c.fmt === "pontos" ? `<p class="muted cpk-leg">Mudou um valor aqui? A tabela inteira é recalculada na hora.</p>${rulesHTML(c.cfg)}` : ptsHTML(c.cfg.pts, c.cfg.empate)}</div>`;
+  }
+  function peopleHTML(c) {
+    const pts = c.fmt !== "mata", out = c.ko && c.ko.out || [], pen = c.pen || [];
+    return `<div class="cpk-form"><p class="muted cpk-leg">Se o nick no jogo for diferente do nome, escreva o nick: é por ele que o print acha a pessoa. Mais de um? Separe por vírgula.</p>
+      <div class="cpk-ppl">${c.teams.map(t => { const o = out.includes(t.id), pn = penOf(c, t.id); return `<div class="cpk-pp ${o ? "off" : ""}"><label><span>Nome na tabela</span><input data-cpk-tn="${t.id}" maxlength="40" value="${esc(t.n)}"></label><label><span>Nick no jogo</span><input data-cpk-nick="${t.id}" maxlength="300" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc((t.al || []).join(", "))}" placeholder="igual ao nome"></label>
+        <div>${pn ? `<small class="cpk-neg">−${nf(pn)} pts de punição</small>` : ""}${pts ? `<button class="btn ghost sm" data-cpk-pun="${t.id}">⚠️ Tirar pontos</button>` : ""}${o ? `<button class="btn ghost sm" data-cpk-back="${t.id}">↩ Voltar</button>` : `<button class="btn ghost sm cpk-del" data-cpk-tdel="${t.id}">✖ Remover</button>`}</div>
+        ${S.pun === t.id ? `<form class="cpk-pf" data-cpk-pform="${t.id}"><label><span>Pontos a tirar</span><input class="cpk-n" name="p" inputmode="decimal" required placeholder="5"></label><label><span>Motivo</span><input name="w" maxlength="80" placeholder="Ex.: usou hack, atraso, xingou"></label><button class="btn sm">Aplicar punição</button><button type="button" class="btn ghost sm" data-cpk-pun="">Cancelar</button></form>` : ""}</div>` }).join("")}</div>
+      ${c.fmt === "pontos" ? `<button class="btn ghost sm" data-cpk="tadd">➕ Participante</button>` : ""}
+      ${pen.length ? `<div class="cpk-f"><span>Punições aplicadas</span>${pen.slice().reverse().map(p => `<div class="cpk-rule"><b>${esc(tn(c, p.t))} <em class="cpk-neg">−${nf(p.p)}</em><small class="muted">${esc(p.why || "sem motivo escrito")} · ${pj(c, p.by)} · ${new Date(p.at).toLocaleDateString("pt-BR")}</small></b><button class="btn ghost sm" data-cpk-unpun="${p.id}">Desfazer</button></div>`).join("")}</div>` : ""}</div>`;
+  }
+  /* tira alguém: antes do mata-mata os jogos dele somem; no mata-mata quem ia enfrentar passa por W.O. */
+  function removeTeam(c, id) {
+    const n = tn(c, id), left = c.fmt === "pontos" ? 2 : 3;
+    if (c.ko) {
+      if (!c.ko.rounds.flat().some(m => m.a === id || m.b === id)) { toast(`${n} já não está mais na disputa.`); return }
+      if (!confirm(`Tirar ${n}? Quem ia jogar contra passa por W.O. Os jogos já feitos continuam valendo.`)) return;
+      c.ko.out = (c.ko.out || []).concat(id); koSync(c.ko);
+    } else {
+      const g = c.groups && Object.values(c.groups).find(x => x.includes(id));
+      if (c.teams.length <= left - (c.fmt === "liga" ? 1 : 0) || (g && g.length <= 2)) { toast("Não dá para tirar mais ninguém: ficaria gente de menos."); return }
+      if (!confirm(`Tirar ${n} do campeonato? Os ${c.fmt === "pontos" ? "pontos" : "jogos"} dele somem.`)) return;
+      c.teams = c.teams.filter(t => t.id !== id); c.pen = (c.pen || []).filter(p => p.t !== id); if (c.quedas) c.quedas.forEach(q => { delete q.r[id] }); c.matches = (c.matches || []).filter(m => m.a !== id && m.b !== id);
+      if (g) { g.splice(g.indexOf(id), 1); groupsToKo(c) }
+      S.revs.forEach(r => r.rows.forEach(x => { ["t", "a", "b"].forEach(k => { if (x[k] === id) x[k] = "" }) }));
+    }
+    touch(c); render(); toast(`${n} saiu do campeonato.`);
+  }
+
+  /* ---------- foto da tabela ---------- */
+  function photoData(c) {
+    const pn = hasPen(c), neg = x => x.pn ? "−" + nf(x.pn) : "";
+    if (c.fmt === "pontos" && S.tab === "planilha") return [{ head: ["#", "Participante", ...c.quedas.map((q, i) => qName(c, i)), ...(pn ? ["Punição"] : []), "Total"], rows: tableP(c).map((x, i) => [i + 1, tn(c, x.id), ...c.quedas.map(q => { const e = q.r[x.id]; return e && e.na ? "N/A" : has(e) ? nf(pts(c, e)) : "–" }), ...(pn ? [neg(x)] : []), nf(x.p)]), big: -1 }];
+    if (c.fmt === "pontos") { const P = posOf(c).length; return [{ head: ["#", "Participante", "Pontos", ...(P ? ["1º lugar"] : []), ...c.cfg.rules.map(r => r.n), ...(pn ? ["Punição"] : []), "Jogou"], rows: tableP(c).map((x, i) => [i + 1, tn(c, x.id), nf(x.p), ...(P ? [x.w] : []), ...c.cfg.rules.map(r => nf(x.r[r.id] || 0)), ...(pn ? [neg(x)] : []), x.j]), big: 2 }] }
+    const T = (t, ms, ids) => ({ title: t, head: ["#", "Participante", "P", "J", "V", ...(c.cfg.empate ? ["E"] : []), "D", "SG", ...(pn ? ["Pun."] : [])], rows: table(c, ms, ids).map((x, i) => [i + 1, tn(c, x.id), nf(x.p), x.j, x.v, ...(c.cfg.empate ? [x.e] : []), x.d, x.gp - x.gc, ...(pn ? [neg(x)] : [])]), big: 2 });
+    if (c.fmt === "liga") return [T("", c.matches, c.teams.map(t => t.id))];
+    const out = c.fmt === "grupos" ? gLetters(c).map(l => T("Grupo " + l, c.matches.filter(m => m.st === "g" + l), groupIds(c, l))) : [];
+    if (c.ko) { const R = c.ko.rounds, line = (m, f) => { const one = f && (m.a == null) !== (m.b == null), w = koWin(m, f), nm = x => x == null ? "a definir" : tn(c, x); return one ? null : ["", nm(m.a), m.wo ? (w === m.a ? "W.O." : "") : m.sa == null ? "" : m.sa + (m.pa != null && m.sa === m.sb ? ` (${m.pa})` : ""), "×", m.wo ? (w === m.b ? "W.O." : "") : m.sb == null ? "" : m.sb + (m.pb != null && m.sa === m.sb ? ` (${m.pb})` : ""), nm(m.b)] };
+      R.forEach((r, i) => { const L = r.filter(m => !(i === 0 && m.a == null && m.b == null)).map(m => line(m, i === 0 && c.fmt === "mata")).filter(Boolean); if (L.length) out.push({ title: rName(R.length, i), rows: L, ko: true }) }); if (c.ko.third) out.push({ title: "3º lugar", rows: [line(c.ko.third, false)], ko: true }) }
+    return out;
+  }
+  async function photo(c) {
+    try { await document.fonts.ready } catch (e) { }
+    const logo = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "ia-enzola.webp" });
+    const cs = getComputedStyle(document.documentElement), H = cs.getPropertyValue("--f-head") || "system-ui", B = cs.getPropertyValue("--f-body") || "system-ui", D = photoData(c), cv = document.createElement("canvas"), x = cv.getContext("2d");
+    const pad = 44, rh = 58, f = (w, z, fam) => `${w} ${z}px ${fam}`, wd = (t, ft) => { x.font = ft; return x.measureText(String(t)).width };
+    const fit = (t, max, ft) => { t = String(t); if (wd(t, ft) <= max) return t; while (t.length > 1 && wd(t + "…", ft) > max) t = t.slice(0, -1); return t + "…" };
+    D.forEach(d => { const n = Math.max(...d.rows.map(r => r.length), (d.head || []).length); d.w = Array.from({ length: n }, (_, k) => Math.min(k === 1 || (d.ko && k === 5) ? 420 : 260, Math.max(d.head ? wd(d.head[k], f(700, 20, B)) : 0, ...d.rows.map(r => wd(r[k] ?? "", f(800, 26, B)))) + 34)); d.tot = d.w.reduce((a, b) => a + b, 0) });
+    const ch = champion(c), W = Math.round(Math.max(1080, ...D.map(d => d.tot + pad * 2))); let hh = 190 + (ch ? 92 : 0); D.forEach(d => hh += (d.title ? 56 : 0) + (d.head ? 50 : 0) + d.rows.length * rh + 30); hh += 70;
+    const k = Math.min(2, 8000 / Math.max(W, hh), Math.sqrt(16e6 / (W * hh))); cv.width = Math.round(W * k); cv.height = Math.round(hh * k); x.scale(k, k); x.textBaseline = "middle";
+    const g = x.createLinearGradient(0, 0, W, hh); g.addColorStop(0, "#1b1f4b"); g.addColorStop(.5, "#0f1230"); g.addColorStop(1, "#0a0c20"); x.fillStyle = g; x.fillRect(0, 0, W, hh);
+    x.fillStyle = "#eab308"; x.fillRect(0, 0, W, 8); if (logo) { x.save(); x.beginPath(); x.arc(pad + 48, 92, 48, 0, 7); x.clip(); x.drawImage(logo, pad, 44, 96, 96); x.restore() }
+    const tx = pad + (logo ? 120 : 0); x.textAlign = "left"; x.fillStyle = "#fff"; let ft = f(800, 44, H), tt = fit(c.name, W - tx - pad, ft); x.font = ft; x.fillText(tt, tx, 74);
+    ft = f(500, 24, B); x.fillStyle = "#a9b1d6"; tt = fit(`${c.game || FMT[c.fmt][1]} · ${c.teams.length} participantes · atualizado em ${new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`, W - tx - pad, ft); x.font = ft; x.fillText(tt, tx, 122);
+    let y = 178; const box = (X, Y, w, h, c1) => { x.fillStyle = c1; x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, 14) : x.rect(X, Y, w, h); x.fill() };
+    if (ch) { box(pad, y, W - pad * 2, 70, "rgba(234,179,8,.22)"); x.textAlign = "center"; ft = f(800, 32, H); x.fillStyle = "#fde047"; tt = fit(`🏆 Campeão: ${tn(c, ch)}`, W - pad * 2 - 40, ft); x.font = ft; x.fillText(tt, W / 2, y + 37); y += 92 }
+    D.forEach(d => {
+      if (d.title) { x.textAlign = "left"; x.font = f(800, 28, H); x.fillStyle = "#facc15"; x.fillText(d.title, pad, y + 26); y += 56 }
+      const ex = Math.max(0, W - pad * 2 - d.tot), w = d.w.slice(); if (d.ko) { w[0] = 0; const mid = w[2] + w[3] + w[4]; w[1] = w[5] = (W - pad * 2 - mid) / 2 } else { const oth = w.length - 2; w[1] += ex * .4; for (let q = 2; q < w.length; q++) w[q] += ex * .6 / oth }
+      const draw = (r, hd, ix) => { let X = pad; r.forEach((v, q) => { if (w[q] < 20) { X += w[q]; return } const left = q === 1 && !d.ko, right = d.ko && q === 1, isBig = !hd && (q === d.big || (d.big === -1 && q === r.length - 1)), Ft = hd ? f(700, 20, B) : f(q < 2 || isBig || d.ko ? 800 : 600, isBig ? 28 : 26, B);
+        x.fillStyle = hd ? "#8f98c4" : isBig ? "#facc15" : v === "N/A" ? "#7e86ad" : String(v).startsWith("−") ? "#fca5a5" : "#fff"; x.textAlign = left || (d.ko && q === 5) ? "left" : right ? "right" : "center"; const t = fit(v ?? "", w[q] - 16, Ft); x.font = Ft;
+        if (!hd && q === 0 && !d.ko && ix < 3) { x.save(); x.fillStyle = ["#eab308", "#cbd5e1", "#d97706"][ix]; x.beginPath(); x.arc(X + w[0] / 2, y + rh / 2 - 3, 19, 0, 7); x.fill(); x.restore(); x.fillStyle = "#111" }
+        x.fillText(t, x.textAlign === "left" ? X + 10 : x.textAlign === "right" ? X + w[q] - 10 : X + w[q] / 2, y + (hd ? 25 : rh / 2 - 2)); X += w[q] }) };
+      if (d.head) { draw(d.head, true); y += 50 } d.rows.forEach((r, ix) => { box(pad, y, W - pad * 2, rh - 6, ix % 2 ? "rgba(255,255,255,.045)" : "rgba(255,255,255,.085)"); draw(r, false, ix); y += rh }); y += 30;
+    });
+    x.textAlign = "center"; x.font = f(600, 22, B); x.fillStyle = "#8f98c4"; x.fillText("jogos-enzola.vercel.app", W / 2, hh - 38);
+    const b = await new Promise(ok => cv.toBlob(ok, "image/png")); if (!b) throw new Error("foto"); return b;
   }
   function teamHTML(c) {
     const m = S.meta[c.id], own = isOwner(c), mods = m ? m.mods : [], fs = own && typeof frAccepted === "function" ? frAccepted().map(other).filter(id => !mods.includes(id)) : [];
@@ -339,14 +412,17 @@
   const ERR = { sem_chave: "O leitor de prints ainda não foi ligado no servidor.", cota: "A IA gratuita chegou no limite por agora. Tente daqui a pouco ou lance à mão.", calma: "Muitos prints de uma vez. Espere um minuto.", limite_dia: "Você chegou no limite de prints lidos por hoje.", grande: "Print grande demais.", ilegivel: "Não consegui entender este print. Tente um mais nítido ou lance à mão.", login: "Entre na sua conta para ler prints." };
   const toJpg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const k = Math.min(1, 1920 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); cv.toBlob(b => b ? ok(b) : no(new Error("img")), "image/jpeg", .85) }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("img")) }; im.src = u });
   const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(b) });
-  const nk = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const nk = s => { const a = String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); return a.replace(/[^\p{L}\p{N}]/gu, "") || a.replace(/\s+/g, "") };
+  const nicks = v => String(v || "").split(",").map(x => x.trim().slice(0, 40)).filter((x, i, a) => x && a.findIndex(y => nk(y) === nk(x)) === i).slice(0, 12);
+  /* define os nicks de um participante; cada nick é de uma pessoa só */
+  function setNicks(c, t, list) { const K = list.map(nk); c.teams.forEach(o => { if (o !== t && o.al) { const n = o.al.filter(a => !K.includes(nk(a))); if (n.length !== o.al.length) { toast(`O nick saiu de ${o.n} e foi para ${t.n}.`); o.al = n } } }); t.al = list }
   const lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(p[j] + 1, n[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = n } return p[b.length] };
   /* de quem é este nome do print? apelido já aprendido > sugestão da IA > nome parecido */
   function whoIs(c, names, sug) {
     const N = names.map(nk).filter(Boolean);
-    let t = c.teams.find(t => [t.n, ...(t.al || [])].some(x => N.includes(nk(x)))); if (t) return t.id;
+    let t = c.teams.find(t => (t.al || []).some(x => N.includes(nk(x)))) || c.teams.find(t => N.includes(nk(t.n))); if (t) return t.id;
     t = sug && c.teams.find(t => t.n.slice(0, 40) === sug); if (t) return t.id;
-    const close = c.teams.filter(t => { const k = nk(t.n); return k.length > 3 && N.some(n => n.length > 3 && (n.includes(k) || k.includes(n) || lev(n, k) <= Math.floor(Math.max(n.length, k.length) / 5))) }); return close.length === 1 ? close[0].id : "";
+    const close = c.teams.filter(t => [t.n, ...(t.al || [])].some(z => { const k = nk(z); return k.length > 3 && N.some(n => n.length > 3 && (n.includes(k) || k.includes(n) || lev(n, k) <= Math.floor(Math.max(n.length, k.length) / 5))) })); return close.length === 1 ? close[0].id : "";
   }
   const sepOf = c => S.sep == null ? !!c.cfg.dia : S.sep;
   const pend = c => S.revs.filter(r => r.cid === c.id);
@@ -357,7 +433,7 @@
       ${pt ? `<label class="cpk-f cpk-short"><span>Lançar em</span><select data-cpk-tgt>${c.quedas.map((q, i) => `<option value="${q.id}" ${S.tgt === q.id ? "selected" : ""}>${esc(qName(c, i))}${qDone(q) ? " (já tem dados)" : ""}</option>`).join("")}<option value="new" ${S.tgt === "new" ? "selected" : ""}>➕ ${esc(qNew(c))}</option></select></label>
       <label class="ck"><input type="checkbox" data-cpk-sep ${sepOf(c) ? "checked" : ""}> Cada print é de uma partida diferente${c.cfg.dia ? " (soma tudo no mesmo dia)" : ` (cada um vira ${fem(c) ? "uma" : "um"} ${esc(c.cfg.unit.toLowerCase())})`}</label>` : ""}
       <label class="btn cpk-up ${busy ? "off" : ""}">${busy ? `<span class="hub-spin"></span> ${esc(S.busy.t)}` : "📤 Enviar prints"}<input type="file" accept="image/*" multiple data-cpk-file ${busy ? "disabled" : ""} hidden></label>
-      <small class="muted">Os prints passam pela IA do Google para serem lidos. Até 12 por vez.</small></div>
+      <button class="btn ghost sm" data-cpk-tab="gente">🎮 O nick é diferente do nome? Cadastre aqui</button><small class="muted">Os prints passam pela IA do Google para serem lidos. Até 12 por vez.</small></div>
       ${P.length ? `<h4 class="cpk-h">Armazém · ${P.length} print${P.length > 1 ? "s" : ""}</h4><div class="cpk-pg2">${P.slice().reverse().map(p => { const i = pt ? c.quedas.findIndex(q => q.id === p.q) : -1; return `<div class="cpk-pr"><a href="${esc(/^https:\/\//.test(p.url) ? p.url : "#")}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="Print do resultado" loading="lazy"></a><small>${p.st === "ok" ? "✅ Lançado" : "⏳ Falta conferir"}${i >= 0 ? " · " + esc(qName(c, i)) : ""}<br>${pj(c, p.by)}</small><div><button class="btn ghost sm" data-cpk-pread="${p.id}" ${busy ? "disabled" : ""}>${p.st === "ok" ? "Ler de novo" : "Ler"}</button>${p.by === (user && user.id) || isOwner(c) ? `<button class="iconbtn" data-cpk-pdel="${p.id}" aria-label="Apagar print" title="Apagar">🗑️</button>` : ""}</div></div>` }).join("")}</div>` : `<p class="muted cpk-empty">Nenhum print guardado ainda.</p>`}`;
   }
   function revHTML(c, r) {
@@ -416,7 +492,7 @@
     }));
     return { pids: out.flatMap(o => o.pids), rows: [...by.values()], obs: [...new Set(out.map(o => o.obs).filter(Boolean))].join(" ") };
   }
-  function learn(c, id, n) { const t = c.teams.find(x => x.id === id), k = nk(n); if (!t || !k || n.length > 40 || nk(t.n) === k || (t.al || []).some(a => nk(a) === k)) return; t.al = (t.al || []).concat(n).slice(-12) }
+  function learn(c, id, n) { const t = c.teams.find(x => x.id === id), k = nk(n); if (!t || !k || n.length > 40 || nk(t.n) === k || (t.al || []).some(a => nk(a) === k)) return; setNicks(c, t, (t.al || []).concat(n.replace(/,/g, " ")).slice(-12)) }
   function applyRev(r) {
     const c = cur(); if (!c || r.cid !== c.id) return; const had = champion(c); let n = 0, skip = 0;
     if (r.mode === "pontos") {
@@ -449,8 +525,8 @@
     const b = root.querySelector(`[data-cpk-pp="${t}"]`); if (b) b.textContent = has(e) ? nf(pts(c, e)) : ""; if (d0 !== dupes()) S.later = true;
   }
   function csv(c) {
-    const T = tableP(c), q = v => `"${String(v).replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`, R = c.cfg.rules, H = ["Participante"]; c.quedas.forEach((x, i) => { if (posOf(c).length) H.push(qName(c, i) + " colocação"); R.forEach(r => H.push(`${qName(c, i)} ${r.n}`)); H.push(qName(c, i) + " pontos") }); H.push("Total");
-    const L = T.map(x => { const o = [q(tn(c, x.id))]; c.quedas.forEach(z => { const e = z.r[x.id], na = e && e.na ? "N/A" : ""; if (posOf(c).length) o.push(na || (e && e.pos) || ""); R.forEach(r => o.push(na || (e && e.v && e.v[r.id] != null ? nf(e.v[r.id]) : ""))); o.push(na || (has(e) ? nf(pts(c, e)) : "")) }); o.push(nf(x.p)); return o.join(";") });
+    const T = tableP(c), q = v => `"${String(v).replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`, R = c.cfg.rules, H = ["Participante"]; c.quedas.forEach((x, i) => { if (posOf(c).length) H.push(qName(c, i) + " colocação"); R.forEach(r => H.push(`${qName(c, i)} ${r.n}`)); H.push(qName(c, i) + " pontos") }); if (hasPen(c)) H.push("Punição"); H.push("Total");
+    const L = T.map(x => { const o = [q(tn(c, x.id))]; c.quedas.forEach(z => { const e = z.r[x.id], na = e && e.na ? "N/A" : ""; if (posOf(c).length) o.push(na || (e && e.pos) || ""); R.forEach(r => o.push(na || (e && e.v && e.v[r.id] != null ? nf(e.v[r.id]) : ""))); o.push(na || (has(e) ? nf(pts(c, e)) : "")) }); if (hasPen(c)) o.push(x.pn ? nf(-x.pn) : ""); o.push(nf(x.p)); return o.join(";") });
     pkDownload(new Blob(["\ufeff" + [H.map(q).join(";"), ...L].join("\r\n")], { type: "text/csv;charset=utf-8" }), `${pkSafeName(c.name)}.csv`);
   }
   const inp = (mid, side, v, dis) => `<input class="cpk-sc" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-cpk-sc="${mid}:${side}" value="${v == null ? "" : v}" ${dis ? "disabled" : ""} aria-label="Placar">`;
@@ -460,7 +536,7 @@
   }
   function tableHTML(c, ms, ids, hl) {
     const t = table(c, ms, ids);
-    return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th>#</th><th class="l">Participante</th><th>P</th><th>J</th><th>V</th>${c.cfg.empate ? "<th>E</th>" : ""}<th>D</th><th>GP</th><th>GC</th><th>SG</th></tr></thead><tbody>${t.map((r, i) => `<tr class="${i < (hl || 0) ? "q" : ""}"><td>${i + 1}</td><td class="l">${esc(tn(c, r.id))}</td><td><b>${r.p}</b></td><td>${r.j}</td><td>${r.v}</td>${c.cfg.empate ? `<td>${r.e}</td>` : ""}<td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.gp - r.gc > 0 ? "+" : ""}${r.gp - r.gc}</td></tr>`).join("")}</tbody></table></div>`;
+    return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th>#</th><th class="l">Participante</th><th>P</th><th>J</th><th>V</th>${c.cfg.empate ? "<th>E</th>" : ""}<th>D</th><th>GP</th><th>GC</th><th>SG</th>${hasPen(c) ? "<th>Pun.</th>" : ""}</tr></thead><tbody>${t.map((r, i) => `<tr class="${i < (hl || 0) ? "q" : ""}"><td>${i + 1}</td><td class="l">${esc(tn(c, r.id))}</td><td><b>${nf(r.p)}</b></td><td>${r.j}</td><td>${r.v}</td>${c.cfg.empate ? `<td>${r.e}</td>` : ""}<td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.gp - r.gc > 0 ? "+" : ""}${r.gp - r.gc}</td>${hasPen(c) ? `<td class="cpk-neg">${r.pn ? "−" + nf(r.pn) : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
   }
   function gamesHTML(c) {
     const ms = c.matches, nr = Math.max(0, ...ms.map(m => m.r)) + 1; if (S.rd >= nr) S.rd = 0;
@@ -477,11 +553,11 @@
     const bye = first && (m.a == null) !== (m.b == null), empty = m.a == null && m.b == null;
     if (bye) return `<div class="cpk-k bye"><span class="cpk-t win">${esc(tn(c, m.a ?? m.b))}</span><small>passa direto (folga)</small></div>`;
     if (empty && first) return "";
-    const ready = m.a != null && m.b != null, w = koWin(m, false), tie = ready && m.sa != null && m.sb != null && m.sa === m.sb;
+    const ready = m.a != null && m.b != null && !m.wo, w = koWin(m, false), tie = ready && m.sa != null && m.sb != null && m.sa === m.sb;
     return `<div class="cpk-k ${w ? "done" : ""}">${label ? `<small class="cpk-kl">${label}</small>` : ""}
       <div class="cpk-kr ${w && w === m.a ? "win" : ""}"><span class="cpk-t">${m.a != null ? esc(tn(c, m.a)) : "<em>a definir</em>"}</span>${tie ? inp(m.id, "pa", m.pa) : ""}${inp(m.id, "a", m.sa, !ready)}</div>
       <div class="cpk-kr ${w && w === m.b ? "win" : ""}"><span class="cpk-t">${m.b != null ? esc(tn(c, m.b)) : "<em>a definir</em>"}</span>${tie ? inp(m.id, "pb", m.pb) : ""}${inp(m.id, "b", m.sb, !ready)}</div>
-      ${tie ? `<small class="cpk-pen">Empatou! Coloque os pênaltis (desempate) na caixinha da esquerda.</small>` : ""}</div>`;
+      ${m.wo ? `<small class="cpk-pen">W.O.: ${esc(tn(c, m.wo === m.a ? m.b : m.a))} saiu do campeonato.</small>` : ""}${tie ? `<small class="cpk-pen">Empatou! Coloque os pênaltis (desempate) na caixinha da esquerda.</small>` : ""}</div>`;
   }
   function bracketHTML(c) {
     if (!c.ko) return `<p class="muted cpk-empty">O mata-mata é montado sozinho quando a fase de grupos terminar. ${(() => { const [d, t] = progress(c); return `Faltam ${t - d} jogos.` })()}</p>`;
@@ -499,11 +575,11 @@
   }
   function campHTML(c) {
     const tabs = c.fmt === "pontos" ? [["tabela", "📊 Tabela"], ["lancar", "✏️ Lançar"], ["planilha", "📋 Planilha"]] : c.fmt === "liga" ? [["tabela", "📊 Tabela"], ["jogos", "📅 Jogos"]] : c.fmt === "mata" ? [["chave", "⚔️ Chaveamento"]] : [["grupos", "🧩 Grupos"], ["jogos", "📅 Jogos"], ["chave", "⚔️ Mata-mata"]];
-    tabs.push(["prints", "📸 Prints"]); if (c.fmt !== "mata") tabs.push(["regras", "⚙️ Pontuação"]); tabs.push(["equipe", "🛡️ Moderadores"]);
+    tabs.push(["prints", "📸 Prints"]); if (c.fmt !== "mata") tabs.push(["regras", "⚙️ Pontuação"]); tabs.push(["gente", "👥 Participantes"]); tabs.push(["equipe", "🛡️ Moderadores"]);
     if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
     const [d, t] = progress(c);
     let body = "";
-    if (S.tab === "prints") body = printsHTML(c); else if (S.tab === "regras") body = rulesTab(c); else if (S.tab === "equipe") body = teamHTML(c);
+    if (S.tab === "prints") body = printsHTML(c); else if (S.tab === "regras") body = rulesTab(c); else if (S.tab === "gente") body = peopleHTML(c); else if (S.tab === "equipe") body = teamHTML(c);
     else if (S.tab === "planilha") body = sheetHTML(c); else if (S.tab === "lancar") body = launchHTML(c); else if (S.tab === "tabela" && c.fmt === "pontos") body = tabPHTML(c);
     else if (S.tab === "tabela") body = tableHTML(c, c.matches, c.teams.map(x => x.id), 1) + `<p class="muted cpk-leg">P pontos · J jogos · V vitórias${c.cfg.empate ? " · E empates" : ""} · D derrotas · GP gols/pontos feitos · GC sofridos · SG saldo. Desempate: vitórias, saldo e gols feitos.</p>`;
     else if (S.tab === "jogos") body = gamesHTML(c);
@@ -513,7 +589,7 @@
       ${podium(c)}
       <div class="pk-seg">${tabs.map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-cpk-tab="${k}">${n}</button>`).join("")}</div>
       <div class="cpk-body">${body}</div>
-      <div class="cpk-acts"><button class="btn ghost sm" data-cpk="share">📤 Compartilhar</button><button class="btn ghost sm" data-cpk="copy">📋 Copiar texto</button><button class="btn ghost sm" data-cpk="ren">✏️ Renomear</button>${isOwner(c) ? `<button class="btn ghost sm cpk-del" data-cpk="del">🗑️ Apagar</button>` : ""}</div></div>`;
+      <div class="cpk-acts"><button class="btn sm" data-cpk="foto">🖼️ Baixar foto da tabela</button><button class="btn ghost sm" data-cpk="share">📤 Compartilhar</button><button class="btn ghost sm" data-cpk="copy">📋 Copiar texto</button><button class="btn ghost sm" data-cpk="ren">✏️ Renomear</button>${isOwner(c) ? `<button class="btn ghost sm cpk-del" data-cpk="del">🗑️ Apagar</button>` : ""}</div></div>`;
   }
   function render() {
     if (!root) return; S.later = false; const c = cur(), sx = [...root.querySelectorAll(".cpk-tw,.cpk-rds")].map(e => e.scrollLeft);
@@ -558,6 +634,7 @@
     if (c.fmt === "liga") t += "\n📊 Classificação:\n" + table(c, c.matches, c.teams.map(x => x.id)).map((r, i) => `${i + 1}. ${tn(c, r.id)} — ${r.p} pts (${r.v}V ${r.e}E ${r.d}D, saldo ${r.gp - r.gc})`).join("\n");
     if (c.fmt === "grupos") gLetters(c).forEach(l => { t += `\nGrupo ${l}:\n` + table(c, c.matches.filter(m => m.st === "g" + l), groupIds(c, l)).map((r, i) => `${i + 1}. ${tn(c, r.id)} — ${r.p} pts`).join("\n") + "\n" });
     if (c.ko) c.ko.rounds.forEach((r, i) => { const ls = r.filter(m => m.a != null && m.b != null).map(m => `${tn(c, m.a)} ${m.sa ?? "–"} × ${m.sb ?? "–"} ${tn(c, m.b)}${m.pa != null && m.sa === m.sb ? ` (pên. ${m.pa}×${m.pb})` : ""}`); if (ls.length) t += `\n⚔️ ${rName(c.ko.rounds.length, i)}:\n${ls.join("\n")}\n` });
+    if (hasPen(c)) t += "\n⚠️ Punições:\n" + c.pen.map(p => `${tn(c, p.t)}: −${nf(p.p)} pts${p.why ? ` (${p.why})` : ""}`).join("\n") + "\n";
     return t + "\n(feito no Criador de Campeonato do Jogos Enzola)";
   }
 
@@ -578,7 +655,10 @@
     if ((b = e.target.closest("[data-cpk-padd]"))) { const k = +b.dataset.cpkPadd; return editRules(o => { if (k > 0) { if (o.pos.length < 60) o.pos.push(0) } else o.pos.pop() }) }
     if ((b = e.target.closest("[data-cpk-q]"))) { S.q = b.dataset.cpkQ; S.tab = "lancar"; return render() }
     if ((b = e.target.closest("[data-cpk-na]"))) { const c = cur(), q = curQ(c), t = b.dataset.cpkNa; if (q.r[t] && q.r[t].na) delete q.r[t]; else q.r[t] = { na: 1 }; touch(c); return render() }
-    if ((b = e.target.closest("[data-cpk-tdel]"))) { const c = cur(), id = b.dataset.cpkTdel; if (c.teams.length <= 2) { toast("Precisa de pelo menos 2 participantes."); return } if (!confirm(`Tirar ${tn(c, id)} do campeonato? Os pontos dele somem.`)) return; c.teams = c.teams.filter(t => t.id !== id); c.quedas.forEach(q => { delete q.r[id] }); touch(c); return render() }
+    if ((b = e.target.closest("[data-cpk-tdel]"))) return removeTeam(cur(), b.dataset.cpkTdel);
+    if ((b = e.target.closest("[data-cpk-back]"))) { const c = cur(); c.ko.out = (c.ko.out || []).filter(x => x !== b.dataset.cpkBack); koSync(c.ko); touch(c); return render() }
+    if ((b = e.target.closest("[data-cpk-pun]"))) { S.pun = b.dataset.cpkPun; render(); const i = root.querySelector("[data-cpk-pform] [name=p]"); if (i) i.focus(); return }
+    if ((b = e.target.closest("[data-cpk-unpun]"))) { const c = cur(); c.pen = c.pen.filter(p => p.id !== b.dataset.cpkUnpun); touch(c); return render() }
     if ((b = e.target.closest("[data-cpk-madd]"))) { const c = cur(); b.disabled = true; return void setMods(c, (S.meta[c.id] ? S.meta[c.id].mods : []).concat(b.dataset.cpkMadd)) }
     if ((b = e.target.closest("[data-cpk-mdel]"))) { const c = cur(); return void setMods(c, S.meta[c.id].mods.filter(x => x !== b.dataset.cpkMdel)) }
     if ((b = e.target.closest("[data-cpk-pread]"))) { const c = cur(), p = c.prints.find(x => x.id === b.dataset.cpkPread); if (!p) return; if (p.st === "ok" && p.q) S.tgt = p.q; return void readPrints(c.id, [p.id]) }
@@ -601,6 +681,7 @@
       else if (a === "del" && c) { if (!confirm(`Apagar "${c.name}"? Não dá para desfazer.`)) return; const go = () => { S.list = S.list.filter(x => x.id !== c.id); delete S.meta[c.id]; S.view = "home"; save(); render() }; if (!S.meta[c.id]) go(); else sb.from("camps").delete().eq("id", c.id).then(({ error }) => error ? toast("Não consegui apagar agora.") : go()) }
       else if (a === "fim" && c) { c.fim = !c.fim; touch(c); render(); const ch = champion(c); if (ch) { confetti(); toast(`🏆 ${tn(c, ch)} é o campeão!`) } }
       else if (a === "csv" && c) csv(c);
+      else if (a === "foto" && c) { b.disabled = true; photo(c).then(f => { pkDownload(f, `${pkSafeName(c.name)}.png`); toast("🖼️ Foto da tabela baixada!") }, () => toast("Não consegui criar a foto.")).then(() => { b.disabled = false }) }
       else if (a === "qadd" && c) { if (c.quedas.length >= 120) return; const q = { id: uid(), r: {} }; c.quedas.push(q); S.q = q.id; touch(c); render() }
       else if (a === "qna" && c) { const q = curQ(c); c.teams.forEach(t => { if (!has(q.r[t.id])) q.r[t.id] = { na: 1 } }); touch(c); render() }
       else if (a === "qdel" && c) { const q = curQ(c); if (qDone(q) && !confirm("Apagar esta rodada e os pontos dela?")) return; c.quedas = c.quedas.filter(x => x !== q); S.q = ""; touch(c); render() }
@@ -619,6 +700,7 @@
     if (D.cpkPos) return editRules(o => { const v = dec(t.value) ?? 0; o.pos[+D.cpkPos] = v; t.value = nf(v) }, false);
     if ("cpkUnit" in D) return editRules(o => { o.unit = t.value = t.value.trim().slice(0, 14) || o.unit }, false);
     if ("cpkQn" in D && c) { const q = curQ(c), v = t.value.trim().slice(0, 18); if (v) q.n = v; else delete q.n; touch(c); S.later = true; return }
+    if (D.cpkNick && c) { const x = c.teams.find(y => y.id === D.cpkNick); if (!x) return; setNicks(c, x, nicks(t.value)); t.value = x.al.join(", "); S.later = true; pend(c).forEach(r => { if (r.mode === "pontos") r.rows.forEach(w => { if (!w.t) w.t = whoIs(c, [w.nm, ...w.jog], null) }) }); touch(c); return }
     if (D.cpkTn && c) { const x = c.teams.find(y => y.id === D.cpkTn), v = t.value.trim().slice(0, 40); if (x && v) { x.n = v; touch(c) } else if (x) t.value = x.n; return }
     if ("cpkTgt" in D) { S.tgt = t.value; return }
     if ("cpkSep" in D) { S.sep = t.checked; return }
@@ -635,6 +717,10 @@
     if (!S.form) return;
     if (t.id === "cpk-name") S.form.name = t.value; else if (t.id === "cpk-game") S.form.game = t.value;
     else if (t.id === "cpk-names") { S.form.names = t.value; const cn = $("#cpk-n"); if (cn) cn.textContent = t.value.split(/\n|;/).map(s => s.trim()).filter(Boolean).length }
+  });
+  document.addEventListener("submit", e => {
+    const f = e.target.closest && e.target.closest("[data-cpk-pform]"); if (!f || !root) return; e.preventDefault(); const c = cur(), v = Math.abs(dec(f.elements.p.value) || 0); if (!v) { toast("Escreva quantos pontos tirar."); return }
+    c.pen = (c.pen || []).concat({ id: uid(), t: f.dataset.cpkPform, p: v, why: f.elements.w.value.trim().slice(0, 80), by: user ? user.id : null, at: Date.now() }); S.pun = ""; touch(c); if (document.activeElement) document.activeElement.blur(); render(); toast(`⚠️ ${tn(c, f.dataset.cpkPform)} perdeu ${nf(v)} pts.`);
   });
   document.addEventListener("focusout", () => { if (S.later) setTimeout(() => { if (S.later) soft() }, 0) });
   document.addEventListener("keydown", e => {
