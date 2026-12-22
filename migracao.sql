@@ -623,7 +623,7 @@ end $$;
 create or replace function public.w_json(uid uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('coins', w.coins, 'skins', w.skins, 'album', w.album, 'chests', w.chests,
-    'free_left', greatest(0, 2 - case when w.free_day = public.w_today() then w.free_n else 0 end))
+    'free_left', greatest(0, 3 - case when w.free_day = public.w_today() then w.free_n else 0 end))
   from public.wallets w where w.user_id = uid $$;
 revoke all on function public.w_lock(uuid), public.w_json(uuid) from public, anon, authenticated;
 
@@ -687,17 +687,23 @@ begin
   return jsonb_build_object('got', 1, 'wallet', public.w_json(uid));
 end $$;
 
--- 2 baús comuns grátis por dia
+-- 3 baús grátis por dia
+-- raridade do baú grátis: comum 70%, raro 22%, épico 7%, lendário 1%
+create or replace function public.w_free_rar(r double precision) returns text
+language sql immutable set search_path = public as $$
+  select case when r < 0.70 then 'comum' when r < 0.92 then 'raro' when r < 0.99 then 'epico' else 'lendario' end $$;
+revoke all on function public.w_free_rar(double precision) from public, anon, authenticated;
 create or replace function public.wallet_free_chest() returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); w public.wallets; n integer;
+declare uid uuid := auth.uid(); w public.wallets; n integer; k text;
 begin
   w := public.w_lock(uid);
   n := case when w.free_day = public.w_today() then w.free_n else 0 end;
-  if n >= 2 then raise exception 'Os baús grátis de hoje já foram pegos'; end if;
-  update public.wallets set free_day = public.w_today(), free_n = n + 1, chests = public.w_inc(chests, 'comum', 1), updated_at = now() where user_id = uid;
-  insert into public.wallet_log (user_id, kind, item) values (uid, 'free', 'comum');
-  return public.w_json(uid);
+  if n >= 3 then raise exception 'Os baús grátis de hoje já foram pegos'; end if;
+  k := public.w_free_rar(random());
+  update public.wallets set free_day = public.w_today(), free_n = n + 1, chests = public.w_inc(chests, k, 1), updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, item) values (uid, 'free', k);
+  return public.w_json(uid) || jsonb_build_object('rar', k);
 end $$;
 
 create or replace function public.wallet_buy_skin(p_id text) returns jsonb

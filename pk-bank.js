@@ -27,7 +27,7 @@
       case "buy_skin": return ["🛍️", "Skin " + skinName(r.item), "Compra na loja"];
       case "buy_chest": return ["🧰", "Baú " + (RAR[r.item] || r.item), "Compra na loja"];
       case "open": return ["🎁", "Abriu baú " + (RAR[r.item] || r.item || ""), r.coins ? "Moedas que vieram no baú" : "Fotos e skins"];
-      case "free": return ["🎁", "Baú grátis do dia", "Presente diário"];
+      case "free": return ["🎁", "Baú grátis do dia" + (RAR[r.item] ? ": " + RAR[r.item] : ""), "Presente diário"];
       case "chest_earn": return ["🧰", "Ganhou baú " + (RAR[r.item] || r.item || ""), SRC[s] || s || ""];
       case "race": return ["🏇", r.coins > 0 ? "Corrida: acertou o vencedor" : "Corrida: aposta", "Corrida de Hipopótamos"];
       case "xf_out": return ["🎁", "Presente / troca enviada", "Álbum"];

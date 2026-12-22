@@ -139,7 +139,8 @@ const ALBUM = [
   { id: "h65", name: "Dupla Cansada", img: "album/h65.webp", ar: 1.5, rar: 1 },
   // próximas fotos: { id: "h66", name: "Nome", img: "album/h66.webp", ar: 1.5, rar: 1 },   // rar: 1 comum · 0.4 rara · 0.15 lendária
 ];
-const CH_ORDER = ["comum", "raro", "epico", "lendario"], FREE_PER_DAY = 2;
+const CH_ORDER = ["comum", "raro", "epico", "lendario"], FREE_PER_DAY = 3,
+  FREE_ODDS = [["comum", 70], ["raro", 22], ["epico", 7], ["lendario", 1]];   // chance do baú grátis; quem sorteia é o servidor (w_free_rar)
 const CH_R = {
   comum:    { name: "Baú comum",    price: 75,   draws: 3, odds: [40, 50, 10], coins: [[5, 40], [10, 30], [20, 18], [35, 8], [60, 3], [100, 1]],        skinExp: .5,  w: ["#c98a4b", "#9a5e2c", "#6e3d1a"], m: ["#8a93a6", "#e3e8f2", "#7c869b"], band: ["#fff0a0", "#ffc936", "#c9850a"], col: "#b8794a" },
   raro:     { name: "Baú raro",     price: 190,  draws: 3, odds: [34, 46, 20], coins: [[10, 28], [20, 30], [35, 22], [60, 12], [100, 6], [200, 2]],    skinExp: .25, w: ["#6f9bf0", "#4468c4", "#2a4590"], m: ["#9fb0d4", "#eef3ff", "#8393b8"], band: ["#fff0a0", "#ffc936", "#c9850a"], col: "#5d86e6" },
@@ -181,11 +182,14 @@ const chestCount = r => { lg = lg || lgLoad(); return (lg.cx && lg.cx[r]) || 0 }
 const chestTotal = () => CH_ORDER.reduce((a, r) => a + chestCount(r), 0);
 const freeLeft = () => { lg = lg || lgLoad(); if (typeof W !== "undefined" && W.ok) return Math.max(0, W.data.free_left | 0); const f = lg.free || {}; return Math.max(0, FREE_PER_DAY - (f.day === spDay(0) ? f.n || 0 : 0)) };
 const chestBadge = () => { try { return chestTotal() + (user ? freeLeft() : 0) } catch (e) { return 0 } };
+/* aviso do baú grátis que saiu, diferente se for mais raro que o comum */
+function freeMsg(r) { const L = freeLeft(), n = chR(r).name; toast(`${r === "comum" ? "🎁 Você pegou um" : "🎉 Que sorte! Veio um"} ${n.charAt(0).toLowerCase() + n.slice(1)}${r === "comum" ? "." : "!"} ${L ? `${L === 1 ? "Resta" : "Restam"} ${L} hoje.` : "Eram os de hoje, volte amanhã."}`) }
 async function chestFree() {
   albumLoad(); if (!freeLeft()) { toast("Os baús grátis de hoje já foram pegos. Volte depois da meia-noite!"); return }
-  if (!W.missing) { if (chestFree.busy) return; chestFree.busy = true; const d = await walletCall("wallet_free_chest"); chestFree.busy = false; if (d) { toast(`🎁 Baú grátis pego! Restam ${freeLeft()} hoje.`); renderLingo() } return }
+  if (!W.missing) { if (chestFree.busy) return; chestFree.busy = true; const d = await walletCall("wallet_free_chest"); chestFree.busy = false; if (d) { renderLingo(); freeMsg(CH_ORDER.includes(d.rar) ? d.rar : "comum") } return }
   const f = lg.free && lg.free.day === spDay(0) ? lg.free : { day: spDay(0), n: 0 }; f.n++; lg.free = f;
-  lg.cx.comum = (lg.cx.comum || 0) + 1; lgSave(true); toast(`🎁 Baú grátis pego! Restam ${freeLeft()} hoje.`); renderLingo();
+  let x = Math.random() * 100; const r = (FREE_ODDS.find(o => (x -= o[1]) < 0) || FREE_ODDS[0])[0];
+  lg.cx[r] = (lg.cx[r] || 0) + 1; lgSave(true); renderLingo(); freeMsg(r);
 }
 function chestGive(n, why, rar = "comum", source) {
   if (!user || !n) return 0; albumLoad();
@@ -305,7 +309,7 @@ function albumHTML() {
   return `<div class="sec-head"><div><h2 class="h">Álbum de hipopótamos</h2><p class="muted">Abra baús da sorte: fotos, Enzola Coins ou até skins. Fotos podem vir repetidas!</p></div></div>
     <div class="alb-top panel"><div class="alb-prog"><b>${own}/${N} fotos</b><div class="g-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${own}"><i style="width:${pct}%"></i></div>${own === N ? `<small>🎉 Álbum completo!</small>` : `<small class="muted">Faltam ${N - own}</small>`}</div>
     </div>
-    <div class="alb-cx panel"><div class="alb-free"><div><b>🎁 Baús grátis de hoje: ${freeLeft()}/${FREE_PER_DAY}</b><small class="muted">${freeLeft() ? "Pegue um baú comum de graça" : "Novos baús grátis à meia-noite"}</small></div><button class="btn sm" data-alb-free${freeLeft() ? "" : " disabled"}>${freeLeft() ? "Pegar baú grátis" : "Volte amanhã"}</button></div>
+    <div class="alb-cx panel"><div class="alb-free"><div><b>🎁 Baús grátis de hoje: ${freeLeft()}/${FREE_PER_DAY}</b><small class="muted">${freeLeft() ? "Pode vir " + FREE_ODDS.map(([r, p]) => `${chR(r).name.replace("Baú ", "").toLowerCase()} ${p}%`).join(" · ") : "Novos baús grátis à meia-noite"}</small></div><button class="btn sm" data-alb-free${freeLeft() ? "" : " disabled"}>${freeLeft() ? "Pegar baú grátis" : "Volte amanhã"}</button></div>
       <div class="alb-rar">${CH_ORDER.map(r => { const K = chR(r), n = chestCount(r); return `<div class="alb-rc${n ? " has" : ""}" style="--rc:${K.col}">${chestSvg("sm", r)}<b>${K.name.replace("Baú ", "")}</b><small>${n} baú${n === 1 ? "" : "s"}</small><button class="btn sm${n ? "" : " ghost"}" data-alb-open="${r}"${n ? "" : " disabled"}>Abrir</button></div>` }).join("")}</div>
       <button class="btn ghost sm alb-buy" data-lg-shop>${gbI()}Comprar baús na loja</button></div>
     ${typeof xfSectionHTML === "function" ? xfSectionHTML() : ""}
