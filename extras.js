@@ -581,6 +581,9 @@ const PLAYLIST = [
   ["muito-bem", "Muito Bem"], ["o-bom-menino", "O Bom Menino"], ["ritmo-de-festa", "Ritmo de Festa"], ["shalom", "Shalom"],
   ["show-de-alegria", "Show de Alegria"], ["silvio-santos-vem-ai", "Silvio Santos Vem Aí"], ["sorria", "Sorria"],
 ];
+/* Playlists do YouTube: tocam no player oficial, numa janelinha que precisa ficar visível (regra do YouTube).
+   Para incluir outra: [id da playlist, nome, quantidade de músicas]. */
+const YT_LISTS = [["PL8tKjHTEp8rt0vX-xbNPjNOs-wQFk1gF9", "Músicas do Pou", 16]];
 const bgm = { el: null, ctx: null, gain: null, started: false, order: [], pos: 0 };
 const musicOn = () => lsGet("pref-music") !== false;
 const musicVol = () => { const v = lsGet("pref-music-vol"); return typeof v === "number" ? v : 0.3 };
@@ -619,13 +622,32 @@ function bgmInit() {
   ["playing", "pause"].forEach(ev => a.addEventListener(ev, musicUI));
   return a;
 }
+const ytBox = () => document.getElementById("yt-mini");
+function ytCmd(f) { const i = ytBox() && ytBox().querySelector("iframe"); if (i && i.contentWindow) i.contentWindow.postMessage(JSON.stringify({ event: "command", func: f, args: [] }), "https://www.youtube-nocookie.com") }
+function ytOpen(n) {
+  const L = YT_LISTS[n]; if (!L) return;
+  ytClose(true); musicPopClose(); musicPause(false);
+  const d = document.createElement("div"); d.id = "yt-mini"; d.className = "yt-mini"; d.setAttribute("role", "region"); d.setAttribute("aria-label", L[1]);
+  d.innerHTML = `<div class="yt-h"><b>${esc(L[1])}</b><a class="iconbtn" href="https://www.youtube.com/playlist?list=${L[0]}" target="_blank" rel="noopener" aria-label="Abrir no YouTube" title="Abrir no YouTube">${ic("external")}</a><button class="iconbtn" data-mp="ytx" aria-label="Fechar e voltar para a música do site" title="Fechar">${ic("x")}</button></div>
+    <iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=${L[0]}&autoplay=1&loop=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="${esc(L[1])}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+  document.body.append(d); musicUI();
+}
+function ytClose(quiet) { const d = ytBox(); if (!d) return; d.remove(); if (!quiet) { bgm.userPaused = false; musicPlay() } musicUI() }
+// arrasta a janelinha pelo título
+document.addEventListener("pointerdown", e => {
+  const h = e.target.closest(".yt-h"), d = ytBox(); if (!h || !d || e.target.closest("a,button")) return;
+  const r = d.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top; e.preventDefault(); d.classList.add("drag");
+  const mv = v => { d.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, v.clientX - ox)) + "px"; d.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, v.clientY - oy)) + "px"; d.style.right = d.style.bottom = "auto" };
+  const up = () => { d.classList.remove("drag"); document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up) };
+  document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+});
 /* microfone aberto em algum lugar do site: a música de fundo para na hora (senão sai na gravação) e volta quando ele fecha */
 bgm.mic = new Set();
 function musicMic(who, on) {
   if (on) { bgm.mic.add(who); musicPause(false); return }
   if (bgm.mic.delete(who)) setTimeout(() => { if (!bgm.mic.size && bgm.started && !bgm.userPaused && bgm.el && bgm.el.paused) musicPlay() }, 400);
 }
-function blocked() { return bgm.mic.size > 0 || !musicOn() || (typeof sl !== "undefined" && !!sl.call) || (typeof LG2 !== "undefined" && LG2.st !== "idle") || document.hidden || bgm.videoPaused || splashOpen() || !!document.getElementById("sh-ovl") }
+function blocked() { return !!ytBox() || bgm.mic.size > 0 || !musicOn() || (typeof sl !== "undefined" && !!sl.call) || (typeof LG2 !== "undefined" && LG2.st !== "idle") || document.hidden || bgm.videoPaused || splashOpen() || !!document.getElementById("sh-ovl") }
 async function musicPlay() {
   if (blocked()) return;
   const a = bgmInit();
@@ -635,6 +657,7 @@ async function musicPlay() {
   musicUI(); mediaSession();
 }
 function musicPause(smooth = true) {
+  ytCmd("pauseVideo");
   const a = bgm.el; if (!a || a.paused) return;
   if (smooth && bgm.gain) { fade(bgm.gain, a, 0, 400); setTimeout(() => { if (bgm.el && blocked()) bgm.el.pause() }, 420) } else a.pause();
 }
@@ -679,6 +702,7 @@ function musicPopOpen(confirm) {
        <div class="mp-a"><button class="btn ghost sm" data-mp="cancel">Cancelar</button><button class="btn danger sm" data-mp="off">Desativar</button></div>`
     : `<div class="mp-info"><span class="mp-s"></span><b class="mp-t"></b></div>
        <div class="mp-ctl"><button class="iconbtn" data-mp="prev" aria-label="Música anterior">${ic("prev")}</button><button class="iconbtn mp-main" data-mp="toggle"></button><button class="iconbtn" data-mp="next" aria-label="Próxima música">${ic("next")}</button></div>
+       ${YT_LISTS.map((l, i) => `<button class="btn ghost sm mp-yt" data-mp="yt" data-i="${i}">${ic("play")}${esc(l[1])} (${l[2]})</button>`).join("")}
        <button class="link mp-off" data-mp="ask">Desativar música</button>`;
   document.body.append(p);
   const r = $("#music-btn") && $("#music-btn").getBoundingClientRect();   // abre logo acima do botão, onde ele estiver
@@ -698,6 +722,10 @@ document.addEventListener("click", e => {
   if (e.target.closest("#music-btn")) { e.preventDefault(); if (bgm.dragged) { bgm.dragged = false; return } $("#music-pop") ? musicPopClose() : musicPopOpen(false); return }
   if (b = e.target.closest("[data-mp]")) {
     const a = b.dataset.mp;
+    if (a === "yt") return ytOpen(+b.dataset.i);
+    if (a === "ytx") return ytClose();
+    if (/^(prev|next|toggle)$/.test(a) && ytBox()) return ytClose();   // voltou para a música do site
+    if (a === "off") ytClose(true);
     if (a === "prev") musicSkip(-1); else if (a === "next") musicSkip(1);
     else if (a === "toggle") { if (bgm.el && !bgm.el.paused) { bgm.userPaused = true; musicPause(false) } else { bgm.userPaused = false; musicPlay() } }
     else if (a === "ask") musicPopOpen(true);

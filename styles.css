@@ -5082,3 +5082,12 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 /* celular estreito (320 px): o hipopótamo da trilha do Enzolingo não passa da tela; aviso de notificações no feed */
 @media (max-width:360px){.lg-path-hippo{width:58px;left:calc(100% + 6px)}.lg-node-w[style*="--x:56px"] .lg-path-hippo{right:calc(100% + 6px)}}
 #inicio .np-push{margin:0 0 12px}
+
+/* playlist do YouTube em janelinha */
+.mp-yt{justify-content:center}
+.yt-mini{position:fixed;left:12px;bottom:calc(56px + env(safe-area-inset-bottom,0px));z-index:41;width:min(300px,calc(100vw - 24px));border-radius:16px;overflow:hidden;background:var(--surface);border:1px solid var(--line-2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.yt-mini iframe{display:block;width:100%;height:200px;border:0;background:#000}
+.yt-mini.drag iframe{pointer-events:none}
+.yt-h{display:flex;align-items:center;gap:2px;padding:4px 4px 4px 14px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.yt-h b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:860px){.yt-mini{left:8px;bottom:calc(118px + env(safe-area-inset-bottom,0px))}}
