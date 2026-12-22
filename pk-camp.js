@@ -1,24 +1,41 @@
 /* Pacote Enzola — Criador de Campeonato.
    Formatos: pontos corridos (só ida ou ida e volta), mata-mata (com folgas e disputa de 3º lugar) e grupos + mata-mata.
+   Pontuação personalizada (Free Fire, corrida, gincana…): critérios com o valor que a pessoa quiser, lançados por partida ou por dia, com N/A.
+   Moderadores: o campeonato vai para a tabela camps e quem é moderador também altera. Prints: a função enzola-prints lê e a pessoa confere.
    Placar direto na tela, tabela de classificação, chaveamento, campeão com festa e texto para compartilhar.
    Salvo no aparelho e na conta (tabela game_saves, jogo "camp"). */
 (function () {
-  const ESP = [["⚽", "Futebol"], ["🏀", "Basquete"], ["🏐", "Vôlei"], ["🎮", "Videogame"], ["♟️", "Xadrez"], ["🏓", "Ping-pong"], ["🃏", "Truco"], ["🏆", "Outro"]];
-  const FMT = { liga: ["📋", "Pontos corridos", "Todo mundo joga contra todo mundo. Campeão é quem fizer mais pontos."], mata: ["⚔️", "Mata-mata", "Perdeu, tá fora. Chaveamento até a grande final."], grupos: ["🧩", "Grupos + mata-mata", "Fase de grupos estilo Copa, e os 2 melhores de cada grupo vão para o mata-mata."] };
+  const ESP = [["🔥", "Free Fire"], ["⚽", "Futebol"], ["🏀", "Basquete"], ["🏐", "Vôlei"], ["🎮", "Videogame"], ["♟️", "Xadrez"], ["🏓", "Ping-pong"], ["🃏", "Truco"], ["🏆", "Outro"]];
+  const FMT = { liga: ["📋", "Pontos corridos", "Todo mundo joga contra todo mundo. Campeão é quem fizer mais pontos."], mata: ["⚔️", "Mata-mata", "Perdeu, tá fora. Chaveamento até a grande final."], grupos: ["🧩", "Grupos + mata-mata", "Fase de grupos estilo Copa, e os 2 melhores de cada grupo vão para o mata-mata."], pontos: ["🎯", "Pontuação personalizada", "Free Fire, corrida, gincana… Você escolhe quanto vale cada kill, booyah ou colocação."] };
+  /* modelos de pontuação: dia = cada rodada é um dia inteiro (várias partidas somadas) */
+  const PRE = {
+    ffdia: ["🔥 Kills + Booyahs por dia", { dia: true, unit: "Dia", pos: [], rules: [["Kills", 1], ["Booyahs", 10]] }],
+    ffq: ["🔥 Free Fire por queda (colocação + kills)", { dia: false, unit: "Queda", pos: [12, 9, 8, 7, 6, 5, 4, 3, 2, 1], rules: [["Kills", 1]] }],
+    corrida: ["🏁 Corrida", { dia: false, unit: "Corrida", pos: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], rules: [["Volta mais rápida", 1]] }],
+    ginc: ["🎪 Gincana", { dia: false, unit: "Prova", pos: [5, 3, 1], rules: [["Ponto extra", 1], ["Penalidade", -1]] }],
+    zero: ["✏️ Do zero", { dia: false, unit: "Rodada", pos: [], rules: [["Pontos", 1]] }]
+  };
   const KEY = () => "pk-camp:" + (user ? user.id : "x");
-  const S = { list: [], cur: null, tab: "", rd: 0, view: "home", form: null, ts: 0 };
+  const S = { list: [], cur: null, tab: "", rd: 0, view: "home", form: null, ts: 0, meta: {}, q: "", revs: [], busy: null, blob: {}, sep: null, tgt: "", want: "", later: false };
   let root = null, cT = 0;
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n };
   const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]] } return a };
   const num = v => v === "" || v == null || isNaN(+v) ? null : Math.max(0, Math.min(999, Math.round(+v)));
 
+  /* número de ponto/quantidade: aceita vírgula e negativo */
+  const dec = v => { if (v === "" || v == null) return null; const n = Number(String(v).replace(",", ".")); return Number.isFinite(n) ? Math.max(-99999, Math.min(99999, Math.round(n * 100) / 100)) : null };
+  const nf = n => String(Math.round(n * 100) / 100).replace(".", ",");
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const setCfg = (o, k) => { const p = PRE[k][1]; o.pre = k; o.dia = p.dia; o.unit = p.unit; o.pos = p.pos.slice(); o.rules = p.rules.map(([n, v]) => ({ id: uid(), n, v })) };
+
   /* ---------- salvar ---------- */
-  function load() { try { const o = JSON.parse(localStorage.getItem(KEY()) || "null"); if (o && Array.isArray(o.list)) { S.list = o.list; S.ts = o.ts || 0 } } catch (e) { } }
+  function load() { try { const o = JSON.parse(localStorage.getItem(KEY()) || "null"); if (o && Array.isArray(o.list)) { S.list = o.list; S.ts = o.ts || 0; S.meta = o.meta || {} } else { S.list = []; S.meta = {} } } catch (e) { } }
+  const local = () => { try { localStorage.setItem(KEY(), JSON.stringify({ list: S.list, ts: S.ts, meta: S.meta })) } catch (e) { } };
   function save() {
-    S.ts = Date.now(); try { localStorage.setItem(KEY(), JSON.stringify({ list: S.list, ts: S.ts })) } catch (e) { }
+    S.ts = Date.now(); local();
     if (!user || !sb) return; clearTimeout(cT);
-    cT = setTimeout(() => sb.from("game_saves").upsert({ user_id: user.id, game: "camp", data: { list: S.list, ts: S.ts }, updated_at: new Date().toISOString() }).then(() => { }, () => { }), 1500);
+    cT = setTimeout(() => sb.from("game_saves").upsert({ user_id: user.id, game: "camp", data: { list: S.list.filter(c => !S.meta[c.id]), ts: S.ts }, updated_at: new Date().toISOString() }).then(() => { }, () => { }), 1500);
   }
   async function cloud() {
     if (!user || !sb) return;
@@ -26,13 +43,115 @@
       const { data } = await sb.from("game_saves").select("data").eq("user_id", user.id).eq("game", "camp").maybeSingle();
       const L = data && data.data && data.data.list; if (!Array.isArray(L)) return;
       let ch = 0; const by = Object.fromEntries(S.list.map(c => [c.id, c]));
-      L.forEach(c => { const m = by[c.id]; if (!m || (c.upd || 0) > (m.upd || 0)) { by[c.id] = c; ch = 1 } });
-      if (ch) { S.list = Object.values(by).sort((a, b) => (b.upd || 0) - (a.upd || 0)); try { localStorage.setItem(KEY(), JSON.stringify({ list: S.list, ts: Date.now() })) } catch (e) { } if (root && document.body.contains(root)) render() }
+      L.forEach(c => { if (S.meta[c.id]) return; const m = by[c.id]; if (!m || (c.upd || 0) > (m.upd || 0)) { by[c.id] = c; ch = 1 } });
+      if (ch) { S.list = Object.values(by).sort((a, b) => (b.upd || 0) - (a.upd || 0)); local(); soft() }
     } catch (e) { }
   }
   const cur = () => S.list.find(c => c.id === S.cur);
   const tn = (c, id) => { const t = c.teams.find(x => x.id === id); return t ? t.n : "?" };
-  const touch = c => { c.upd = Date.now(); save() };
+  const touch = c => { c.upd = Date.now(); save(); if (S.meta[c.id]) pushSoon(c.id) };
+
+  /* ---------- campeonato com moderadores (tabela camps) ---------- */
+  const isOwner = c => !S.meta[c.id] || S.meta[c.id].owner === (user && user.id);
+  const run = {};   // envio em andamento por campeonato (não é salvo)
+  let poll = 0;
+  /* texto estável (o banco devolve as chaves em outra ordem) */
+  const canon = v => Array.isArray(v) ? "[" + v.map(canon).join() + "]" : v && typeof v === "object" ? "{" + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + canon(v[k])).join() + "}" : JSON.stringify(v ?? null);
+  const same = (a, b) => canon(a) === canon(b);
+  /* junta duas versões a partir da última em comum: cada um mexeu numa parte, ficam as duas; se mexeram no mesmo campo, vale a minha */
+  function merge3(b, m, t, k) {
+    if (same(m, t) || same(b, t)) return m; if (same(b, m)) return t; if (k === "ko" && !b) return t;
+    const obj = x => x && typeof x === "object" && !Array.isArray(x);
+    if (Array.isArray(m) && Array.isArray(t)) {
+      const ided = a => a.every(x => obj(x) && x.id);
+      if (ided(m) && ided(t)) {
+        const B = Object.fromEntries((Array.isArray(b) ? b : []).map(x => [x.id, x])), M = Object.fromEntries(m.map(x => [x.id, x])), T = Object.fromEntries(t.map(x => [x.id, x])), out = [];
+        t.forEach(x => { if (M[x.id]) out.push(merge3(B[x.id], M[x.id], x)); else if (!B[x.id] || !same(B[x.id], x)) out.push(x) });
+        m.forEach(x => { if (!T[x.id] && (!B[x.id] || !same(B[x.id], x))) out.push(x) }); return out;
+      }
+      if (m.length === t.length && m.every(x => x && typeof x === "object")) return m.map((x, i) => merge3(Array.isArray(b) ? b[i] : undefined, x, t[i]));
+      return m;
+    }
+    if (obj(m) && obj(t)) {
+      const o = {}, B = obj(b) ? b : {};
+      new Set([...Object.keys(m), ...Object.keys(t)]).forEach(q => {
+        if (q in m && q in t) o[q] = merge3(B[q], m[q], t[q], q);
+        else { const v = q in m ? m[q] : t[q]; if (!(q in B) || !same(B[q], v)) o[q] = v }
+      }); return o;
+    }
+    return m;
+  }
+  const put = (id, c) => { const i = S.list.findIndex(x => x.id === id); if (i < 0) S.list.unshift(c); else S.list[i] = c };
+  const drop = id => { S.list = S.list.filter(c => c.id !== id); delete S.meta[id]; save() };
+  function pushSoon(id, ms = 900) { const R = run[id] = run[id] || {}; clearTimeout(R.t); R.t = setTimeout(() => push(id), ms) }
+  async function push(id) {
+    const m = S.meta[id], c = S.list.find(x => x.id === id), R = run[id] = run[id] || {}; if (!m || !c || !sb || !user) return;
+    if (R.busy) { R.again = 1; return } R.busy = 1; R.again = 0; const sent = clone(c); let next = 0;
+    try {
+      const { data, error } = await sb.rpc("camp_save", { p_id: id, p_data: sent, p_rev: m.rev }); if (error) throw error;
+      const now = S.list.find(x => x.id === id);
+      if (data.ok) { m.rev = data.rev; m.base = sent; m.by = user.id; R.off = 0; if (now && !same(now, sent)) next = 1; local() }
+      else if (data.gone) { const n = c.name; drop(id); toast(`Você não tem mais acesso a "${n}".`); soft() }
+      else if (now) { const j = merge3(m.base, now, data.data); if (j.ko) koSync(j.ko); m.base = data.data; m.rev = data.rev; m.mods = data.mods || m.mods; put(id, j); local(); next = 1; soft() }
+    } catch (e) { if (!R.off) toast("Sem conexão: a mudança está salva aqui e vai ser enviada depois."); R.off = 1 }
+    R.busy = 0; if (next || R.again) pushSoon(id, 60);
+  }
+  async function pull() {
+    if (!sb || !user) return;
+    try {
+      const { data, error } = await sb.from("camps").select("id,owner,mods,rev,updated_by"); if (error || !Array.isArray(data)) return;
+      let ch = 0; const on = new Set(data.map(x => x.id));
+      Object.keys(S.meta).forEach(id => { if (!on.has(id) && !(run[id] && run[id].busy)) { S.list = S.list.filter(c => c.id !== id); delete S.meta[id]; ch = 1 } });
+      const want = data.filter(x => !S.meta[x.id] || S.meta[x.id].rev < x.rev).map(x => x.id);
+      data.forEach(x => { const m = S.meta[x.id]; if (m && !same(m.mods, x.mods)) { m.mods = x.mods; ch = 1 } });
+      if (want.length) {
+        const full = await sb.from("camps").select("id,owner,mods,rev,updated_by,data").in("id", want);
+        (full.data || []).forEach(x => {
+          const m = S.meta[x.id], c = S.list.find(y => y.id === x.id); if (run[x.id] && run[x.id].busy || (m && m.rev >= x.rev)) return;
+          const mine = m && c && !same(c, m.base), v = mine ? merge3(m.base, c, x.data) : clone(x.data); if (v.ko) koSync(v.ko);
+          S.meta[x.id] = { owner: x.owner, mods: x.mods || [], rev: x.rev, by: x.updated_by, base: x.data }; put(x.id, v); if (mine) pushSoon(x.id); ch = 1;
+        });
+      }
+      Object.keys(S.meta).forEach(id => { const c = S.list.find(x => x.id === id); if (c && !same(c, S.meta[id].base)) pushSoon(id) });
+      const who = [...new Set(data.flatMap(x => [x.owner, ...(x.mods || [])]))].filter(x => x !== user.id && !(fr.profs || {})[x]); if (who.length) { await loadProfiles(who); ch = 1 }
+      if (S.want) { const c = S.list.find(x => x.id === S.want); if (c) { openCamp(c.id); ch = 1 } S.want = "" }
+      if (ch) { S.list.sort((a, b) => (b.upd || 0) - (a.upd || 0)); local(); soft() }
+    } catch (e) { }
+  }
+  /* redesenha sem atrapalhar quem está digitando */
+  function soft() {
+    if (!root || !document.body.contains(root)) return; const ae = document.activeElement;
+    if (S.view === "new" || (ae && root.contains(ae) && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName) && ae.type !== "checkbox")) { S.later = S.view !== "new"; return }
+    S.later = false; render();
+  }
+  function openCamp(id) { S.cur = id; S.view = "camp"; S.tab = ""; S.rd = 0; S.q = ""; S.tgt = ""; const c = cur(); if (!c) return; const nr = (c.matches || []).find(m => m.sa == null || m.sb == null); if (nr) S.rd = nr.r }
+  async function setMods(c, mods) {
+    if (!user || !sb) { toast("Entre na sua conta para ter moderadores."); return }
+    try {
+      if (!S.meta[c.id]) {
+        const d = clone(c), { data, error } = await sb.rpc("camp_share", { p_id: c.id, p_data: d }); if (error) throw error;
+        S.meta[c.id] = { owner: user.id, mods: [], rev: Number(data), by: user.id, base: d }; save();
+      }
+      const { data, error } = await sb.rpc("camp_mods", { p_id: c.id, p_mods: mods }); if (error) throw error;
+      const had = S.meta[c.id].mods.length; S.meta[c.id].mods = data || []; local(); render(); toast(S.meta[c.id].mods.length > had ? "🛡️ Moderador adicionado! Ele já recebeu um aviso." : "Moderador removido.");
+    } catch (e) { toast(/limite/.test(e.message || "") ? "Chegou no limite de moderadores ou de campeonatos compartilhados." : "Não consegui mudar os moderadores agora.") }
+  }
+
+  /* ---------- pontuação personalizada ---------- */
+  const fem = c => !/^(dia|round|jogo|treino|mapa|set)$/i.test(c.cfg.unit || "");
+  const qName = (c, i) => { const q = c.quedas[i]; return q && q.n ? q.n : `${i + 1}${fem(c) ? "ª" : "º"} ${c.cfg.unit}` };
+  const qNew = c => `${fem(c) ? "Nova" : "Novo"} ${c.cfg.unit.toLowerCase()}`;
+  const has = e => !!e && !e.na && (e.pos != null || Object.values(e.v || {}).some(x => x != null));
+  const posOf = c => c.cfg.dia ? [] : c.cfg.pos || [];
+  const pts = (c, e) => !has(e) ? 0 : (e.pos ? posOf(c)[e.pos - 1] || 0 : 0) + c.cfg.rules.reduce((a, r) => a + (e.v && e.v[r.id] || 0) * r.v, 0);
+  const isWin = r => /booyah|vit[óo]ria|\bwin/i.test(r.n);
+  function tableP(c) {
+    return c.teams.map(t => {
+      const o = { id: t.id, p: 0, w: 0, j: 0, na: 0, r: {} };
+      c.quedas.forEach(q => { const e = q.r[t.id]; if (e && e.na) { o.na++; return } if (!has(e)) return; o.j++; o.p += pts(c, e); if (!c.cfg.dia && e.pos === 1) o.w++; c.cfg.rules.forEach(r => { const v = e.v && e.v[r.id]; if (v) { o.r[r.id] = (o.r[r.id] || 0) + v; if (isWin(r) && c.cfg.dia) o.w += v } }) }); return o;
+    }).sort((a, b) => b.p - a.p || b.w - a.w || ((b.r[(c.cfg.rules[0] || {}).id] || 0) - (a.r[(c.cfg.rules[0] || {}).id] || 0)) || tn(c, a.id).localeCompare(tn(c, b.id)));
+  }
+  const qDone = q => Object.values(q.r).some(e => has(e) || e.na);
 
   /* ---------- gerar jogos ---------- */
   /* rodízio (método do círculo): cada rodada todo mundo joga uma vez; com número ímpar alguém folga */
@@ -79,11 +198,11 @@
   /* ---------- classificação ---------- */
   function table(c, ms, ids) {
     const T = {}; ids.forEach(id => T[id] = { id, p: 0, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 });
-    const [pv, pe] = c.cfg.pts;
+    const [pv, pe, pd = 0] = c.cfg.pts;
     ms.forEach(m => {
       if (m.sa == null || m.sb == null || !T[m.a] || !T[m.b]) return; const A = T[m.a], B = T[m.b];
       A.j++; B.j++; A.gp += m.sa; A.gc += m.sb; B.gp += m.sb; B.gc += m.sa;
-      if (m.sa > m.sb) { A.v++; B.d++; A.p += pv } else if (m.sb > m.sa) { B.v++; A.d++; B.p += pv } else { A.e++; B.e++; A.p += pe; B.p += pe }
+      if (m.sa > m.sb) { A.v++; B.d++; A.p += pv; B.p += pd } else if (m.sb > m.sa) { B.v++; A.d++; B.p += pv; A.p += pd } else { A.e++; B.e++; A.p += pe; B.p += pe }
     });
     return Object.values(T).sort((a, b) => b.p - a.p || b.v - a.v || (b.gp - b.gc) - (a.gp - a.gc) || b.gp - a.gp || tn(c, a.id).localeCompare(tn(c, b.id)));
   }
@@ -92,11 +211,13 @@
 
   /* ---------- campeão ---------- */
   function champion(c) {
+    if (c.fmt === "pontos") { if (!c.fim) return null; const t = tableP(c)[0]; return t && t.j ? t.id : null }
     if (c.fmt === "liga") { const ms = c.matches; if (!ms.length || ms.some(m => m.sa == null || m.sb == null)) return null; return table(c, ms, c.teams.map(t => t.id))[0].id }
     if (!c.ko) return null; const f = c.ko.rounds[c.ko.rounds.length - 1][0]; return koWin(f, c.ko.rounds.length === 1);
   }
   function progress(c) {
     let all = [], done = 0;
+    if (c.fmt === "pontos") return [c.quedas.filter(qDone).length, c.quedas.length];
     if (c.matches) all = all.concat(c.matches);
     if (c.ko) { c.ko.rounds.forEach((r, i) => r.forEach(m => { if (!(i === 0 && (m.a == null || m.b == null))) all.push(m) })); if (c.ko.third) all.push(c.ko.third) }
     done = all.filter(m => m.sa != null && m.sb != null).length; return [done, all.length];
@@ -117,17 +238,19 @@
   }
 
   /* ---------- criar ---------- */
-  function newForm() { S.form = { name: "", e: "⚽", fmt: "liga", names: "", ida: false, empate: true, terceiro: true, shuffle: true, ng: 0 }; S.view = "new" }
+  function newForm() { S.form = { name: "", e: "⚽", fmt: "liga", names: "", ida: false, empate: true, terceiro: true, shuffle: true, ng: 0, pts: [3, 1, 0], nq: 1 }; setCfg(S.form, "ffdia"); S.view = "new" }
   function create() {
     const f = S.form, names = f.names.split(/\n|;/).map(s => s.trim().slice(0, 40)).filter(Boolean).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
-    const min = f.fmt === "grupos" ? 6 : f.fmt === "mata" ? 3 : 3;
+    const min = f.fmt === "grupos" ? 6 : f.fmt === "pontos" ? 2 : 3;
+    if (f.fmt === "pontos" && !f.rules.length && (f.dia || !f.pos.length)) { toast("Crie pelo menos um critério que valha pontos."); return }
     if (names.length < min) { toast(`Coloque pelo menos ${min} participantes.`); return }
     if (names.length > 64) { toast("No máximo 64 participantes."); return }
     if (f.fmt === "liga" && names.length > 24) { toast("Pontos corridos aceita até 24 participantes."); return }
-    const teams = (f.shuffle ? shuf(names) : names).map(n => ({ id: uid(), n }));
+    const teams = (f.shuffle && f.fmt !== "pontos" ? shuf(names) : names).map(n => ({ id: uid(), n }));
     const ids = teams.map(t => t.id);
-    const c = { id: uid(), name: (f.name.trim() || `Campeonato de ${ESP.find(x => x[0] === f.e)[1]}`).slice(0, 60), e: f.e, fmt: f.fmt, teams, cfg: { ida: f.ida, empate: f.fmt === "mata" ? false : f.empate, pts: [3, 1, 0], terceiro: f.terceiro }, matches: [], ko: null, created: Date.now(), upd: Date.now() };
-    if (f.fmt === "liga") c.matches = roundRobin(ids, f.ida, "liga");
+    const c = { id: uid(), name: (f.name.trim() || `Campeonato de ${ESP.find(x => x[0] === f.e)[1]}`).slice(0, 60), e: f.e, fmt: f.fmt, teams, cfg: { ida: f.ida, empate: f.fmt === "mata" ? false : f.empate, pts: f.pts.slice(), terceiro: f.terceiro }, matches: [], ko: null, created: Date.now(), upd: Date.now() };
+    if (f.fmt === "pontos") { c.cfg = { dia: f.dia, unit: f.unit, pos: f.pos, rules: f.rules }; c.quedas = Array.from({ length: Math.max(1, Math.min(60, f.nq || 1)) }, () => ({ id: uid(), r: {} })); c.prints = [] }
+    else if (f.fmt === "liga") c.matches = roundRobin(ids, f.ida, "liga");
     else if (f.fmt === "mata") { c.ko = koBuild(ids, f.terceiro); koSync(c.ko) }
     else {
       let ng = f.ng || (names.length <= 7 ? 2 : names.length <= 15 ? 4 : 8); ng = Math.min(ng, Math.floor(names.length / 3)); if (ng % 2 && ng > 1) ng--; ng = Math.max(2, ng);
@@ -135,15 +258,15 @@
       ids.forEach((id, i) => { const row = Math.floor(i / ng), col = row % 2 ? ng - 1 - i % ng : i % ng; c.groups[L[col]].push(id) });
       L.forEach(l => { c.matches = c.matches.concat(roundRobin(c.groups[l], f.ida, "g" + l)) });
     }
-    S.list.unshift(c); S.cur = c.id; S.view = "camp"; S.tab = c.fmt === "mata" ? "chave" : c.fmt === "grupos" ? "grupos" : "tabela"; S.rd = 0; S.form = null;
+    S.list.unshift(c); S.cur = c.id; S.view = "camp"; S.tab = c.fmt === "mata" ? "chave" : c.fmt === "grupos" ? "grupos" : c.fmt === "pontos" ? "lancar" : "tabela"; S.q = ""; S.rd = 0; S.form = null;
     save(); render(); toast("🏆 Campeonato criado!");
   }
 
   /* ---------- telas ---------- */
   function homeHTML() {
-    return `<div class="cpk-home"><div class="cpk-hero"><span>🏆</span><div><h3>Criador de Campeonato</h3><p class="muted">Monte a tabela do racha, do campeonato de videogame ou do torneio da escola. Os placares ficam salvos na sua conta.</p></div></div>
+    return `<div class="cpk-home"><div class="cpk-hero"><span>🏆</span><div><h3>Criador de Campeonato</h3><p class="muted">Do racha ao campeonato de Free Fire: escolha quanto vale cada coisa, chame moderadores e mande o print do resultado. Os placares ficam salvos na sua conta.</p></div></div>
       <button class="btn cpk-new" data-cpk="new">➕ Novo campeonato</button>
-      ${S.list.length ? `<div class="cpk-list">${S.list.map(c => { const [d, t] = progress(c), ch = champion(c); return `<button class="cpk-item" data-cpk-open="${c.id}"><span class="cpk-ie">${c.e}</span><div><b>${esc(c.name)}</b><small>${FMT[c.fmt][0]} ${FMT[c.fmt][1]} · ${c.teams.length} participantes</small>${ch ? `<em>🏆 Campeão: ${esc(tn(c, ch))}</em>` : `<i class="cpk-pg"><b style="width:${t ? d / t * 100 : 0}%"></b></i><small>${d} de ${t} jogos</small>`}</div></button>` }).join("")}</div>` : `<p class="muted cpk-empty">Nenhum campeonato ainda. Crie o primeiro! ⚽🎮</p>`}</div>`;
+      ${S.list.length ? `<div class="cpk-list">${S.list.map(c => { const [d, t] = progress(c), ch = champion(c); return `<button class="cpk-item" data-cpk-open="${c.id}"><span class="cpk-ie">${c.e}</span><div><b>${esc(c.name)}</b><small>${FMT[c.fmt][0]} ${FMT[c.fmt][1]} · ${c.teams.length} participantes</small>${S.meta[c.id] ? `<small class="cpk-tag">🛡️ ${isOwner(c) ? `${S.meta[c.id].mods.length} moderador${S.meta[c.id].mods.length === 1 ? "" : "es"}` : "Você é moderador"}</small>` : ""}${ch ? `<em>🏆 Campeão: ${esc(tn(c, ch))}</em>` : `<i class="cpk-pg"><b style="width:${t ? d / t * 100 : 0}%"></b></i><small>${d} de ${t} ${c.fmt === "pontos" ? "rodadas lançadas" : "jogos"}</small>`}</div></button>` }).join("")}</div>` : `<p class="muted cpk-empty">Nenhum campeonato ainda. Crie o primeiro! ⚽🎮</p>`}</div>`;
   }
   function formHTML() {
     const f = S.form, n = f.names.split(/\n|;/).map(s => s.trim()).filter(Boolean).length;
@@ -154,13 +277,181 @@
       <div class="cpk-f"><span>Formato</span><div class="cpk-fmts">${Object.keys(FMT).map(k => `<button class="cpk-fmt" data-cpk-fmt="${k}" aria-pressed="${f.fmt === k}"><span>${FMT[k][0]}</span><b>${FMT[k][1]}</b><small>${FMT[k][2]}</small></button>`).join("")}</div></div>
       <label class="cpk-f"><span>Participantes (um por linha) · <b id="cpk-n">${n}</b></span><textarea id="cpk-names" rows="7" placeholder="Times ou jogadores&#10;Ex.:&#10;Flamenguinho&#10;Os Hipopótamos&#10;Enzola FC">${esc(f.names)}</textarea></label>
       ${friends.length ? `<div class="cpk-f"><span>Adicionar amigos</span><div class="cpk-chips">${friends.slice(0, 30).map(nm => `<button data-cpk-fr="${esc(nm)}">+ ${esc(nm)}</button>`).join("")}</div></div>` : ""}
-      <div class="cpk-opts">
-        ${f.fmt !== "mata" ? `<label class="ck"><input type="checkbox" id="cpk-ida" ${f.ida ? "checked" : ""}> Ida e volta</label><label class="ck"><input type="checkbox" id="cpk-emp" ${f.empate ? "checked" : ""}> Vale empate (vitória 3, empate 1)</label>` : ""}
+      ${f.fmt === "pontos" ? `<div class="cpk-f"><span>Modelo de pontuação</span><div class="cpk-chips">${Object.keys(PRE).map(k => `<button data-cpk-pre="${k}" aria-pressed="${f.pre === k}">${PRE[k][0]}</button>`).join("")}</div></div>${rulesHTML(f)}
+      <label class="cpk-f cpk-short"><span>Quantas rodadas já criar (dá para adicionar depois)</span><input type="number" id="cpk-nq" min="1" max="60" value="${f.nq}"></label>` : ""}
+      ${f.fmt === "liga" || f.fmt === "grupos" ? ptsHTML(f.pts, f.empate) : ""}
+      ${f.fmt === "pontos" ? "" : `<div class="cpk-opts">
+        ${f.fmt !== "mata" ? `<label class="ck"><input type="checkbox" id="cpk-ida" ${f.ida ? "checked" : ""}> Ida e volta</label><label class="ck"><input type="checkbox" id="cpk-emp" ${f.empate ? "checked" : ""}> Vale empate</label>` : ""}
         ${f.fmt !== "liga" ? `<label class="ck"><input type="checkbox" id="cpk-3" ${f.terceiro ? "checked" : ""}> Disputa de 3º lugar</label>` : ""}
         ${f.fmt === "grupos" ? `<label>Grupos <select id="cpk-ng"><option value="0">Automático</option>${[2, 4, 8].map(g => `<option value="${g}" ${f.ng === g ? "selected" : ""}>${g} grupos</option>`).join("")}</select></label>` : ""}
         <label class="ck"><input type="checkbox" id="cpk-shuf" ${f.shuffle ? "checked" : ""}> Sortear a ordem${f.fmt !== "liga" ? " (senão, a ordem da lista vira cabeça de chave)" : ""}</label>
-      </div>
+      </div>`}
       <button class="btn cpk-go" data-cpk="create">🏆 Criar campeonato</button></div>`;
+  }
+  const ptsHTML = (p, emp) => `<div class="cpk-f"><span>Quanto vale cada resultado</span><div class="cpk-pts">${[["Vitória", 0], ["Empate", 1], ["Derrota", 2]].filter(x => emp || x[1] !== 1).map(([n, i]) => `<label>${n}<input class="cpk-n" inputmode="text" data-cpk-pt="${i}" value="${nf(p[i] || 0)}"></label>`).join("")}</div></div>`;
+  /* editor da pontuação (serve para criar e para mudar depois) */
+  function rulesHTML(o) {
+    return `<div class="cpk-rules"><div class="cpk-f"><span>Cada rodada é</span><div class="cpk-chips"><button data-cpk-dia="0" aria-pressed="${!o.dia}">🎮 Uma partida</button><button data-cpk-dia="1" aria-pressed="${!!o.dia}">📅 Um dia inteiro</button></div><small class="muted">${o.dia ? "Você lança o total da pessoa no dia (ex.: 23 kills e 2 booyahs)." : "Você lança cada partida separada, com a colocação de cada um."}</small></div>
+      <label class="cpk-f cpk-short"><span>Nome da rodada</span><input data-cpk-unit maxlength="14" value="${esc(o.unit)}" placeholder="Dia, Queda, Prova…"></label>
+      <div class="cpk-f"><span>O que vale ponto</span>${o.rules.map(r => `<div class="cpk-rule"><input data-cpk-rn="${r.id}" maxlength="24" value="${esc(r.n)}" aria-label="Nome do critério"><i>vale</i><input class="cpk-n" data-cpk-rv="${r.id}" inputmode="text" value="${nf(r.v)}" aria-label="Pontos"><i>pts cada</i><button class="iconbtn" data-cpk-rdel="${r.id}" aria-label="Tirar critério" title="Tirar">✖</button></div>`).join("")}
+        ${o.rules.length < 8 ? `<button class="btn ghost sm" data-cpk-radd>➕ Outro critério</button>` : ""}<small class="muted">Pode ser negativo (penalidade) e quebrado (0,5).</small></div>
+      ${o.dia ? "" : `<div class="cpk-f"><span>Pontos por colocação</span><div class="cpk-posg">${o.pos.map((p, i) => `<label>${i + 1}º<input class="cpk-n" data-cpk-pos="${i}" inputmode="text" value="${nf(p)}"></label>`).join("")}</div><div class="cpk-chips"><button data-cpk-padd="1">➕ Colocação</button>${o.pos.length ? `<button data-cpk-padd="-1">➖ Tirar última</button>` : ""}</div></div>`}</div>`;
+  }
+  const pj = (c, id) => { const m = S.meta[c.id]; return id === (user && user.id) ? "Você" : esc(pName(pOf(id))) };
+
+  /* ---------- telas da pontuação personalizada ---------- */
+  function tabPHTML(c) {
+    const t = tableP(c), R = c.cfg.rules, pos = posOf(c).length;
+    return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th>#</th><th class="l">Participante</th><th>Pontos</th>${pos ? "<th>🏆 1º</th>" : ""}${R.map(r => `<th>${esc(r.n)}</th>`).join("")}<th>Jogou</th><th>Média</th></tr></thead><tbody>${t.map((x, i) => `<tr class="${i === 0 && x.j ? "q" : ""}"><td>${i + 1}</td><td class="l">${esc(tn(c, x.id))}</td><td><b>${nf(x.p)}</b></td>${pos ? `<td>${x.w}</td>` : ""}${R.map(r => `<td>${nf(x.r[r.id] || 0)}</td>`).join("")}<td>${x.j}${x.na ? ` <small class="muted">(${x.na} N/A)</small>` : ""}</td><td>${x.j ? nf(x.p / x.j) : "–"}</td></tr>`).join("")}</tbody></table></div>
+      <p class="muted cpk-leg">${[...(pos ? [`1º lugar = ${nf(posOf(c)[0])} pts`] : []), ...R.map(r => `${esc(r.n)} = ${nf(r.v)} pts cada`)].join(" · ")}. N/A não conta na média. Desempate: ${pos ? "primeiros lugares, depois " : R.some(isWin) ? "booyahs, depois " : ""}${R[0] ? esc(R[0].n.toLowerCase()) : "nome"}.</p>
+      ${c.quedas.some(qDone) ? `<button class="btn ${c.fim ? "ghost" : ""}" data-cpk="fim">${c.fim ? "↩ Reabrir campeonato" : "🏁 Encerrar e coroar o campeão"}</button>` : ""}`;
+  }
+  function sheetHTML(c) {
+    return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th class="l">Participante</th>${c.quedas.map((q, i) => `<th><button class="cpk-lnk" data-cpk-q="${q.id}">${esc(qName(c, i))}</button></th>`).join("")}<th>Total</th></tr></thead><tbody>${tableP(c).map(x => `<tr><td class="l">${esc(tn(c, x.id))}</td>${c.quedas.map(q => { const e = q.r[x.id]; return `<td class="${e && e.na ? "na" : ""}">${e && e.na ? "N/A" : has(e) ? `<b>${nf(pts(c, e))}</b><small>${c.cfg.rules.map(r => e.v && e.v[r.id] != null ? `${nf(e.v[r.id])} ${esc(r.n.toLowerCase())}` : "").filter(Boolean).join(" · ")}</small>` : "–"}</td>` }).join("")}<td><b>${nf(x.p)}</b></td></tr>`).join("")}</tbody></table></div><button class="btn ghost sm" data-cpk="csv">⬇️ Baixar para Excel (.csv)</button>`;
+  }
+  const curQ = c => { let q = c.quedas.find(x => x.id === S.q); if (!q) { q = c.quedas.find(x => !qDone(x)) || c.quedas[c.quedas.length - 1]; S.q = q ? q.id : "" } return q };
+  function launchHTML(c) {
+    const q = curQ(c), i = c.quedas.indexOf(q), P = posOf(c).length;
+    const chips = `<div class="cpk-rds">${c.quedas.map((x, k) => `<button data-cpk-q="${x.id}" aria-pressed="${x === q}" class="${qDone(x) ? "ok" : ""}">${esc(qName(c, k))}</button>`).join("")}<button data-cpk="qadd">➕ ${esc(qNew(c))}</button></div>`;
+    if (!q) return chips; const cnt = {}; Object.values(q.r).forEach(e => { if (e.pos && !e.na) cnt[e.pos] = (cnt[e.pos] || 0) + 1 });
+    const cols = `minmax(96px,1fr) ${P ? "52px " : ""}${c.cfg.rules.map(() => "minmax(50px,76px)").join(" ")} 52px 54px`;
+    return `${chips}<label class="cpk-qn"><span class="muted">Nome ou data (opcional)</span><input data-cpk-qn maxlength="18" value="${esc(q.n || "")}" placeholder="${esc(`${i + 1}${fem(c) ? "ª" : "º"} ${c.cfg.unit}`)}"></label>
+      <div class="cpk-tw"><div class="cpk-lg" style="grid-template-columns:${cols}"><span class="h l">Participante</span>${P ? `<span class="h">Coloc.</span>` : ""}${c.cfg.rules.map(r => `<span class="h">${esc(r.n)}</span>`).join("")}<span class="h">N/A</span><span class="h">Pontos</span>
+      ${c.teams.map(t => { const e = q.r[t.id] || {}, na = !!e.na, d = na ? "disabled" : ""; return `<span class="l cpk-t ${na ? "off" : ""}">${esc(t.n)}</span>${P ? `<input class="cpk-n ${cnt[e.pos] > 1 ? "dup" : ""}" data-cpk-en="${t.id}:pos" inputmode="numeric" value="${e.pos ?? ""}" ${d} aria-label="Colocação de ${esc(t.n)}">` : ""}${c.cfg.rules.map(r => `<input class="cpk-n" data-cpk-en="${t.id}:${r.id}" inputmode="decimal" value="${e.v && e.v[r.id] != null ? nf(e.v[r.id]) : ""}" ${d} aria-label="${esc(r.n)} de ${esc(t.n)}">`).join("")}<button class="cpk-na" data-cpk-na="${t.id}" aria-pressed="${na}" title="Não jogou">N/A</button><b data-cpk-pp="${t.id}">${na ? "–" : has(e) ? nf(pts(c, e)) : ""}</b>` }).join("")}</div></div>
+      ${Object.values(cnt).some(x => x > 1) ? `<p class="cpk-warn">⚠️ Tem mais de um participante na mesma colocação. Confira.</p>` : ""}
+      <p class="muted cpk-leg">Digite só as quantidades, os pontos saem sozinhos. Marque N/A para quem não jogou.</p>
+      <div class="cpk-acts"><button class="btn sm" data-cpk-tab="prints">📸 Preencher com print</button><button class="btn ghost sm" data-cpk="qna">Quem ficou vazio = N/A</button>${c.quedas.length > 1 ? `<button class="btn ghost sm cpk-del" data-cpk="qdel">🗑️ Apagar ${esc(qName(c, i))}</button>` : ""}</div>`;
+  }
+  function rulesTab(c) {
+    return `<div class="cpk-form">${c.fmt === "pontos" ? `<p class="muted cpk-leg">Mudou um valor aqui? A tabela inteira é recalculada na hora.</p>${rulesHTML(c.cfg)}
+      <div class="cpk-f"><span>Participantes</span>${c.teams.map(t => `<div class="cpk-rule"><input data-cpk-tn="${t.id}" maxlength="40" value="${esc(t.n)}" aria-label="Nome do participante"><button class="iconbtn" data-cpk-tdel="${t.id}" aria-label="Tirar ${esc(t.n)}" title="Tirar">✖</button></div>`).join("")}<button class="btn ghost sm" data-cpk="tadd">➕ Participante</button></div>` : ptsHTML(c.cfg.pts, c.cfg.empate)}</div>`;
+  }
+  function teamHTML(c) {
+    const m = S.meta[c.id], own = isOwner(c), mods = m ? m.mods : [], fs = own && typeof frAccepted === "function" ? frAccepted().map(other).filter(id => !mods.includes(id)) : [];
+    return `<div class="cpk-form"><p class="muted cpk-leg">O moderador vê este campeonato na lista dele e pode lançar resultados, mudar a pontuação e mandar prints. Só o dono apaga o campeonato e escolhe os moderadores.</p>
+      <div class="cpk-f"><span>Dono</span><b>👑 ${pj(c, m ? m.owner : user && user.id)}</b></div>
+      <div class="cpk-f"><span>Moderadores</span>${mods.length ? mods.map(id => `<div class="cpk-rule"><b>🛡️ ${pj(c, id)}</b>${own ? `<button class="btn ghost sm" data-cpk-mdel="${id}">Tirar</button>` : ""}</div>`).join("") : `<small class="muted">Ninguém ainda.</small>`}</div>
+      ${own ? `<div class="cpk-f"><span>Adicionar um amigo</span>${fs.length ? `<div class="cpk-chips">${fs.slice(0, 60).map(id => `<button data-cpk-madd="${id}">➕ ${esc(pName(pOf(id)))}</button>`).join("")}</div>` : `<small class="muted">${mods.length ? "Todos os seus amigos já estão aqui." : "Adicione amigos no site (aba Grupos) para poder escolher."}</small>`}</div>` : `<button class="btn ghost sm cpk-del" data-cpk="leave">Sair da moderação</button>`}
+      ${m && m.by ? `<small class="muted">Última alteração: ${pj(c, m.by)}</small>` : ""}</div>`;
+  }
+
+  /* ---------- armazém de prints ---------- */
+  const ERR = { sem_chave: "O leitor de prints ainda não foi ligado no servidor.", cota: "A IA gratuita chegou no limite por agora. Tente daqui a pouco ou lance à mão.", calma: "Muitos prints de uma vez. Espere um minuto.", limite_dia: "Você chegou no limite de prints lidos por hoje.", grande: "Print grande demais.", ilegivel: "Não consegui entender este print. Tente um mais nítido ou lance à mão.", login: "Entre na sua conta para ler prints." };
+  const toJpg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const k = Math.min(1, 1920 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); cv.toBlob(b => b ? ok(b) : no(new Error("img")), "image/jpeg", .85) }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("img")) }; im.src = u });
+  const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(b) });
+  const nk = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(p[j] + 1, n[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = n } return p[b.length] };
+  /* de quem é este nome do print? apelido já aprendido > sugestão da IA > nome parecido */
+  function whoIs(c, names, sug) {
+    const N = names.map(nk).filter(Boolean);
+    let t = c.teams.find(t => [t.n, ...(t.al || [])].some(x => N.includes(nk(x)))); if (t) return t.id;
+    t = sug && c.teams.find(t => t.n.slice(0, 40) === sug); if (t) return t.id;
+    const close = c.teams.filter(t => { const k = nk(t.n); return k.length > 3 && N.some(n => n.length > 3 && (n.includes(k) || k.includes(n) || lev(n, k) <= Math.floor(Math.max(n.length, k.length) / 5))) }); return close.length === 1 ? close[0].id : "";
+  }
+  const sepOf = c => S.sep == null ? !!c.cfg.dia : S.sep;
+  const pend = c => S.revs.filter(r => r.cid === c.id);
+  function printsHTML(c) {
+    const P = c.prints || [], pt = c.fmt === "pontos", busy = S.busy && S.busy.cid === c.id;
+    if (pt && S.tgt !== "new" && !c.quedas.some(q => q.id === S.tgt)) S.tgt = (c.quedas.find(q => !qDone(q)) || {}).id || (c.cfg.dia ? c.quedas[c.quedas.length - 1].id : "new");
+    return `${pend(c).map(r => revHTML(c, r)).join("")}<div class="cpk-form"><p class="muted cpk-leg">Mande o print da tela de resultado. A IA lê os nomes e os números, você confere e os pontos entram na tabela.</p>
+      ${pt ? `<label class="cpk-f cpk-short"><span>Lançar em</span><select data-cpk-tgt>${c.quedas.map((q, i) => `<option value="${q.id}" ${S.tgt === q.id ? "selected" : ""}>${esc(qName(c, i))}${qDone(q) ? " (já tem dados)" : ""}</option>`).join("")}<option value="new" ${S.tgt === "new" ? "selected" : ""}>➕ ${esc(qNew(c))}</option></select></label>
+      <label class="ck"><input type="checkbox" data-cpk-sep ${sepOf(c) ? "checked" : ""}> Cada print é de uma partida diferente${c.cfg.dia ? " (soma tudo no mesmo dia)" : ` (cada um vira ${fem(c) ? "uma" : "um"} ${esc(c.cfg.unit.toLowerCase())})`}</label>` : ""}
+      <label class="btn cpk-up ${busy ? "off" : ""}">${busy ? `<span class="hub-spin"></span> ${esc(S.busy.t)}` : "📤 Enviar prints"}<input type="file" accept="image/*" multiple data-cpk-file ${busy ? "disabled" : ""} hidden></label>
+      <small class="muted">Os prints passam pela IA do Google para serem lidos. Até 12 por vez.</small></div>
+      ${P.length ? `<h4 class="cpk-h">Armazém · ${P.length} print${P.length > 1 ? "s" : ""}</h4><div class="cpk-pg2">${P.slice().reverse().map(p => { const i = pt ? c.quedas.findIndex(q => q.id === p.q) : -1; return `<div class="cpk-pr"><a href="${esc(/^https:\/\//.test(p.url) ? p.url : "#")}" target="_blank" rel="noopener"><img src="${esc(p.url)}" alt="Print do resultado" loading="lazy"></a><small>${p.st === "ok" ? "✅ Lançado" : "⏳ Falta conferir"}${i >= 0 ? " · " + esc(qName(c, i)) : ""}<br>${pj(c, p.by)}</small><div><button class="btn ghost sm" data-cpk-pread="${p.id}" ${busy ? "disabled" : ""}>${p.st === "ok" ? "Ler de novo" : "Ler"}</button>${p.by === (user && user.id) || isOwner(c) ? `<button class="iconbtn" data-cpk-pdel="${p.id}" aria-label="Apagar print" title="Apagar">🗑️</button>` : ""}</div></div>` }).join("")}</div>` : `<p class="muted cpk-empty">Nenhum print guardado ainda.</p>`}`;
+  }
+  function revHTML(c, r) {
+    const opt = (v, k) => `<option value="">– ignorar –</option>${c.teams.map(t => `<option value="${t.id}" ${v === t.id ? "selected" : ""}>${esc(t.n)}</option>`).join("")}${k ? `<option value="new" ${v === "new" ? "selected" : ""}>➕ Novo participante</option>` : ""}`;
+    const head = `<div class="cpk-rev"><h4 class="cpk-h">🔎 Confira antes de lançar</h4>${r.obs ? `<p class="cpk-warn">⚠️ ${esc(r.obs)}</p>` : ""}`, foot = `<div class="cpk-acts"><button class="btn" data-cpk-rok="${r.id}">✅ Lançar</button><button class="btn ghost" data-cpk-rno="${r.id}">Descartar leitura</button></div></div>`;
+    if (!r.rows.length) return head + `<p class="muted">Não achei resultado neste print.</p><button class="btn ghost" data-cpk-rno="${r.id}">Fechar</button></div>`;
+    if (r.mode === "jogos") return head + `<div class="cpk-ms">${r.rows.map((x, i) => `<div class="cpk-rj"><select data-cpk-re="${r.id}:${i}:a" aria-label="Participante">${opt(x.a)}</select><input class="cpk-n" data-cpk-re="${r.id}:${i}:sa" inputmode="numeric" value="${x.sa ?? ""}"><i>×</i><input class="cpk-n" data-cpk-re="${r.id}:${i}:sb" inputmode="numeric" value="${x.sb ?? ""}"><select data-cpk-re="${r.id}:${i}:b" aria-label="Participante">${opt(x.b)}</select><small class="muted">no print: ${esc(x.na)} × ${esc(x.nb)}</small></div>`).join("")}</div>` + foot;
+    const P = posOf(c).length, qi = c.quedas.findIndex(q => q.id === r.q), old = qi >= 0 && qDone(c.quedas[qi]);
+    return head + `<p class="muted cpk-leg">Vai para: <b>${qi >= 0 ? esc(qName(c, qi)) : esc(qNew(c))}</b>${r.np > 1 && c.cfg.dia ? ` · ${r.np} partidas somadas` : ""}</p><div class="cpk-tw"><div class="cpk-lg" style="grid-template-columns:minmax(112px,1fr) ${P ? "52px " : ""}${c.cfg.rules.map(() => "minmax(50px,76px)").join(" ")} 54px"><span class="h l">Nome no print → participante</span>${P ? `<span class="h">Coloc.</span>` : ""}${c.cfg.rules.map(x => `<span class="h">${esc(x.n)}</span>`).join("")}<span class="h">Pontos</span>
+      ${r.rows.map((x, i) => `<span class="l cpk-who"><small>${esc(x.nm || "?")}</small><select class="${x.t ? "" : "dup"}" data-cpk-re="${r.id}:${i}:t" aria-label="Quem é">${opt(x.t, true)}</select></span>${P ? `<input class="cpk-n" data-cpk-re="${r.id}:${i}:pos" inputmode="numeric" value="${x.pos ?? ""}">` : ""}${c.cfg.rules.map(y => `<input class="cpk-n" data-cpk-re="${r.id}:${i}:v:${y.id}" inputmode="decimal" value="${x.v[y.id] != null ? nf(x.v[y.id]) : ""}">`).join("")}<b>${x.t ? nf(pts(c, x)) : "–"}</b>`).join("")}</div></div>
+      ${old ? `<label class="ck"><input type="checkbox" data-cpk-rsum="${r.id}" ${r.sum ? "checked" : ""}> Somar com o que já está lançado (senão, substitui)</label>` : ""}` + foot;
+  }
+  async function addPrints(files) {
+    const c = cur(); if (!c || S.busy) return; if (!user || !sb) { toast(ERR.login); return }
+    files = files.filter(f => /^image\//.test(f.type)); if (files.length > 12) { toast("Até 12 prints por vez. Peguei os 12 primeiros."); files = files.slice(0, 12) } if (!files.length) return;
+    const cid = c.id, ids = []; let warn = "";
+    for (let i = 0; i < files.length; i++) {
+      S.busy = { cid, t: `Enviando ${i + 1} de ${files.length}…` }; soft();
+      try {
+        const b = await toJpg(files[i]), p = { id: uid(), url: await hmUpload(b), by: user.id, at: Date.now(), st: "novo", q: null }; S.blob[p.id] = b;
+        const k = S.list.find(x => x.id === cid); if (!k) break; k.prints = (k.prints || []).concat(p); touch(k); ids.push(p.id);
+      } catch (e) { warn = /limite/i.test(e.message || "") ? "Seu espaço de fotos está cheio. Apague prints ou posts antigos." : "Não consegui enviar um dos prints." }
+    }
+    S.busy = null; if (warn) toast(warn); soft(); if (ids.length) readPrints(cid, ids);
+  }
+  async function readPrints(cid, ids) {
+    const get = () => S.list.find(x => x.id === cid); let c = get(); if (!c || S.busy) return;
+    const pt = c.fmt === "pontos", sep = pt && sepOf(c), dia = pt && c.cfg.dia, chunks = [];
+    if (sep) ids.forEach(i => chunks.push([i])); else for (let i = 0; i < ids.length; i += 4) chunks.push(ids.slice(i, i + 4));
+    const free = pt ? [S.tgt, ...c.quedas.filter(q => q.id !== S.tgt && !qDone(q)).map(q => q.id)] : [], out = []; let bad = "";
+    for (let n = 0; n < chunks.length; n++) {
+      S.busy = { cid, t: `Lendo ${n + 1} de ${chunks.length}…` }; soft(); c = get(); if (!c) break;
+      try {
+        const images = []; for (const id of chunks[n]) { let b = S.blob[id]; if (!b) { const p = (c.prints || []).find(x => x.id === id); b = S.blob[id] = await (await fetch(p.url)).blob() } images.push({ mime: b.type || "image/jpeg", data: await b64(b) }) }
+        const { data, error } = await sb.functions.invoke("enzola-prints", { body: { mode: pt ? "pontos" : "jogos", game: `${(ESP.find(x => x[0] === c.e) || [])[1] || ""} · ${c.name}`, teams: c.teams.map(t => ({ n: t.n, al: t.al })), rules: pt ? c.cfg.rules.map(r => ({ id: r.id, n: r.n })) : [], images } });
+        if (error) { let k = "falha"; try { k = (await error.context.json()).error || k } catch (e) { } throw { code: k } }
+        const rows = pt ? (data.linhas || []).map(l => {
+          const v = { ...l.v }; c.cfg.rules.forEach(r => { if (isWin(r) && v[r.id] == null && l.pos) v[r.id] = l.pos === 1 ? 1 : 0 });
+          return { nm: l.nome || (l.jog || []).join(", "), jog: l.jog || [], t: whoIs(c, [l.nome, ...(l.jog || [])], l.t), pos: l.pos, v };
+        }) : (data.jogos || []).map(j => ({ ...j, a: whoIs(c, [j.na], j.a), b: whoIs(c, [j.nb], j.b) }));
+        out.push({ pids: chunks[n], rows, obs: data.obs || "" });
+      } catch (e) { bad = ERR[e && e.code] || "Não consegui ler o print agora. Ele ficou guardado: toque em Ler para tentar de novo."; if (["cota", "sem_chave", "limite_dia", "calma"].includes(e && e.code)) break }
+    }
+    S.busy = null; c = get(); if (!c) return;
+    const mk = (o, q) => S.revs.push({ id: uid(), cid, mode: pt ? "pontos" : "jogos", q, np: 1, sum: !!dia, ...o });
+    if (out.length && pt && (dia || !sep)) mk({ ...joinRows(out, dia && sep), np: dia && sep ? out.length : 1 }, S.tgt || "new"); else out.forEach((o, i) => mk(o, pt ? free[i] || "new" : null));
+    if (bad) toast(bad); soft();
+  }
+  /* junta várias leituras: partidas diferentes somam; telas da mesma partida só completam o que faltava */
+  function joinRows(out, soma) {
+    const by = new Map();
+    out.forEach(o => o.rows.forEach(x => {
+      const k = x.t || "?" + nk(x.nm), h = by.get(k); if (!h) { by.set(k, { ...x, v: { ...x.v } }); return }
+      Object.keys(x.v).forEach(i => { if (x.v[i] != null) h.v[i] = h.v[i] == null ? x.v[i] : soma ? h.v[i] + x.v[i] : h.v[i] });
+      if (x.pos != null) h.pos = h.pos == null ? x.pos : Math.min(h.pos, x.pos); if (!h.nm.includes(x.nm)) h.nm += ", " + x.nm; h.jog = [...new Set(h.jog.concat(x.jog))];
+    }));
+    return { pids: out.flatMap(o => o.pids), rows: [...by.values()], obs: [...new Set(out.map(o => o.obs).filter(Boolean))].join(" ") };
+  }
+  function learn(c, id, n) { const t = c.teams.find(x => x.id === id), k = nk(n); if (!t || !k || n.length > 40 || nk(t.n) === k || (t.al || []).some(a => nk(a) === k)) return; t.al = (t.al || []).concat(n).slice(-12) }
+  function applyRev(r) {
+    const c = cur(); if (!c || r.cid !== c.id) return; const had = champion(c); let n = 0, skip = 0;
+    if (r.mode === "pontos") {
+      if (!r.rows.some(x => x.t)) { toast("Escolha quem é cada nome do print."); return }
+      let q = c.quedas.find(x => x.id === r.q); if (!q) { q = { id: uid(), r: {} }; c.quedas.push(q) } r.q = q.id; const add = {};
+      r.rows.forEach(x => {
+        let t = x.t; if (!t) return; if (t === "new") { const nm = (x.nm || "Novo").slice(0, 40), ex = c.teams.find(y => nk(y.n) === nk(nm)); t = ex ? ex.id : uid(); if (!ex) c.teams.push({ id: t, n: nm }) } else learn(c, t, x.jog.length === 1 ? x.jog[0] : x.nm);
+        const e = add[t] = add[t] || { v: {} }; if (x.pos) e.pos = e.pos ? Math.min(e.pos, x.pos) : x.pos; c.cfg.rules.forEach(y => { const v = x.v[y.id]; if (v != null) e.v[y.id] = (e.v[y.id] || 0) + v });
+      });
+      Object.keys(add).forEach(t => { const e = add[t], o = q.r[t]; if (r.sum && has(o)) { Object.keys(o.v || {}).forEach(k => { if (o.v[k] != null) e.v[k] = (e.v[k] || 0) + o.v[k] }); if (o.pos && !e.pos) e.pos = o.pos } q.r[t] = e; n++ }); S.q = q.id;
+    } else {
+      r.rows.forEach(x => {
+        if (!x.a || !x.b || x.a === x.b || x.sa == null || x.sb == null) { skip++; return }
+        const all = (c.matches || []).concat(c.ko ? c.ko.rounds.flat() : [], c.ko && c.ko.third ? [c.ko.third] : []).filter(m => m.a != null && m.b != null && [m.a, m.b].includes(x.a) && [m.a, m.b].includes(x.b) && (m.sa == null || m.sb == null)), m = all.find(m => m.a === x.a) || all[0];
+        if (!m) { skip++; return } const f = m.a !== x.a; m.sa = num(f ? x.sb : x.sa); m.sb = num(f ? x.sa : x.sb); if (m.sa === m.sb && x.pa != null && x.pb != null && "pa" in m) { m.pa = num(f ? x.pb : x.pa); m.pb = num(f ? x.pa : x.pb) }
+        learn(c, x.a, x.na); learn(c, x.b, x.nb); if (c.ko) koSync(c.ko); n++;
+      });
+      if (!n) { toast("Não achei jogo sem placar entre esses participantes."); return } if (c.fmt === "grupos") groupsToKo(c);
+    }
+    (c.prints || []).forEach(p => { if (r.pids.includes(p.id)) { p.st = "ok"; p.q = r.q || null } });
+    S.revs = S.revs.filter(x => x !== r); if (r.mode === "pontos" && !pend(c).length) S.tab = "lancar"; touch(c); render();
+    const ch = champion(c); if (ch && ch !== had) { confetti(); toast(`🏆 ${tn(c, ch)} é o campeão!`) } else toast(`✅ ${n} ${n === 1 ? "resultado lançado" : "resultados lançados"}${skip ? ` · ${skip} ignorado${skip > 1 ? "s" : ""}` : ""}`);
+  }
+  /* lançamento à mão */
+  function setEntry(el) {
+    const c = cur(), q = c && curQ(c); if (!q) return; const [t, k] = el.dataset.cpkEn.split(":"), e = q.r[t] = q.r[t] || { v: {} }, dupes = () => { const m = {}; Object.values(q.r).forEach(x => { if (x.pos && !x.na) m[x.pos] = (m[x.pos] || 0) + 1 }); return Object.values(m).some(x => x > 1) }, d0 = dupes();
+    e.v = e.v || {}; delete e.na; const v = k === "pos" ? (n => n ? Math.max(1, Math.min(200, Math.round(n))) : null)(dec(el.value)) : dec(el.value);
+    if (k === "pos") { if (v == null) delete e.pos; else e.pos = v } else if (v == null) delete e.v[k]; else e.v[k] = v;
+    if (!has(e)) delete q.r[t]; touch(c); el.value = v == null ? "" : nf(v);
+    const b = root.querySelector(`[data-cpk-pp="${t}"]`); if (b) b.textContent = has(e) ? nf(pts(c, e)) : ""; if (d0 !== dupes()) S.later = true;
+  }
+  function csv(c) {
+    const T = tableP(c), q = v => `"${String(v).replace(/^[=+@-]/, "'$&").replace(/"/g, '""')}"`, R = c.cfg.rules, H = ["Participante"]; c.quedas.forEach((x, i) => { if (posOf(c).length) H.push(qName(c, i) + " colocação"); R.forEach(r => H.push(`${qName(c, i)} ${r.n}`)); H.push(qName(c, i) + " pontos") }); H.push("Total");
+    const L = T.map(x => { const o = [q(tn(c, x.id))]; c.quedas.forEach(z => { const e = z.r[x.id], na = e && e.na ? "N/A" : ""; if (posOf(c).length) o.push(na || (e && e.pos) || ""); R.forEach(r => o.push(na || (e && e.v && e.v[r.id] != null ? nf(e.v[r.id]) : ""))); o.push(na || (has(e) ? nf(pts(c, e)) : "")) }); o.push(nf(x.p)); return o.join(";") });
+    pkDownload(new Blob(["\ufeff" + [H.map(q).join(";"), ...L].join("\r\n")], { type: "text/csv;charset=utf-8" }), `${pkSafeName(c.name)}.csv`);
   }
   const inp = (mid, side, v, dis) => `<input class="cpk-sc" inputmode="numeric" pattern="[0-9]*" maxlength="3" data-cpk-sc="${mid}:${side}" value="${v == null ? "" : v}" ${dis ? "disabled" : ""} aria-label="Placar">`;
   function matchRow(c, m) {
@@ -200,30 +491,35 @@
   function podium(c) {
     const ch = champion(c); if (!ch) return "";
     let second = null, third = null;
-    if (c.fmt === "liga") { const t = table(c, c.matches, c.teams.map(x => x.id)); second = t[1] && t[1].id; third = t[2] && t[2].id }
+    if (c.fmt === "pontos") { const t = tableP(c); second = t[1] && t[1].id; third = t[2] && t[2].id }
+    else if (c.fmt === "liga") { const t = table(c, c.matches, c.teams.map(x => x.id)); second = t[1] && t[1].id; third = t[2] && t[2].id }
     else { const f = c.ko.rounds[c.ko.rounds.length - 1][0]; second = koLose(f, c.ko.rounds.length === 1); if (c.ko.third) third = koWin(c.ko.third, false) }
     return `<div class="cpk-champ"><div class="cpk-fx" id="cpk-fx"></div><span class="cpk-cup">🏆</span><small>Campeão</small><b>${esc(tn(c, ch))}</b>
       <div class="cpk-pod">${second ? `<span>🥈 ${esc(tn(c, second))}</span>` : ""}${third ? `<span>🥉 ${esc(tn(c, third))}</span>` : ""}</div></div>`;
   }
   function campHTML(c) {
-    const tabs = c.fmt === "liga" ? [["tabela", "📊 Tabela"], ["jogos", "📅 Jogos"]] : c.fmt === "mata" ? [["chave", "⚔️ Chaveamento"]] : [["grupos", "🧩 Grupos"], ["jogos", "📅 Jogos"], ["chave", "⚔️ Mata-mata"]];
+    const tabs = c.fmt === "pontos" ? [["tabela", "📊 Tabela"], ["lancar", "✏️ Lançar"], ["planilha", "📋 Planilha"]] : c.fmt === "liga" ? [["tabela", "📊 Tabela"], ["jogos", "📅 Jogos"]] : c.fmt === "mata" ? [["chave", "⚔️ Chaveamento"]] : [["grupos", "🧩 Grupos"], ["jogos", "📅 Jogos"], ["chave", "⚔️ Mata-mata"]];
+    tabs.push(["prints", "📸 Prints"]); if (c.fmt !== "mata") tabs.push(["regras", "⚙️ Pontuação"]); tabs.push(["equipe", "🛡️ Moderadores"]);
     if (!tabs.some(t => t[0] === S.tab)) S.tab = tabs[0][0];
     const [d, t] = progress(c);
     let body = "";
-    if (S.tab === "tabela") body = tableHTML(c, c.matches, c.teams.map(x => x.id), 1) + `<p class="muted cpk-leg">P pontos · J jogos · V vitórias${c.cfg.empate ? " · E empates" : ""} · D derrotas · GP gols/pontos feitos · GC sofridos · SG saldo. Desempate: vitórias, saldo e gols feitos.</p>`;
+    if (S.tab === "prints") body = printsHTML(c); else if (S.tab === "regras") body = rulesTab(c); else if (S.tab === "equipe") body = teamHTML(c);
+    else if (S.tab === "planilha") body = sheetHTML(c); else if (S.tab === "lancar") body = launchHTML(c); else if (S.tab === "tabela" && c.fmt === "pontos") body = tabPHTML(c);
+    else if (S.tab === "tabela") body = tableHTML(c, c.matches, c.teams.map(x => x.id), 1) + `<p class="muted cpk-leg">P pontos · J jogos · V vitórias${c.cfg.empate ? " · E empates" : ""} · D derrotas · GP gols/pontos feitos · GC sofridos · SG saldo. Desempate: vitórias, saldo e gols feitos.</p>`;
     else if (S.tab === "jogos") body = gamesHTML(c);
     else if (S.tab === "grupos") body = `<div class="cpk-gs">${gLetters(c).map(l => `<div><p class="cpk-gl">Grupo ${l}</p>${tableHTML(c, c.matches.filter(m => m.st === "g" + l), groupIds(c, l), 2)}</div>`).join("")}</div><p class="muted cpk-leg">Os 2 primeiros de cada grupo (em verde) vão para o mata-mata.</p>`;
     else body = bracketHTML(c);
-    return `<div class="cpk-camp"><div class="cpk-top"><button class="btn ghost sm" data-cpk="home">←</button><span class="cpk-ie">${c.e}</span><div><h3>${esc(c.name)}</h3><small>${FMT[c.fmt][0]} ${FMT[c.fmt][1]} · ${c.teams.length} participantes · ${d}/${t} jogos</small></div></div>
+    return `<div class="cpk-camp"><div class="cpk-top"><button class="btn ghost sm" data-cpk="home">←</button><span class="cpk-ie">${c.e}</span><div><h3>${esc(c.name)}</h3><small>${FMT[c.fmt][0]} ${FMT[c.fmt][1]} · ${c.teams.length} participantes · ${d}/${t} ${c.fmt === "pontos" ? "rodadas" : "jogos"}</small></div></div>
       ${podium(c)}
       <div class="pk-seg">${tabs.map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-cpk-tab="${k}">${n}</button>`).join("")}</div>
       <div class="cpk-body">${body}</div>
-      <div class="cpk-acts"><button class="btn ghost sm" data-cpk="share">📤 Compartilhar</button><button class="btn ghost sm" data-cpk="copy">📋 Copiar texto</button><button class="btn ghost sm" data-cpk="ren">✏️ Renomear</button><button class="btn ghost sm cpk-del" data-cpk="del">🗑️ Apagar</button></div></div>`;
+      <div class="cpk-acts"><button class="btn ghost sm" data-cpk="share">📤 Compartilhar</button><button class="btn ghost sm" data-cpk="copy">📋 Copiar texto</button><button class="btn ghost sm" data-cpk="ren">✏️ Renomear</button>${isOwner(c) ? `<button class="btn ghost sm cpk-del" data-cpk="del">🗑️ Apagar</button>` : ""}</div></div>`;
   }
   function render() {
-    if (!root) return; const c = cur();
+    if (!root) return; S.later = false; const c = cur(), sx = [...root.querySelectorAll(".cpk-tw,.cpk-rds")].map(e => e.scrollLeft);
     if (S.view === "camp" && !c) S.view = "home";
     root.innerHTML = `<div class="cpk">${S.view === "new" ? formHTML() : S.view === "camp" ? campHTML(c) : homeHTML()}</div>`;
+    [...root.querySelectorAll(".cpk-tw,.cpk-rds")].forEach((e, i) => { if (sx[i]) e.scrollLeft = sx[i] });
   }
   function confetti() { const box = $("#cpk-fx"); if (!box) return; for (let i = 0; i < 50; i++) { const s = document.createElement("i"); s.style.left = Math.random() * 100 + "%"; s.style.background = `hsl(${Math.random() * 360},90%,60%)`; s.style.animationDelay = Math.random() * .4 + "s"; box.appendChild(s); setTimeout(() => s.remove(), 2200) } }
 
@@ -258,20 +554,40 @@
   function shareText(c) {
     const ch = champion(c); let t = `${c.e} ${c.name}\n`;
     if (ch) t += `🏆 Campeão: ${tn(c, ch)}\n`;
+    if (c.fmt === "pontos") t += "\n📊 Classificação:\n" + tableP(c).map((r, i) => `${i + 1}. ${tn(c, r.id)} — ${nf(r.p)} pts (${c.cfg.rules.map(x => `${nf(r.r[x.id] || 0)} ${x.n.toLowerCase()}`).join(", ")})`).join("\n") + "\n";
     if (c.fmt === "liga") t += "\n📊 Classificação:\n" + table(c, c.matches, c.teams.map(x => x.id)).map((r, i) => `${i + 1}. ${tn(c, r.id)} — ${r.p} pts (${r.v}V ${r.e}E ${r.d}D, saldo ${r.gp - r.gc})`).join("\n");
     if (c.fmt === "grupos") gLetters(c).forEach(l => { t += `\nGrupo ${l}:\n` + table(c, c.matches.filter(m => m.st === "g" + l), groupIds(c, l)).map((r, i) => `${i + 1}. ${tn(c, r.id)} — ${r.p} pts`).join("\n") + "\n" });
     if (c.ko) c.ko.rounds.forEach((r, i) => { const ls = r.filter(m => m.a != null && m.b != null).map(m => `${tn(c, m.a)} ${m.sa ?? "–"} × ${m.sb ?? "–"} ${tn(c, m.b)}${m.pa != null && m.sa === m.sb ? ` (pên. ${m.pa}×${m.pb})` : ""}`); if (ls.length) t += `\n⚔️ ${rName(c.ko.rounds.length, i)}:\n${ls.join("\n")}\n` });
     return t + "\n(feito no Criador de Campeonato do Jogos Enzola)";
   }
 
-  function mount(el) { root = el; load(); S.view = S.view === "camp" && cur() ? "camp" : "home"; render(); cloud() }
-  function stop() { root = null }
+  function mount(el, sub) {
+    root = el; load(); S.view = S.view === "camp" && cur() ? "camp" : "home"; S.want = sub || ""; if (sub && S.list.some(c => c.id === sub)) { openCamp(sub); S.want = "" }
+    render(); cloud().then(pull); clearInterval(poll); poll = setInterval(() => { if (root && !document.hidden) pull() }, 12000);
+  }
+  function stop() { root = null; clearInterval(poll) }
+  /* mudar a pontuação: no formulário de criação ou no campeonato aberto */
+  function editRules(fn, draw = true) { const n = S.view === "new", c = cur(), o = n ? S.form : c && c.cfg; if (!o) return; fn(o); if (!n) touch(c); if (draw) render() }
   document.addEventListener("click", e => {
     if (!root || !document.body.contains(root)) return; let b;
-    if ((b = e.target.closest("[data-cpk-open]"))) { S.cur = b.dataset.cpkOpen; S.view = "camp"; S.tab = ""; S.rd = 0; const c = cur(); if (c) { const ms = c.matches || []; const nr = ms.find(m => m.sa == null || m.sb == null); if (nr) S.rd = nr.r } return render() }
+    if ((b = e.target.closest("[data-cpk-open]"))) { openCamp(b.dataset.cpkOpen); return render() }
+    if ((b = e.target.closest("[data-cpk-pre]"))) { setCfg(S.form, b.dataset.cpkPre); return render() }
+    if ((b = e.target.closest("[data-cpk-dia]"))) { const d = b.dataset.cpkDia === "1"; return editRules(o => { if (o.dia === d) return; o.dia = d; if (d && /^(queda|rodada|partida)$/i.test(o.unit)) o.unit = "Dia"; else if (!d && /^dia$/i.test(o.unit)) o.unit = "Queda" }) }
+    if (e.target.closest("[data-cpk-radd]")) return editRules(o => o.rules.push({ id: uid(), n: "Critério", v: 1 }));
+    if ((b = e.target.closest("[data-cpk-rdel]"))) { const id = b.dataset.cpkRdel; if (S.view !== "new" && cur().quedas.some(q => Object.values(q.r).some(x => x.v && x.v[id])) && !confirm("Este critério já tem números lançados. Tirar mesmo assim?")) return; return editRules(o => { o.rules = o.rules.filter(r => r.id !== id) }) }
+    if ((b = e.target.closest("[data-cpk-padd]"))) { const k = +b.dataset.cpkPadd; return editRules(o => { if (k > 0) { if (o.pos.length < 60) o.pos.push(0) } else o.pos.pop() }) }
+    if ((b = e.target.closest("[data-cpk-q]"))) { S.q = b.dataset.cpkQ; S.tab = "lancar"; return render() }
+    if ((b = e.target.closest("[data-cpk-na]"))) { const c = cur(), q = curQ(c), t = b.dataset.cpkNa; if (q.r[t] && q.r[t].na) delete q.r[t]; else q.r[t] = { na: 1 }; touch(c); return render() }
+    if ((b = e.target.closest("[data-cpk-tdel]"))) { const c = cur(), id = b.dataset.cpkTdel; if (c.teams.length <= 2) { toast("Precisa de pelo menos 2 participantes."); return } if (!confirm(`Tirar ${tn(c, id)} do campeonato? Os pontos dele somem.`)) return; c.teams = c.teams.filter(t => t.id !== id); c.quedas.forEach(q => { delete q.r[id] }); touch(c); return render() }
+    if ((b = e.target.closest("[data-cpk-madd]"))) { const c = cur(); b.disabled = true; return void setMods(c, (S.meta[c.id] ? S.meta[c.id].mods : []).concat(b.dataset.cpkMadd)) }
+    if ((b = e.target.closest("[data-cpk-mdel]"))) { const c = cur(); return void setMods(c, S.meta[c.id].mods.filter(x => x !== b.dataset.cpkMdel)) }
+    if ((b = e.target.closest("[data-cpk-pread]"))) { const c = cur(), p = c.prints.find(x => x.id === b.dataset.cpkPread); if (!p) return; if (p.st === "ok" && p.q) S.tgt = p.q; return void readPrints(c.id, [p.id]) }
+    if ((b = e.target.closest("[data-cpk-pdel]"))) { const c = cur(), p = c.prints.find(x => x.id === b.dataset.cpkPdel); if (!p || !confirm("Apagar este print? Os pontos já lançados continuam.")) return; c.prints = c.prints.filter(x => x !== p); hmRemoveFile(p.url); touch(c); return render() }
+    if ((b = e.target.closest("[data-cpk-rok]"))) { const r = S.revs.find(x => x.id === b.dataset.cpkRok); if (r) applyRev(r); return }
+    if ((b = e.target.closest("[data-cpk-rno]"))) { S.revs = S.revs.filter(x => x.id !== b.dataset.cpkRno); return render() }
     if ((b = e.target.closest("[data-cpk-tab]"))) { S.tab = b.dataset.cpkTab; return render() }
     if ((b = e.target.closest("[data-cpk-rd]"))) { S.rd = +b.dataset.cpkRd; return render() }
-    if ((b = e.target.closest("[data-cpk-e]"))) { S.form.e = b.dataset.cpkE; return render() }
+    if ((b = e.target.closest("[data-cpk-e]"))) { S.form.e = b.dataset.cpkE; if (S.form.e === "🔥" && S.form.fmt !== "pontos") { S.form.fmt = "pontos"; setCfg(S.form, "ffdia") } return render() }
     if ((b = e.target.closest("[data-cpk-fmt]"))) { S.form.fmt = b.dataset.cpkFmt; return render() }
     if ((b = e.target.closest("[data-cpk-fr]"))) { const n = b.dataset.cpkFr, L = S.form.names.split("\n").map(s => s.trim()).filter(Boolean); if (!L.some(x => x.toLowerCase() === n.toLowerCase())) L.push(n); S.form.names = L.join("\n"); b.disabled = true; const ta = $("#cpk-names"); if (ta) ta.value = S.form.names; const cn = $("#cpk-n"); if (cn) cn.textContent = L.length; return }
     if ((b = e.target.closest("[data-cpk]"))) {
@@ -282,14 +598,36 @@
       else if (a === "copy" && c) { const t = shareText(c); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("📋 Texto copiado!"), () => toast("Não consegui copiar.")) }
       else if (a === "share" && c) { const t = shareText(c); if (navigator.share) navigator.share({ title: c.name, text: t }).catch(() => { }); else window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener") }
       else if (a === "ren" && c) { const n = prompt("Novo nome do campeonato:", c.name); if (n && n.trim()) { c.name = n.trim().slice(0, 60); touch(c); render() } }
-      else if (a === "del" && c) { if (!confirm(`Apagar "${c.name}"? Não dá para desfazer.`)) return; S.list = S.list.filter(x => x.id !== c.id); S.view = "home"; save(); render() }
+      else if (a === "del" && c) { if (!confirm(`Apagar "${c.name}"? Não dá para desfazer.`)) return; const go = () => { S.list = S.list.filter(x => x.id !== c.id); delete S.meta[c.id]; S.view = "home"; save(); render() }; if (!S.meta[c.id]) go(); else sb.from("camps").delete().eq("id", c.id).then(({ error }) => error ? toast("Não consegui apagar agora.") : go()) }
+      else if (a === "fim" && c) { c.fim = !c.fim; touch(c); render(); const ch = champion(c); if (ch) { confetti(); toast(`🏆 ${tn(c, ch)} é o campeão!`) } }
+      else if (a === "csv" && c) csv(c);
+      else if (a === "qadd" && c) { if (c.quedas.length >= 120) return; const q = { id: uid(), r: {} }; c.quedas.push(q); S.q = q.id; touch(c); render() }
+      else if (a === "qna" && c) { const q = curQ(c); c.teams.forEach(t => { if (!has(q.r[t.id])) q.r[t.id] = { na: 1 } }); touch(c); render() }
+      else if (a === "qdel" && c) { const q = curQ(c); if (qDone(q) && !confirm("Apagar esta rodada e os pontos dela?")) return; c.quedas = c.quedas.filter(x => x !== q); S.q = ""; touch(c); render() }
+      else if (a === "tadd" && c) { if (c.teams.length >= 64) return; const n = (prompt("Nome do participante:") || "").trim().slice(0, 40); if (!n) return; if (c.teams.some(t => t.n.toLowerCase() === n.toLowerCase())) { toast("Já tem alguém com esse nome."); return } c.teams.push({ id: uid(), n }); touch(c); render() }
+      else if (a === "leave" && c) { if (!confirm(`Sair da moderação de "${c.name}"?`)) return; sb.rpc("camp_leave", { p_id: c.id }).then(({ error }) => { if (error) { toast("Não consegui sair agora."); return } drop(c.id); S.view = "home"; render() }) }
     }
   });
   document.addEventListener("change", e => {
     if (!root || !document.body.contains(root)) return; const t = e.target;
     if (t.matches("[data-cpk-sc]")) return setScore(t);
+    const D = t.dataset, c = cur();
+    if (D.cpkEn) return setEntry(t);
+    if (D.cpkPt) { const i = +D.cpkPt, v = dec(t.value) ?? 0; t.value = nf(v); if (S.view === "new") S.form.pts[i] = v; else if (c) { c.cfg.pts[i] = v; touch(c) } return }
+    if (D.cpkRn) return editRules(o => { const r = o.rules.find(x => x.id === D.cpkRn); if (r) r.n = t.value = t.value.trim().slice(0, 24) || r.n }, false);
+    if (D.cpkRv) return editRules(o => { const r = o.rules.find(x => x.id === D.cpkRv); if (r) { r.v = dec(t.value) ?? 0; t.value = nf(r.v) } }, false);
+    if (D.cpkPos) return editRules(o => { const v = dec(t.value) ?? 0; o.pos[+D.cpkPos] = v; t.value = nf(v) }, false);
+    if ("cpkUnit" in D) return editRules(o => { o.unit = t.value = t.value.trim().slice(0, 14) || o.unit }, false);
+    if ("cpkQn" in D && c) { const q = curQ(c), v = t.value.trim().slice(0, 18); if (v) q.n = v; else delete q.n; touch(c); S.later = true; return }
+    if (D.cpkTn && c) { const x = c.teams.find(y => y.id === D.cpkTn), v = t.value.trim().slice(0, 40); if (x && v) { x.n = v; touch(c) } else if (x) t.value = x.n; return }
+    if ("cpkTgt" in D) { S.tgt = t.value; return }
+    if ("cpkSep" in D) { S.sep = t.checked; return }
+    if ("cpkFile" in D) { const f = [...t.files]; t.value = ""; t.blur(); return void addPrints(f) }
+    if (D.cpkRsum) { const r = S.revs.find(x => x.id === D.cpkRsum); if (r) r.sum = t.checked; return }
+    if (D.cpkRe) { const [id, i, k, rid] = D.cpkRe.split(":"), r = S.revs.find(x => x.id === id), x = r && r.rows[+i]; if (!x) return; if (k === "v") x.v[rid] = dec(t.value); else if (["pos", "sa", "sb"].includes(k)) x[k] = num(t.value) || (k === "pos" ? null : num(t.value)); else x[k] = t.value; S.later = true; if (t.tagName === "SELECT") { t.blur(); render() } return }
+    if (t.id === "cpk-nq") { S.form.nq = Math.max(1, Math.min(60, Math.round(+t.value) || 1)); t.value = S.form.nq; return }
     if (!S.form) return;
-    if (t.id === "cpk-ida") S.form.ida = t.checked; else if (t.id === "cpk-emp") S.form.empate = t.checked; else if (t.id === "cpk-3") S.form.terceiro = t.checked; else if (t.id === "cpk-shuf") S.form.shuffle = t.checked; else if (t.id === "cpk-ng") S.form.ng = +t.value;
+    if (t.id === "cpk-ida") S.form.ida = t.checked; else if (t.id === "cpk-emp") { S.form.empate = t.checked; render() } else if (t.id === "cpk-3") S.form.terceiro = t.checked; else if (t.id === "cpk-shuf") S.form.shuffle = t.checked; else if (t.id === "cpk-ng") S.form.ng = +t.value;
   });
   document.addEventListener("input", e => {
     if (!root || !document.body.contains(root)) return; const t = e.target;
@@ -298,6 +636,8 @@
     if (t.id === "cpk-name") S.form.name = t.value;
     else if (t.id === "cpk-names") { S.form.names = t.value; const cn = $("#cpk-n"); if (cn) cn.textContent = t.value.split(/\n|;/).map(s => s.trim()).filter(Boolean).length }
   });
-  document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches && e.target.matches("[data-cpk-sc]")) { e.target.dataset.go = 1; e.target.blur() } });
+  document.addEventListener("focusout", () => { if (S.later) setTimeout(() => { if (S.later) soft() }, 0) });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter" && root && e.target.matches && e.target.matches("[data-cpk-en]")) { const a = [...root.querySelectorAll("[data-cpk-en]:not(:disabled)")], n = a[a.indexOf(e.target) + 1]; if (n) { n.focus(); n.select() } else e.target.blur(); return } if (e.key === "Enter" && e.target.matches && e.target.matches("[data-cpk-sc]")) { e.target.dataset.go = 1; e.target.blur() } });
   PK.camp = { mount, stop };
 })();
