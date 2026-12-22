@@ -98,7 +98,7 @@
       conquista: `<div class="acv-erow"><label class="acv-em">Ícone<input name="e" maxlength="4" value="${e(m.e || "🏆")}"></label><label>Conquista<input name="title" maxlength="100" required value="${v("title")}" placeholder="Ex.: passei no vestibular"></label></div><div class="acv-erow"><label>Quando<input name="data" type="date" value="${e(m.data || "")}"></label></div><div class="acv-emos">${["🏆", "🥇", "🎓", "📜", "⚽", "🎮", "🎸", "💪", "🚗", "✈️", "💼", "❤️"].map(x => `<button type="button" data-acv-emo="${x}">${x}</button>`).join("")}</div><label>Conte mais<textarea name="body" maxlength="1000" rows="3">${v("body")}</textarea></label>`,
     };
     const up = ["foto", "arte", "desenho", "projeto", "video"].includes(kind);
-    modalShell(`<form class="acv-form" data-acv-form><h2>${x.e} ${r ? "Editar" : "Nova"} ${x.n.toLowerCase()}</h2>
+    modalShell(`<form class="acv-form" data-acv-form><h2>${x.e} ${r ? "Editar" : ["video", "desenho", "projeto", "link", "texto"].includes(kind) ? "Novo" : "Nova"} ${x.n.toLowerCase()}</h2>
       ${up ? `<div class="acv-up" id="acv-up"></div><button type="button" class="btn ghost sm" data-acv-file>${kind === "video" ? "🎬 Escolher vídeo (até 60 s)" : kind === "projeto" ? "🖼️ Imagem de capa" : "🖼️ Escolher imagens (até 8)"}</button>${needImg ? `<small class="muted"> obrigatório</small>` : ""}` : ""}
       ${fields[kind]}<div class="pl-row"><button class="btn" type="submit">${r ? "Salvar" : "Adicionar ao acervo"}</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
       <p class="muted acv-note">Quem vê: você, seus amigos e, se o seu perfil for público, qualquer pessoa com o link. Só poste o que é seu ou que você tem direito de mostrar.</p></form>`);
@@ -143,7 +143,7 @@
       if (F.id) { const { error } = await sb.from("acervo").update(row).eq("id", F.id); if (error) throw error; Object.assign(S.rows.find(r => r.id === F.id) || {}, row); F.old.filter(u => !F.media.includes(u)).forEach(u => typeof hmRemoveFile === "function" && hmRemoveFile(u)) }
       else { const { data, error } = await sb.from("acervo").insert(row).select().single(); if (error) throw error; S.rows.unshift(data); S.rows.sort((a, b) => (b.pinned - a.pinned) || 0) }
       closeModal(); draw(); toast(F.id ? "Salvo." : "Adicionado ao seu acervo! ✨"); F = null;
-    } catch (x) { toast(/relation|schema cache|does not exist/i.test(x.message || "") ? "Falta rodar o SQL do acervo no Supabase." : "Não consegui salvar. Tente de novo.") }
+    } catch (x) { toast(/schema cache|does not exist/i.test(x.message || "") ? "Falta rodar o SQL do acervo no Supabase." : "Não consegui salvar. Tente de novo.") }
     S.busy = false;
   }
 
