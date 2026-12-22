@@ -6,14 +6,14 @@
    Salvo no aparelho e na conta (tabela game_saves, jogo "camp"). */
 (function () {
   const ESP = [["🔥", "Free Fire"], ["⚽", "Futebol"], ["🏀", "Basquete"], ["🏐", "Vôlei"], ["🎮", "Videogame"], ["♟️", "Xadrez"], ["🏓", "Ping-pong"], ["🃏", "Truco"], ["🏆", "Outro"]];
-  const FMT = { liga: ["📋", "Pontos corridos", "Todo mundo joga contra todo mundo. Campeão é quem fizer mais pontos."], mata: ["⚔️", "Mata-mata", "Perdeu, tá fora. Chaveamento até a grande final."], grupos: ["🧩", "Grupos + mata-mata", "Fase de grupos estilo Copa, e os 2 melhores de cada grupo vão para o mata-mata."], pontos: ["🎯", "Pontuação personalizada", "Free Fire, corrida, gincana… Você escolhe quanto vale cada kill, booyah ou colocação."] };
+  const FMT = { liga: ["📋", "Pontos corridos", "Todo mundo joga contra todo mundo. Campeão é quem fizer mais pontos."], mata: ["⚔️", "Mata-mata", "Perdeu, tá fora. Chaveamento até a grande final."], grupos: ["🧩", "Grupos + mata-mata", "Fase de grupos estilo Copa, e os 2 melhores de cada grupo vão para o mata-mata."], pontos: ["🎯", "Pontuação personalizada", "Para qualquer jogo: você cria o que vale ponto (kill, vitória, gol, tempo, colocação…) e quanto vale."] };
   /* modelos de pontuação: dia = cada rodada é um dia inteiro (várias partidas somadas) */
   const PRE = {
-    ffdia: ["🔥 Kills + Booyahs por dia", { dia: true, unit: "Dia", pos: [], rules: [["Kills", 1], ["Booyahs", 10]] }],
-    ffq: ["🔥 Free Fire por queda (colocação + kills)", { dia: false, unit: "Queda", pos: [12, 9, 8, 7, 6, 5, 4, 3, 2, 1], rules: [["Kills", 1]] }],
+    zero: ["✏️ Do meu jeito", { dia: false, unit: "Rodada", pos: [], rules: [["Pontos", 1]] }],
+    ffdia: ["📅 Kills + vitórias por dia", { dia: true, unit: "Dia", pos: [], rules: [["Kills", 1], ["Vitórias", 10]] }],
+    ffq: ["🎮 Battle royale por partida (colocação + kills)", { dia: false, unit: "Partida", pos: [12, 9, 8, 7, 6, 5, 4, 3, 2, 1], rules: [["Kills", 1]] }],
     corrida: ["🏁 Corrida", { dia: false, unit: "Corrida", pos: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], rules: [["Volta mais rápida", 1]] }],
-    ginc: ["🎪 Gincana", { dia: false, unit: "Prova", pos: [5, 3, 1], rules: [["Ponto extra", 1], ["Penalidade", -1]] }],
-    zero: ["✏️ Do zero", { dia: false, unit: "Rodada", pos: [], rules: [["Pontos", 1]] }]
+    ginc: ["🎪 Gincana", { dia: false, unit: "Prova", pos: [5, 3, 1], rules: [["Ponto extra", 1], ["Penalidade", -1]] }]
   };
   const KEY = () => "pk-camp:" + (user ? user.id : "x");
   const S = { list: [], cur: null, tab: "", rd: 0, view: "home", form: null, ts: 0, meta: {}, q: "", revs: [], busy: null, blob: {}, sep: null, tgt: "", want: "", later: false };
@@ -27,7 +27,7 @@
   const dec = v => { if (v === "" || v == null) return null; const n = Number(String(v).replace(",", ".")); return Number.isFinite(n) ? Math.max(-99999, Math.min(99999, Math.round(n * 100) / 100)) : null };
   const nf = n => String(Math.round(n * 100) / 100).replace(".", ",");
   const clone = o => JSON.parse(JSON.stringify(o));
-  const setCfg = (o, k) => { const p = PRE[k][1]; o.pre = k; o.dia = p.dia; o.unit = p.unit; o.pos = p.pos.slice(); o.rules = p.rules.map(([n, v]) => ({ id: uid(), n, v })) };
+  const setCfg = (o, k) => { const p = PRE[k][1]; o.pre = k; o.dia = p.dia; o.unit = p.unit; o.pos = p.pos.slice(); const ff = o.e === "🔥"; if (ff && o.unit === "Partida") o.unit = "Queda"; o.rules = p.rules.map(([n, v]) => ({ id: uid(), n: ff && n === "Vitórias" ? "Booyahs" : n, v })) };
 
   /* ---------- salvar ---------- */
   function load() { try { const o = JSON.parse(localStorage.getItem(KEY()) || "null"); if (o && Array.isArray(o.list)) { S.list = o.list; S.ts = o.ts || 0; S.meta = o.meta || {} } else { S.list = []; S.meta = {} } } catch (e) { } }
@@ -238,7 +238,7 @@
   }
 
   /* ---------- criar ---------- */
-  function newForm() { S.form = { name: "", e: "⚽", fmt: "liga", names: "", ida: false, empate: true, terceiro: true, shuffle: true, ng: 0, pts: [3, 1, 0], nq: 1 }; setCfg(S.form, "ffdia"); S.view = "new" }
+  function newForm() { S.form = { name: "", e: "⚽", fmt: "liga", names: "", ida: false, empate: true, terceiro: true, shuffle: true, ng: 0, pts: [3, 1, 0], nq: 1, game: "" }; setCfg(S.form, "zero"); S.view = "new" }
   function create() {
     const f = S.form, names = f.names.split(/\n|;/).map(s => s.trim().slice(0, 40)).filter(Boolean).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
     const min = f.fmt === "grupos" ? 6 : f.fmt === "pontos" ? 2 : 3;
@@ -249,7 +249,7 @@
     const teams = (f.shuffle && f.fmt !== "pontos" ? shuf(names) : names).map(n => ({ id: uid(), n }));
     const ids = teams.map(t => t.id);
     const c = { id: uid(), name: (f.name.trim() || `Campeonato de ${ESP.find(x => x[0] === f.e)[1]}`).slice(0, 60), e: f.e, fmt: f.fmt, teams, cfg: { ida: f.ida, empate: f.fmt === "mata" ? false : f.empate, pts: f.pts.slice(), terceiro: f.terceiro }, matches: [], ko: null, created: Date.now(), upd: Date.now() };
-    if (f.fmt === "pontos") { c.cfg = { dia: f.dia, unit: f.unit, pos: f.pos, rules: f.rules }; c.quedas = Array.from({ length: Math.max(1, Math.min(60, f.nq || 1)) }, () => ({ id: uid(), r: {} })); c.prints = [] }
+    if (f.fmt === "pontos") { c.cfg = { dia: f.dia, unit: f.unit, pos: f.pos, rules: f.rules }; c.quedas = Array.from({ length: Math.max(1, Math.min(60, f.nq || 1)) }, () => ({ id: uid(), r: {} })); c.prints = []; if (f.game.trim() && f.e !== "🔥") c.game = f.game.trim().slice(0, 40) }
     else if (f.fmt === "liga") c.matches = roundRobin(ids, f.ida, "liga");
     else if (f.fmt === "mata") { c.ko = koBuild(ids, f.terceiro); koSync(c.ko) }
     else {
@@ -264,7 +264,7 @@
 
   /* ---------- telas ---------- */
   function homeHTML() {
-    return `<div class="cpk-home"><div class="cpk-hero"><span>🏆</span><div><h3>Criador de Campeonato</h3><p class="muted">Do racha ao campeonato de Free Fire: escolha quanto vale cada coisa, chame moderadores e mande o print do resultado. Os placares ficam salvos na sua conta.</p></div></div>
+    return `<div class="cpk-home"><div class="cpk-hero"><span>🏆</span><div><h3>Criador de Campeonato</h3><p class="muted">Do racha ao battle royale, de qualquer jogo: escolha quanto vale cada coisa, chame moderadores e mande o print do resultado. Os placares ficam salvos na sua conta.</p></div></div>
       <button class="btn cpk-new" data-cpk="new">➕ Novo campeonato</button>
       ${S.list.length ? `<div class="cpk-list">${S.list.map(c => { const [d, t] = progress(c), ch = champion(c); return `<button class="cpk-item" data-cpk-open="${c.id}"><span class="cpk-ie">${c.e}</span><div><b>${esc(c.name)}</b><small>${FMT[c.fmt][0]} ${FMT[c.fmt][1]} · ${c.teams.length} participantes</small>${S.meta[c.id] ? `<small class="cpk-tag">🛡️ ${isOwner(c) ? `${S.meta[c.id].mods.length} moderador${S.meta[c.id].mods.length === 1 ? "" : "es"}` : "Você é moderador"}</small>` : ""}${ch ? `<em>🏆 Campeão: ${esc(tn(c, ch))}</em>` : `<i class="cpk-pg"><b style="width:${t ? d / t * 100 : 0}%"></b></i><small>${d} de ${t} ${c.fmt === "pontos" ? "rodadas lançadas" : "jogos"}</small>`}</div></button>` }).join("")}</div>` : `<p class="muted cpk-empty">Nenhum campeonato ainda. Crie o primeiro! ⚽🎮</p>`}</div>`;
   }
@@ -277,7 +277,7 @@
       <div class="cpk-f"><span>Formato</span><div class="cpk-fmts">${Object.keys(FMT).map(k => `<button class="cpk-fmt" data-cpk-fmt="${k}" aria-pressed="${f.fmt === k}"><span>${FMT[k][0]}</span><b>${FMT[k][1]}</b><small>${FMT[k][2]}</small></button>`).join("")}</div></div>
       <label class="cpk-f"><span>Participantes (um por linha) · <b id="cpk-n">${n}</b></span><textarea id="cpk-names" rows="7" placeholder="Times ou jogadores&#10;Ex.:&#10;Flamenguinho&#10;Os Hipopótamos&#10;Enzola FC">${esc(f.names)}</textarea></label>
       ${friends.length ? `<div class="cpk-f"><span>Adicionar amigos</span><div class="cpk-chips">${friends.slice(0, 30).map(nm => `<button data-cpk-fr="${esc(nm)}">+ ${esc(nm)}</button>`).join("")}</div></div>` : ""}
-      ${f.fmt === "pontos" ? `<div class="cpk-f"><span>Modelo de pontuação</span><div class="cpk-chips">${Object.keys(PRE).map(k => `<button data-cpk-pre="${k}" aria-pressed="${f.pre === k}">${PRE[k][0]}</button>`).join("")}</div></div>${rulesHTML(f)}
+      ${f.fmt === "pontos" ? `${f.e === "🔥" ? "" : `<label class="cpk-f"><span>Qual jogo ou disputa? (opcional)</span><input id="cpk-game" maxlength="40" value="${esc(f.game)}" placeholder="Fortnite, Valorant, Mario Kart, pesca, leitura…"></label>`}<div class="cpk-f"><span>Comece por um modelo (depois mude o que quiser)</span><div class="cpk-chips">${Object.keys(PRE).map(k => `<button data-cpk-pre="${k}" aria-pressed="${f.pre === k}">${PRE[k][0]}</button>`).join("")}</div></div>${rulesHTML(f)}
       <label class="cpk-f cpk-short"><span>Quantas rodadas já criar (dá para adicionar depois)</span><input type="number" id="cpk-nq" min="1" max="60" value="${f.nq}"></label>` : ""}
       ${f.fmt === "liga" || f.fmt === "grupos" ? ptsHTML(f.pts, f.empate) : ""}
       ${f.fmt === "pontos" ? "" : `<div class="cpk-opts">
@@ -291,7 +291,7 @@
   const ptsHTML = (p, emp) => `<div class="cpk-f"><span>Quanto vale cada resultado</span><div class="cpk-pts">${[["Vitória", 0], ["Empate", 1], ["Derrota", 2]].filter(x => emp || x[1] !== 1).map(([n, i]) => `<label>${n}<input class="cpk-n" inputmode="text" data-cpk-pt="${i}" value="${nf(p[i] || 0)}"></label>`).join("")}</div></div>`;
   /* editor da pontuação (serve para criar e para mudar depois) */
   function rulesHTML(o) {
-    return `<div class="cpk-rules"><div class="cpk-f"><span>Cada rodada é</span><div class="cpk-chips"><button data-cpk-dia="0" aria-pressed="${!o.dia}">🎮 Uma partida</button><button data-cpk-dia="1" aria-pressed="${!!o.dia}">📅 Um dia inteiro</button></div><small class="muted">${o.dia ? "Você lança o total da pessoa no dia (ex.: 23 kills e 2 booyahs)." : "Você lança cada partida separada, com a colocação de cada um."}</small></div>
+    return `<div class="cpk-rules"><div class="cpk-f"><span>Cada rodada é</span><div class="cpk-chips"><button data-cpk-dia="0" aria-pressed="${!o.dia}">🎮 Uma partida</button><button data-cpk-dia="1" aria-pressed="${!!o.dia}">📅 Um dia inteiro</button></div><small class="muted">${o.dia ? "Você lança o total da pessoa no dia (ex.: 23 kills e 2 vitórias)." : "Você lança cada partida separada, com a colocação de cada um."}</small></div>
       <label class="cpk-f cpk-short"><span>Nome da rodada</span><input data-cpk-unit maxlength="14" value="${esc(o.unit)}" placeholder="Dia, Queda, Prova…"></label>
       <div class="cpk-f"><span>O que vale ponto</span>${o.rules.map(r => `<div class="cpk-rule"><input data-cpk-rn="${r.id}" maxlength="24" value="${esc(r.n)}" aria-label="Nome do critério"><i>vale</i><input class="cpk-n" data-cpk-rv="${r.id}" inputmode="text" value="${nf(r.v)}" aria-label="Pontos"><i>pts cada</i><button class="iconbtn" data-cpk-rdel="${r.id}" aria-label="Tirar critério" title="Tirar">✖</button></div>`).join("")}
         ${o.rules.length < 8 ? `<button class="btn ghost sm" data-cpk-radd>➕ Outro critério</button>` : ""}<small class="muted">Pode ser negativo (penalidade) e quebrado (0,5).</small></div>
@@ -303,7 +303,7 @@
   function tabPHTML(c) {
     const t = tableP(c), R = c.cfg.rules, pos = posOf(c).length;
     return `<div class="cpk-tw"><table class="cpk-tb"><thead><tr><th>#</th><th class="l">Participante</th><th>Pontos</th>${pos ? "<th>🏆 1º</th>" : ""}${R.map(r => `<th>${esc(r.n)}</th>`).join("")}<th>Jogou</th><th>Média</th></tr></thead><tbody>${t.map((x, i) => `<tr class="${i === 0 && x.j ? "q" : ""}"><td>${i + 1}</td><td class="l">${esc(tn(c, x.id))}</td><td><b>${nf(x.p)}</b></td>${pos ? `<td>${x.w}</td>` : ""}${R.map(r => `<td>${nf(x.r[r.id] || 0)}</td>`).join("")}<td>${x.j}${x.na ? ` <small class="muted">(${x.na} N/A)</small>` : ""}</td><td>${x.j ? nf(x.p / x.j) : "–"}</td></tr>`).join("")}</tbody></table></div>
-      <p class="muted cpk-leg">${[...(pos ? [`1º lugar = ${nf(posOf(c)[0])} pts`] : []), ...R.map(r => `${esc(r.n)} = ${nf(r.v)} pts cada`)].join(" · ")}. N/A não conta na média. Desempate: ${pos ? "primeiros lugares, depois " : R.some(isWin) ? "booyahs, depois " : ""}${R[0] ? esc(R[0].n.toLowerCase()) : "nome"}.</p>
+      <p class="muted cpk-leg">${[...(pos ? [`1º lugar = ${nf(posOf(c)[0])} pts`] : []), ...R.map(r => `${esc(r.n)} = ${nf(r.v)} pts cada`)].join(" · ")}. N/A não conta na média. Desempate: ${pos ? "primeiros lugares, depois " : R.some(isWin) ? "vitórias, depois " : ""}${R[0] ? esc(R[0].n.toLowerCase()) : "nome"}.</p>
       ${c.quedas.some(qDone) ? `<button class="btn ${c.fim ? "ghost" : ""}" data-cpk="fim">${c.fim ? "↩ Reabrir campeonato" : "🏁 Encerrar e coroar o campeão"}</button>` : ""}`;
   }
   function sheetHTML(c) {
@@ -392,7 +392,7 @@
       S.busy = { cid, t: `Lendo ${n + 1} de ${chunks.length}…` }; soft(); c = get(); if (!c) break;
       try {
         const images = []; for (const id of chunks[n]) { let b = S.blob[id]; if (!b) { const p = (c.prints || []).find(x => x.id === id); b = S.blob[id] = await (await fetch(p.url)).blob() } images.push({ mime: b.type || "image/jpeg", data: await b64(b) }) }
-        const { data, error } = await sb.functions.invoke("enzola-prints", { body: { mode: pt ? "pontos" : "jogos", game: `${(ESP.find(x => x[0] === c.e) || [])[1] || ""} · ${c.name}`, teams: c.teams.map(t => ({ n: t.n, al: t.al })), rules: pt ? c.cfg.rules.map(r => ({ id: r.id, n: r.n })) : [], images } });
+        const { data, error } = await sb.functions.invoke("enzola-prints", { body: { mode: pt ? "pontos" : "jogos", game: `${c.game || (ESP.find(x => x[0] === c.e) || [])[1] || ""} · ${c.name}`, teams: c.teams.map(t => ({ n: t.n, al: t.al })), rules: pt ? c.cfg.rules.map(r => ({ id: r.id, n: r.n })) : [], images } });
         if (error) { let k = "falha"; try { k = (await error.context.json()).error || k } catch (e) { } throw { code: k } }
         const rows = pt ? (data.linhas || []).map(l => {
           const v = { ...l.v }; c.cfg.rules.forEach(r => { if (isWin(r) && v[r.id] == null && l.pos) v[r.id] = l.pos === 1 ? 1 : 0 });
@@ -509,7 +509,7 @@
     else if (S.tab === "jogos") body = gamesHTML(c);
     else if (S.tab === "grupos") body = `<div class="cpk-gs">${gLetters(c).map(l => `<div><p class="cpk-gl">Grupo ${l}</p>${tableHTML(c, c.matches.filter(m => m.st === "g" + l), groupIds(c, l), 2)}</div>`).join("")}</div><p class="muted cpk-leg">Os 2 primeiros de cada grupo (em verde) vão para o mata-mata.</p>`;
     else body = bracketHTML(c);
-    return `<div class="cpk-camp"><div class="cpk-top"><button class="btn ghost sm" data-cpk="home">←</button><span class="cpk-ie">${c.e}</span><div><h3>${esc(c.name)}</h3><small>${FMT[c.fmt][0]} ${FMT[c.fmt][1]} · ${c.teams.length} participantes · ${d}/${t} ${c.fmt === "pontos" ? "rodadas" : "jogos"}</small></div></div>
+    return `<div class="cpk-camp"><div class="cpk-top"><button class="btn ghost sm" data-cpk="home">←</button><span class="cpk-ie">${c.e}</span><div><h3>${esc(c.name)}</h3><small>${c.game ? `🎮 ${esc(c.game)}` : `${FMT[c.fmt][0]} ${FMT[c.fmt][1]}`} · ${c.teams.length} participantes · ${d}/${t} ${c.fmt === "pontos" ? "rodadas" : "jogos"}</small></div></div>
       ${podium(c)}
       <div class="pk-seg">${tabs.map(([k, n]) => `<button class="${S.tab === k ? "on" : ""}" data-cpk-tab="${k}">${n}</button>`).join("")}</div>
       <div class="cpk-body">${body}</div>
@@ -587,7 +587,7 @@
     if ((b = e.target.closest("[data-cpk-rno]"))) { S.revs = S.revs.filter(x => x.id !== b.dataset.cpkRno); return render() }
     if ((b = e.target.closest("[data-cpk-tab]"))) { S.tab = b.dataset.cpkTab; return render() }
     if ((b = e.target.closest("[data-cpk-rd]"))) { S.rd = +b.dataset.cpkRd; return render() }
-    if ((b = e.target.closest("[data-cpk-e]"))) { S.form.e = b.dataset.cpkE; if (S.form.e === "🔥" && S.form.fmt !== "pontos") { S.form.fmt = "pontos"; setCfg(S.form, "ffdia") } return render() }
+    if ((b = e.target.closest("[data-cpk-e]"))) { S.form.e = b.dataset.cpkE; if (S.form.e === "🔥") { S.form.fmt = "pontos"; setCfg(S.form, S.form.pre === "zero" ? "ffdia" : S.form.pre) } return render() }
     if ((b = e.target.closest("[data-cpk-fmt]"))) { S.form.fmt = b.dataset.cpkFmt; return render() }
     if ((b = e.target.closest("[data-cpk-fr]"))) { const n = b.dataset.cpkFr, L = S.form.names.split("\n").map(s => s.trim()).filter(Boolean); if (!L.some(x => x.toLowerCase() === n.toLowerCase())) L.push(n); S.form.names = L.join("\n"); b.disabled = true; const ta = $("#cpk-names"); if (ta) ta.value = S.form.names; const cn = $("#cpk-n"); if (cn) cn.textContent = L.length; return }
     if ((b = e.target.closest("[data-cpk]"))) {
@@ -633,7 +633,7 @@
     if (!root || !document.body.contains(root)) return; const t = e.target;
     if (t.matches("[data-cpk-sc]")) { const v = t.value.replace(/\D/g, "").slice(0, 3); if (v !== t.value) t.value = v; return }
     if (!S.form) return;
-    if (t.id === "cpk-name") S.form.name = t.value;
+    if (t.id === "cpk-name") S.form.name = t.value; else if (t.id === "cpk-game") S.form.game = t.value;
     else if (t.id === "cpk-names") { S.form.names = t.value; const cn = $("#cpk-n"); if (cn) cn.textContent = t.value.split(/\n|;/).map(s => s.trim()).filter(Boolean).length }
   });
   document.addEventListener("focusout", () => { if (S.later) setTimeout(() => { if (S.later) soft() }, 0) });

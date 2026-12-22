@@ -16,7 +16,7 @@ const PK_TOOLS = [
   { id: "pc", e: "🖥️", n: "Montador de PC", d: "Monte seu PC peça por peça: preço, compatibilidade, FPS nos jogos e montagem passo a passo.", c1: "#06b6d4", c2: "#1e3a8a" },
   { id: "tierlist", e: "🥇", n: "Criador de Tier List", d: "Tier list de qualquer coisa, com modelos prontos, fotos, temas e imagem para postar.", c1: "#f43f5e", c2: "#f59e0b" },
   { id: "testes", e: "🧪", n: "Testes", d: "Quizzes de personalidade (qual personagem do Enzola, de videogame, qual figura histórica, que gamer você é…) e avaliações de triagem.", c1: "#0ea5e9", c2: "#a855f7" },
-  { id: "camp", e: "🏆", n: "Criador de Campeonato", d: "Free Fire com pontos por kill e booyah, mata-mata, grupos e pontos corridos, com moderadores e leitura de prints.", c1: "#eab308", c2: "#15803d" },
+  { id: "camp", e: "🏆", n: "Criador de Campeonato", d: "De qualquer jogo: pontuação do seu jeito, mata-mata, grupos ou pontos corridos, com moderadores e leitura de prints.", c1: "#eab308", c2: "#15803d" },
   { id: "sorteio", e: "🎲", n: "Sorteador", d: "Sorteie nomes, números, times, dado e moeda.", c1: "#10b981", c2: "#047857" },
   { id: "calc", e: "🧮", n: "Calculadora", d: "Normal, científica, financeira (juros, financiamento, parcelado), conversor e porcentagens.", c1: "#64748b", c2: "#334155" },
 ];
