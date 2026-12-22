@@ -86,3 +86,23 @@ update auth.identities i set identity_data = i.identity_data || jsonb_build_obje
 update auth.users set email = split_part(email,'@',1)||'@jogos-enzola.vercel.app',
   raw_user_meta_data = raw_user_meta_data || jsonb_build_object('email', split_part(email,'@',1)||'@jogos-enzola.vercel.app')
   where email like '%@gmail.com' and raw_user_meta_data->>'real_email' is null;
+
+-- 9) Limpeza de arquivos do feed: sem permissão de leitura o Storage não apagava nada (e não avisava)
+drop policy if exists social_ler_propria on storage.objects;
+create policy social_ler_propria on storage.objects for select to authenticated
+  using (bucket_id = 'social' and (storage.foldername(name))[1] = (select auth.uid())::text);
+-- diz se um arquivo da própria pasta ainda aparece em alguma tabela (post, story repostado, acervo, campeonato…)
+create or replace function public.social_em_uso(p text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare t text; ok boolean;
+begin
+  if auth.uid() is null or p is null or split_part(p, '/', 1) <> auth.uid()::text or length(split_part(p, '/', 2)) < 10 then return true; end if;
+  for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+           and c.relname not like 'sp\_%' and c.relname not in ('notifications', 'reports', 'app_secrets') loop
+    execute format('select exists (select 1 from public.%I x where position($1 in x::text) > 0)', t) into ok using p;
+    if ok then return true; end if;
+  end loop;
+  return false;
+end $$;
+revoke all on function public.social_em_uso(text) from public, anon;
+grant execute on function public.social_em_uso(text) to authenticated;

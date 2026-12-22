@@ -53,7 +53,19 @@ async function hmUpload(blob) {
 }
 const HM_COTA = "Você chegou no limite de 100 MB de fotos, vídeos e áudios no feed. Apague publicações antigas com vídeo para liberar espaço (veja em Configurações › Seus dados).";
 const hmPath = url => { const i = String(url || "").indexOf("/social/"); return i < 0 ? null : decodeURIComponent(url.slice(i + 8).split("?")[0]) };
-async function hmRemoveFile(url) { const p = hmPath(url); if (p && p.startsWith(user.id + "/")) { try { await sb.storage.from("social").remove([p]) } catch (e) { } } }
+/* Apaga o arquivo só quando mais nada usa ele (um story repostado usa a mesma foto do original).
+   Se ainda estiver em uso ou a internet falhar, fica numa fila neste aparelho e tenta de novo na próxima vez que o feed abrir. */
+const rmKey = () => "rm-q:" + user.id;
+const rmGet = () => { try { const q = JSON.parse(localStorage.getItem(rmKey()) || "[]"); return Array.isArray(q) ? q : [] } catch (e) { return [] } };
+const rmPut = q => { try { localStorage.setItem(rmKey(), JSON.stringify(q.slice(-200))) } catch (e) { } };
+async function rmTry(p) {
+  let done = false;
+  try { const u = await sb.rpc("social_em_uso", { p }); if (!u.error && u.data === false) { const r = await sb.storage.from("social").remove([p]); done = !r.error } } catch (e) { }
+  if (done) rmPut(rmGet().filter(x => x !== p));
+}
+async function hmRemoveFile(url) { const p = hmPath(url); if (!p || !p.startsWith(user.id + "/")) return; rmPut([...rmGet().filter(x => x !== p), p]); await rmTry(p) }
+let rmSwept = false;
+async function rmSweep() { if (rmSwept || !user) return; rmSwept = true; for (const p of rmGet().slice(0, 20)) await rmTry(p) }
 
 /* ---------- @menções ---------- */
 const hmUsers = () => { const m = {}; [...Object.values(fr.profs), { user_id: user.id, username: uname() }].forEach(p => { if (p && p.username) m[p.username.toLowerCase()] = p.user_id }); return m };
@@ -104,7 +116,8 @@ async function hmLoad(force) {
     const now = Date.now(), all = s.data || [];
     hm.stories = all.filter(x => new Date(x.expires_at).getTime() > now);
     const old = all.filter(x => x.user_id === user.id && new Date(x.expires_at).getTime() <= now);   // limpa seus stories vencidos
-    if (old.length) { old.forEach(o => { hmRemoveFile(o.image); if (o.video) hmRemoveFile(o.video) }); sb.from("stories").delete().in("id", old.map(o => o.id)).then(() => { }) }
+    if (old.length) sb.from("stories").delete().in("id", old.map(o => o.id)).then(async r => { if (!r.error) for (const o of old) for (const u of [o.image, o.video]) if (u) await hmRemoveFile(u) }, () => { });
+    setTimeout(rmSweep, 4000);
     const ids = hm.posts.map(x => x.id); hm.likes = {}; hm.comments = {};
     if (ids.length) {
       const [l, c] = await Promise.all([sb.from("post_likes").select("post_id,user_id").in("post_id", ids), sb.from("post_comments").select("*").in("post_id", ids).order("created_at", { ascending: true })]);
