@@ -5082,3 +5082,6 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 /* celular estreito (320 px): o hipopótamo da trilha do Enzolingo não passa da tela; aviso de notificações no feed */
 @media (max-width:360px){.lg-path-hippo{width:58px;left:calc(100% + 6px)}.lg-node-w[style*="--x:56px"] .lg-path-hippo{right:calc(100% + 6px)}}
 #inicio .np-push{margin:0 0 12px}
+
+/* campeonato: KD e saldo */
+.cpk-bal{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;max-width:420px}.cpk-bal i{font-style:normal;font-weight:800}.cpk-kd{color:#a5b4fc}
