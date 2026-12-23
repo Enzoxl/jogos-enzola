@@ -18,7 +18,7 @@
     ginc: ["🎪 Gincana", { dia: false, unit: "Prova", pos: [5, 3, 1], rules: [["Ponto extra", 1], ["Penalidade", -1]] }]
   };
   const KEY = () => "pk-camp:" + (user ? user.id : "x");
-  const S = { list: [], cur: null, tab: "", rd: 0, view: "home", form: null, ts: 0, meta: {}, q: "", revs: [], busy: null, blob: {}, sep: null, tgt: "", want: "", later: false, sort: "p", sub: null, tv: "", open: {}, vsT: false };
+  const S = { list: [], cur: null, tab: "", rd: 0, view: "home", form: null, ts: 0, meta: {}, q: "", revs: [], busy: null, blob: {}, sep: null, tgt: "", want: "", later: false, sort: "p", diag: "", sub: null, tv: "", open: {}, vsT: false };
   let root = null, cT = 0;
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n };
@@ -380,23 +380,37 @@
   const telasDe = {};   // leituras em aberto por campeonato (só na memória)
   const paraIA = b => new Promise((ok, no) => { const u = URL.createObjectURL(b), im = new Image(); im.onload = () => { const k = 1920 / Math.max(im.width, im.height), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); cv.toBlob(x => x ? ok(x) : no(new Error("img")), "image/jpeg", .92) }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("img")) }; im.src = u });
   const espera = ms => new Promise(ok => setTimeout(ok, ms));
+  /* manda de 3 em 3 prints, dois envios por vez; cada partida aparece assim que fica completa */
   async function readFF(cid, ids) {
-    const get = () => S.list.find(x => x.id === cid); let c = get(), bad = "", auto = 0; if (!c || S.busy) return; const M = telasDe[cid] = (telasDe[cid] || []).filter(t => !ids.includes(t.pid));
-    for (let i = 0, z = 0; i < ids.length; i += 3) {
-      const L = ids.slice(i, i + 3); S.busy = { cid, t: `Lendo prints ${i + 1} a ${Math.min(i + 3, ids.length)} de ${ids.length}…` }; soft();
-      try {
-        const images = []; for (const id of L) { let b = S.blob[id]; if (!b) { const p = (get().prints || []).find(x => x.id === id), r = await fetch(p.url); if (!r.ok) throw new Error("foto"); b = S.blob[id] = await r.blob() } images.push({ mime: "image/jpeg", data: await b64(await paraIA(b)) }) }
-        const { data, error } = await sb.functions.invoke("enzola-prints", { body: { mode: "ff", images } });
-        if (error) { let k = "falha"; try { k = (await error.context.json()).error || k } catch (e) { } if (k === "calma" && z++ < 4) { S.busy.t = "Muitos prints seguidos: esperando um pouco para continuar…"; soft(); await espera(20000); i -= 3; continue } throw { code: k } }
-        if (!data || !Array.isArray(data.telas)) throw { code: "antigo" };
-        L.forEach((pid, k) => M.push({ pid, a: data.telas[k] && data.telas[k][0] || null, b: data.telas[k] && data.telas[k][1] || null })); z = 0;
-      } catch (e) { bad = ERR[e && e.code] || "Não consegui ler parte dos prints agora. Eles ficaram guardados: toque em Ler prints pendentes."; if (["cota", "sem_chave", "limite_dia", "calma", "antigo", "login"].includes(e && e.code)) break }
-    }
-    S.busy = null; c = get(); if (!c) return; S.revs = S.revs.filter(r => !(r.mode === "ff" && r.cid === cid && r.pids.some(p => ids.includes(p))));
-    const { jogos } = montar(M), prontos = jogos.filter(j => j.e[0] && j.e[1]).map(j => ({ m: fundir(j), pids: [j.p, ...j.e, ...j.extra].map(t => t.pid) })).sort((a, b) => (a.m.at || 0) - (b.m.at || 0));
-    const usados = new Set(prontos.flatMap(x => x.pids)); telasDe[cid] = M.filter(t => !usados.has(t.pid));
-    prontos.forEach(x => { const r = novaRev(c, x.m, x.pids); if (c.cfg.auto !== false && limpa(c, r)) { gravaFF(c, r); auto++ } else S.revs.push(r) });
-    if (auto) touch(c); const n = prontos.length - auto; toast(bad || [auto && `✅ ${auto} ${auto === 1 ? "partida lançada" : "partidas lançadas"} sozinha${auto > 1 ? "s" : ""}`, n && `🔎 ${n} para conferir`, telasDe[cid].length && "faltam prints para completar uma partida"].filter(Boolean).join(" · ") || "Não achei partidas nestes prints."); soft();
+    const get = () => S.list.find(x => x.id === cid); if (!get() || S.busy || !ids.length) return; telasDe[cid] = (telasDe[cid] || []).filter(t => !ids.includes(t.pid)); S.diag = "";
+    S.revs = S.revs.filter(r => !(r.mode === "ff" && r.cid === cid && r.pids.some(p => ids.includes(p))));
+    const fila = []; for (let i = 0; i < ids.length; i += 3) fila.push({ L: ids.slice(i, i + 3), n: 0 }); let bad = "", parar = false, feitos = 0, auto = 0, conf = 0; const t0 = Date.now();
+    const conta = () => { if (!S.busy) return; S.busy.t = `${S.busy.w || "Lendo prints"}: ${feitos} de ${ids.length} prontos · ${Math.round((Date.now() - t0) / 1000)}s`; const e = root && root.querySelector("[data-cpk-busy]"); if (e) e.textContent = S.busy.t };
+    S.busy = { cid, t: "" }; conta(); const rel = setInterval(conta, 1000); soft();
+    const um = async f => {
+      const images = []; for (const id of f.L) { let b = S.blob[id]; if (!b) { const p = (get().prints || []).find(x => x.id === id), r = await fetch(p.url); if (!r.ok) throw new Error("foto"); b = S.blob[id] = await r.blob() } images.push({ mime: "image/jpeg", data: await b64(await paraIA(b)) }) }
+      let tm; const { data, error } = await Promise.race([sb.functions.invoke("enzola-prints", { body: { mode: "ff", images } }), new Promise((_, no) => { tm = setTimeout(() => no({ code: "lento" }), 110000) })]).finally(() => clearTimeout(tm));
+      if (error) { let k = "falha"; try { const j = await error.context.json(); k = j.error || k; if (Array.isArray(j.log)) S.diag = j.log.join(" · ") } catch (e) { } throw { code: k } }
+      if (!data || !Array.isArray(data.telas)) throw { code: "antigo" }; if (Array.isArray(data.log)) S.diag = data.log.join(" · ");
+      f.L.forEach((pid, k) => telasDe[cid].push({ pid, a: data.telas[k] && data.telas[k][0] || null, b: data.telas[k] && data.telas[k][1] || null })); feitos += f.L.length;
+      const r = junta(cid); auto += r[0]; conf += r[1]; conta(); soft();
+    };
+    const braco = async () => {
+      while (fila.length && !parar) {
+        const f = fila.shift(); try { await um(f) } catch (e) {
+          const k = e && e.code; if ((k === "calma" || k === "cota") && f.n++ < 2) { fila.unshift(f); if (S.busy) S.busy.w = "A IA pediu uma pausa, continuando já"; conta(); await espera(25000); if (S.busy) S.busy.w = ""; continue } if ((k === "lento" || k === "falha") && f.n++ < 1) { fila.push(f); continue }
+          bad = ERR[k] || "Não consegui ler parte dos prints agora. Eles ficaram guardados: toque em Ler prints pendentes."; if (["cota", "sem_chave", "limite_dia", "calma", "antigo", "login"].includes(k)) parar = true;
+        }
+      }
+    };
+    await Promise.all([braco(), braco()]); clearInterval(rel); S.busy = null; if (!get()) return;
+    toast(bad || [auto && `✅ ${auto} ${auto === 1 ? "partida lançada" : "partidas lançadas"} sozinha${auto > 1 ? "s" : ""}`, conf && `🔎 ${conf} para conferir`, telasDe[cid].length && "faltam prints para completar uma partida"].filter(Boolean).join(" · ") || "Não achei partidas nestes prints."); soft();
+  }
+  /* monta as partidas que já têm os 3 prints lidos; devolve [lançadas sozinhas, para conferir] */
+  function junta(cid) {
+    const c = S.list.find(x => x.id === cid), M = telasDe[cid] || []; if (!c) return [0, 0]; let auto = 0;
+    const pr = montar(M).jogos.filter(j => j.e[0] && j.e[1]).map(j => ({ m: fundir(j), pids: [j.p, ...j.e, ...j.extra].map(t => t.pid) })).sort((a, b) => (a.m.at || 0) - (b.m.at || 0)), usados = new Set(pr.flatMap(x => x.pids)); telasDe[cid] = M.filter(t => !usados.has(t.pid));
+    pr.forEach(x => { const r = novaRev(c, x.m, x.pids); if (c.cfg.auto !== false && limpa(c, r)) { gravaFF(c, r); auto++ } else S.revs.push(r) }); S.revs.sort((a, b) => a.mode === "ff" && b.mode === "ff" ? (a.m.at || 0) - (b.m.at || 0) : 0); if (auto) touch(c); return [auto, pr.length - auto];
   }
   function gravaFF(c, r) {
     const m = r.m; let q = c.quedas.find(x => x.id === r.q); if (!q && c.cfg.dia && m.at) q = c.quedas.find(x => x.d === diaDe(m.at)); if (q && !c.cfg.dia && !r.edit && qDone(q)) q = null; if (!q) { q = { id: uid(), r: {} }; c.quedas.push(q) } const L = {};
@@ -654,9 +668,9 @@
   function ffUpHTML(c) {
     const busy = S.busy && S.busy.cid === c.id, so = (telasDe[c.id] || []), np = (c.prints || []).filter(p => p.st !== "ok" && !S.revs.some(r => r.pids && r.pids.includes(p.id)));
     return `${pend(c).map(r => r.mode === "ff" ? revFF(c, r) : revHTML(c, r)).join("")}<div class="cpk-form"><p class="muted cpk-leg"><b>3 prints por partida:</b> o placar geral, “Minha Equipe” e “Equipe oponente”. Pode mandar várias partidas juntas e em qualquer ordem: o site separa sozinho.</p>
-      <label class="btn cpk-up ${busy ? "off" : ""}">${busy ? `<span class="hub-spin"></span> ${esc(S.busy.t)}` : "📤 Enviar prints"}<input type="file" accept="image/*" multiple data-cpk-file ${busy ? "disabled" : ""} hidden></label>
+      <label class="btn cpk-up ${busy ? "off" : ""}">${busy ? `<span class="hub-spin"></span> <span data-cpk-busy>${esc(S.busy.t)}</span>` : "📤 Enviar prints"}<input type="file" accept="image/*" multiple data-cpk-file ${busy ? "disabled" : ""} hidden></label>
       <label class="ck"><input type="checkbox" data-cpk-auto ${c.cfg.auto !== false ? "checked" : ""}> Lançar sozinho quando tudo bater (se houver dúvida, você confere)</label>
-      ${!busy && np.length ? `<p class="cpk-warn">⚠️ ${so.length ? `Partida incompleta: ${so.map(t => ({ placar: "chegou o placar geral", minha: "chegou “Minha Equipe”", oponente: "chegou “Equipe oponente”" }[((t.a || t.b) || {}).tipo] || "há um print que não é da tela de resultado")).join(", ")}. Mande o que falta.` : `${np.length} ${np.length === 1 ? "print ainda não foi lido" : "prints ainda não foram lidos"}.`}</p><div class="cpk-acts"><button class="btn ghost sm" data-cpk="ler">Ler prints pendentes</button><button class="btn ghost sm cpk-del" data-cpk="limpa">Apagar pendentes</button></div>` : ""}
+      ${!busy && np.length ? `<p class="cpk-warn">⚠️ ${so.length ? `Partida incompleta: ${so.map(t => ({ placar: "chegou o placar geral", minha: "chegou “Minha Equipe”", oponente: "chegou “Equipe oponente”" }[((t.a || t.b) || {}).tipo] || "há um print que não é da tela de resultado")).join(", ")}. Mande o que falta.` : `${np.length} ${np.length === 1 ? "print ainda não foi lido" : "prints ainda não foram lidos"}.`}</p><div class="cpk-acts"><button class="btn ghost sm" data-cpk="ler">Ler prints pendentes</button><button class="btn ghost sm cpk-del" data-cpk="limpa">Apagar pendentes</button></div>${S.diag ? `<small class="muted">Detalhe técnico: ${esc(S.diag)}</small>` : ""}` : ""}
       <small class="muted">Os prints passam pela IA do Google para serem lidos. Até 30 por vez (10 partidas).</small></div>`;
   }
   function rulesTab(c) {
@@ -738,7 +752,7 @@
   }
 
   /* ---------- armazém de prints ---------- */
-  const ERR = { sem_chave: "O leitor de prints ainda não foi ligado no servidor.", cota: "A IA gratuita chegou no limite por agora. Tente daqui a pouco ou lance à mão.", calma: "Muitos prints de uma vez. Espere um minuto.", limite_dia: "Você chegou no limite de prints lidos por hoje.", grande: "Print grande demais.", ilegivel: "Não consegui entender este print. Tente um mais nítido ou lance à mão.", login: "Entre na sua conta para ler prints.", antigo: "O leitor novo de prints ainda não foi publicado no Supabase (função enzola-prints). Os prints ficaram guardados." };
+  const ERR = { sem_chave: "O leitor de prints ainda não foi ligado no servidor.", cota: "A IA gratuita chegou no limite por agora. Tente daqui a pouco ou lance à mão.", calma: "Muitos prints de uma vez. Espere um minuto.", limite_dia: "Você chegou no limite de prints lidos por hoje.", grande: "Print grande demais.", ilegivel: "Não consegui entender este print. Tente um mais nítido ou lance à mão.", login: "Entre na sua conta para ler prints.", lento: "A IA do Google demorou demais para responder. Os prints ficaram guardados: toque em Ler prints pendentes daqui a pouco.", antigo: "O leitor novo de prints ainda não foi publicado no Supabase (função enzola-prints). Os prints ficaram guardados." };
   const sha = async b => { try { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", await b.arrayBuffer()))].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("") } catch (e) { return "" } };
   const toJpg = f => new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const k = Math.min(1, 1920 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); cv.toBlob(b => b ? ok(b) : no(new Error("img")), "image/jpeg", .85) }; im.onerror = () => { URL.revokeObjectURL(u); no(new Error("img")) }; im.src = u });
   const b64 = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(b) });

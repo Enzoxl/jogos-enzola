@@ -72,29 +72,37 @@ export function limparFF(j: any, n: number) {
   });
 }
 const lista = (v: string) => v.split(",").map((s) => s.trim()).filter(Boolean);
-/* tenta os modelos da lista até um responder; devolve também qual foi, para a segunda leitura usar outro */
-async function lerFF(b: any, key: string, modelos: string[]) {
-  const parts = [{ text: PROMPT_FF }, ...b.images.map((i: any) => ({ inlineData: { mimeType: i.mime, data: i.data } }))];
+/* copiar números não precisa de raciocínio longo: menos "pensar" = resposta bem mais rápida */
+const pensar = (m: string) => /gemini-2/.test(m) ? { thinkingBudget: 0 } : { thinkingLevel: /lite/.test(m) ? "minimal" : "low" };
+const fora = new Map<string, number>();   // modelo que não existe mais: não tenta de novo por 1 hora
+const PRAZO = 85000, POR_MODELO = 45000;   // o Supabase corta em 150 s; aqui a resposta sai sempre antes
+/* tenta os modelos da lista até um responder, dentro do prazo; anota em log o que aconteceu */
+async function lerFF(b: any, key: string, modelos: string[], fim: number, log: string[]) {
+  const parts = [...b.images.map((i: any) => ({ inlineData: { mimeType: i.mime, data: i.data } })), { text: PROMPT_FF }];
   let last = "falha";
   for (const model of modelos) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, signal: AbortSignal.timeout(60000),
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: 32768, responseMimeType: "application/json" } }) });
-      if (!r.ok) { if (r.status === 429) last = "cota"; console.log("prints ff", model, r.status); continue }
-      const j = await r.json(), t = (j.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join("").replace(/^\s*```(?:json)?|```\s*$/g, "").trim();
-      return { model, telas: limparFF(JSON.parse(t), b.images.length) };
-    } catch (e) { if (last !== "cota") last = "ilegivel"; console.log("prints ff", model, String((e as Error).message).slice(0, 80)) }
+    if ((fora.get(model) || 0) > Date.now()) continue;
+    for (const conf of [{ thinkingConfig: pensar(model) }, {}]) {
+      const t0 = Date.now(), resta = fim - t0, nota = (x: string) => { const l = `${model}: ${x} em ${Math.round((Date.now() - t0) / 1000)}s`; log.push(l); console.log("prints ff", l) }; if (resta < 8000) { if (last === "falha") last = "lento"; throw new Error(last) }
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, signal: AbortSignal.timeout(Math.min(POR_MODELO, resta)),
+          body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: 16384, responseMimeType: "application/json", ...conf } }) });
+        if (!r.ok) { nota("erro " + r.status); await r.body?.cancel(); if (r.status === 429) last = "cota"; if (r.status === 404) fora.set(model, Date.now() + 36e5); if (r.status === 400 && "thinkingConfig" in conf) continue; break }
+        const j = await r.json(), t = (j.candidates?.[0]?.content?.parts || []).filter((p: any) => !p.thought).map((p: any) => p.text || "").join("").replace(/^\s*```(?:json)?|```\s*$/g, "").trim();
+        const telas = limparFF(JSON.parse(t), b.images.length); nota("ok"); return { model, telas };
+      } catch (e) { const lento = /timeout|abort/i.test(String((e as Error).name) + String((e as Error).message)); nota(lento ? "sem resposta" : "resposta ilegível"); if (last !== "cota") last = lento ? "lento" : "ilegivel"; break }
+    }
   }
   throw new Error(last);
 }
-async function duasLeituras(b: any, key: string) {
+async function duasLeituras(b: any, key: string, log: string[]) {
   // duas filas sem modelo repetido: assim as leituras são mesmo independentes
   const f1 = [...new Set([...lista(env("GEMINI_VISION_MODEL")), "gemini-flash-latest", "gemini-3.6-flash"])];
-  const f2 = [...new Set([...lista(env("GEMINI_VISION_MODEL_2")), "gemini-3.5-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"])].filter((m) => !f1.includes(m));
-  const [a, c] = await Promise.allSettled([lerFF(b, key, f1), lerFF(b, key, f2)]);
+  const f2 = [...new Set([...lista(env("GEMINI_VISION_MODEL_2")), "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.7-flash"])].filter((m) => !f1.includes(m)), fim = Date.now() + PRAZO;
+  const [a, c] = await Promise.allSettled([lerFF(b, key, f1, fim, log), lerFF(b, key, f2, fim, log)]);
   const ok = [a, c].flatMap((x) => x.status === "fulfilled" ? [x.value] : []);
   if (!ok.length) throw (a as PromiseRejectedResult).reason;
-  return { telas: b.images.map((_: unknown, i: number) => ok.map((x) => x.telas[i])), modelos: ok.map((x) => x.model) };
+  return { telas: b.images.map((_: unknown, i: number) => ok.map((x) => x.telas[i])), modelos: ok.map((x) => x.model), log };
 }
 async function ler(b: any, key: string) {
   const parts = [{ text: prompt(b) }, ...b.images.map((i: any) => ({ inlineData: { mimeType: i.mime, data: i.data } }))];
@@ -129,5 +137,6 @@ async function ler(b: any, key: string) {
   const dk = uid + ":" + new Date().toISOString().slice(0, 10), used = daily.get(dk) || 0;
   if (used >= Number(env("PRINTS_LIMITE_DIA") || 60)) return json({ error: "limite_dia" }, 429);
   daily.set(dk, used + 1); if (daily.size > 5000) daily.clear();
-  try { return json(b.mode === "ff" ? await duasLeituras(b, key) : await ler(b, key)) } catch (e) { const m = String((e as Error).message); return json({ error: ["cota", "ilegivel"].includes(m) ? m : "falha" }, 502) }
+  const log: string[] = [];
+  try { return json(b.mode === "ff" ? await duasLeituras(b, key, log) : await ler(b, key)) } catch (e) { const m = String((e as Error).message); return json({ error: ["cota", "ilegivel", "lento"].includes(m) ? m : "falha", log }, 502) }
 });
