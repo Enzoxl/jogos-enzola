@@ -14,6 +14,12 @@
    quem usa 4G ou rede com firewall **não conecta de jeito nenhum**. Agora o próprio site avisa: em Salas > ⚙ Ajustes >
    **Testar conexão** aparece "Servidor de apoio (TURN): não configurado" quando falta.
 
+5. **Leitor de prints do Criador de Campeonato (mudou: publique de novo):** Supabase > Edge Functions > **enzola-prints** > Code >
+   cole `supabase/functions/enzola-prints/index.ts` > Deploy. Usa a mesma `GEMINI_API_KEY`. Cada partida de Free Fire são 3 prints,
+   lidos por dois modelos diferentes; o site só lança sozinho se as duas leituras forem iguais e as contas da tela baterem.
+   Opcionais: `GEMINI_VISION_MODEL` e `GEMINI_VISION_MODEL_2` (nomes dos modelos, separados por vírgula) e `PRINTS_LIMITE_DIA`
+   (padrão 60 leituras por pessoa por dia; 1 leitura = 1 partida). Nicks da turma: lista `TURMA` no `pk-camp.js`.
+
 O que mudou (resumo):
 - **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,
   Resumo e o novo **Montador de PC**. Endereços antigos (#galeria, #tier…) continuam funcionando; novos: #jogos, #minigames, #grupos.
