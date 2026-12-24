@@ -332,17 +332,6 @@ function sorted(list, mode) {
 }
 
 /* ---------- perfil ---------- */
-function activity(list = games) {
-  const ev = [];
-  for (const g of list) {
-    if (g.created_at) ev.push({ t: g.created_at, k: "add", g });
-    if (g.finished_at) ev.push({ t: g.finished_at, k: "fin", g });
-    if (g.rated_at) ev.push({ t: g.rated_at, k: "rate", g });
-  }
-  return ev.sort((a, b) => new Date(b.t) - new Date(a.t)).slice(0, 8);
-}
-const actText = e => e.k === "fin" ? `Zerou <b>${esc(e.g.name)}</b>` : e.k === "rate" ? `Avaliou <b>${esc(e.g.name)}</b>${e.g.rating != null ? " com nota " + rateTxt(e.g) : ""}` : `Adicionou <b>${esc(e.g.name)}</b>`;
-const actIcon = e => e.k === "fin" ? ["fin", "trophy"] : e.k === "rate" ? ["rate", "star"] : ["add", "plus"];
 function statsOf(list) {
   const fin = list.filter(g => g.status === "Finalizado").length;
   const rated = list.filter(g => g.rating != null && g.rating !== "");
@@ -361,7 +350,7 @@ function renderProfile() {
   const cur = gameById(p.now_playing) || games.find(g => g.status === "Jogando");
   const { fin, avg, hrs } = statsOf(games);
   const revs = games.filter(g => g.review && g.review.trim()).sort((a, b) => new Date(b.rated_at || 0) - new Date(a.rated_at || 0)).slice(0, 4);
-  const wl = wishlist(), act = activity();
+  const wl = wishlist();
   const slots = [];
   for (let i = 0; i < 5; i++) {
     const g = favs[i];
@@ -383,8 +372,7 @@ function renderProfile() {
       ${revs.length ? `<div class="blk"><div class="blk-h"><h3>${ic("message")}Avaliações</h3></div><div class="revs">${revs.map(g => `<button class="rev" data-open="${g.id}"><div class="mini">${cover(g)}</div><div class="rev-b"><div class="rev-t"><span>${esc(g.name)}</span><span class="sc">${rateTxt(g)}</span></div><div class="rev-q">${esc(g.review)}</div></div></button>`).join("")}</div></div>` : ""}
       ${wl.length ? `<div class="blk"><div class="blk-h"><h3>${ic("bookmark")}Lista de desejos</h3><button class="link" data-go="desejos">Ver preços</button></div>
         <div class="wmini">${wl.slice(0, 8).map(g => { const b = bestOf(g); return `<button data-open="${g.id}" title="${esc(g.name)}"><div class="poster">${cover(g)}${b ? `<span class="ptag">${money(brl(b), "BRL")}</span>` : ""}</div></button>` }).join("")}</div></div>` : ""}`;
-  else if (ptab === "atividade") body = `<div class="panel act pf-act">${act.length ? act.map(e => { const [c, i] = actIcon(e); return `<button data-open="${e.g.id}"><span class="dot ${c}">${ic(i)}</span><span class="tx">${actText(e)}<span class="tm">${rel(e.t)}</span></span></button>` }).join("")
-      : `<div class="empty" style="padding:24px 12px"><b>Sem atividade</b>Adicione, zere ou avalie um jogo.</div>`}</div>`;
+  else if (ptab === "atividade") body = `<div id="atv-box"></div>`;
   else body = `<div id="acv-box" class="acv"></div>`;
   el.innerHTML = `
   ${bannerHTML(p, cur)}
@@ -403,6 +391,7 @@ function renderProfile() {
   <div class="pf-tabs" role="tablist">${[["acervo", "🗂️ Acervo"], ["jogos", "🎮 Jogos"], ["atividade", "🕒 Atividade"]].map(([k, l]) => `<button role="tab" aria-selected="${ptab === k}" data-pf-tab="${k}">${l}</button>`).join("")}</div>
   <div class="pf-body">${body}</div>`;
   if (typeof frnFill === "function") frnFill(el);
+  if (ptab === "atividade" && window.ATV) ATV.mount($("#atv-box"), user.id, { own: true, gs: () => games });
   if (ptab === "acervo") { const box = $("#acv-box"); const go = () => window.ACV && ACV.mount(box, user.id, true); if (window.ACV) go(); else if (typeof loadJs === "function") loadJs("acervo.js").then(go, () => { box.innerHTML = "" }) }
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-pf-tab]"); if (!b) return; window.profTab = b.dataset.pfTab; renderProfile() });

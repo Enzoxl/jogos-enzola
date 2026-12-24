@@ -25,6 +25,57 @@
     const [n, t] = as.res[i], txt = `🎁 Amigo secreto${as.date ? " · " + as.date : ""}\n\nOi, ${n}! Você tirou: *${t}* 🤫${as.value ? "\nValor combinado: " + as.value : ""}\n\nNão conta pra ninguém!\n(sorteado no Jogos Enzola)`;
     window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
   }
+  /* ---------- amigo secreto pela internet: cada um se inscreve pelo link (amigo.html) com o próprio número ---------- */
+  const on = { L: null, err: "", busy: false, cur: "" }, onSent = lsGet("pk-so-sent") || {};
+  const onLink = c => `${location.origin}${location.pathname.replace(/[^/]*$/, "")}amigo.html?s=${c}`;
+  const fone = p => p.startsWith("55") && p.length >= 12 ? `(${p.slice(2, 4)}) ${p.slice(4, -4)}-${p.slice(-4)}` : "+" + p;
+  const onErr = e => e && e.code === "P0001" ? e.message : "Não consegui agora. Tente de novo.";
+  async function onLoad() {
+    if (!user || !sb) return; const { data, error } = await sb.rpc("as_mine"); if (error) on.err = "Não consegui carregar agora."; else { on.err = ""; on.L = data || [] }
+    if (so.tab === "amigo" && as.on) { const f = document.activeElement; if (!(f && f.closest && f.closest("#so-on") && /INPUT|TEXTAREA/.test(f.tagName))) render() }
+  }
+  async function onDo(f, a, ok) { if (on.busy) return; on.busy = true; render(); const { data, error } = await sb.rpc(f, a); on.busy = false; if (error) toast(onErr(error)); else if (ok) ok(data); await onLoad(); render() }
+  const bans = () => as.rules.split(/\n/).map(l => l.split(/\s+(?:x|×|e)\s+|\s*[,-]\s*/i).map(s => s.trim().toLowerCase()).filter(Boolean)).filter(p => p.length === 2);
+  function onHTML() {
+    if (!user) return `<div class="so-form"><p class="muted">Entre na sua conta para criar o link de inscrição.</p></div>`;
+    const r = on.L && on.L.find(x => x.code === on.cur);
+    if (!r) return `<div class="so-form" id="so-on"><label class="so-ta"><span>Nome do amigo secreto</span><input id="on-name" maxlength="40" placeholder="Família, turma, trabalho…"></label>
+      <div class="so-opts"><label>💰 Valor <input id="on-price" maxlength="20" placeholder="R$ 50" style="width:110px"></label><label>📅 Dia da troca <input id="on-day" maxlength="20" placeholder="24/12" style="width:110px"></label></div>
+      <button class="btn so-go" data-on="new" ${on.busy ? "disabled" : ""}>Criar link de inscrição</button></div>`;
+    const n = r.people.length;
+    return `<div class="so-form" id="so-on"><button class="btn ghost sm" data-on="back" style="justify-self:start">← Todos</button><h4 class="pk-h4" style="margin:0">${esc(r.name)}</h4>
+      ${r.drawn ? `<p class="muted">Sorteio feito! Toque em <b>Avisar</b> em cada pessoa: o WhatsApp abre na conversa dela com a mensagem pronta, e você só envia. A mensagem não mostra quem ela tirou.</p>` : `<p class="muted">Mande o link no grupo. Cada um coloca o próprio nome e número. Se você também vai participar, inscreva-se pelo link.</p>
+      <div class="so-two"><button class="btn" data-on="share">Enviar link</button><button class="btn ghost" data-on="copy">Copiar link</button></div>
+      <label class="so-ta"><span>Quem não pode tirar quem <small>(opcional, um par por linha: Ana x Bruno)</small></span><textarea id="as-rules" rows="2" placeholder="Ana x Bruno">${esc(as.rules)}</textarea></label>
+      <button class="btn so-go" data-on="draw" ${n < 3 || on.busy ? "disabled" : ""}>${n < 3 ? `Faltam ${3 - n} para sortear` : `🎁 Sortear ${n} pessoas`}</button>`}
+      <button class="btn ghost sm" data-on="del">Apagar este amigo secreto</button></div>`;
+  }
+  function onStage() {
+    if (!user) return `<div class="so-out"><span style="font-size:54px">🎁</span></div>`; if (on.err) return `<div class="so-out"><p class="muted">${on.err}</p></div>`; if (!on.L) return `<div class="so-out"><p class="muted">Carregando…</p></div>`;
+    const r = on.L.find(x => x.code === on.cur);
+    if (!r) return on.L.length ? `<div class="so-as"><p class="so-lbl">Seus amigos secretos</p>${on.L.map(x => `<div class="so-as-row"><b>${esc(x.name)}<br><small class="muted">${x.people.length} ${x.people.length === 1 ? "inscrito" : "inscritos"} · ${x.drawn ? "sorteado" : "inscrições abertas"}</small></b><button class="btn sm" data-on-open="${x.code}">Abrir</button></div>`).join("")}</div>` : `<div class="so-out"><span style="font-size:54px">🎁</span><p class="muted">Crie o link, mande no grupo e cada um se inscreve com o próprio número. Depois do sorteio você avisa todo mundo pelo WhatsApp.</p></div>`;
+    if (!r.people.length) return `<div class="so-out"><p class="muted">Ninguém se inscreveu ainda. A lista atualiza sozinha.</p></div>`;
+    const S = onSent[r.code] || {}; return `<div class="so-as"><p class="so-lbl">${r.drawn ? `${r.people.filter(p => p.seen).length} de ${r.people.length} já viram` : `${r.people.length} ${r.people.length === 1 ? "inscrito" : "inscritos"}`}</p>${r.people.map(p => `<div class="so-as-row"><b>${esc(p.name)}<br><small class="muted">${esc(fone(p.phone))}${r.drawn ? p.seen ? " · já viu ✅" : S[p.id] ? " · avisado" : "" : ""}</small></b>${r.drawn ? `<button class="btn sm${S[p.id] ? " ghost" : ""}" data-on-msg="${p.id}">${S[p.id] ? "Avisar de novo" : "Avisar"}</button>` : `<button class="iconbtn" data-on-rm="${p.id}" aria-label="Remover ${esc(p.name)}" title="Remover">${ic("x")}</button>`}</div>`).join("")}</div>`;
+  }
+  function onClick(e) {
+    let b; const r = on.L && on.L.find(x => x.code === on.cur);
+    if ((b = e.target.closest("[data-on-mode]"))) { as.on = b.dataset.onMode === "1"; asSave(); render(); if (as.on) onLoad(); return true }
+    if ((b = e.target.closest("[data-on-open]"))) { on.cur = b.dataset.onOpen; render(); return true }
+    if ((b = e.target.closest("[data-on-rm]"))) { const p = r && r.people.find(x => x.id === b.dataset.onRm); if (p && confirm(`Remover ${p.name} do amigo secreto?`)) onDo("as_remove", { p_code: r.code, p_id: p.id }); return true }
+    if ((b = e.target.closest("[data-on-msg]"))) {
+      const p = r && r.people.find(x => x.id === b.dataset.onMsg); if (!p) return true;
+      const t = `🎁 *Amigo secreto: ${r.name}*\n\nOi, ${p.name}! O sorteio saiu.\nAbra o link para ver quem você tirou. Se pedir, escolha o seu nome e digite o seu código de 4 números:\n${onLink(r.code)}${r.price ? `\n\nValor: ${r.price}` : ""}${r.day ? `\nDia da troca: ${r.day}` : ""}\n\nNão conta pra ninguém 🤫`;
+      window.open(`https://wa.me/${p.phone}?text=${encodeURIComponent(t)}`, "_blank", "noopener"); (onSent[r.code] = onSent[r.code] || {})[p.id] = 1; lsSet("pk-so-sent", onSent); render(); return true;
+    }
+    if (!(b = e.target.closest("[data-on]"))) return false; const a = b.dataset.on;
+    if (a === "back") { on.cur = ""; render() }
+    else if (a === "new") { const v = i => $("#on-" + i).value.trim(); if (v("name").length < 2) { toast("Dê um nome para o amigo secreto."); return true } onDo("as_create", { p_name: v("name"), p_day: v("day"), p_price: v("price") }, c => { on.cur = c }) }
+    else if (a === "copy" && r) navigator.clipboard.writeText(onLink(r.code)).then(() => toast("Link copiado!"), () => prompt("Copie o link:", onLink(r.code)));
+    else if (a === "share" && r) window.open("https://wa.me/?text=" + encodeURIComponent(`🎁 Amigo secreto: *${r.name}*\n\nEntre no link, coloque o seu nome e o seu número para participar:\n${onLink(r.code)}`), "_blank", "noopener");
+    else if (a === "draw" && r) { if (confirm(`Sortear agora com ${r.people.length} pessoas? Depois ninguém mais entra.`)) onDo("as_draw", { p_code: r.code, p_bans: bans() }, () => { toast("🎁 Sorteio feito! Agora avise cada um."); confetti() }) }
+    else if (a === "del" && r) { if (confirm("Apagar este amigo secreto? Os números e o sorteio somem, e ninguém mais consegue ver quem tirou.")) onDo("as_delete", { p_code: r.code }, () => { on.cur = "" }) }
+    return true;
+  }
   const list = () => so.names.split(/\n|;/).map(s => s.trim()).filter(Boolean);
   function confetti() {
     const box = $("#so-fx"); if (!box) return;
@@ -95,10 +146,10 @@
       <button class="btn ghost sm" data-so="mega">🍀 Mega-Sena (6 de 60)</button><button class="btn ghost sm" data-so="loto">🍀 Lotofácil (15 de 25)</button></div><button class="btn so-go" data-so="nums">🔢 Sortear números</button></div>`;
     if (so.tab === "times") return `<div class="so-form"><label class="so-ta"><span>Jogadores (um por linha) <small id="so-cnt"></small></span><textarea id="so-names" rows="7" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego">${esc(so.names)}</textarea></label>
       <div class="so-opts"><label>Quantos times? <input type="number" id="so-teams" min="2" max="20" value="${so.teams}"></label></div><button class="btn so-go" data-so="teams">👥 Montar times</button></div>`;
-    if (so.tab === "amigo") return `<div class="so-form"><label class="so-ta"><span>Participantes (um por linha) <small>${asList().length} pessoa(s)</small></span><textarea id="as-names" rows="7" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego">${esc(as.names)}</textarea></label>
+    if (so.tab === "amigo") return `<div class="pk-seg so-md"><button class="${as.on ? "" : "on"}" data-on-mode="0">Neste celular</button><button class="${as.on ? "on" : ""}" data-on-mode="1">Por link, com WhatsApp</button></div>` + (as.on ? onHTML() : `<div class="so-form"><label class="so-ta"><span>Participantes (um por linha) <small>${asList().length} pessoa(s)</small></span><textarea id="as-names" rows="7" placeholder="Ana&#10;Bruno&#10;Carla&#10;Diego">${esc(as.names)}</textarea></label>
       <div class="so-opts"><label>💰 Valor <input id="as-value" value="${esc(as.value)}" placeholder="R$ 50" style="width:110px"></label><label>📅 Dia da troca <input id="as-date" value="${esc(as.date)}" placeholder="24/12" style="width:110px"></label></div>
       <label class="so-ta"><span>Quem não pode tirar quem <small>(opcional, um par por linha: Ana x Bruno)</small></span><textarea id="as-rules" rows="2" placeholder="Ana x Bruno">${esc(as.rules)}</textarea></label>
-      <button class="btn so-go" data-so="as">🎁 Sortear amigo secreto</button>${as.res ? `<button class="btn ghost sm" data-so="asclear">🗑️ Apagar sorteio</button>` : ""}</div>`;
+      <button class="btn so-go" data-so="as">🎁 Sortear amigo secreto</button>${as.res ? `<button class="btn ghost sm" data-so="asclear">🗑️ Apagar sorteio</button>` : ""}</div>`);
     return `<div class="so-form"><div class="so-opts"><label>Dados <input type="number" id="so-dice" min="1" max="10" value="${so.dice}"></label><label>Lados <input type="number" id="so-faces" min="2" max="100" value="${so.faces}"></label></div>
       <div class="so-two"><button class="btn so-go" data-so="dice">🎲 Rolar dado</button><button class="btn so-go alt" data-so="coin">🪙 Cara ou coroa</button></div></div>`;
   }
@@ -109,13 +160,16 @@
     count(); paintHist();
   }
   function asStage() {
+    if (as.on) return onStage();
     if (!as.res) return `<div class="so-out"><span style="font-size:54px">🎁</span><p class="muted">Escreva os nomes e toque em sortear. Depois cada um vê o seu em segredo: passando o celular ou recebendo no WhatsApp.</p></div>`;
     return `<div class="so-as"><p class="so-lbl">Sorteio feito! Cada um toca no próprio nome 🤫</p>${as.res.map(([n], i) => `<div class="so-as-row${as.seen[n] ? " seen" : ""}"><b>${esc(n)}</b><button class="btn sm" data-so-as="${i}">${as.seen[n] ? "👀 Ver de novo" : "🎁 Ver quem tirei"}</button><button class="iconbtn" data-so-msg="${i}" title="Mandar no WhatsApp (a mensagem mostra o nome)" aria-label="Mandar no WhatsApp">💬</button></div>`).join("")}<p class="muted so-as-note">💬 manda o resultado de cada um no WhatsApp. Quem manda consegue ler, então no modo surpresa use “Ver quem tirei” passando o celular.</p></div>`;
   }
-  function mount(el) { el.innerHTML = `<div id="so-root"></div>`; render() }
+  let onT = 0;
+  function mount(el) { el.innerHTML = `<div id="so-root"></div>`; render(); if (so.tab === "amigo" && as.on) onLoad(); clearInterval(onT); onT = setInterval(() => { if ($("#so-root") && !document.hidden && so.tab === "amigo" && as.on && on.cur && !on.busy) onLoad() }, 15000) }
   document.addEventListener("click", e => {
     if (!$("#so-root")) return; let b;
-    if ((b = e.target.closest("[data-so-tab]"))) { so.tab = b.dataset.soTab; render(); return }
+    if ((b = e.target.closest("[data-so-tab]"))) { so.tab = b.dataset.soTab; render(); if (so.tab === "amigo" && as.on) onLoad(); return }
+    if (onClick(e)) return;
     if ((b = e.target.closest("[data-so-as]"))) { asReveal(+b.dataset.soAs); return }
     if ((b = e.target.closest("[data-so-msg]"))) { asMsg(+b.dataset.soMsg); return }
     if ((b = e.target.closest("[data-so]"))) {
@@ -134,5 +188,5 @@
     else if (id === "so-teams") so.teams = +t.value; else if (id === "so-dice") so.dice = +t.value; else if (id === "so-faces") so.faces = +t.value;
   });
   document.addEventListener("change", e => { if (!$("#so-root")) return; const id = e.target.id; if (id === "so-rep") so.rep = e.target.checked; else if (id === "so-rem") so.rem = e.target.checked; else if (id === "so-nrep") so.nrep = e.target.checked; else if (id === "so-sort") so.sort = e.target.checked });
-  PK.sorteio = { mount, stop() { so.spinning = false } };
+  PK.sorteio = { mount, stop() { so.spinning = false; clearInterval(onT) } };
 })();
