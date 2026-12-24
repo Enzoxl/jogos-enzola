@@ -68,7 +68,8 @@ function renderConfig() {
     </section>
     <section class="panel cfg-sec" id="cfg-aparencia"><h3>${ic("sun")}Aparência</h3>
       ${row("Tema", "“Automático” segue o tema do seu celular ou computador.", `<div class="seg sm" role="radiogroup">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]].map(([v, l]) => `<button role="radio" aria-checked="${t === v}" data-cfg-theme="${v}">${l}</button>`).join("")}</div>`)}
-      ${row("Música de fundo", "Músicas do Silvio Santos tocando baixinho, em ordem aleatória. Ligada, aparece um botão discreto no canto da tela com anterior, pausa e próxima.", `<input type="range" id="music-vol" min="5" max="80" step="5" value="${Math.round(musicVol() * 100)}" aria-label="Volume da música"${musicOn() ? "" : " disabled"}>` + sw(`data-cfg-local="pref-music" data-default="1"`, musicOn(), "Música de fundo"))}
+      ${row("Música de fundo", "Tocando baixinho, em ordem aleatória. Ligada, aparece um botão discreto no canto da tela com anterior, pausa e próxima.", `<input type="range" id="music-vol" min="5" max="80" step="5" value="${Math.round(musicVol() * 100)}" aria-label="Volume da música"${musicOn() ? "" : " disabled"}>` + sw(`data-cfg-local="pref-music" data-default="1"`, musicOn(), "Música de fundo"))}
+      ${row("Playlist", "Só Silvio Santos, só Pou ou as duas misturadas.", `<select data-mpl aria-label="Playlist da música de fundo">${LISTAS.map(([k, n]) => `<option value="${k}"${k === musicList() ? " selected" : ""}>${k === "mix" ? "Misturar as duas" : n}</option>`).join("")}</select>`)}
       ${row("Seguir o sistema nas animações", "Se o seu aparelho estiver com \"reduzir movimento\" ligado, o site também reduz. Desligue para ver as animações mesmo assim.", sw(`data-cfg-local="pref-os-motion"`, osMotion(), "Seguir o sistema nas animações"))}
       ${row("Reduzir animações", "Desliga brilhos, flutuações e transições. Bom para aparelhos mais simples.", sw(`data-cfg-local="pref-calm"`, !!lsGet("pref-calm"), "Reduzir animações"))}
       ${row("Confete ao zerar um jogo", "", sw(`data-cfg="confetti"`, setting("confetti", true), "Confete ao zerar um jogo"))}
@@ -422,6 +423,7 @@ document.addEventListener("change", async e => {
   if (t.id === "rc-ok") { $("#rc-done").disabled = !t.checked; return }
   if (t.dataset.cfg) return saveSettings({ [t.dataset.cfg]: t.checked });
   if (t.dataset.cfgSelect) return saveSettings({ [t.dataset.cfgSelect]: t.value });
+  if (t.matches("select[data-mpl]")) { musicSetList(t.value); return }
   if (t.dataset.cfgLocal === "pref-music") { musicToggle(t.checked); const v = $("#music-vol"); if (v) v.disabled = !t.checked; return }
   if (t.dataset.cfgLocal) { lsSet(t.dataset.cfgLocal, t.checked); applyLocalPrefs(); toast("Configuração salva neste aparelho."); return }
   if (t.hasAttribute("data-cfg-pub")) { if (await saveProfile({ is_public: t.checked })) toast(t.checked ? "Seu perfil agora é público." : "Seu perfil agora é privado."); return }
@@ -581,15 +583,31 @@ const PLAYLIST = [
   ["mandioca", "Mandioca"], ["marcha-do-barrigudinho", "Marcha do Barrigudinho"], ["marchinhas-carnaval-94", "Marchinhas do Carnaval 94"],
   ["muito-bem", "Muito Bem"], ["o-bom-menino", "O Bom Menino"], ["ritmo-de-festa", "Ritmo de Festa"], ["shalom", "Shalom"],
   ["show-de-alegria", "Show de Alegria"], ["silvio-santos-vem-ai", "Silvio Santos Vem Aí"], ["sorria", "Sorria"],
+  /* Pou: o 3º item diz a playlist (sem ele, é a do Silvio Santos) */
+  ["pou-beach-volley", "Beach Volley", "pou"], ["pou-color-match", "Color Match e Sad Tap", "pou"], ["pou-connect", "Connect, Cliff Jump, Cliff Dash e Jet Pou", "pou"],
+  ["pou-find-pou", "Find Pou e Memory", "pou"], ["pou-food-drop", "Food Drop", "pou"], ["pou-food-swap", "Food Swap", "pou"],
+  ["pou-free-fall", "Free Fall, Cloud Pass e Tumble", "pou"], ["pou-hill-drive", "Hill Drive e Pet Walk", "pou"], ["pou-match-tap", "Match Tap e Color Tap", "pou"],
+  ["pou-pou-popper", "Pou Popper e Hoops", "pou"], ["pou-pou-words", "Pou Words e Sudoku", "pou"], ["pou-sky-jump", "Sky Jump", "pou"],
+  ["pou-water-hop", "Water Hop e Sky Hop", "pou"],
 ];
+const LISTAS = [["silvio", "Silvio Santos"], ["pou", "Pou"], ["mix", "Misturar"]];
+const musicList = () => { const v = lsGet("pref-music-list"); return LISTAS.some(x => x[0] === v) ? v : "mix" };
+const daLista = t => t[2] || "silvio";
 const bgm = { el: null, ctx: null, gain: null, started: false, order: [], pos: 0 };
 const musicOn = () => lsGet("pref-music") !== false;
 const musicVol = () => { const v = lsGet("pref-music-vol"); return typeof v === "number" ? v : 0.3 };
-(function shuffle() {   // ordem aleatória a cada visita, sem repetir até acabar a lista
-  const o = PLAYLIST.map((_, i) => i);
+function musicShuffle() {   // ordem aleatória a cada visita, sem repetir até acabar a lista escolhida
+  const l = musicList(), o = PLAYLIST.map((_, i) => i).filter(i => l === "mix" || daLista(PLAYLIST[i]) === l);
   for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]] }
-  bgm.order = o;
-})();
+  bgm.order = o; bgm.pos = 0;
+}
+musicShuffle();
+/* troca de playlist: se a música que está tocando também é da lista nova, ela continua; senão entra outra na hora */
+function musicSetList(l) {
+  if (l === musicList()) return; const at = bgm.order[bgm.pos]; lsSet("pref-music-list", l); musicShuffle();
+  const i = bgm.order.indexOf(at); if (i >= 0) { bgm.order.splice(i, 1); bgm.order.unshift(at) } else if (bgm.el) { if (bgm.userPaused || !bgm.started) mediaSrc(bgm.el, `musica/${curTrack()[0]}.mp3`); else musicSkip(0) }
+  document.querySelectorAll("[data-mpl]").forEach(b => { if (b.tagName === "SELECT") b.value = l; else b.setAttribute("aria-pressed", b.dataset.mpl === l) }); musicUI(); mediaSession();
+}
 const curTrack = () => PLAYLIST[bgm.order[bgm.pos]];
 function audioCtx() {
   if (bgm.ctx !== null) return bgm.ctx;
@@ -650,7 +668,7 @@ function musicSkip(dir) {
 function mediaSession() {
   if (!("mediaSession" in navigator)) return;
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: curTrack()[1], artist: "Silvio Santos", album: "Jogos Enzola", artwork: [{ src: "icons/icon-512.png", sizes: "512x512", type: "image/png" }] });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: curTrack()[1], artist: daLista(curTrack()) === "pou" ? "Pou" : "Silvio Santos", album: "Jogos Enzola", artwork: [{ src: "icons/icon-512.png", sizes: "512x512", type: "image/png" }] });
     navigator.mediaSession.setActionHandler("nexttrack", () => musicSkip(1));
     navigator.mediaSession.setActionHandler("previoustrack", () => musicSkip(-1));
     navigator.mediaSession.setActionHandler("play", () => musicPlay());
@@ -667,7 +685,7 @@ function musicUI() {
   const p = $("#music-pop");
   if (p && p.querySelector(".mp-t")) {
     p.querySelector(".mp-t").textContent = curTrack()[1];
-    p.querySelector(".mp-s").textContent = playing ? "Tocando agora" : bgm.started ? "Pausada" : "Toque na página para começar";
+    p.querySelector(".mp-s").textContent = playing ? `Tocando agora, ${daLista(curTrack()) === "pou" ? "Pou" : "Silvio Santos"}` : bgm.started ? "Pausada" : "Toque na página para começar";
     const pp = p.querySelector("[data-mp=toggle]"); pp.innerHTML = ic(playing ? "pause" : "play"); pp.setAttribute("aria-label", playing ? "Pausar" : "Tocar");
   }
 }
@@ -680,6 +698,7 @@ function musicPopOpen(confirm) {
        <div class="mp-a"><button class="btn ghost sm" data-mp="cancel">Cancelar</button><button class="btn danger sm" data-mp="off">Desativar</button></div>`
     : `<div class="mp-info"><span class="mp-s"></span><b class="mp-t"></b></div>
        <div class="mp-ctl"><button class="iconbtn" data-mp="prev" aria-label="Música anterior">${ic("prev")}</button><button class="iconbtn mp-main" data-mp="toggle"></button><button class="iconbtn" data-mp="next" aria-label="Próxima música">${ic("next")}</button></div>
+       <div class="mp-l" role="group" aria-label="Playlist">${LISTAS.map(([k, n]) => `<button data-mpl="${k}" aria-pressed="${k === musicList()}">${n}</button>`).join("")}</div>
        <button class="link mp-off" data-mp="ask">Desativar música</button>`;
   document.body.append(p);
   const r = $("#music-btn") && $("#music-btn").getBoundingClientRect();   // abre logo acima do botão, onde ele estiver
@@ -697,6 +716,7 @@ function musicSetVol(v) { lsSet("pref-music-vol", v); if (bgm.el && !bgm.el.paus
 document.addEventListener("click", e => {
   let b;
   if (e.target.closest("#music-btn")) { e.preventDefault(); if (bgm.dragged) { bgm.dragged = false; return } $("#music-pop") ? musicPopClose() : musicPopOpen(false); return }
+  if ((b = e.target.closest("button[data-mpl]"))) { musicSetList(b.dataset.mpl); return }
   if (b = e.target.closest("[data-mp]")) {
     const a = b.dataset.mp;
     if (a === "prev") musicSkip(-1); else if (a === "next") musicSkip(1);

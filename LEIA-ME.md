@@ -97,7 +97,7 @@ Segredos opcionais (Edge Functions > Secrets): `ITAD_KEY` (preços em reais), `Y
 - **Carregamento**: o filhote nadando na nossa direção, com a linha d'água no queixo (água translúcida na frente do
   corpo), ondulações, rastro e bolhas. Respeita "Reduzir animações".
 - **Playlist**: músicas em `musica/`, em ordem aleatória. Para incluir: coloque o MP3 em `musica/` e acrescente o nome
-  na lista `PLAYLIST` do `extras.js`. Religar ou mudar o volume: Configurações > Aparência > Música de fundo.
+  na lista `PLAYLIST` do `extras.js` (as do Pou levam `"pou"` no fim). Cada pessoa escolhe Silvio Santos, Pou ou misturar. Religar ou mudar o volume: Configurações > Aparência > Música de fundo.
 
 ## 7. Patrocinadores
 As logos ficam em `patrocinadores/` (PNG sem fundo, em uma cor só; o site pinta na cor do tema).

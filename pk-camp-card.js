@@ -34,36 +34,33 @@
     try { await Promise.all([`700 90px ${F}`, `600 40px ${B}`, `500 30px ${B}`].map(f => document.fonts.load(f))) } catch (e) { }
     const st = D.f === "story", W = 1080, H = st ? 1920 : 1350, P = 60, T = TOM[D.cor] || TOM.azul; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H } const x = cv.getContext("2d"); x.textBaseline = "alphabetic";
     const tx = (t, X, Y, w, z, f, c, al = "left", max) => { t = String(t); let n = z; x.font = `${w} ${n}px ${f}`; if (max) { while (x.measureText(t).width > max && n > z * .55) { n -= 1; x.font = `${w} ${n}px ${f}` } while (x.measureText(t).width > max && t.length > 2) t = t.slice(0, -2) + "…" } x.fillStyle = c; x.textAlign = al; x.fillText(t, X, Y); return { n, w: x.measureText(t).width } };
-    /* no story, o topo e o pé ficam livres: é onde o Instagram põe o nome e a resposta */
-    const topo = st ? 262 : 118, foto = st ? 760 : 612, faixa = st ? 236 : 212, y0 = topo, y1 = topo + foto, y2 = y1 + faixa;
+    /* no story, o topo e o pé ficam livres: é onde o Instagram e o site põem o nome e a resposta */
+    const topo = st ? 262 : 118, foto = st ? 740 : 690, faixa = st ? 196 : 180, y0 = topo, y1 = topo + foto, y2 = y1 + faixa;
     x.fillStyle = T.tinta; x.fillRect(0, 0, W, H);
 
-    /* cabeçalho */
+    /* cabeçalho: campeonato e período */
     const hy = topo - 84; let hx = P; if (D.logo) { x.save(); x.beginPath(); x.arc(P + 27, hy + 24, 27, 0, 7); x.clip(); x.drawImage(D.logo, P, hy - 3, 54, 54); x.restore(); hx += 72 }
-    const pw = D.pos ? (x.font = `700 38px ${F}`, x.measureText(`${D.pos}º lugar`).width) : 0; tx(D.camp, hx, hy + 37, 700, 38, F, T.clara, "left", W - P - hx - pw - 40); if (D.pos) tx(`${D.pos}º lugar`, W - P, hy + 37, 700, 38, F, T.clara, "right");
+    const dt = [D.per, D.datas].filter(Boolean).join(", "), pw = dt ? (x.font = `500 28px ${B}`, x.measureText(dt).width) : 0; tx(D.camp, hx, hy + 37, 700, 38, F, T.clara, "left", W - P - hx - pw - 40); if (dt) tx(dt, W - P, hy + 35, 500, 28, B, T.mudo, "right");
 
-    /* foto (ou as iniciais) */
-    if (D.img) x.drawImage(impressa(D.img, W, foto, T, D.cor), 0, y0);
-    else { x.save(); x.beginPath(); x.rect(0, y0, W, foto); x.clip(); x.fillStyle = T.cor; x.fillRect(0, y0, W, foto); x.fillStyle = T.tinta; x.globalAlpha = .5; for (let a = 0; a < W + 40; a += 26) for (let b = 0, k = 0; b < foto + 30; b += 13, k++) { const r = 1 + 9 * (b / foto); x.beginPath(); x.arc(a + (k % 2) * 13, y0 + b, r, 0, 7); x.fill() } x.globalAlpha = 1; tx(D.sigla, W / 2, y0 + foto * .72, 700, foto * .62, F, T.clara, "center"); x.restore() }
-
-    /* faixa do nome: o degrau de canto cortado entra na foto e carrega a nota */
-    x.fillStyle = T.cor; x.fillRect(0, y1, W, faixa);
-    let nx = W - P; if (D.nota != null) { const w = 270, h = st ? 236 : 216, X = W - P - w, Y = y1 - h + 74; x.fillStyle = T.clara; corte(x, X, Y, w, h, ch, "tl br"); x.fill(); tx(D.nota.toFixed(1).replace(".", ","), X + w / 2, Y + h * .64, 700, 138, F, T.tinta, "center", w - 36); tx("nota média", X + w / 2, Y + h - 28, 600, 29, B, T.tinta, "center"); nx = X - 36 }
-    const sub = D.sub; x.font = `700 200px ${F}`; const nw = x.measureText(D.nome).width, z = Math.min(st ? 146 : 132, 200 * (nx - P) / nw), curto = z < 74; 
-    tx(D.nome, P - 3, y1 + (st ? 132 : 118) - (140 - Math.min(140, z)) * .22, 700, curto ? 74 : Math.floor(z), F, T.sobre, "left", nx - P); tx(sub, P, y2 - (st ? 34 : 28), 600, 34, B, T.sobre, "left", (D.nota != null ? nx : W - P) - P);
+    /* a cor forma um L: coluna ao lado da foto (posição e pontos) e faixa do nome embaixo. A foto é quadrada e entra inteira, sem corte */
+    x.fillStyle = T.cor; x.fillRect(0, y0, W, foto + faixa);
+    if (D.img) x.drawImage(impressa(D.img, foto, foto, T, D.cor), 0, y0);
+    else { x.save(); x.beginPath(); x.rect(0, y0, foto, foto); x.clip(); x.fillStyle = T.tinta; x.globalAlpha = .5; for (let a = 0; a < foto + 40; a += 26) for (let b = 0, k = 0; b < foto + 30; b += 13, k++) { const r = 1 + 9 * (b / foto); x.beginPath(); x.arc(a + (k % 2) * 13, y0 + b, r, 0, 7); x.fill() } x.globalAlpha = 1; tx(D.sigla, foto / 2, y0 + foto * .67, 700, foto * .5, F, T.clara, "center"); x.restore() }
+    const cx = (foto + W) / 2, cl = W - foto; if (D.pos) { tx(`${D.pos}º`, cx, y0 + foto * .3, 700, 170, F, T.sobre, "center", cl - 50); tx("lugar", cx, y0 + foto * .3 + 56, 600, 38, B, T.sobre, "center") }
+    if (D.pontos != null) { const w = cl - 64, h = 262, X = foto + 32, Y = y1 - h - 4; x.fillStyle = T.clara; corte(x, X, Y, w, h, ch, "tl br"); x.fill(); tx(D.pontos, cx, Y + 164, 700, 150, F, T.tinta, "center", w - 44); tx(D.pontos === "1" ? "ponto" : "pontos", cx, Y + h - 38, 600, 34, B, T.tinta, "center") }
+    x.font = `700 200px ${F}`; const nw = x.measureText(D.nome), z = Math.max(64, Math.min(st ? 160 : 148, 200 * (W - P * 2) / nw.width)); tx(D.nome, P - 4, y1 + faixa / 2 + z * .34, 700, Math.floor(z), F, T.sobre, "left", W - P * 2);
 
     /* números: quatro grandes e uma linha de apoio */
-    const N = D.num, g = N.slice(0, 4), m = N.slice(4, 8), cw = (W - P * 2) / Math.max(1, g.length); let y = y2 + (st ? 142 : 122);
-    g.forEach(([n, v], i) => { const X = P + i * cw; tx(v, X - 2, y, 700, st ? 104 : 98, F, T.clara, "left", cw - 24); tx(n, X, y + 44, 500, 30, B, T.mudo, "left", cw - 20) }); y += st ? 88 : 78;
-    if (m.length) { const c = (W - P * 2) / m.length; x.fillStyle = T.cor; x.fillRect(P, y, W - P * 2, 3); y += 56; m.forEach(([n, v], i) => { const X = P + i * c; tx(v, X, y, 700, 44, F, T.clara, "left", c - 20); tx(n, X, y + 34, 500, 23, B, T.mudo, "left", c - 18) }); y += 34 }
+    const N = D.num, g = N.slice(0, 4), m = N.slice(4, 8), cw = (W - P * 2) / Math.max(1, g.length); let y = y2 + (st ? 146 : 132);
+    g.forEach(([n, v], i) => { const X = P + i * cw; tx(v, X - 2, y, 700, st ? 104 : 98, F, T.clara, "left", cw - 24); tx(n, X, y + 44, 500, 30, B, T.mudo, "left", cw - 20) }); y += st ? 90 : 82;
+    if (m.length) { const c = (W - P * 2) / m.length; x.fillStyle = T.cor; x.fillRect(P, y, W - P * 2, 3); y += 58; m.forEach(([n, v], i) => { const X = P + i * c; tx(v, X, y, 700, 44, F, T.clara, "left", c - 20); tx(n, X, y + 34, 500, 23, B, T.mudo, "left", c - 18) }); y += 34 }
 
     /* story: as últimas partidas, com a nota de cada uma. Cheia = vitória, vazada = derrota */
     if (st && D.forma.length > 1) {
-      const L = D.forma.slice(-8), yb = H - 128, y0b = y + 104, gp = 14, b = Math.min(150, (W - P * 2 - gp * (L.length - 1)) / L.length), marca = (X, w, h, Y, ganhou) => { corte(x, X + 1.5, Y + 1.5, w - 3, h - 3, Math.min(14, h / 3), "tl"); if (ganhou) { x.fillStyle = T.clara; x.fill() } else { x.lineWidth = 3; x.strokeStyle = T.mudo; x.stroke() } };
+      const L = D.forma.slice(-8), yb = H - 96, y0b = y + 104, gp = 14, b = Math.min(150, (W - P * 2 - gp * (L.length - 1)) / L.length), marca = (X, w, h, Y, ganhou) => { corte(x, X + 1.5, Y + 1.5, w - 3, h - 3, Math.min(14, h / 3), "tl"); if (ganhou) { x.fillStyle = T.clara; x.fill() } else { x.lineWidth = 3; x.strokeStyle = T.mudo; x.stroke() } };
       tx("Últimas partidas", P, y + 62, 600, 30, B, T.clara); let X = W - P - tx("derrota", W - P, y + 62, 500, 25, B, T.mudo, "right").w - 32; marca(X, 22, 22, y + 43, 0); X -= 24; X -= tx("vitória", X, y + 62, 500, 25, B, T.mudo, "right").w + 32; marca(X, 22, 22, y + 43, 1);
       L.forEach((p, i) => { const h = Math.max(24, (yb - y0b - 34) * p.v / 10), xx = P + i * (b + gp); marca(xx, b, h, yb - h, p.w); tx(p.v.toFixed(1).replace(".", ","), xx + b / 2, yb - h - 12, 700, 28, F, T.clara, "center") });
     }
-    const fy = H - (st ? 64 : 44); tx([D.per, D.datas].filter(Boolean).join(", "), P, fy, 500, 26, B, T.mudo, "left", 560); tx("jogos-enzola.vercel.app", W - P, fy, 500, 26, B, T.mudo, "right");
   }
   window.PKCard = { desenha };
 })();
