@@ -226,6 +226,7 @@ function nActions(n) {
   if (n.kind === "ring") return `<button class="btn ghost sm" data-ligar="${a}">${ic("phone")}Ligar de volta</button>`;
   if (n.kind === "pix") return `<a class="btn ghost sm" href="#pacote/bank/extrato">Ver no Enzola Bank</a>`;
   if (n.kind === "call") return `<button class="btn ghost sm" data-go="salas">${ic("headset")}Ir para a call</button>`;
+  if (n.kind === "aviso" && n.payload && /^#pacote\/camp\/[a-z0-9]{6,40}(\/avisos)?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir campeonato</a>`;
   if (n.kind === "message") return `<button class="btn ghost sm" data-fr="chat" data-id="${a}">${ic("message")}Responder</button>`;
   if (n.kind === "suggest") return `${gameHref(n.payload) ? `<a class="btn ghost sm" href="#${gameHref(n.payload)}">Ver jogo</a>` : ""}<button class="btn ghost sm" data-nt="addwish" data-id="${n.id}">${ic("bookmark")}Quero</button>`;
   if (n.kind === "friend_request") { const r = fr.rows.find(f => f.requester === a && f.addressee === user.id && f.status === "pending"); return r ? `<button class="btn sm" data-fr="accept" data-id="${r.id}">${ic("check")}Aceitar</button>` : `<a class="btn ghost sm" href="#amigos">Ver amigos</a>` }

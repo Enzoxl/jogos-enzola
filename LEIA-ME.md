@@ -23,6 +23,8 @@
 6. **Link público do campeonato (opcional):** Supabase > SQL Editor > cole o `campeonato-publico.sql` > Run (depois do
    `campeonatos-moderadores.sql`). Depois, em Ajustes > Link público, o dono ou um moderador cria o endereço (`campeonato.html?c=...`), só leitura.
    As fotos dos jogadores ficam em `jogadores/`; para trocar ou incluir alguém, veja `FOTO` e `TURMA` no `pk-camp.js`.
+7. **Histórico de alterações e aviso no sininho (opcional):** SQL Editor > cole o `campeonatos-historico.sql` > Run (depois do
+   `campeonatos-moderadores.sql`). Sem ele o resto funciona; o histórico mostra só o que foi feito em cada aparelho.
 
 O que mudou (resumo):
 - **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,

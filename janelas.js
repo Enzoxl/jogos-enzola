@@ -7,7 +7,9 @@
   const call = (f, ...a) => { try { const g = window[f] || (0, eval)(`typeof ${f}==="function"?${f}:null`); if (g) { g(...a); return true } } catch (e) { console.error(e) } return false };
   const tap = s => { const b = has(s); if (b) b.click(); return !!b };
   /* de cima para baixo: [está aberta?, como fechar] */
+  const camp = () => { try { return typeof PK !== "undefined" && PK.camp && PK.camp.dentro ? PK.camp : null } catch (e) { return null } };
   const LAYERS = [
+    [() => has(".cpk-dlg"), () => camp() && camp().fechaDlg()],
     [() => has(".buyc"), () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })) }],
     [() => has("#ss-pres"), () => tap('#ss-pres [data-ssp="x"]')],
     [() => has("#trl-ov"), () => tap("[data-trl-x]")],
@@ -22,6 +24,7 @@
     [() => has("#lgs-ovl"), () => call("lgShopClose")],
     [() => has("#tm-ov"), () => call("tmClose")],
     [() => { const p = has(".ia-pan"); return p && !p.hidden }, () => tap(".ia-x")],
+    [() => camp() && camp().dentro(), () => camp().volta()],      // dentro do campeonato: volta uma tela, não sai da ferramenta
     [() => document.body.dataset.arGame, () => call("hubHome")],
   ];
   const top = () => LAYERS.find(l => l[0]());
@@ -30,6 +33,7 @@
   const isOv = () => !!(history.state && history.state.jeOv);
   let was = isOv(), href = location.href;
   const arm = () => { if (top() && !isOv()) { try { history.pushState({ jeOv: 1 }, "", location.href) } catch (e) { } } was = isOv(); href = location.href };
+  window.jeArm = () => setTimeout(arm, 0);
   addEventListener("popstate", () => {
     const same = location.href === href, left = was && !isOv(); was = isOv(); href = location.href;
     if (!same || !left) return;
