@@ -20,6 +20,10 @@
    Opcionais: `GEMINI_VISION_MODEL` e `GEMINI_VISION_MODEL_2` (nomes dos modelos, separados por vírgula) e `PRINTS_LIMITE_DIA`
    (padrão 60 leituras por pessoa por dia; 1 leitura = 1 partida). Nicks da turma: lista `TURMA` no `pk-camp.js`.
 
+6. **Link público do campeonato (opcional):** Supabase > SQL Editor > cole o `campeonato-publico.sql` > Run (depois do
+   `campeonatos-moderadores.sql`). Depois, em Ajustes > Link público, o dono ou um moderador cria o endereço (`campeonato.html?c=...`), só leitura.
+   As fotos dos jogadores ficam em `jogadores/`; para trocar ou incluir alguém, veja `FOTO` e `TURMA` no `pk-camp.js`.
+
 O que mudou (resumo):
 - **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,
   Resumo e o novo **Montador de PC**. Endereços antigos (#galeria, #tier…) continuam funcionando; novos: #jogos, #minigames, #grupos.

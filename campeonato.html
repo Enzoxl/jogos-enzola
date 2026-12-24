@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Campeonato · Jogos Enzola</title>
+<meta name="description" content="Tabela, estatísticas e comparativos do campeonato.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B1129">
+<meta property="og:title" content="Tabela do campeonato">
+<meta property="og:description" content="Classificação, desempenho de cada jogador e comparativos.">
+<meta property="og:image" content="https://jogos-enzola.vercel.app/og-image.jpg?v=2">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<style>.pb{max-width:1010px;margin:0 auto;padding:20px 14px 40px}.pb-e{max-width:460px;margin:18vh auto 0;text-align:center}.pb-e b{display:block;font:700 22px var(--f-head);margin-bottom:8px}.pb-f{margin-top:28px;text-align:center;font-size:13.5px;color:var(--muted)}.pb-f a{color:var(--accent)}</style>
+</head>
+<body>
+<!-- Página pública do Criador de Campeonato: só leitura, sem conta. Abre com campeonato.html?c=<id> depois que o dono cria o link. -->
+<main class="pb"><div id="camp"><p class="muted" style="text-align:center;margin-top:18vh">Abrindo a tabela…</p></div><p class="pb-f" id="pe" hidden></p></main>
+<div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
+<script>
+/* o mínimo que o pk-camp.js usa do site, sem login e sem gravar nada */
+const $ = q => document.querySelector(q), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const user = null, sb = null, fr = {}, PK = {}, pOf = x => x, pName = () => "";
+function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3500) }
+function pkDownload(blob, name) { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000) }
+const pkSafeName = s => String(s || "arquivo").replace(/[\\/:*?"<>|#%\u0000-\u001f]/g, "-").trim().slice(0, 120);
+function hmRemoveFile() { } async function hmUpload() { throw new Error("somente leitura") }
+</script>
+<script src="icons.js"></script>
+<script src="pk-camp.js"></script>
+<script>
+(() => {
+  const id = new URLSearchParams(location.search).get("c") || "", C = window.APP_CONFIG || {}; let last = "";
+  const erro = (t, d) => { $("#camp").innerHTML = `<div class="pb-e"><b>${t}</b><p class="muted">${d}</p></div>` };
+  async function ler() {
+    const r = await fetch(`${C.SUPABASE_URL}/rest/v1/rpc/camp_publico`, { method: "POST", headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ p_id: id }) });
+    if (!r.ok) throw new Error(r.status); const t = await r.text(); return t ? JSON.parse(t) : null;
+  }
+  async function abre(vez) {
+    if (!/^[a-z0-9]{6,40}$/.test(id)) return erro("Link incompleto", "Peça o endereço de novo para quem organiza o campeonato.");
+    try {
+      const d = await ler(); if (!d) { last = ""; $("#pe").hidden = true; return erro("Campeonato não encontrado", "O link foi desligado ou não existe mais.") }
+      const t = JSON.stringify(d); $("#pe").hidden = false; $("#pe").innerHTML = `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}. Feito no <a href="./">Jogos Enzola</a>.`; if (t === last) return; last = t; document.title = `${d.name || "Campeonato"} · Jogos Enzola`; const ae = document.activeElement; if (!vez && ae && ae.tagName === "SELECT") { last = ""; return } PK.camp.publico($("#camp"), d);
+    } catch (e) { if (vez) erro("Não consegui abrir agora", "Confira a internet e atualize a página.") }
+  }
+  abre(true); setInterval(() => { if (!document.hidden) abre(false) }, 60000);
+})();
+</script>
+</body>
+</html>
