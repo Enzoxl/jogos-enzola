@@ -372,7 +372,7 @@
 
   /* ---------- resumo da rodada ---------- */
   function rodadaDados(c, qi) {
-    const q = c.quedas[qi], K = killR(c), ps = q.ps || [], T1 = ate(c, [qi]), L = T1.filter(x => x.j).map(x => { const N = ps.map(p => notas(p)[x.id]).filter(v => v != null), S0 = k => ps.reduce((a, p) => a + (p.r[x.id] ? p.r[x.id][SI[k]] || 0 : 0), 0); return { id: x.id, p: x.p + (x.pn || 0), k: K ? x.r[K.id] || 0 : null, kd: x.bal, w: x.w, n: x.n || ps.filter(p => p.r[x.id]).length, nota: N.length ? N.reduce((a, b) => a + b, 0) / N.length : null, nn: N.length, real: S0("real"), a: S0("a"), lev: S0("lev") } }).sort((a, b) => b.p - a.p || b.w - a.w || (b.kd || 0) - (a.kd || 0));
+    const q = c.quedas[qi], B = balOf(c), K = killR(c), ps = q.ps || [], T1 = ate(c, [qi]), L = T1.filter(x => x.j).map(x => { const N = ps.map(p => notas(p)[x.id]).filter(v => v != null), S0 = k => ps.reduce((a, p) => a + (p.r[x.id] ? p.r[x.id][SI[k]] || 0 : 0), 0); return { id: x.id, p: x.p + (x.pn || 0), k: K ? x.r[K.id] || 0 : null, kd: x.bal, d: B && x.bn ? x.r[B.b] || 0 : null, w: x.w, n: x.n || ps.filter(p => p.r[x.id]).length, nota: N.length ? N.reduce((a, b) => a + b, 0) / N.length : null, nn: N.length, real: S0("real"), a: S0("a"), lev: S0("lev") } }).sort((a, b) => b.p - a.p || b.w - a.w || (b.kd || 0) - (a.kd || 0));
     const mx = Math.max(0, ...L.map(x => x.nn)), C = L.filter(x => x.nota != null && x.nn >= mx / 2).sort((a, b) => b.nota - a.nota), mvp = C[0] || L[0], top = (k, n, f) => { const z = L.filter(x => x[k] != null).sort((a, b) => b[k] - a[k])[0]; return z && z[k] > 0 ? { n, id: z.id, v: f(z[k]) } : null };
     return { q, L, mvp, ps, H: [top("k", "Mais kills", nf), top("kd", "Melhor KD", v => v.toFixed(2).replace(".", ",")), top("real", "Maior dano real", int), top("a", "Mais assistências", int), top("lev", "Mais levantados", int)].filter(Boolean) };
   }
@@ -398,8 +398,8 @@
     if (m) { cx(P, y, W - P * 2, 290, 28, "rgba(242,193,78,.11)"); bola(x, c, I, m.id, P + 145, y + 145, 105, OURO, H); const X = P + 290; tx(m.nota != null ? "Melhor em campo" : "Maior pontuador", X, y + 76, `600 27px ${B}`, OURO); tx(tn(c, m.id), X, y + 146, `700 70px ${H}`, INK, "left", m.nota != null ? 440 : 610); tx([`${nf(m.p)} pontos`, m.k != null && `${nf(m.k)} kills`, m.kd != null && `KD ${m.kd.toFixed(2).replace(".", ",")}`].filter(Boolean).join("  ·  "), X, y + 200, `600 28px ${B}`, "#dbe3fb", "left", 460); if (m.nota != null) { nt(m.nota, W - P - 105, y + 132, 140, 100, 60); tx("nota do dia", W - P - 105, y + 218, `500 22px ${B}`, MUT, "center") } y += 330 }
     const tit = t => { tx(t, P, y + 40, `700 30px ${H}`, INK); y += 64 }; if (D.H.length) { tit("Destaques do dia"); const w = (W - P * 2 - 20) / 2; D.H.forEach((h, i) => { const X = P + (i % 2) * (w + 20), Y = y + Math.floor(i / 2) * 112, last = i === D.H.length - 1 && i % 2 === 0, ww = last ? W - P * 2 : w; cx(X, Y, ww, 96, 18, "rgba(170,190,240,.09)"); bola(x, c, I, h.id, X + 56, Y + 48, 34, "", H); tx(h.n, X + 108, Y + 40, `500 22px ${B}`, MUT); tx(tn(c, h.id), X + 108, Y + 74, `700 28px ${B}`, INK, "left", ww - 270); tx(h.v, X + ww - 24, Y + 61, `700 38px ${H}`, INK, "right") }); y += Math.ceil(D.H.length / 2) * 112 + 20 }
     if (D.ps.length) { tit("Partidas"); D.ps.forEach((p, i) => { const V = venceu(c, p); cx(P, y, W - P * 2, 70, 16, "rgba(170,190,240,.06)"); tx(p.s ? `${Math.max(...p.s)} × ${Math.min(...p.s)}` : "–", P + 24, y + 46, `700 32px ${H}`, INK); tx(`${i + 1}ª partida${p.at ? ` · ${hora(p.at).slice(-5)}` : ""}`, P + 150, y + 44, `500 23px ${B}`, MUT); let X = W - P - 40; V.slice().reverse().forEach(t => { bola(x, c, I, t, X, y + 35, 25, "", H); X -= 58 }); tx("venceram", X + 14, y + 44, `500 21px ${B}`, MUT, "right"); y += 84 }); y += 20 }
-    tit("Classificação do dia"); [["Pontos", 610], ["Kills", 735], ["KD", 850], ["Nota", 965]].forEach(([t, X]) => tx(t, X, y - 22, `600 21px ${B}`, MUT, "center")); y += 6;
-    D.L.forEach((l, i) => { cx(P, y, W - P * 2, 62, 14, i % 2 ? "rgba(170,190,240,.045)" : "rgba(170,190,240,.095)"); tx(i + 1, P + 34, y + 41, `700 25px ${B}`, i < 3 ? OURO : MUT, "center"); bola(x, c, I, l.id, P + 92, y + 31, 23, "", H); tx(tn(c, l.id), P + 132, y + 41, `700 27px ${B}`, INK, "left", 360); tx(nf(l.p), 610, y + 41, `700 29px ${B}`, INK, "center"); tx(l.k == null ? "–" : nf(l.k), 735, y + 41, `600 26px ${B}`, "#dbe3fb", "center"); tx(l.kd == null ? "–" : l.kd.toFixed(2).replace(".", ","), 850, y + 41, `600 26px ${B}`, "#dbe3fb", "center"); l.nota == null ? tx("–", 965, y + 41, `600 26px ${B}`, MUT, "center") : nt(l.nota, 965, y + 31, 70, 40, 24); y += 72 });
+    tit("Classificação do dia"); const bl = balOf(c), KS = killR(c), Q = [["Pontos", l => nf(l.p)], ...(posOf(c).length || c.cfg.rules.some(isWin) ? [["Vitórias", l => nf(l.w)]] : []), ...(KS ? [["Kills", l => l.k == null ? "–" : nf(l.k)]] : []), ...(bl ? [[bl.t === "kd" ? "Mortes" : "Sofridos", l => l.d == null ? "–" : nf(l.d)], [BAL[bl.t][1], l => balF(bl.t, l.kd)]] : []), ...(D.L.some(l => l.nota != null) ? [["Nota", null]] : [])], qw = Math.min(125, 580 / Q.length), qx = i => W - P - 48 - (Q.length - 1 - i) * qw, nw = qx(0) - 52 - (P + 132); Q.forEach(([t], i) => tx(t, qx(i), y - 22, `600 21px ${B}`, MUT, "center")); y += 6;
+    D.L.forEach((l, i) => { cx(P, y, W - P * 2, 62, 14, i % 2 ? "rgba(170,190,240,.045)" : "rgba(170,190,240,.095)"); tx(i + 1, P + 34, y + 41, `700 25px ${B}`, i < 3 ? OURO : MUT, "center"); bola(x, c, I, l.id, P + 92, y + 31, 23, "", H); tx(tn(c, l.id), P + 132, y + 41, `700 27px ${B}`, INK, "left", nw); Q.forEach(([t, f], j) => { if (f) tx(f(l), qx(j), y + 41, j ? `600 26px ${B}` : `700 29px ${B}`, j ? "#dbe3fb" : INK, "center"); else l.nota == null ? tx("–", qx(j), y + 41, `600 26px ${B}`, MUT, "center") : nt(l.nota, qx(j), y + 31, 70, 40, 24) }); y += 72 });
     tx("jogos-enzola.vercel.app", W / 2, alt - 36, `500 21px ${B}`, MUT, "center"); const f = await new Promise(ok => cv.toBlob(ok, "image/png")); if (!f) throw new Error("foto"); return f;
   }
 
@@ -493,7 +493,15 @@
     const o = esc0("foto", c), C = colsDe(c);
     return `${topo("Foto da tabela")}<section class="cpk-card"><h5>O que vai aparecer</h5>${painel(c, "foto")}
       <label class="cpk-f cpk-short"><span>Ordenar por</span><select data-cpk-fo>${C.filter(x => x.k === "p" || o.c.includes(x.k)).map(x => `<option value="${esc(x.k)}" ${o.o === x.k ? "selected" : ""}>${esc(x.n)}</option>`).join("")}</select></label>
-      <div class="cpk-tools"><button class="btn" data-cpk="foto">${ico("baixar")} Baixar foto</button></div></section>`;
+      <div class="cpk-tools"><button class="btn" data-cpk="foto">${ico("baixar")} Baixar foto da tabela</button></div></section>${fotoDiaHTML(c)}`;
+  }
+  /* foto só com os números de um dia, junto da foto da tabela */
+  const fotoDiaQ = c => { const F = feitas(c), i = c.quedas.findIndex(q => q.id === S.fd); return F.includes(i) ? i : F[F.length - 1] };
+  function fotoDiaHTML(c) {
+    const F = feitas(c).slice().reverse(), qi = fotoDiaQ(c); if (qi == null) return ""; const n = c.cfg.dia ? "do dia" : `${fem(c) ? "da" : "do"} ${esc(uni(c))}`;
+    return `<section class="cpk-card"><h5>Foto ${n}</h5><p class="muted cpk-leg">Só os números ${c.cfg.dia ? "daquele dia" : "desse resultado"}: destaques e classificação.</p>
+      <label class="cpk-f cpk-short"><span>${c.cfg.dia ? "Qual dia" : "Qual"}</span><select data-cpk-fd>${F.map(i => { const z = qDia(c, c.quedas[i]); return `<option value="${c.quedas[i].id}" ${i === qi ? "selected" : ""}>${esc(qName(c, i))}${z ? `, ${diaSem(z)}` : ""}</option>` }).join("")}</select></label>
+      <div class="cpk-tools"><button class="btn ghost" data-cpk="fduas">Baixar as duas</button><button class="btn" data-cpk="fdia">${ico("baixar")} Baixar foto ${n}</button></div></section>`;
   }
 
   /* ---------- leitura dos 3 prints de cada partida ---------- */
@@ -1256,6 +1264,11 @@
       else if (a === "csv" && c) csv(c);
       else if (a === "turma") { const L = S.form.names.split("\n").map(x => x.trim()).filter(Boolean); TURMA.filter(p => p[1]).forEach(p => { if (!L.some(x => nl(x.split("=")[0]) === nl(p[0]))) L.push(`${p[0]} = ${p.slice(1).join(", ")}`) }); S.form.names = L.join("\n"); render() }
       else if (a === "rdfoto" && c && S.sub) { const i = c.quedas.findIndex(q => q.id === S.sub.a); if (i < 0) return; b.disabled = true; rodadaFoto(c, i).then(f => { pkDownload(f, `${pkSafeName(`${c.name} ${qName(c, i)}`)}.png`); toast("Foto do resumo baixada!") }, e => { console.error(e); toast("Não consegui criar a foto.") }).then(() => { b.disabled = false }) }
+      else if ((a === "fdia" || a === "fduas") && c) {
+        const i = fotoDiaQ(c); if (i == null) return; b.disabled = true;
+        (async () => { if (a === "fduas") { pkDownload(await photo(c), `${pkSafeName(c.name)}.png`); await new Promise(ok => setTimeout(ok, 900)) } pkDownload(await rodadaFoto(c, i), `${pkSafeName(`${c.name} ${qName(c, i)}`)}.png`) })()
+          .then(() => toast(a === "fduas" ? "🖼️ As duas fotos foram baixadas!" : "🖼️ Foto do dia baixada!"), e => { console.error(e); toast("Não consegui criar a foto.") }).then(() => { b.disabled = false });
+      }
       else if (a === "pubon" && c) pubMuda(c, true); else if (a === "puboff" && c) { if (confirm("Desligar o link? Quem tem o endereço para de ver a tabela.")) pubMuda(c, false) }
       else if (a === "pubcop" && c) (navigator.clipboard ? navigator.clipboard.writeText(linkPub(c)) : Promise.reject()).then(() => toast("Link copiado!"), () => toast("Toque no endereço para copiar."))
       else if (a === "vsfoto" && c && S.sub) { b.disabled = true; vsFoto(c, S.sub.a, S.sub.b).then(f => { pkDownload(f, `${pkSafeName(`${tn(c, S.sub.a)} x ${tn(c, S.sub.b)}`)}.png`); toast("Foto do comparativo baixada!") }, e => { console.error(e); toast("Não consegui criar a foto.") }).then(() => { b.disabled = false }) }
@@ -1275,6 +1288,7 @@
     if (t.matches("[data-cpk-sc]")) return setScore(t);
     const D = t.dataset, c = cur();
     if (D.cpkEn) return setEntry(t);
+    if ("cpkFd" in D) { S.fd = t.value; return }
     if ("cpkRs" in D) { S.sub = { k: "rodada", a: t.value }; t.blur(); return render() }
     if ("cpkMin" in D && c) { const v = Math.round(+t.value); if (t.value === "" || !(v > 0)) delete c.cfg.min; else c.cfg.min = Math.min(99, v); touch(c); t.value = c.cfg.min ?? ""; S.later = true; return }
     if ("cpkInf" in D) { S.sub = { k: "info", a: t.value }; t.blur(); return render() }
