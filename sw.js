@@ -1,10 +1,10 @@
 /* Jogos Enzola — service worker: abre rápido, funciona com internet ruim e recebe notificações no celular.
    Só guarda os arquivos do próprio site; dados do Supabase e preços sempre vêm da rede. */
-const CACHE = "jogos-enzola-v97-foto-dia";
+const CACHE = "jogos-enzola-v98-correcoes";
 const MEDIA = "jogos-enzola-media-v1"; // imagens ficam guardadas entre as versões. Trocou uma imagem mantendo o nome? Suba este número (ou use ?v=2 no endereço).
-const SHELL = ["./", "index.html", "styles.css", "icons.js", "app.js", "jogo.js", "social.js", "lingo-banco.js","lingo-fr.js","lingo-it.js","lingo-de.js", "lingo.js", "loja.js","album.js","troca.js","cards.js","corrida.js","procure.js","quebra.js","salas.js","tiers.js","desenho.js","agenda.js","memoria.js","flappy.js","angry.js","pet.js","quintal.js","car.js","arfull.js","ia.js","ia-enzola.webp","termo.js","loja/ff-mascara.png","pecas/cavalo.webp","pecas/padre.webp","pecas/galo.webp","pecas/gato.webp","pecas/leao.webp","pecas/cj.webp","pecas/lata.webp","pecas/picapau.webp","pecas/hamster.webp","xadrez.js","bingo.js","arcade.js","polish.js","show-banco.js", "show.js","home.js","denuncia.js","tour.js","missoes.js","busca.js","pacotes.js","ligar.js","eventos.js","jogos-visual.js","midia.js", "extras.js", "hub.js", "online.js", "labum.js", "pc.js","pacote.js","pk-drive.js","pk-docs.js","pk-pedia.js","pk-conv.js","pk-editor.js","pk-sorteio.js","pk-pc.js","pk-tierlist.js","pk-testes.js","pk-plano.js","pk-ideologia.js","pk-plano-fit.js","acervo.js","pk-slides.js","pk-qr.js","car3d.js","esportes.js","filmes.js","pk-camp.js","pk-calc.js","pc-arte.js","pc3d.js", "g2048.js", "runner.js", "torre.js", "termo-mais.js", "damas.js", "stop.js", "truco.js", "naval.js", "jogos/enzola.webp", "patrocinadores/labum.png", "config.js", "logo.png", "hipopotamo.webp", "pet-diega.webp", "manifest.webmanifest",
+const SHELL = ["./", "index.html", "styles.css", "icons.js", "app.js", "jogo.js", "social.js", "lingo-banco.js","lingo-fr.js","lingo-it.js","lingo-de.js", "lingo.js", "loja.js","album.js","troca.js","cards.js","corrida.js","procure.js","quebra.js","salas.js","tiers.js","desenho.js","agenda.js","memoria.js","flappy.js","angry.js","pet.js","quintal.js","car.js","arfull.js","ia.js","ia-enzola.webp","termo.js","loja/ff-mascara.png","pecas/cavalo.webp","pecas/padre.webp","pecas/galo.webp","pecas/gato.webp","pecas/leao.webp","pecas/cj.webp","pecas/lata.webp","pecas/picapau.webp","pecas/hamster.webp","xadrez.js","bingo.js","arcade.js","polish.js", "janelas.js","show-banco.js", "show.js","home.js","denuncia.js","tour.js","missoes.js","busca.js","pacotes.js","ligar.js","eventos.js","jogos-visual.js","midia.js", "extras.js", "hub.js", "online.js", "labum.js", "pc.js","pacote.js","pk-drive.js","pk-docs.js","pk-pedia.js","pk-conv.js","pk-editor.js","pk-sorteio.js","pk-pc.js","pk-tierlist.js","pk-testes.js","pk-plano.js","pk-ideologia.js","pk-plano-fit.js","acervo.js","pk-slides.js","pk-qr.js","car3d.js","esportes.js","filmes.js","pk-camp.js","pk-calc.js","pc-arte.js","pc3d.js", "g2048.js", "runner.js", "torre.js", "termo-mais.js", "damas.js", "stop.js", "truco.js", "naval.js", "jogos/enzola.webp", "patrocinadores/labum.png", "config.js", "logo.png", "hipopotamo.webp", "pet-diega.webp", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png", "icons/notif.png", "icons/badge.png"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())) });
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(f => c.add(f).catch(() => { })))).then(() => self.skipWaiting())) });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== MEDIA).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -15,11 +15,17 @@ self.addEventListener("fetch", e => {
   if (r.headers.has("range") || /\.(mp3|m4a|ogg|mp4|webm|wav)$/i.test(u.pathname)) return;
   // imagens e fontes: usa a cópia guardada e só vai à internet se ainda não tiver (economiza a banda do site)
   if (/\.(webp|png|jpe?g|gif|svg|ico|woff2?)$/i.test(u.pathname)) {
-    e.respondWith(caches.open(MEDIA).then(c => c.match(r).then(m => m || fetch(r).then(res => { if (res.ok && res.status === 200) c.put(r, res.clone()); return res }))).catch(() => fetch(r)));
+    e.respondWith(caches.open(MEDIA).then(c => c.match(r).then(m => {
+      const get = o => fetch(r, o).then(res => { if (res.ok && res.status === 200) return c.put(r, res.clone()).then(() => res, () => res); return res });
+      // cópia com mais de 3 dias: mostra na hora e confere por trás se a imagem mudou (se não mudou, o servidor só responde "igual")
+      if (m) { const d = Date.parse(m.headers.get("date") || ""); if (!d || Date.now() - d > 3 * 864e5) e.waitUntil(get({ cache: "no-cache" }).catch(() => { })); return m }
+      return get();
+    })).catch(() => fetch(r)));
     return;
   }
+  // sem internet: a página inicial só serve para navegação, nunca no lugar de um script
   e.respondWith(fetch(r).then(res => { if (res.ok && res.status === 200) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)) } return res })
-    .catch(() => caches.match(r).then(m => m || caches.match("index.html"))));
+    .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === "navigate" ? caches.match("index.html") : Response.error()))));
 });
 
 /* ---------- notificações no celular ---------- */

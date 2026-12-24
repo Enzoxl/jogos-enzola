@@ -175,7 +175,7 @@
   }
   document.addEventListener("click", async e => {
     let b; const el = $("#pk-root");
-    if ($("#ss-pres")) { if ((b = e.target.closest("[data-ssp]"))) { const a = b.dataset.ssp; return a === "x" ? presEnd() : presGo(a === "next" ? 1 : -1) } if (!e.target.closest(".ss-pnotes")) { const r = e.target.closest("#ss-pres").getBoundingClientRect(); presGo(e.clientX < r.width / 3 ? -1 : 1) } return }
+    if ($("#ss-pres")) { if ((b = e.target.closest("[data-ssp]"))) { const a = b.dataset.ssp; return a === "x" ? presEnd() : presGo(a === "next" ? 1 : -1) } if (!e.target.closest(".ss-pnotes")) { const pr = e.target.closest("#ss-pres"); if (!pr) return; const r = pr.getBoundingClientRect(); presGo(e.clientX < r.width / 3 ? -1 : 1) } return }
     if ((b = e.target.closest("[data-ss-addl]"))) { const d = S.cur; if (!d) return; const n = demo(b.dataset.ssAddl); n.id = uid(); d.slides.splice(S.i + 1, 0, n); S.i++; closeModal(); touch(); return editor(el) }
     if (!$(".ss-home") && !$(".ss-wrap")) return;
     if ((b = e.target.closest("[data-ss-new]"))) { const [t, th, mk] = TPL[b.dataset.ssNew]; const d = { id: uid(), title: b.dataset.ssNew === "branco" ? "" : t, theme: th, slides: mk(), at: Date.now() }; S.decks.push(d); S.cur = d; S.i = 0; saveLocal(); push(); return editor(el) }

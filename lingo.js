@@ -28,7 +28,7 @@ const LG_GOAL = 30;            // meta diária de XP
 const LG_CHEERS = ["Mandou bem!", "Isso aí!", "Perfeito!", "Boa!", "Show!", "Arrasou!"];
 const LG_IDX = { en: 1, es: 2, fr: 3, it: 4, de: 5 };
 /* idiomas extras (lingo-fr.js, lingo-it.js, lingo-de.js): encaixa cada tradução na posição do idioma em cada frase e palavra */
-(function lgMerge() {
+function lgMerge() {
   const M = window.LG_MORE || {};
   Object.entries(M).forEach(([k, U]) => {
     const ix = LG_IDX[k]; if (!ix) return;
@@ -36,7 +36,8 @@ const LG_IDX = { en: 1, es: 2, fr: 3, it: 4, de: 5 };
     U.forEach((u, i) => { const o = LG_UNITS[i]; if (!o) return; o.items.forEach((it, j) => { if (u.i[j]) it[ix] = fix(u.i[j]) }); (o.words || []).forEach((w, j) => { if (u.w[j]) w[ix] = u.w[j] }) });
   });
   Object.keys(LG_LANGS).forEach(k => { if (LG_IDX[k] > 2 && !M[k]) delete LG_LANGS[k] });
-})();
+}
+if (typeof LG_UNITS !== "undefined") lgMerge();   // o banco de frases chega depois (index.html chama lgMerge quando estiver pronto)
 
 /* ---------- progresso ---------- */
 const lgKey = () => "lingo:" + (user ? user.id : "anon");

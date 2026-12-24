@@ -12,15 +12,15 @@
     const name = typeof nick === "function" ? nick() : "";
     return {
       bg, cls: "vg",
-      in: `<div class="jgh-txt"><small>Minha coleção</small><h2>${name ? `E aí, ${esc(name)}!` : "Sua coleção"} <span class="jgh-wave">🎮</span></h2>
-        <div class="jgh-stats"><span><b>${list.length}</b> ${list.length === 1 ? "jogo" : "jogos"}</span><span><b>${fin}</b> zerados</span><span><b>${hrs >= 1000 ? (hrs / 1000).toFixed(1).replace(".", ",") + " mil" : hrs}</b> horas</span>${play.length ? `<span><b>${play.length}</b> jogando</span>` : ""}</div></div>
+      in: `<div class="jgh-txt"><h2>${name ? `E aí, ${esc(name)}!` : "Sua coleção"} <span class="jgh-wave">🎮</span></h2>
+        <div class="jgh-stats"${typeof loaded !== "undefined" && !loaded ? " hidden" : ""}><span><b>${list.length}</b> ${list.length === 1 ? "jogo" : "jogos"}</span><span><b>${fin}</b> zerados</span><span><b>${hrs >= 1000 ? (hrs / 1000).toFixed(1).replace(".", ",") + " mil" : hrs}</b> horas</span>${play.length ? `<span><b>${play.length}</b> jogando</span>` : ""}</div></div>
         ${fan.length ? `<div class="jgh-fan" aria-label="Jogando agora"><small>${play.length ? "Jogando agora" : "Zerados"}</small><div>${fan.map((g, i) => `<button class="jgh-cv" style="--i:${i - (fan.length - 1) / 2}" data-open="${g.id}" title="${esc(g.name)}"><img src="${esc(g.cover_url)}" alt="${esc(g.name)}" referrerpolicy="no-referrer"></button>`).join("")}</div></div>` : ""}`,
     };
   }
   function spHTML() {
     return {
       bg: `<i class="jgh-pitch"></i><i class="jgh-lights"></i><i class="jgh-lights r"></i>`, cls: "sp",
-      in: `<div class="jgh-txt"><small>Arena Enzola</small><h2>Esportes <span class="jgh-wave">🏆</span></h2>
+      in: `<div class="jgh-txt"><h2>Esportes <span class="jgh-wave">🏆</span></h2>
         <div class="jgh-stats"><span>⚽ Futebol</span><span>🏎️ Fórmula 1</span><span>🎯 Palpites valendo moedas</span></div></div>
         <div class="jgh-ball" aria-hidden="true">⚽</div>`,
     };
@@ -32,7 +32,7 @@
     const fan = (now.length ? now : L.filter(x => x.fav && x.poster)).filter(x => x.poster).slice(0, 3);
     return {
       bg, cls: pic.length ? "fm vg" : "fm",
-      in: `<div class="jgh-txt"><small>Sessão Enzola</small><h2>Filmes e séries <span class="jgh-wave">🍿</span></h2>
+      in: `<div class="jgh-txt"><h2>Filmes e séries <span class="jgh-wave">🍿</span></h2>
         <div class="jgh-stats"><span><b>${seen}</b> vistos</span><span><b>${now.length}</b> assistindo</span><span><b>${fila}</b> na fila</span></div></div>
         ${fan.length ? `<div class="jgh-fan"><small>${now.length ? "Assistindo agora" : "Favoritos"}</small><div>${fan.map((x, i) => `<button class="jgh-cv" style="--i:${i - (fan.length - 1) / 2}" data-fm-open="${x.kind}:${x.tmdb_id}" title="${esc(x.title)}"><img src="https://image.tmdb.org/t/p/w185${esc(x.poster)}" alt=""></button>`).join("")}</div></div>` : `<div class="jgh-ball" aria-hidden="true">🎬</div>`}`,
     };

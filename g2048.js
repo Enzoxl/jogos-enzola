@@ -79,7 +79,7 @@
     load();
     el.innerHTML = `<div class="ar-game g48">${mgHud("2048 dos Hipopótamos", [["Pontos", "g48-s", G.score], ["Recorde", "g48-best", Math.max(G.best, G.score)]], `<button class="iconbtn" id="g48-undo" data-g48="undo" aria-label="Desfazer jogada" title="Desfazer">↶</button><button class="iconbtn" data-g48="new" aria-label="Novo jogo" title="Novo jogo">⟳</button>`)}
       <div class="g48-wrap"><div class="g48-b" id="g48-b" role="application" aria-label="Tabuleiro do 2048. Use as setas para mover." tabindex="0">${Array.from({ length: N * N }, (_, i) => `<i class="g48-c" style="--x:${i % N};--y:${Math.floor(i / N)}"></i>`).join("")}</div><div class="ar-ov mg-ov" id="g48-ov" hidden></div></div>
-      <div class="g48-path" aria-label="Evolução">${LV.slice(0, 11).map(l => `<span title="${l[0]} · ${esc(l[1])}"><img src="loja/a-${l[2]}.webp" alt="" loading="lazy"><b>${l[0]}</b></span>`).join("<i>›</i>")}</div>
+      <div class="g48-path" role="group" tabindex="0" aria-label="Evolução">${LV.slice(0, 11).map(l => `<span title="${l[0]} · ${esc(l[1])}"><img src="loja/a-${l[2]}.webp" alt="" loading="lazy"><b>${l[0]}</b></span>`).join("<i>›</i>")}</div>
       <p class="muted ar-tip">Deslize o dedo ou use as setas. Junte dois hipopótamos iguais para evoluir. Chegue no <b>Enzola Presidente</b> (2048)!</p></div>`;
     paint(); if (G.over) finish();
     const b = $("#g48-b"); b.focus({ preventScroll: true });

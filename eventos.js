@@ -117,7 +117,7 @@
     document.body.classList.add("hd-" + h.k);
     const d = document.createElement("div"); d.id = "hd-deco"; d.setAttribute("aria-hidden", "true");
     if (h.k === "natal") {
-      d.innerHTML = RM() ? "" : Array.from({ length: 34 }, () => `<i class="hd-snow" style="left:${Math.random() * 100}%;animation-duration:${8 + Math.random() * 10}s;animation-delay:-${Math.random() * 18}s;--s:${(.5 + Math.random()).toFixed(2)};--dx:${Math.round(Math.random() * 60 - 30)}px"></i>`).join("");
+      d.innerHTML = RM() ? "" : Array.from({ length: 12 }, () => `<i class="hd-snow" style="left:${Math.random() * 100}%;animation-duration:${8 + Math.random() * 10}s;animation-delay:-${Math.random() * 18}s;--s:${(.5 + Math.random()).toFixed(2)};--dx:${Math.round(Math.random() * 60 - 30)}px"></i>`).join("");
     } else {
       d.innerHTML = RM() ? "" : Array.from({ length: 6 }, (_, i) => `<i class="hd-fw" style="left:${8 + Math.random() * 84}%;top:${6 + Math.random() * 30}%;animation-delay:${(i * 1.3 + Math.random()).toFixed(2)}s;--c:hsl(${Math.round(Math.random() * 360)} 95% 62%)"></i>`).join("");
     }

@@ -8,6 +8,8 @@ const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: 
 const txt = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const nume = (v: unknown) => { if (v === null || v === undefined || v === "") return null; const n = Number(String(v).replace(",", ".")); return Number.isFinite(n) && Math.abs(n) < 1e6 ? n : null };
 
+// dia no horário de Brasília: o limite diário vira à meia-noite daqui (e não às 21h)
+const diaBR = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const hits = new Map<string, number[]>(), daily = new Map<string, number>();
 
 export function prompt(b: any) {
@@ -134,7 +136,7 @@ async function ler(b: any, key: string) {
   const now = Date.now(), arr = (hits.get(uid) || []).filter((t) => now - t < 60000);
   if (arr.length >= 12) return json({ error: "calma" }, 429);
   arr.push(now); hits.set(uid, arr); if (hits.size > 2000) hits.clear();
-  const dk = uid + ":" + new Date().toISOString().slice(0, 10), used = daily.get(dk) || 0;
+  const dk = uid + ":" + diaBR(), used = daily.get(dk) || 0;
   if (used >= Number(env("PRINTS_LIMITE_DIA") || 60)) return json({ error: "limite_dia" }, 429);
   daily.set(dk, used + 1); if (daily.size > 5000) daily.clear();
   const log: string[] = [];

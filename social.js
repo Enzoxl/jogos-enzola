@@ -7,11 +7,12 @@ const pName = p => p.nickname || p.username || "usuário";
 const frAccepted = () => fr.rows.filter(f => f.status === "accepted");
 /* número de amigos de qualquer pessoa (função friend_count no banco); fica em cache por 5 min */
 const frnCache = {};
+function frnSet(el, n) { el.textContent = Number(n).toLocaleString("pt-BR"); const w = el.nextElementSibling; if (w && w.matches("[data-frw]")) w.textContent = +n === 1 ? "amigo" : "amigos"; else if (w && /^Amigos?$/.test(w.textContent)) w.textContent = +n === 1 ? "Amigo" : "Amigos" }
 async function frnFill(root) {
   for (const el of (root || document).querySelectorAll("[data-frn]")) {
     const id = el.dataset.frn, c = frnCache[id];
-    if (c && Date.now() - c.t < 3e5) { el.textContent = c.n.toLocaleString("pt-BR"); continue }
-    try { const { data, error } = await sb.rpc("friend_count", { p: id }); if (!error && data != null) { frnCache[id] = { n: data, t: Date.now() }; el.textContent = Number(data).toLocaleString("pt-BR") } } catch (e) { }
+    if (c && Date.now() - c.t < 3e5) { frnSet(el, c.n); continue }
+    try { const { data, error } = await sb.rpc("friend_count", { p: id }); if (!error && data != null) { frnCache[id] = { n: data, t: Date.now() }; frnSet(el, data) } } catch (e) { }
   }
 }
 const frIn = () => fr.rows.filter(f => f.status === "pending" && f.addressee === user.id);

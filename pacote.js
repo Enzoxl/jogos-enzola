@@ -42,7 +42,7 @@ function pkRender(arg) {
   pkStop();
   const rec = (lsGet("pk-recent") || []).map(pkTool).filter(Boolean).slice(0, 3);
   el.innerHTML = `<div class="pkt">
-    <header class="pk-hero"><div><span class="pk-kick">Tudo num lugar só</span><h2 class="h">Ferramentas</h2><p class="muted">Tudo o que você precisa para estudar, trabalhar e criar, sem sair do site.</p></div><img src="ia-enzola.webp" alt="" class="pk-mascot" width="96" height="96"></header>
+    <header class="pk-hero"><div><h2 class="h">Ferramentas</h2><p class="muted">Tudo o que você precisa para estudar, trabalhar e criar, sem sair do site.</p></div><img src="ia-enzola.webp" alt="" class="pk-mascot" width="96" height="96"></header>
     ${rec.length ? `<div class="pk-rec"><span>Usados por último:</span>${rec.map(t => `<a href="#pacote/${t.id}" class="pk-chip">${t.e} ${esc(t.n)}</a>`).join("")}</div>` : ""}
     <div class="pk-grid">${PK_TOOLS.map(t => `<a class="pk-card" href="#pacote/${t.id}" style="--c1:${t.c1};--c2:${t.c2}"><span class="pk-ico">${t.e}</span><span class="pk-big" aria-hidden="true">${t.e}</span><b>${esc(t.n)}</b><small>${esc(t.d)}</small><span class="pk-go">Abrir →</span></a>`).join("")}</div></div>`;
 }

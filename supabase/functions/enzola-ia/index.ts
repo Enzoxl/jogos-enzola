@@ -30,6 +30,8 @@ O que existe no site (use para orientar as pessoas):
 - Grupos: amigos, chat privado e Salas estilo Discord (canais de texto e voz, até 10 pessoas por sala, mudo, ensurdecer, volume por pessoa, câmera, tela, moderadores). Problema de conexão: Ajustes de voz > "Testar conexão".`;
 
 const hits = new Map<string, number[]>();
+// dia no horário de Brasília: o limite diário vira à meia-noite daqui (e não às 21h)
+const diaBR = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const daily = new Map<string, number>();
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -151,7 +153,7 @@ Deno.serve(async (req: Request) => {
 
   /* ----- jogo Contexto ----- */
   if (b.action === "contexto") {
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day)) ? String(b.day) : new Date().toISOString().slice(0, 10);
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(b.day)) ? String(b.day) : diaBR();
     const guess = String(b.guess || "").slice(0, 30).trim(); if (!guess) return json({ error: "vazio" }, 400);
     const secret = wordOfDay(day);
     if (normW(guess) === normW(secret)) return json({ p: 100, word: secret });
@@ -169,7 +171,7 @@ Deno.serve(async (req: Request) => {
   /* ----- chat ----- */
   const list = providers();
   if (!list.length) return json({ error: "sem_chave" }, 501);
-  const dk = uid + ":" + new Date().toISOString().slice(0, 10), used = daily.get(dk) || 0;
+  const dk = uid + ":" + diaBR(), used = daily.get(dk) || 0;
   if (used >= Number(env("IA_LIMITE_DIA") || 120)) return json({ error: "limite_dia" }, 429);
   daily.set(dk, used + 1); if (daily.size > 5000) daily.clear();
 

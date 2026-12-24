@@ -82,7 +82,7 @@
     f.querySelector("button").onclick = e => { e.preventDefault(); send() };
     // o balão "Precisa de ajuda?" aparece só nas primeiras visitas (e nunca por cima de um jogo)
     let seen = 0; try { seen = +localStorage.getItem("ia-tip") || 0 } catch (e) { }
-    if (seen < 2) { try { localStorage.setItem("ia-tip", String(seen + 1)) } catch (e) { } setTimeout(() => { if (!document.body.dataset.arGame) root.classList.add("tip") }, 4000); setTimeout(() => root.classList.remove("tip"), 9500) }
+    if (seen < 2) { try { localStorage.setItem("ia-tip", String(seen + 1)) } catch (e) { } setTimeout(() => { const ib = document.getElementById("install-bar"); if (!document.body.dataset.arGame && !(ib && !ib.hidden) && !document.body.classList.contains("noscroll")) root.classList.add("tip") }, 3000); setTimeout(() => root.classList.remove("tip"), 7500) }
   }
   function paint() {
     const log = root.querySelector(".ia-log");

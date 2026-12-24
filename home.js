@@ -315,11 +315,11 @@ async function hmLike(id) {
   if (r.error) { if (had) l.push(user.id); else l.splice(l.indexOf(user.id), 1); renderHome(); toast("Não foi possível curtir agora.") }
 }
 async function hmComment(id, input) {
-  const body = input.value.trim(); if (!body) return;
+  const body = input.value.trim(); if (!body || input.disabled) return;   // travado = já está enviando
   if (hateCheck(body)) { toast(HATE_MSG); return }
-  input.disabled = true;
+  input.disabled = true; const go = input.form && input.form.querySelector("button"); if (go) go.disabled = true;
   const { data, error } = await sb.from("post_comments").insert({ post_id: id, body }).select().single();
-  if (error) { input.disabled = false; toast(isHateErr(error) ? HATE_MSG : "Não foi possível comentar agora."); return }
+  if (error) { input.disabled = false; if (go) go.disabled = false; toast(isHateErr(error) ? HATE_MSG : "Não foi possível comentar agora."); return }
   (hm.comments[id] = hm.comments[id] || []).push(data); input.value = ""; renderHome();
 }
 async function hmDelComment(id, pid) {
@@ -515,7 +515,7 @@ function renderMovimento() {
     <div class="ig-head"><img class="ig-pic" src="movimento/h1.webp" alt="Logo do Movimento Enzola" width="86" height="86"><div class="ig-info"><b>Movimento Enzola</b><span>Valorização dos hipopótamos desde 13 de setembro de 2023.<br>“This is Enzola, Gênio Contemporâneo”</span></div></div>
     <div class="ig-btns"><a class="btn ig-go lt" href="${HM_LINKS}" target="_blank" rel="noopener">🔗 Todas as nossas redes</a><a class="btn ghost" href="${HM_IG}" target="_blank" rel="noopener">${ic("insta")}Instagram</a></div>
     <div class="ig-hl"><a href="${HM_LINKS}" target="_blank" rel="noopener"><span><img src="movimento/h1.webp" alt=""></span>Redes Sociais</a><a href="${HM_IG}" target="_blank" rel="noopener"><span><img src="movimento/h2.webp" alt=""></span>Enzola</a></div>
-    <div class="ig-tabs" role="tablist"><span class="on" aria-label="Publicações">${ic("grid")}</span><a href="${HM_IG}/reels/" target="_blank" rel="noopener" aria-label="Reels">${ic("play")}</a><a href="${HM_IG}/tagged/" target="_blank" rel="noopener" aria-label="Marcações">${ic("user")}</a></div>
+    <div class="ig-tabs"><span class="on" role="img" aria-label="Publicações">${ic("grid")}</span><a href="${HM_IG}/reels/" target="_blank" rel="noopener" aria-label="Reels">${ic("play")}</a><a href="${HM_IG}/tagged/" target="_blank" rel="noopener" aria-label="Marcações">${ic("user")}</a></div>
     <div class="ig-grid">${HM_TILES.map(n => `<button class="ig-t" data-hm="igzoom" data-n="${n}" aria-label="Publicação ${n}"><img src="movimento/p${n}.webp" alt=""></button>`).join("")}</div>
     <p class="ig-foot muted">Mostrando algumas publicações. Para ver tudo e as novidades, abra o perfil no Instagram.</p></div>`;
 }

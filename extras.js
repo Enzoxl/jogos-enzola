@@ -4,8 +4,8 @@
 const themePref = () => { try { return localStorage.getItem("theme") || "dark" } catch (e) { return "dark" } };
 const sysLight = () => matchMedia("(prefers-color-scheme: light)").matches;
 /* O aparelho (Windows/Android/iOS) pode estar com "reduzir movimento" ligado e isso apagava as animações do site só ali.
-   Por padrão o site ignora isso: quem controla é a opção "Reduzir animações" daqui. Quem quiser pode ligar "Seguir o sistema". */
-const osMotion = () => lsGet("pref-os-motion") === true;
+   Por padrão o site respeita o aparelho. Quem quiser ver as animações mesmo assim desliga "Seguir o sistema" em Configurações. */
+const osMotion = () => lsGet("pref-os-motion") !== false;
 const reduceMotion = () => document.documentElement.classList.contains("calm") || (osMotion() && matchMedia("(prefers-reduced-motion: reduce)").matches);
 function motionRules() {
   const follow = osMotion();
@@ -69,7 +69,7 @@ function renderConfig() {
     <section class="panel cfg-sec" id="cfg-aparencia"><h3>${ic("sun")}Aparência</h3>
       ${row("Tema", "“Automático” segue o tema do seu celular ou computador.", `<div class="seg sm" role="radiogroup">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]].map(([v, l]) => `<button role="radio" aria-checked="${t === v}" data-cfg-theme="${v}">${l}</button>`).join("")}</div>`)}
       ${row("Música de fundo", "Músicas do Silvio Santos tocando baixinho, em ordem aleatória. Ligada, aparece um botão discreto no canto da tela com anterior, pausa e próxima.", `<input type="range" id="music-vol" min="5" max="80" step="5" value="${Math.round(musicVol() * 100)}" aria-label="Volume da música"${musicOn() ? "" : " disabled"}>` + sw(`data-cfg-local="pref-music" data-default="1"`, musicOn(), "Música de fundo"))}
-      ${row("Seguir o sistema nas animações", "Se o seu aparelho estiver com \"reduzir movimento\" ligado, o site também reduz. Desligado (padrão), as animações aparecem em qualquer aparelho.", sw(`data-cfg-local="pref-os-motion"`, osMotion(), "Seguir o sistema nas animações"))}
+      ${row("Seguir o sistema nas animações", "Se o seu aparelho estiver com \"reduzir movimento\" ligado, o site também reduz. Desligue para ver as animações mesmo assim.", sw(`data-cfg-local="pref-os-motion"`, osMotion(), "Seguir o sistema nas animações"))}
       ${row("Reduzir animações", "Desliga brilhos, flutuações e transições. Bom para aparelhos mais simples.", sw(`data-cfg-local="pref-calm"`, !!lsGet("pref-calm"), "Reduzir animações"))}
       ${row("Confete ao zerar um jogo", "", sw(`data-cfg="confetti"`, setting("confetti", true), "Confete ao zerar um jogo"))}
     </section>
@@ -214,9 +214,10 @@ function maybeShowInstallBar() {
   if (standalone() || lsGet("install-dismissed") || !matchMedia("(max-width: 860px)").matches) return;
   setTimeout(() => {
     if (standalone() || !user) return;
+    if (tab !== "inicio" || document.body.classList.contains("noscroll") || document.body.dataset.arGame || $("#modal .ovl,#tm-ov,#sh-ovl,#welcome,#tour-ovl")) { maybeShowInstallBar(); return }   // espera a pessoa estar no Início, sem nada por cima
     const b = $("#install-bar");
     b.innerHTML = `<img src="icons/icon-192.png" alt="" width="40" height="40"><div><b>Instale o app Jogos Enzola</b><span>Abre em tela cheia, direto da tela inicial.</span></div><button class="btn sm" data-act="install">Instalar</button><button class="iconbtn" data-ib="close" aria-label="Agora não">${ic("x")}</button>`;
-    b.hidden = false;
+    b.hidden = false; const off = () => { if (location.hash.slice(1).split("/")[0] !== "inicio" && location.hash.length > 1) { b.hidden = true; removeEventListener("hashchange", off) } }; addEventListener("hashchange", off);   // saiu do Início: some até a próxima visita
   }, 4000);
 }
 

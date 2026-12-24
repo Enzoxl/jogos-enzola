@@ -25,7 +25,7 @@
 <meta name="application-name" content="Jogos Enzola">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Chakra+Petch:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Chakra+Petch:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Chakra+Petch:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="styles.css">
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.dataset.theme="light"}catch(e){}</script>
 </head>
@@ -163,12 +163,12 @@
         <span class="logo sm" role="img" aria-label="Movimento Enzola"></span>
         <span class="brand-t">Jogos Enzola</span>
       </a>
-      <nav class="tabs" role="tablist" aria-label="Seções">
-        <button role="tab" data-tab="inicio"><svg class="ic"><use href="#i-home"/></svg><span>Início</span></button>
-        <button role="tab" data-tab="catalogo" data-jogos><svg class="ic"><use href="#i-gamepad"/></svg><span>Diversão</span></button>
-        <button role="tab" data-tab="idiomas"><svg class="ic"><use href="#i-joy"/></svg><span>Minigames</span></button>
-        <button role="tab" data-tab="pacote"><svg class="ic"><use href="#i-briefcase"/></svg><span>Ferramentas</span></button>
-        <button role="tab" data-tab="salas"><svg class="ic"><use href="#i-users"/></svg><span>Grupos</span><i class="nb" id="fr-badge" hidden></i></button>
+      <nav class="tabs" aria-label="Seções">
+        <button data-tab="inicio"><svg class="ic"><use href="#i-home"/></svg><span>Início</span></button>
+        <button data-tab="catalogo" data-jogos><svg class="ic"><use href="#i-gamepad"/></svg><span>Diversão</span></button>
+        <button data-tab="idiomas"><svg class="ic"><use href="#i-joy"/></svg><span>Minigames</span></button>
+        <button data-tab="pacote"><svg class="ic"><use href="#i-briefcase"/></svg><span>Ferramentas</span></button>
+        <button data-tab="salas"><svg class="ic"><use href="#i-users"/></svg><span>Grupos</span><i class="nb" id="fr-badge" hidden></i></button>
       </nav>
       <div class="who">
         <div class="clk" id="clk" hidden><button class="clk-t" id="clk-time" aria-label="Abrir calendário" title="Calendário, feriados e agenda"><b id="clk-h">--:--</b><span id="clk-d"></span><i class="clk-b" id="clk-b" hidden title="Aniversário hoje">🎂</i></button><button class="clk-w" id="clk-wx" aria-label="Previsão do tempo" title="Previsão do tempo"><span id="clk-ic">🌡️</span><span id="clk-tp">--°</span></button></div>
@@ -196,7 +196,7 @@
     <section id="movimento" hidden></section>
     <section id="perfil"></section>
     <div class="jgh" id="jg-hero" hidden><div class="jgh-bg" id="jgh-bg" aria-hidden="true"></div><div class="jgh-in" id="jgh-in"></div>
-      <div class="jg-mode" id="jg-mode" role="tablist" aria-label="Diversão"><button role="tab" data-jg="vg"><span>🎮</span>Jogos</button><button role="tab" data-jg="sp"><span>⚽</span>Esportes</button><button role="tab" data-jg="fm"><span>🎬</span>Filmes</button></div></div>
+      <div class="jg-mode" id="jg-mode" role="group" aria-label="Diversão"><button data-jg="vg"><span>🎮</span>Jogos</button><button data-jg="sp"><span>⚽</span>Esportes</button><button data-jg="fm"><span>🎬</span>Filmes</button></div></div>
     <nav class="subnav" id="cat-nav" aria-label="Jogos" hidden>
       <button data-go="catalogo" data-sub="catalogo"><svg class="ic"><use href="#i-list"/></svg>Catálogo</button>
       <button data-go="galeria" data-sub="galeria"><svg class="ic"><use href="#i-grid"/></svg>Galeria</button>
@@ -314,51 +314,50 @@
 <div id="modal2"></div>
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script>
-<script src="icons.js"></script>
-<script src="app.js"></script>
-<script src="jogo.js"></script>
-<script src="social.js"></script>
-<script src="home.js"></script>
-<script src="denuncia.js"></script>
-<script src="tour.js"></script>
-<script src="midia.js"></script>
-<script src="lingo-banco.js"></script>
-<script src="lingo-fr.js"></script>
-<script src="lingo-it.js"></script>
-<script src="lingo-de.js"></script>
-<script src="lingo.js"></script>
-<script src="loja.js"></script>
-<script src="album.js"></script>
-<script src="troca.js"></script>
-<script src="cards.js"></script>
-<script src="corrida.js"></script>
-<script src="procure.js"></script>
-<script src="quebra.js"></script>
-<script src="salas.js"></script>
-<script src="tiers.js"></script>
-<script src="arcade.js"></script>
-<script src="agenda.js"></script>
-<script src="pet.js"></script>
-<script src="quintal.js"></script>
-<script src="car3d.js"></script>
-<script src="arfull.js"></script>
-<script src="polish.js" defer></script>
-<script src="show-banco.js"></script>
-<script src="show.js"></script>
-<script src="extras.js"></script>
-<script src="ia.js"></script>
-<script src="termo.js"></script>
-<script src="hub.js"></script>
-<script src="online.js"></script>
-<script src="labum.js"></script>
-<script src="pacote.js"></script>
-<script src="missoes.js"></script>
-<script src="busca.js"></script>
-<script src="pacotes.js"></script>
-<script src="ligar.js"></script>
-<script src="eventos.js"></script>
-<script src="jogos-visual.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script defer src="config.js"></script>
+<script defer src="icons.js"></script>
+<script defer src="app.js"></script>
+<script defer src="jogo.js"></script>
+<script defer src="social.js"></script>
+<script defer src="home.js"></script>
+<script defer src="denuncia.js"></script>
+<script defer src="tour.js"></script>
+<script defer src="midia.js"></script>
+<script defer src="lingo.js"></script>
+<script defer src="loja.js"></script>
+<script defer src="album.js"></script>
+<script defer src="troca.js"></script>
+<script defer src="salas.js"></script>
+<script defer src="tiers.js"></script>
+<script defer src="agenda.js"></script>
+<script defer src="arfull.js"></script>
+<script defer src="show.js"></script>
+<script defer src="extras.js"></script>
+<script defer src="ia.js"></script>
+<script defer src="termo.js"></script>
+<script defer src="hub.js"></script>
+<script defer src="online.js"></script>
+<script defer src="labum.js"></script>
+<script defer src="pacote.js"></script>
+<script defer src="missoes.js"></script>
+<script defer src="busca.js"></script>
+<script defer src="pacotes.js"></script>
+<script defer src="ligar.js"></script>
+<script defer src="eventos.js"></script>
+<script defer src="jogos-visual.js"></script>
+<script defer src="janelas.js"></script>
+<script defer src="polish.js"></script>
+<script>
+/* Arquivos que só os minigames usam: baixam em segundo plano, depois da primeira tela, na ordem abaixo.
+   Se a pessoa abrir os minigames antes disso, app.js chama jeLate.go() e espera. */
+window.jeLate = (function () {
+  var L = ["lingo-banco.js", "lingo-fr.js", "lingo-it.js", "lingo-de.js", "cards.js", "corrida.js", "procure.js", "quebra.js", "arcade.js", "pet.js", "quintal.js", "car3d.js", "show-banco.js"], p = null, o = { ok: false, go: go };
+  function one(f) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = f; s.async = false; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(f)) }; document.head.appendChild(s) }) }
+  function go() { if (!p) p = L.reduce(function (a, f) { return a.then(function () { if (!one[f]) return one(f).then(function () { one[f] = 1 }) }) }, Promise.resolve()).then(function () { if (typeof lgMerge === "function") lgMerge(); o.ok = true }, function (e) { p = null; throw e }); return p }
+  addEventListener("load", function () { L.forEach(function (f) { var l = document.createElement("link"); l.rel = "prefetch"; l.as = "script"; l.href = f; document.head.appendChild(l) }); var run = function () { go().catch(function () { }) }; window.requestIdleCallback ? requestIdleCallback(run, { timeout: 2500 }) : setTimeout(run, 1200) });
+  return o;
+})();
+</script>
 </body>
 </html>

@@ -107,7 +107,7 @@ function flDraw(cx) {
   const msg = (t, y, sz) => { cx.font = `800 ${sz}px system-ui,sans-serif`; cx.lineWidth = 7; cx.strokeText(t, W / 2, y); cx.fillText(t, W / 2, y) };
   if (fl.state !== "ready") msg(String(fl.score), 84, 54);
   if (fl.banner > 0 && fl.state === "play") { cx.globalAlpha = Math.min(1, fl.banner); msg(`Mundo ${fl.wn + 1}: ${wd.n}`, 150, 26); cx.globalAlpha = 1 }
-  if (fl.state === "ready") { msg("Flappy Enzola", 200, 40); msg("Toque para voar", 262, 22); cx.font = "600 15px system-ui"; cx.fillStyle = "#fff"; cx.fillText("4 mundos · canos que se mexem · medalhas", W / 2, 300) }
+  if (fl.state === "ready") { msg("Flappy Enzola", 200, 40); msg("Toque para voar", 262, 22); cx.font = "600 15px system-ui"; cx.fillStyle = "#0b2547"; cx.fillText("4 mundos, canos que se mexem e medalhas", W / 2, 356) }
   if (fl.state === "over") {
     cx.fillStyle = "rgba(0,0,0,.45)"; cx.fillRect(0, 0, W, H); cx.fillStyle = "#fff";
     msg("Fim de jogo", 210, 42); msg(`${fl.score} ponto${fl.score === 1 ? "" : "s"}`, 266, 28);

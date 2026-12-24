@@ -31,6 +31,8 @@ const PRESETS = [
 ];
 
 const $ = s => document.querySelector(s);
+/* data no fuso da pessoa, em AAAA-MM-DD (toISOString usa Londres: depois das 21h no Brasil já é "amanhã") */
+const dayLocal = d => { const x = d ? new Date(d) : new Date(); return isNaN(x) ? "" : `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}` };
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // links e imagens vindos de fora (APIs, perfis): só http(s); bloqueia "javascript:" e quebra de CSS
@@ -129,20 +131,40 @@ async function checkSchema() {
     sb.from("profiles").select("is_public").limit(1),
     sb.from("profiles").select("tag,settings").limit(1),
   ]);
-  caps.games = !a.error; caps.pub = !b.error; caps.v3 = !c.error;
+  // só conta como "falta no banco" quando o banco responde que a coluna/tabela não existe; internet ruim não é isso
+  const falta = r => !!(r.error && (/^(42703|42P01|PGRST20[0-9])$/.test(r.error.code || "") || /does not exist|schema cache/i.test(r.error.message || "")));
+  caps.games = !falta(a); caps.pub = !falta(b); caps.v3 = !falta(c);
   $("#bell").hidden = !caps.v3;
-  const m = $("#mig"); m.hidden = caps.games && caps.pub && caps.v3;
+  const m = $("#mig"); if (m.dataset.off) return; m.hidden = caps.games && caps.pub && caps.v3;
   if (!m.hidden) m.innerHTML = `${ic("shield")}<span><b>Falta um passo no banco.</b> Rode o arquivo <code>migracao.sql</code> no SQL Editor do Supabase para ativar ID de usuário, mensagens, notificações, preços salvos e perfil público. Até lá, o resto funciona normalmente.</span>`;
 }
 function clean(patch) { if (caps.games) return patch; const p = { ...patch }; for (const k of NEW_COLS) delete p[k]; return p }
 
+/* aviso de falha ao carregar: explica, deixa tentar de novo e tenta sozinho quando a internet volta */
+let loadFail = false, loadTry = 0, loadT = null;
+function loadError(on) {
+  loadFail = on; clearTimeout(loadT); const m = $("#mig");
+  if (!on) { loadTry = 0; if (m.dataset.off) { delete m.dataset.off; m.hidden = true; m.innerHTML = "" } return }
+  m.dataset.off = "1"; m.hidden = false;
+  m.innerHTML = `${ic("refresh")}<span role="alert"><b>Não consegui carregar seus dados.</b> Eles continuam salvos na sua conta. Confira a internet; vou tentando de novo sozinho.</span><button class="btn sm" type="button" data-reload-all>Tentar agora</button>`;
+  loadT = setTimeout(reloadAll, Math.min(60000, 5000 * 2 ** loadTry++));
+}
+async function reloadAll() { if (!user || loaded) return; clearTimeout(loadT); await loadAll(); if (loaded) { if (!fr.loaded) socialStart(); if (typeof hm !== "undefined" && (hm.error || !hm.loaded)) hmLoad(true) } }
+window.addEventListener("online", () => { if (loadFail) reloadAll() });
+
+let loadingAll = false;
 async function loadAll() {
+  if (loadingAll) return; loadingAll = true;
+  try { await loadAll2() } catch (e) { console.error(e); if (!loaded) loadError(true); render() } finally { loadingAll = false }
+}
+async function loadAll2() {
   const [g, p] = await Promise.all([
     sb.from("games").select("*").eq("user_id", user.id).order("n", { ascending: true }),
     sb.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
     checkSchema(),
   ]);
-  if (g.error) { toast("Não foi possível carregar os jogos."); return }
+  if (g.error || p.error) { if (loaded) toast("Não foi possível atualizar. Confira a internet."); else { loadError(true); render() } return }
+  loadError(false);
   sb.from("bans").select("user_id").eq("user_id", user.id).maybeSingle().then(async r => { if (r.data) { await sb.auth.signOut(); toast("Esta conta foi suspensa."); showAuth(true, "Esta conta foi suspensa pelo administrador.") } });
   games = g.data; profile = p.data || null; settingsBase = clone(profile && profile.settings); loaded = true; applyLocalPrefs(); render();
   if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() });
@@ -205,7 +227,19 @@ function merge3(base, mine, theirs, key = "", up = "") {
     if (MAXY.test(key) || MAXY.test(up) || typeof base !== "number") return Math.max(mine, theirs);
     const v = theirs + (mine - base); return mine >= 0 && theirs >= 0 ? Math.max(0, v) : v;
   }
+  if (Array.isArray(mine) && Array.isArray(theirs)) { const m = mergeList(Array.isArray(base) ? base : [], mine, theirs); if (m) return m }
   return mine;
+}
+/* listas mudadas nos dois aparelhos: fica o que cada um acrescentou e sai o que cada um apagou.
+   Só vale para listas de textos ou de itens com id; as outras (posição importa) seguem a versão deste aparelho. */
+function mergeList(base, mine, theirs) {
+  const key = x => typeof x === "string" ? "s:" + x : isObj(x) && (typeof x.id === "string" || typeof x.id === "number") ? "i:" + x.id : null;
+  const map = a => { const m = new Map(); for (const x of a) { const k = key(x); if (k === null || m.has(k)) return null; m.set(k, x) } return m };
+  const B = map(base), M = map(mine), T = map(theirs); if (!B || !M || !T) return null;
+  const out = [];
+  for (const [k, x] of M) { if (T.has(k)) out.push(isObj(x) ? merge3(B.get(k), x, T.get(k)) : x); else if (!B.has(k) || !jsonEq(B.get(k), x)) out.push(x) }
+  for (const [k, x] of T) if (!M.has(k) && (!B.has(k) || !jsonEq(B.get(k), x))) out.push(x);
+  return out;
 }
 const clone = x => x == null ? x : JSON.parse(JSON.stringify(x));
 // as moedas, skins, fotos e baús ficam na carteira do servidor: não vão mais para as configurações
@@ -364,7 +398,7 @@ function renderProfile() {
   </div>
   <div class="pf-meta">
     ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
-    <div class="pf-line"><button class="pst bd" data-go="amigos"><b data-frn="${user.id}">${fr && fr.loaded ? frAccepted().length : "·"}</b> amigos</button>${stat("🎮", games.length, games.length === 1 ? "jogo" : "jogos")}${stat("🏆", fin, fin === 1 ? "zerado" : "zerados")}${avg !== "—" ? stat("⭐", avg, "de média") : ""}${hrs ? stat("⏱️", Math.round(hrs).toLocaleString("pt-BR"), "horas") : ""}${p.birthday && typeof agBdayTxt === "function" ? `<button class="pst bd" data-ag-open="cal">🎂 ${agBdayTxt(p.birthday)}</button>` : ""}</div>
+    <div class="pf-line"><button class="pst bd" data-go="amigos"><b data-frn="${user.id}">${fr && fr.loaded ? frAccepted().length : "·"}</b> <span data-frw>${fr && fr.loaded && frAccepted().length === 1 ? "amigo" : "amigos"}</span></button>${stat("🎮", games.length, games.length === 1 ? "jogo" : "jogos")}${stat("🏆", fin, fin === 1 ? "zerado" : "zerados")}${avg !== "—" ? stat("⭐", avg, "de média") : ""}${hrs ? stat("⏱️", Math.round(hrs).toLocaleString("pt-BR"), "horas") : ""}${p.birthday && typeof agBdayTxt === "function" ? `<button class="pst bd" data-ag-open="cal">🎂 ${agBdayTxt(p.birthday)}</button>` : ""}</div>
   </div>
   <div class="pf-tabs" role="tablist">${[["acervo", "🗂️ Acervo"], ["jogos", "🎮 Jogos"], ["atividade", "🕒 Atividade"]].map(([k, l]) => `<button role="tab" aria-selected="${ptab === k}" data-pf-tab="${k}">${l}</button>`).join("")}</div>
   <div class="pf-body">${body}</div>`;
@@ -396,7 +430,7 @@ function catStats() {
 }
 function renderCatalog() {
   $("#fchips").innerHTML = chipsHTML(fStatus, "f");
-  $("#cat-sub").textContent = loaded ? `${games.length} jogos na sua biblioteca` : "";
+  $("#cat-sub").textContent = loaded ? `${games.length} ${games.length === 1 ? "jogo" : "jogos"} na sua biblioteca` : "";
   catStats();
   const ps = $("#plat"), pv = ps.value, all = [...new Set([...PLATS, ...games.map(g => g.platform).filter(Boolean)])];
   const opts = `<option value="">Todas as plataformas</option>` + all.map(p => `<option${p === pv ? " selected" : ""}>${esc(p)}</option>`).join("");
@@ -404,7 +438,7 @@ function renderCatalog() {
   const q = norm($("#q").value), favs = (profile && profile.favorites) || [];
   const list = sorted(games.filter(g => (!fStatus || g.status === fStatus) && (!pv || g.platform === pv) && (!q || norm(g.name).includes(q))), $("#sort").value);
   const box = $("#list");
-  if (!loaded) { box.innerHTML = hippoLoad("Carregando sua biblioteca…"); return }
+  if (!loaded) { box.innerHTML = loadFail ? `<div class="empty"><b>Sua biblioteca não carregou</b>Seus jogos estão salvos. Assim que a internet voltar eles aparecem aqui.<br><button class="btn sm" type="button" data-reload-all>Tentar de novo</button></div>` : hippoLoad("Carregando sua biblioteca…"); return }
   if (!games.length) { box.innerHTML = `<div class="empty cat-empty"><img src="hipopotamo.webp" alt="" class="cat-hippo"><b>Nenhum jogo ainda</b>Adicione o primeiro jogo ou importe uma planilha.<br><button class="btn sm" data-act="add">${ic("plus")}Adicionar jogo</button></div>`; return }
   if (!list.length) { box.innerHTML = `<div class="empty"><b>Nada encontrado</b>Tente outro nome ou filtro.<br><button class="btn ghost sm" data-act="clear-cat">Limpar filtros</button></div>`; return }
   box.innerHTML = `<div class="row head"><span>Nº</span><span></span><span>Jogo</span><span>Status</span><span>Experiência</span><span style="text-align:center">Nota</span><span></span></div>` +
@@ -765,7 +799,7 @@ function openForm(id, draft = {}) {
       <label>Plataforma<select id="m-plat"><option value="">—</option>${PLATS.map(s => `<option${s === g.platform ? " selected" : ""}>${s}</option>`).join("")}</select></label></div>
     <div class="f2"><label>Gênero<input type="text" id="m-genre" value="${esc(g.genre)}"></label><label>Ano<input type="text" id="m-year" value="${esc(g.year)}" inputmode="numeric"></label></div>
     <div class="f2"><label>Horas jogadas<input type="number" id="m-hours" min="0" step="0.5" value="${g.hours ?? ""}" inputmode="decimal" placeholder="${g.playtime ? "média: " + g.playtime + " h" : "ex.: 42"}"></label>
-      <label>Zerado em<input type="date" id="m-fin" value="${g.finished_at ? String(g.finished_at).slice(0, 10) : ""}"></label></div>
+      <label>Zerado em<input type="date" id="m-fin" value="${g.finished_at ? dayLocal(g.finished_at) : ""}"></label></div>
     <label>Sua avaliação<textarea id="m-review" rows="3" maxlength="500" placeholder="Escreva uma pequena análise sobre o jogo">${esc(g.review)}</textarea></label>
     <label>Observações<input type="text" id="m-notes" value="${esc(g.notes)}"></label>
     <div class="toggles">
@@ -853,7 +887,7 @@ const CSV_COLS = ["n", "name", "status", "exp", "rating", "platform", "genre", "
 const CSV_ALIAS = { "n": "n", "no": "n", "numero": "n", "name": "name", "nome": "name", "jogo": "name", "titulo": "name", "status": "status", "situacao": "status", "exp": "exp", "experiencia": "exp", "rating": "rating", "nota": "rating", "platform": "platform", "plataforma": "platform", "genre": "genre", "genero": "genre", "year": "year", "ano": "year", "hours": "hours", "horas": "hours", "finished at": "finished_at", "finished_at": "finished_at", "zerado em": "finished_at", "review": "review", "avaliacao": "review", "analise": "review", "notes": "notes", "observacoes": "notes", "obs": "notes", "wishlist": "wishlist", "lista de desejos": "wishlist", "desejo": "wishlist", "tier": "tier", "cover url": "cover_url", "cover_url": "cover_url", "capa": "cover_url" };
 function toCSV() {
   const q = v => { v = v == null ? "" : String(v); return /[",;\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v };
-  return "﻿" + [CSV_COLS.join(","), ...sorted(games, "n").map(g => CSV_COLS.map(c => q(c === "finished_at" && g[c] ? String(g[c]).slice(0, 10) : g[c])).join(","))].join("\r\n");
+  return "﻿" + [CSV_COLS.join(","), ...sorted(games, "n").map(g => CSV_COLS.map(c => q(c === "finished_at" && g[c] ? dayLocal(g[c]) : g[c])).join(","))].join("\r\n");
 }
 function parseCSV(text) {
   text = text.replace(/^﻿/, "");
@@ -873,7 +907,7 @@ function parseCSV(text) {
 function exportCSV() {
   if (!games.length) { toast("Sua biblioteca está vazia."); return }
   const blob = new Blob([toCSV()], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `jogos-enzola-${uname()}-${new Date().toISOString().slice(0, 10)}.csv`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `jogos-enzola-${uname()}-${dayLocal()}.csv`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(`${games.length} jogos exportados.`);
 }
@@ -925,7 +959,7 @@ async function showPublic(u) {
   const tiers = TIERS.map(([t, c]) => [t, c, gs.filter(g => g.tier === t).sort((a, b) => (a.tier_order || 0) - (b.tier_order || 0))]).filter(x => x[2].length);
   document.title = `${p.nickname || p.username} · Jogos Enzola`;
   el.innerHTML = `${bannerHTML(p, cur)}</div>
-  <div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(p.nickname || p.username)}</h1><div class="un">@${esc(p.username)}${p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : ""}</div><div class="pub-frn"><b data-frn="${p.user_id}">·</b> amigos</div></div>
+  <div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(p.nickname || p.username)}</h1><div class="un">@${esc(p.username)}${p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : ""}</div><div class="pub-frn"><b data-frn="${p.user_id}">·</b> <span data-frw>amigos</span></div></div>
     <div class="pstats"><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin.length}</b><span>Zerados</span></div><div class="pstat"><b>${avg}</b><span>Nota média</span></div></div></div>
   ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
   <div class="blk pub-acv" hidden><div class="blk-h"><h3>🗂️ Acervo</h3></div><div id="acv-pub" class="acv"></div></div>
@@ -1044,7 +1078,7 @@ async function onSession(session, ev) {
 
 /* ---------- navegação ---------- */
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1));
+  let h = location.hash.slice(1); try { h = decodeURIComponent(h) } catch (e) { h = h.replace(/%(?![0-9a-f]{2})/gi, "") }   // link com % solto não pode travar o site
   if (h.startsWith("u/") && h.length > 2) { showPublic(h.slice(2)); return }
   document.title = "Jogos Enzola";
   if (!sessionKnown) return;
@@ -1059,8 +1093,17 @@ async function lazyTab(id, files, done) {
   try { for (const f of files) await loadJs(f) } catch (e) { if (el) el.innerHTML = `<div class="panel empty"><b>Não consegui abrir agora</b>Confira a internet e tente de novo.<button class="btn" style="margin-top:10px" onclick="show('${id}')">Tentar de novo</button></div>`; return }
   if (tab === id) done();
 }
+/* o que só os minigames usam é baixado depois que a primeira tela já apareceu (ver o fim do index.html) */
+const lateOk = () => !window.jeLate || window.jeLate.ok;
 function show(h) {
   let [t, ...rest] = h.split("/"); routeArg = rest.join("/");
+  if (!lateOk() && ["idiomas", "minigames", "trocas", "duelo"].includes(t)) {
+    const el = $("#idiomas"); for (const s of $$("main.wrap > section")) s.hidden = s.id !== "idiomas"; $("#cat-nav").hidden = $("#jg-hero").hidden = true;
+    for (const b of $$("nav.tabs button")) b.dataset.tab === "idiomas" ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+    el.innerHTML = hippoLoad("Abrindo os minigames…");
+    window.jeLate.go().then(() => { if (location.hash.slice(1) === h || !location.hash) route() }, () => { el.innerHTML = `<div class="panel empty"><b>Não consegui abrir os minigames</b>Confira a internet e tente de novo.<br><button class="btn sm" type="button" onclick="route()">Tentar de novo</button></div>` });
+    return;
+  }
   if (TAB_ALIAS[t] && !TABS.includes(t)) { const to = TAB_ALIAS[t](); if (t === "minigames" && routeArg && typeof hubGo === "function") { hubGo(routeArg, true); routeArg = "" } t = to }
   if (t === "post" && /^[0-9a-f-]{36}$/i.test(routeArg)) { if (typeof hm !== "undefined") hm.focus = routeArg; t = "inicio"; routeArg = "" }   // link de notificação: abre o post
   if (t === "pc") { t = "pacote"; routeArg = "pc" + (routeArg ? "/" + routeArg : "") }   // o Montador de PC mudou para as Ferramentas
@@ -1072,10 +1115,10 @@ function show(h) {
   const hl = tab === "movimento" ? "inicio" : tab === "amigo" || tab === "amigos" ? "salas" : CAT_SUBS.includes(tab) ? "catalogo" : tab;
   const cn = $("#cat-nav"); cn.hidden = !CAT_SUBS.includes(tab) || tab === "esportes" || tab === "filmes";
   const jh = $("#jg-hero"); if (jh) { jh.hidden = !CAT_SUBS.includes(tab); if (!jh.hidden && typeof jgHero === "function") jgHero(tab) }
-  const jm = $("#jg-mode"); if (jm) { for (const b of jm.querySelectorAll("[data-jg]")) { const on = b.dataset.jg === (tab === "esportes" ? "sp" : tab === "filmes" ? "fm" : "vg"); b.classList.toggle("on", on); b.setAttribute("aria-selected", on) } }
+  const jm = $("#jg-mode"); if (jm) { for (const b of jm.querySelectorAll("[data-jg]")) { const on = b.dataset.jg === (tab === "esportes" ? "sp" : tab === "filmes" ? "fm" : "vg"); b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current") } }
   if (CAT_SUBS.includes(tab) && tab !== "esportes" && tab !== "filmes") lsSet("jogos-vg", tab);
   for (const b of cn.querySelectorAll("[data-sub]")) { const on = b.dataset.sub === tab; b.classList.toggle("on", on); on ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"); if (on && !cn.hidden) requestAnimationFrame(() => { try { b.scrollIntoView({ block: "nearest", inline: "center" }) } catch (e) { } }) }
-  for (const b of $$("nav.tabs button")) b.setAttribute("aria-selected", b.dataset.tab === hl);
+  for (const b of $$("nav.tabs button")) b.dataset.tab === hl ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
   $("#who-btn").classList.toggle("on", tab === "perfil" || tab === "config");
   for (const s of $$("main.wrap > section")) s.hidden = s.id !== tab;
   if (CAT_SUBS.includes(tab)) lsSet("jogos-sub", tab);
@@ -1112,6 +1155,7 @@ function closeMenus() {
 /* ---------- eventos ---------- */
 document.addEventListener("click", async e => {
   const t = e.target, c = s => t.closest(s); let b;
+  if (b = c("[data-reload-all]")) { b.disabled = true; loadTry = 0; await reloadAll(); if (b.isConnected) b.disabled = false; return }
   if (!c("#menu") && !c("#who-btn") && !$("#menu").hidden) { $("#menu").hidden = true; $("#who-btn").setAttribute("aria-expanded", "false") }
   if (!c("#npanel") && !c("#bell") && !$("#npanel").hidden) { $("#npanel").hidden = true; $("#bell").setAttribute("aria-expanded", "false") }
   if (b = c("nav.tabs button")) {
@@ -1197,7 +1241,7 @@ document.addEventListener("change", e => {
   else if (s.id === "sort" || s.id === "plat") render();
   else if (s.id === "wl-sort") { wlSort = s.value; render() }
   else if (s.id === "csv-file" && s.files[0]) { importCSV(s.files[0]); s.value = "" }
-  else if (s.id === "m-status" && s.value === "Finalizado" && !$("#m-fin").value) $("#m-fin").value = new Date().toISOString().slice(0, 10);
+  else if (s.id === "m-status" && s.value === "Finalizado" && !$("#m-fin").value) $("#m-fin").value = dayLocal();
   else if (s.matches("[data-pk]")) {
     const id = s.dataset.pk;
     if (s.checked) { if (pe.favorites.length >= 5) { s.checked = false; toast("Você pode escolher até 5 favoritos."); return } pe.favorites.push(id) }

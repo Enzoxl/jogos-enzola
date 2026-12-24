@@ -307,7 +307,7 @@ function albumHTML() {
   albumLoad(); const own = albumOwned(), N = ALBUM.length, pct = N ? Math.round(own / N * 100) : 0;
   if (!N) return `<div class="sec-head"><div><h2 class="h">Álbum de hipopótamos</h2><p class="muted">Junte todas as fotos abrindo baús da sorte.</p></div></div><div class="panel empty"><b>Em breve</b>As primeiras fotos de hipopótamos estão chegando ao álbum.</div>`;
   return `<div class="sec-head"><div><h2 class="h">Álbum de hipopótamos</h2><p class="muted">Abra baús da sorte: fotos, Enzola Coins ou até skins. Fotos podem vir repetidas!</p></div></div>
-    <div class="alb-top panel"><div class="alb-prog"><b>${own}/${N} fotos</b><div class="g-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${own}"><i style="width:${pct}%"></i></div>${own === N ? `<small>🎉 Álbum completo!</small>` : `<small class="muted">Faltam ${N - own}</small>`}</div>
+    <div class="alb-top panel"><div class="alb-prog"><b>${own}/${N} fotos</b><div class="g-bar" role="progressbar" aria-label="Fotos do álbum" aria-valuemin="0" aria-valuemax="${N}" aria-valuenow="${own}"><i style="width:${pct}%"></i></div>${own === N ? `<small>🎉 Álbum completo!</small>` : `<small class="muted">Faltam ${N - own}</small>`}</div>
     </div>
     <div class="alb-cx panel"><div class="alb-free"><div><b>🎁 Baús grátis de hoje: ${freeLeft()}/${FREE_PER_DAY}</b><small class="muted">${freeLeft() ? "Pode vir " + FREE_ODDS.map(([r, p]) => `${chR(r).name.replace("Baú ", "").toLowerCase()} ${p}%`).join(" · ") : "Novos baús grátis à meia-noite"}</small></div><button class="btn sm" data-alb-free${freeLeft() ? "" : " disabled"}>${freeLeft() ? "Pegar baú grátis" : "Volte amanhã"}</button></div>
       <div class="alb-rar">${CH_ORDER.map(r => { const K = chR(r), n = chestCount(r); return `<div class="alb-rc${n ? " has" : ""}" style="--rc:${K.col}">${chestSvg("sm", r)}<b>${K.name.replace("Baú ", "")}</b><small>${n} baú${n === 1 ? "" : "s"}</small><button class="btn sm${n ? "" : " ghost"}" data-alb-open="${r}"${n ? "" : " disabled"}>Abrir</button></div>` }).join("")}</div>
@@ -398,8 +398,8 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#alb-ovl")) albumClose() });
 
 /* ---------- conquistas: skins especiais e certificados ---------- */
-function lgAllDone() { lg = lg || lgLoad(); return Object.keys(LG_LANGS).every(k => LG_UNITS.every((_, u) => Array.from({ length: LG_LESSONS }, (_, l) => l).every(l => lg.done[`${k}-${u}-${l}`]))) }
-const lgDoneCount = () => { lg = lg || lgLoad(); let n = 0; for (const k of Object.keys(LG_LANGS)) LG_UNITS.forEach((_, u) => { for (let l = 0; l < LG_LESSONS; l++) if (lg.done[`${k}-${u}-${l}`]) n++ }); return [n, Object.keys(LG_LANGS).length * LG_UNITS.length * LG_LESSONS] };
+function lgAllDone() { if (typeof LG_UNITS === "undefined") return false; lg = lg || lgLoad(); return Object.keys(LG_LANGS).every(k => LG_UNITS.every((_, u) => Array.from({ length: LG_LESSONS }, (_, l) => l).every(l => lg.done[`${k}-${u}-${l}`]))) }
+const lgDoneCount = () => { if (typeof LG_UNITS === "undefined") return [0, 1]; lg = lg || lgLoad(); let n = 0; for (const k of Object.keys(LG_LANGS)) LG_UNITS.forEach((_, u) => { for (let l = 0; l < LG_LESSONS; l++) if (lg.done[`${k}-${u}-${l}`]) n++ }); return [n, Object.keys(LG_LANGS).length * LG_UNITS.length * LG_LESSONS] };
 function rewardsCheck() {
   if (!user || !loaded) return; lg = lg || lgLoad(); lg.cert = lg.cert || {}; let ch = false;
   const srv = typeof W !== "undefined" && !W.missing;

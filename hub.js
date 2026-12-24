@@ -101,6 +101,7 @@ function hubRecent(id) { const a = (lsGet("hub-recent") || []).filter(x => x !==
 function hubStopExt() { const c = hub.cur; if (c && AR_EXT[c] && AR_EXT[c].stop) try { AR_EXT[c].stop() } catch (e) { console.error(e) } hub.cur = null }
 async function hubGo(id, fromRoute) {
   const g = hubGame(id); if (!g) return;
+  if (id !== "termo" && typeof lateOk === "function" && !lateOk()) { try { await window.jeLate.go() } catch (e) { toast("Não consegui abrir o jogo. Confira a internet e tente de novo."); return } }
   hubRecent(id);
   if (id === "termo") { if (typeof tmOpen === "function") tmOpen(); return }
   if (id === "show") { if (!user || !loaded) return; shIntro(); try { musicPause(false) } catch (e) { } if (typeof shMusic === "function") shMusic(.3); return }
@@ -156,8 +157,8 @@ function hubCover(g, big) {
 }
 function hubCard(g) {
   const best = g.rank ? hubBest(g.id) : null;
-  return `<article class="hub-card" data-hub="${g.id}" tabindex="0" role="button" aria-label="Jogar ${esc(g.name)}">
-    ${hubCover(g)}<button class="hub-fav${hubFavs().includes(g.id) ? " on" : ""}" data-hub-fav="${g.id}" aria-pressed="${hubFavs().includes(g.id)}" aria-label="${hubFavs().includes(g.id) ? "Tirar dos favoritos" : "Favoritar"} ${esc(g.name)}" title="Favoritar">${hubFavs().includes(g.id) ? "★" : "☆"}</button>${g.tag ? `<em class="hub-tag t-${g.tag === "Online" ? "on" : g.tag === "Diário" ? "dia" : "new"}">${g.tag}</em>` : ""}
+  return `<article class="hub-card" data-hub="${g.id}">
+    ${hubCover(g)}<button type="button" class="hub-open" aria-label="Jogar ${esc(g.name)}"></button><button class="hub-fav${hubFavs().includes(g.id) ? " on" : ""}" data-hub-fav="${g.id}" aria-pressed="${hubFavs().includes(g.id)}" aria-label="${hubFavs().includes(g.id) ? "Tirar dos favoritos" : "Favoritar"} ${esc(g.name)}" title="Favoritar">${hubFavs().includes(g.id) ? "★" : "☆"}</button>${g.tag ? `<em class="hub-tag t-${g.tag === "Online" ? "on" : g.tag === "Diário" ? "dia" : "new"}">${g.tag}</em>` : ""}
     <div class="hub-ct"><b>${esc(g.name)}</b><small>${esc(g.d)}</small>
       <div class="hub-meta">${best != null ? `<span class="hub-best">🏆 ${best}</span>` : ""}${g.rank ? `<button class="hub-mini" data-hub-rk="${g.id}" aria-label="Ranking de ${esc(g.name)}" title="Ranking entre amigos">Ranking</button>` : ""}${HUB_ARCADE.has(g.id) || AR_HELP_X(g.id) ? `<button class="hub-mini" data-hub-how="${g.id}" aria-label="Como jogar ${esc(g.name)}">Como jogar</button>` : ""}</div></div>
   </article>`;
@@ -238,7 +239,7 @@ function hubAlbumBox() {
   if (!tot) return "";
   const pct = Math.round(own / tot * 100), done = own >= tot;
   return `<article class="hub-alb" data-hub="album" role="button" tabindex="0" aria-label="Complete seu álbum: ${own} de ${tot} figurinhas"><span class="hub-alb-e" aria-hidden="true">📖</span>
-    <div class="hub-alb-t"><b>${done ? "Álbum completo! 🏆" : "Complete seu álbum"}</b><div class="hub-alb-b" role="meter" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${own}"><i style="width:${pct}%"></i></div><small>${own}/${tot} figurinhas${chests ? ` · 🎁 ${chests} baú${chests > 1 ? "s" : ""} para abrir` : ""}</small></div><span class="hub-alb-go" aria-hidden="true">›</span></article>`;
+    <div class="hub-alb-t"><b>${done ? "Álbum completo! 🏆" : "Complete seu álbum"}</b><div class="hub-alb-b" role="meter" aria-label="Figurinhas do álbum" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${own}"><i style="width:${pct}%"></i></div><small>${own}/${tot} figurinhas${chests ? ` · 🎁 ${chests} baú${chests > 1 ? "s" : ""} para abrir` : ""}</small></div><span class="hub-alb-go" aria-hidden="true">›</span></article>`;
 }
 /* cartão Termo / Enzolingo: setinhas e troca automática */
 hub.slide = 0;
