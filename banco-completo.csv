@@ -1,0 +1,3986 @@
+banco_completo
+"create table if not exists public.account_recovery (
+  user_id uuid not null,
+  code_hash text,
+  failed integer default 0 not null,
+  locked_until timestamp with time zone,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.account_recovery enable row level security;
+
+create table if not exists public.acervo (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  kind text not null,
+  title text default ''::text not null,
+  body text default ''::text not null,
+  media text[] default '{}'::text[] not null,
+  url text,
+  meta jsonb default '{}'::jsonb not null,
+  pinned boolean default false not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.acervo enable row level security;
+
+create table if not exists public.activity (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  game_id uuid,
+  game_name text not null,
+  type text not null,
+  detail text,
+  created_at timestamp with time zone default now()
+);
+alter table public.activity enable row level security;
+
+create table if not exists public.admins (
+  user_id uuid not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.admins enable row level security;
+
+create table if not exists public.album_photos (
+  id text not null,
+  rar numeric default 1 not null
+);
+alter table public.album_photos enable row level security;
+
+create table if not exists public.app_secrets (
+  k text not null,
+  v text not null
+);
+alter table public.app_secrets enable row level security;
+
+create table if not exists public.bans (
+  user_id uuid not null,
+  reason text,
+  banned_by uuid,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.bans enable row level security;
+
+create table if not exists public.camps (
+  id text not null,
+  owner uuid not null,
+  mods uuid[] default '{}'::uuid[] not null,
+  data jsonb not null,
+  rev bigint default 1 not null,
+  updated_by uuid,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null,
+  publico boolean default false not null
+);
+alter table public.camps enable row level security;
+
+create table if not exists public.card_duels (
+  id uuid default gen_random_uuid() not null,
+  host uuid not null,
+  guest uuid not null,
+  status text default 'pending'::text not null,
+  seed text default encode(gen_random_bytes(8), 'hex'::text) not null,
+  moves jsonb default '{}'::jsonb not null,
+  forfeit uuid,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.card_duels enable row level security;
+
+create table if not exists public.chest_rules (
+  source text not null,
+  rar text not null,
+  per_day integer not null
+);
+alter table public.chest_rules enable row level security;
+
+create table if not exists public.crypto_prices (
+  day date not null,
+  price numeric(12,2) not null
+);
+alter table public.crypto_prices enable row level security;
+
+create table if not exists public.ctx_vocab (
+  word text not null,
+  v real[] not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.ctx_vocab enable row level security;
+
+create table if not exists public.custom_tiers (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  title text not null,
+  data jsonb default '{}'::jsonb not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.custom_tiers enable row level security;
+
+create table if not exists public.earn_rules (
+  source text not null,
+  per_call integer not null,
+  per_day integer not null
+);
+alter table public.earn_rules enable row level security;
+
+create table if not exists public.est_levels (
+  level text not null,
+  total integer not null
+);
+alter table public.est_levels enable row level security;
+
+create table if not exists public.filmes (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  tmdb_id integer not null,
+  kind text not null,
+  title text not null,
+  poster text,
+  year integer,
+  genres text[] default '{}'::text[],
+  status text default 'quero'::text not null,
+  nota numeric(2,1),
+  notas jsonb default '{}'::jsonb not null,
+  review text,
+  spoiler boolean default false not null,
+  fav boolean default false not null,
+  rever boolean,
+  visto_em date,
+  temporada integer,
+  prioridade integer default 0 not null,
+  tier text,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.filmes enable row level security;
+
+create table if not exists public.friendships (
+  id uuid default gen_random_uuid() not null,
+  requester uuid default auth.uid() not null,
+  addressee uuid not null,
+  status text default 'pending'::text not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.friendships enable row level security;
+
+create table if not exists public.game_saves (
+  user_id uuid default auth.uid() not null,
+  game text not null,
+  data jsonb not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.game_saves enable row level security;
+
+create table if not exists public.game_scores (
+  user_id uuid not null,
+  game text not null,
+  score integer not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.game_scores enable row level security;
+
+create table if not exists public.games (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  n integer,
+  name text not null,
+  status text default 'Não iniciado'::text not null,
+  exp text default ''::text,
+  rating numeric,
+  platform text default ''::text,
+  genre text default ''::text,
+  year text default ''::text,
+  notes text default ''::text,
+  cover_url text,
+  tier text,
+  tier_order numeric,
+  created_at timestamp with time zone default now(),
+  wishlist boolean default false not null,
+  review text,
+  finished_at timestamp with time zone,
+  rated_at timestamp with time zone,
+  hours numeric,
+  metacritic integer,
+  playtime integer,
+  rawg_id integer,
+  target_price numeric,
+  price jsonb,
+  price_checked_at timestamp with time zone,
+  steam_id integer
+);
+alter table public.games enable row level security;
+
+create table if not exists public.group_activity (
+  group_id uuid not null,
+  user_id uuid not null,
+  day date not null,
+  points integer default 0 not null
+);
+alter table public.group_activity enable row level security;
+
+create table if not exists public.group_channels (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  kind text not null,
+  name text not null,
+  pos integer default 0 not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.group_channels enable row level security;
+
+create table if not exists public.group_claims (
+  group_id uuid not null,
+  user_id uuid not null,
+  tier integer not null
+);
+alter table public.group_claims enable row level security;
+
+create table if not exists public.group_members (
+  group_id uuid not null,
+  user_id uuid not null,
+  created_at timestamp with time zone default now() not null,
+  is_mod boolean default false not null
+);
+alter table public.group_members enable row level security;
+
+create table if not exists public.group_messages (
+  id uuid default gen_random_uuid() not null,
+  group_id uuid not null,
+  user_id uuid default auth.uid() not null,
+  body text not null,
+  created_at timestamp with time zone default now() not null,
+  channel_id uuid
+);
+alter table public.group_messages enable row level security;
+
+create table if not exists public.groups (
+  id uuid default gen_random_uuid() not null,
+  name text not null,
+  owner uuid default auth.uid() not null,
+  created_at timestamp with time zone default now() not null,
+  photo text
+);
+alter table public.groups enable row level security;
+
+create table if not exists public.item_transfers (
+  id uuid default gen_random_uuid() not null,
+  kind text not null,
+  from_user uuid not null,
+  to_user uuid not null,
+  give jsonb not null,
+  want jsonb,
+  status text default 'pending'::text not null,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.item_transfers enable row level security;
+
+create table if not exists public.lesson_requests (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  level text not null,
+  subject text not null,
+  topic text not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.lesson_requests enable row level security;
+
+create table if not exists public.messages (
+  id uuid default gen_random_uuid() not null,
+  sender uuid default auth.uid() not null,
+  recipient uuid not null,
+  body text not null,
+  created_at timestamp with time zone default now() not null,
+  read_at timestamp with time zone
+);
+alter table public.messages enable row level security;
+
+create table if not exists public.notifications (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid not null,
+  actor uuid,
+  kind text not null,
+  payload jsonb default '{}'::jsonb not null,
+  created_at timestamp with time zone default now() not null,
+  read_at timestamp with time zone
+);
+alter table public.notifications enable row level security;
+
+create table if not exists public.plano_lembretes (
+  user_id uuid not null,
+  k text not null,
+  hm text not null,
+  dow integer[] default '{0,1,2,3,4,5,6}'::integer[] not null,
+  dia date,
+  title text not null,
+  body text,
+  url text default '#pacote/plano'::text not null
+);
+alter table public.plano_lembretes enable row level security;
+
+create table if not exists public.post_comments (
+  id uuid default gen_random_uuid() not null,
+  post_id uuid not null,
+  user_id uuid default auth.uid() not null,
+  body text not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.post_comments enable row level security;
+
+create table if not exists public.post_likes (
+  post_id uuid not null,
+  user_id uuid default auth.uid() not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.post_likes enable row level security;
+
+create table if not exists public.posts (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  body text default ''::text not null,
+  image text,
+  created_at timestamp with time zone default now() not null,
+  tags uuid[] default '{}'::uuid[] not null,
+  video text,
+  audio text
+);
+alter table public.posts enable row level security;
+
+create table if not exists public.profiles (
+  user_id uuid default auth.uid() not null,
+  display_name text default ''::text,
+  nickname text default ''::text,
+  bio text default ''::text,
+  avatar text default 'p1'::text,
+  banner text default 'b1'::text,
+  favorites jsonb default '[]'::jsonb not null,
+  now_playing uuid,
+  updated_at timestamp with time zone default now(),
+  username text,
+  share_games boolean default true not null,
+  searchable boolean default true not null,
+  is_public boolean default false not null,
+  tag text,
+  settings jsonb default '{}'::jsonb not null,
+  birthday text
+);
+alter table public.profiles enable row level security;
+
+create table if not exists public.push_subscriptions (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  endpoint text not null,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.push_subscriptions enable row level security;
+
+create table if not exists public.race_rounds (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid not null,
+  runners jsonb not null,
+  status text default 'open'::text not null,
+  pick integer,
+  bet integer,
+  winner integer,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.race_rounds enable row level security;
+
+create table if not exists public.reports (
+  id uuid default gen_random_uuid() not null,
+  reporter uuid default auth.uid() not null,
+  kind text not null,
+  target uuid not null,
+  owner uuid,
+  reason text not null,
+  preview jsonb,
+  status text default 'aberto'::text not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.reports enable row level security;
+
+create table if not exists public.season_events (
+  id text not null,
+  ev text not null,
+  name text not null,
+  emoji text not null,
+  skin text not null,
+  need integer default 8 not null,
+  start_d date not null,
+  end_d date not null
+);
+alter table public.season_events enable row level security;
+
+create table if not exists public.season_play_log (
+  id bigint default nextval('season_play_log_id_seq'::regclass) not null,
+  user_id uuid not null,
+  day date default w_today() not null,
+  game text not null,
+  at timestamp with time zone default now() not null
+);
+alter table public.season_play_log enable row level security;
+
+create table if not exists public.shop_chests (
+  rar text not null,
+  price integer not null,
+  draws integer not null,
+  p_photo integer not null,
+  p_coins integer not null,
+  p_skin integer not null,
+  coins jsonb not null,
+  skin_exp numeric default 0 not null,
+  guarantee_skin boolean default false not null,
+  ord integer default 0 not null
+);
+alter table public.shop_chests enable row level security;
+
+create table if not exists public.shop_skins (
+  id text not null,
+  price integer default 0 not null,
+  buyable boolean default true not null
+);
+alter table public.shop_skins enable row level security;
+
+create table if not exists public.sp_cache (
+  k text not null,
+  data jsonb not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.sp_cache enable row level security;
+
+create table if not exists public.sp_comps (
+  id text not null,
+  name text not null,
+  sport text not null,
+  src text,
+  emoji text default '⚽'::text not null,
+  ord integer default 0 not null,
+  active boolean default true not null,
+  logo text
+);
+alter table public.sp_comps enable row level security;
+
+create table if not exists public.sp_events (
+  id text not null,
+  comp text not null,
+  season integer not null,
+  starts_at timestamp with time zone not null,
+  status text default 'pre'::text not null,
+  home text,
+  away text,
+  home_id text,
+  away_id text,
+  home_logo text,
+  away_logo text,
+  hs integer,
+  as_ integer,
+  detail text,
+  data jsonb default '{}'::jsonb not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.sp_events enable row level security;
+
+create table if not exists public.sp_league_members (
+  league_id uuid not null,
+  user_id uuid not null,
+  joined_at timestamp with time zone default now() not null
+);
+alter table public.sp_league_members enable row level security;
+
+create table if not exists public.sp_leagues (
+  id uuid default gen_random_uuid() not null,
+  code text not null,
+  name text not null,
+  owner uuid not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.sp_leagues enable row level security;
+
+create table if not exists public.sp_picks (
+  user_id uuid not null,
+  event_id text not null,
+  pick jsonb not null,
+  points integer,
+  coins integer default 0 not null,
+  settled_at timestamp with time zone,
+  created_at timestamp with time zone default now() not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.sp_picks enable row level security;
+
+create table if not exists public.sp_season_picks (
+  user_id uuid not null,
+  comp text not null,
+  season integer not null,
+  pick jsonb not null,
+  points integer,
+  coins integer default 0 not null,
+  settled_at timestamp with time zone,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.sp_season_picks enable row level security;
+
+create table if not exists public.sp_seasons (
+  comp text not null,
+  season integer not null,
+  label text not null,
+  lock_at timestamp with time zone not null,
+  winner jsonb,
+  settled_at timestamp with time zone
+);
+alter table public.sp_seasons enable row level security;
+
+create table if not exists public.stories (
+  id uuid default gen_random_uuid() not null,
+  user_id uuid default auth.uid() not null,
+  image text,
+  caption text default ''::text not null,
+  bg smallint default 0 not null,
+  created_at timestamp with time zone default now() not null,
+  expires_at timestamp with time zone default (now() + '24:00:00'::interval) not null,
+  tags uuid[] default '{}'::uuid[] not null,
+  via uuid,
+  video text,
+  music jsonb
+);
+alter table public.stories enable row level security;
+
+create table if not exists public.story_likes (
+  story_id uuid not null,
+  user_id uuid default auth.uid() not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.story_likes enable row level security;
+
+create table if not exists public.story_views (
+  story_id uuid not null,
+  user_id uuid default auth.uid() not null,
+  created_at timestamp with time zone default now() not null
+);
+alter table public.story_views enable row level security;
+
+create table if not exists public.video_cache (
+  rawg_id integer not null,
+  data jsonb not null,
+  updated_at timestamp with time zone default now() not null
+);
+alter table public.video_cache enable row level security;
+
+create table if not exists public.wallet_log (
+  id bigint default nextval('wallet_log_id_seq'::regclass) not null,
+  user_id uuid not null,
+  day date default w_today() not null,
+  kind text not null,
+  source text,
+  coins integer default 0 not null,
+  item text,
+  ref text,
+  created_at timestamp with time zone default now() not null,
+  note text
+);
+alter table public.wallet_log enable row level security;
+
+create table if not exists public.wallets (
+  user_id uuid not null,
+  coins integer default 0 not null,
+  skins jsonb default '{}'::jsonb not null,
+  album jsonb default '{}'::jsonb not null,
+  chests jsonb default '{}'::jsonb not null,
+  free_day date,
+  free_n integer default 0 not null,
+  welcome boolean default false not null,
+  updated_at timestamp with time zone default now() not null,
+  crypto numeric(16,4) default 0 not null
+);
+alter table public.wallets enable row level security;
+
+alter table public.account_recovery add constraint account_recovery_pkey PRIMARY KEY (user_id);
+
+alter table public.acervo add constraint acervo_pkey PRIMARY KEY (id);
+
+alter table public.activity add constraint activity_pkey PRIMARY KEY (id);
+
+alter table public.admins add constraint admins_pkey PRIMARY KEY (user_id);
+
+alter table public.album_photos add constraint album_photos_pkey PRIMARY KEY (id);
+
+alter table public.app_secrets add constraint app_secrets_pkey PRIMARY KEY (k);
+
+alter table public.bans add constraint bans_pkey PRIMARY KEY (user_id);
+
+alter table public.camps add constraint camps_pkey PRIMARY KEY (id);
+
+alter table public.card_duels add constraint card_duels_pkey PRIMARY KEY (id);
+
+alter table public.chest_rules add constraint chest_rules_pkey PRIMARY KEY (source, rar);
+
+alter table public.crypto_prices add constraint crypto_prices_pkey PRIMARY KEY (day);
+
+alter table public.ctx_vocab add constraint ctx_vocab_pkey PRIMARY KEY (word);
+
+alter table public.custom_tiers add constraint custom_tiers_pkey PRIMARY KEY (id);
+
+alter table public.earn_rules add constraint earn_rules_pkey PRIMARY KEY (source);
+
+alter table public.est_levels add constraint est_levels_pkey PRIMARY KEY (level);
+
+alter table public.filmes add constraint filmes_pkey PRIMARY KEY (id);
+
+alter table public.friendships add constraint friendships_pkey PRIMARY KEY (id);
+
+alter table public.game_saves add constraint game_saves_pkey PRIMARY KEY (user_id, game);
+
+alter table public.game_scores add constraint game_scores_pkey PRIMARY KEY (user_id, game);
+
+alter table public.games add constraint games_pkey PRIMARY KEY (id);
+
+alter table public.group_activity add constraint group_activity_pkey PRIMARY KEY (group_id, user_id, day);
+
+alter table public.group_channels add constraint group_channels_pkey PRIMARY KEY (id);
+
+alter table public.group_claims add constraint group_claims_pkey PRIMARY KEY (group_id, user_id, tier);
+
+alter table public.group_members add constraint group_members_pkey PRIMARY KEY (group_id, user_id);
+
+alter table public.group_messages add constraint group_messages_pkey PRIMARY KEY (id);
+
+alter table public.groups add constraint groups_pkey PRIMARY KEY (id);
+
+alter table public.item_transfers add constraint item_transfers_pkey PRIMARY KEY (id);
+
+alter table public.lesson_requests add constraint lesson_requests_pkey PRIMARY KEY (id);
+
+alter table public.messages add constraint messages_pkey PRIMARY KEY (id);
+
+alter table public.notifications add constraint notifications_pkey PRIMARY KEY (id);
+
+alter table public.plano_lembretes add constraint plano_lembretes_pkey PRIMARY KEY (user_id, k);
+
+alter table public.post_comments add constraint post_comments_pkey PRIMARY KEY (id);
+
+alter table public.post_likes add constraint post_likes_pkey PRIMARY KEY (post_id, user_id);
+
+alter table public.posts add constraint posts_pkey PRIMARY KEY (id);
+
+alter table public.profiles add constraint profiles_pkey PRIMARY KEY (user_id);
+
+alter table public.push_subscriptions add constraint push_subscriptions_pkey PRIMARY KEY (id);
+
+alter table public.race_rounds add constraint race_rounds_pkey PRIMARY KEY (id);
+
+alter table public.reports add constraint reports_pkey PRIMARY KEY (id);
+
+alter table public.season_events add constraint season_events_pkey PRIMARY KEY (id);
+
+alter table public.season_play_log add constraint season_play_log_pkey PRIMARY KEY (id);
+
+alter table public.shop_chests add constraint shop_chests_pkey PRIMARY KEY (rar);
+
+alter table public.shop_skins add constraint shop_skins_pkey PRIMARY KEY (id);
+
+alter table public.sp_cache add constraint sp_cache_pkey PRIMARY KEY (k);
+
+alter table public.sp_comps add constraint sp_comps_pkey PRIMARY KEY (id);
+
+alter table public.sp_events add constraint sp_events_pkey PRIMARY KEY (id);
+
+alter table public.sp_league_members add constraint sp_league_members_pkey PRIMARY KEY (league_id, user_id);
+
+alter table public.sp_leagues add constraint sp_leagues_pkey PRIMARY KEY (id);
+
+alter table public.sp_picks add constraint sp_picks_pkey PRIMARY KEY (user_id, event_id);
+
+alter table public.sp_season_picks add constraint sp_season_picks_pkey PRIMARY KEY (user_id, comp, season);
+
+alter table public.sp_seasons add constraint sp_seasons_pkey PRIMARY KEY (comp, season);
+
+alter table public.stories add constraint stories_pkey PRIMARY KEY (id);
+
+alter table public.story_likes add constraint story_likes_pkey PRIMARY KEY (story_id, user_id);
+
+alter table public.story_views add constraint story_views_pkey PRIMARY KEY (story_id, user_id);
+
+alter table public.video_cache add constraint video_cache_pkey PRIMARY KEY (rawg_id);
+
+alter table public.wallet_log add constraint wallet_log_pkey PRIMARY KEY (id);
+
+alter table public.wallets add constraint wallets_pkey PRIMARY KEY (user_id);
+
+alter table public.filmes add constraint filmes_user_id_tmdb_id_kind_key UNIQUE (user_id, tmdb_id, kind);
+
+alter table public.push_subscriptions add constraint push_subscriptions_endpoint_key UNIQUE (endpoint);
+
+alter table public.reports add constraint reports_reporter_kind_target_key UNIQUE (reporter, kind, target);
+
+alter table public.sp_leagues add constraint sp_leagues_code_key UNIQUE (code);
+
+alter table public.acervo add constraint acervo_body_check CHECK ((char_length(body) <= 4000));
+
+alter table public.acervo add constraint acervo_kind_check CHECK ((kind = ANY (ARRAY['foto'::text, 'video'::text, 'arte'::text, 'desenho'::text, 'projeto'::text, 'link'::text, 'texto'::text, 'conquista'::text])));
+
+alter table public.acervo add constraint acervo_media_check CHECK ((cardinality(media) <= 8));
+
+alter table public.acervo add constraint acervo_meta_check CHECK ((pg_column_size(meta) <= 2000));
+
+alter table public.acervo add constraint acervo_title_check CHECK ((char_length(title) <= 100));
+
+alter table public.acervo add constraint acervo_url_check CHECK (((url IS NULL) OR ((url ~ '^https?://'::text) AND (char_length(url) <= 500))));
+
+alter table public.camps add constraint camps_id_check CHECK ((id ~ '^[a-z0-9]{6,40}$'::text));
+
+alter table public.camps add constraint camps_tamanho CHECK ((pg_column_size(data) < 600000));
+
+alter table public.card_duels add constraint card_duels_check CHECK ((host <> guest));
+
+alter table public.card_duels add constraint card_duels_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'active'::text, 'done'::text, 'declined'::text, 'cancelled'::text])));
+
+alter table public.custom_tiers add constraint custom_tiers_data_check CHECK ((pg_column_size(data) < 3000000));
+
+alter table public.custom_tiers add constraint custom_tiers_title_check CHECK (((char_length(title) >= 1) AND (char_length(title) <= 60)));
+
+alter table public.filmes add constraint filmes_kind_check CHECK ((kind = ANY (ARRAY['movie'::text, 'tv'::text])));
+
+alter table public.filmes add constraint filmes_nota_check CHECK (((nota IS NULL) OR ((nota >= 0.5) AND (nota <= (5)::numeric) AND ((nota * (2)::numeric) = floor((nota * (2)::numeric))))));
+
+alter table public.filmes add constraint filmes_poster_check CHECK (((poster IS NULL) OR (char_length(poster) <= 200)));
+
+alter table public.filmes add constraint filmes_review_check CHECK (((review IS NULL) OR (char_length(review) <= 3000)));
+
+alter table public.filmes add constraint filmes_status_check CHECK ((status = ANY (ARRAY['visto'::text, 'assistindo'::text, 'quero'::text, 'largado'::text])));
+
+alter table public.filmes add constraint filmes_temporada_check CHECK (((temporada IS NULL) OR ((temporada >= 0) AND (temporada <= 200))));
+
+alter table public.filmes add constraint filmes_tier_check CHECK (((tier IS NULL) OR (tier = ANY (ARRAY['S'::text, 'A'::text, 'B'::text, 'C'::text, 'D'::text]))));
+
+alter table public.filmes add constraint filmes_title_check CHECK ((char_length(title) <= 300));
+
+alter table public.friendships add constraint friendships_check CHECK ((requester <> addressee));
+
+alter table public.friendships add constraint friendships_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text])));
+
+alter table public.game_saves add constraint game_saves_game_check CHECK ((game ~ '^[a-z0-9-]{2,20}$'::text));
+
+alter table public.game_saves add constraint game_saves_size CHECK ((pg_column_size(data) < 60000));
+
+alter table public.game_scores add constraint game_scores_game_check CHECK ((game ~ '^[a-z0-9-]{2,20}$'::text));
+
+alter table public.game_scores add constraint game_scores_score_check CHECK (((score >= 0) AND (score <= 100000000)));
+
+alter table public.group_activity add constraint group_activity_points_check CHECK ((points >= 0));
+
+alter table public.group_channels add constraint group_channels_kind_check CHECK ((kind = ANY (ARRAY['text'::text, 'voice'::text])));
+
+alter table public.group_channels add constraint group_channels_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 24)));
+
+alter table public.group_messages add constraint group_messages_body_check CHECK (((char_length(btrim(body)) >= 1) AND (char_length(btrim(body)) <= 1000)));
+
+alter table public.groups add constraint groups_name_check CHECK (((char_length(name) >= 1) AND (char_length(name) <= 40)));
+
+alter table public.groups add constraint groups_photo_check CHECK (((photo IS NULL) OR ((char_length(photo) <= 500) AND (photo ~~ 'https://%'::text))));
+
+alter table public.item_transfers add constraint item_transfers_check CHECK ((from_user <> to_user));
+
+alter table public.item_transfers add constraint item_transfers_kind_check CHECK ((kind = ANY (ARRAY['gift'::text, 'trade'::text])));
+
+alter table public.item_transfers add constraint item_transfers_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'declined'::text, 'cancelled'::text])));
+
+alter table public.lesson_requests add constraint lesson_requests_level_check CHECK ((char_length(level) <= 20));
+
+alter table public.lesson_requests add constraint lesson_requests_subject_check CHECK ((char_length(subject) <= 40));
+
+alter table public.lesson_requests add constraint lesson_requests_topic_check CHECK (((char_length(topic) >= 2) AND (char_length(topic) <= 120)));
+
+alter table public.messages add constraint messages_body_check CHECK (((char_length(body) >= 1) AND (char_length(body) <= 1000)));
+
+alter table public.notifications add constraint notifications_kind_check CHECK ((kind = ANY (ARRAY['poke'::text, 'suggest'::text, 'message'::text, 'friend_request'::text, 'friend_accept'::text, 'tag'::text, 'like'::text, 'comment'::text, 'duel'::text, 'transfer'::text, 'call'::text, 'pix'::text, 'ring'::text, 'aviso'::text])));
+
+alter table public.plano_lembretes add constraint plano_lembretes_body_check CHECK (((body IS NULL) OR (char_length(body) <= 160)));
+
+alter table public.plano_lembretes add constraint plano_lembretes_hm_check CHECK ((hm ~ '^[0-2][0-9]:[0-5][0-9]$'::text));
+
+alter table public.plano_lembretes add constraint plano_lembretes_k_check CHECK ((char_length(k) <= 60));
+
+alter table public.plano_lembretes add constraint plano_lembretes_title_check CHECK ((char_length(title) <= 90));
+
+alter table public.plano_lembretes add constraint plano_lembretes_url_check CHECK ((url ~ '^#[A-Za-z0-9/_-]*$'::text));
+
+alter table public.post_comments add constraint post_comments_body_check CHECK (((char_length(body) >= 1) AND (char_length(body) <= 500)));
+
+alter table public.posts add constraint posts_body_check CHECK ((char_length(body) <= 2000));
+
+alter table public.posts add constraint posts_check CHECK (((char_length(body) > 0) OR (image IS NOT NULL) OR (video IS NOT NULL) OR (audio IS NOT NULL)));
+
+alter table public.posts add constraint posts_image_check CHECK (((image IS NULL) OR (char_length(image) <= 500)));
+
+alter table public.posts add constraint posts_media_check CHECK ((((video IS NULL) OR (char_length(video) <= 500)) AND ((audio IS NULL) OR (char_length(audio) <= 500))));
+
+alter table public.posts add constraint posts_tags_check CHECK ((cardinality(tags) <= 10));
+
+alter table public.profiles add constraint profiles_birthday_fmt CHECK (((birthday IS NULL) OR (birthday ~ '^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'::text)));
+
+alter table public.reports add constraint reports_kind_check CHECK ((kind = ANY (ARRAY['post'::text, 'story'::text, 'comment'::text, 'message'::text])));
+
+alter table public.reports add constraint reports_preview_check CHECK (((preview IS NULL) OR (pg_column_size(preview) <= 4000)));
+
+alter table public.reports add constraint reports_reason_check CHECK (((char_length(reason) >= 1) AND (char_length(reason) <= 300)));
+
+alter table public.reports add constraint reports_status_check CHECK ((status = ANY (ARRAY['aberto'::text, 'apagado'::text, 'ignorado'::text])));
+
+alter table public.season_play_log add constraint season_play_log_game_check CHECK ((char_length(game) <= 40));
+
+alter table public.sp_comps add constraint sp_comps_sport_check CHECK ((sport = ANY (ARRAY['futebol'::text, 'f1'::text, 'nba'::text])));
+
+alter table public.sp_events add constraint sp_events_status_check CHECK ((status = ANY (ARRAY['pre'::text, 'in'::text, 'post'::text, 'canc'::text])));
+
+alter table public.sp_leagues add constraint sp_leagues_name_check CHECK (((char_length(name) >= 2) AND (char_length(name) <= 40)));
+
+alter table public.stories add constraint stories_caption_check CHECK ((char_length(caption) <= 300));
+
+alter table public.stories add constraint stories_check CHECK (((image IS NOT NULL) OR (video IS NOT NULL) OR (char_length(caption) > 0) OR (music IS NOT NULL)));
+
+alter table public.stories add constraint stories_image_check CHECK (((image IS NULL) OR (char_length(image) <= 500)));
+
+alter table public.stories add constraint stories_media_check CHECK ((((video IS NULL) OR (char_length(video) <= 500)) AND ((music IS NULL) OR (pg_column_size(music) <= 1500))));
+
+alter table public.stories add constraint stories_tags_check CHECK ((cardinality(tags) <= 10));
+
+alter table public.wallets add constraint wallets_coins_check CHECK ((coins >= 0));
+
+alter table public.wallets add constraint wallets_crypto_check CHECK ((crypto >= (0)::numeric));
+
+alter table public.account_recovery add constraint account_recovery_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.acervo add constraint acervo_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.activity add constraint activity_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.admins add constraint admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.bans add constraint bans_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.camps add constraint camps_owner_fkey FOREIGN KEY (owner) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.card_duels add constraint card_duels_guest_fkey FOREIGN KEY (guest) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.card_duels add constraint card_duels_host_fkey FOREIGN KEY (host) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.custom_tiers add constraint custom_tiers_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.filmes add constraint filmes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.friendships add constraint friendships_addressee_fkey FOREIGN KEY (addressee) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.friendships add constraint friendships_requester_fkey FOREIGN KEY (requester) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.game_saves add constraint game_saves_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.game_scores add constraint game_scores_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.games add constraint games_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.group_activity add constraint group_activity_group_id_fkey FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE;
+
+alter table public.group_activity add constraint group_activity_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.group_channels add constraint group_channels_group_id_fkey FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE;
+
+alter table public.group_claims add constraint group_claims_group_id_fkey FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE;
+
+alter table public.group_claims add constraint group_claims_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.group_members add constraint group_members_group_id_fkey FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE;
+
+alter table public.group_members add constraint group_members_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.group_messages add constraint group_messages_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES group_channels(id) ON DELETE CASCADE;
+
+alter table public.group_messages add constraint group_messages_group_id_fkey FOREIGN KEY (group_id) REFERENCES groups(id) ON DELETE CASCADE;
+
+alter table public.group_messages add constraint group_messages_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.groups add constraint groups_owner_fkey FOREIGN KEY (owner) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.item_transfers add constraint item_transfers_from_user_fkey FOREIGN KEY (from_user) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.item_transfers add constraint item_transfers_to_user_fkey FOREIGN KEY (to_user) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.lesson_requests add constraint lesson_requests_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.messages add constraint messages_recipient_fkey FOREIGN KEY (recipient) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.messages add constraint messages_sender_fkey FOREIGN KEY (sender) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.notifications add constraint notifications_actor_fkey FOREIGN KEY (actor) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.notifications add constraint notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.plano_lembretes add constraint plano_lembretes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.post_comments add constraint post_comments_post_id_fkey FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE;
+
+alter table public.post_comments add constraint post_comments_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.post_likes add constraint post_likes_post_id_fkey FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE;
+
+alter table public.post_likes add constraint post_likes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.posts add constraint posts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.profiles add constraint profiles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.push_subscriptions add constraint push_subscriptions_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.race_rounds add constraint race_rounds_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.reports add constraint reports_reporter_fkey FOREIGN KEY (reporter) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.season_play_log add constraint season_play_log_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.sp_events add constraint sp_events_comp_fkey FOREIGN KEY (comp) REFERENCES sp_comps(id);
+
+alter table public.sp_league_members add constraint sp_league_members_league_id_fkey FOREIGN KEY (league_id) REFERENCES sp_leagues(id) ON DELETE CASCADE;
+
+alter table public.sp_league_members add constraint sp_league_members_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.sp_leagues add constraint sp_leagues_owner_fkey FOREIGN KEY (owner) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.sp_picks add constraint sp_picks_event_id_fkey FOREIGN KEY (event_id) REFERENCES sp_events(id) ON DELETE CASCADE;
+
+alter table public.sp_picks add constraint sp_picks_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.sp_season_picks add constraint sp_season_picks_comp_season_fkey FOREIGN KEY (comp, season) REFERENCES sp_seasons(comp, season) ON DELETE CASCADE;
+
+alter table public.sp_season_picks add constraint sp_season_picks_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.sp_seasons add constraint sp_seasons_comp_fkey FOREIGN KEY (comp) REFERENCES sp_comps(id);
+
+alter table public.stories add constraint stories_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.stories add constraint stories_via_fkey FOREIGN KEY (via) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table public.story_likes add constraint story_likes_story_id_fkey FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE CASCADE;
+
+alter table public.story_likes add constraint story_likes_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.story_views add constraint story_views_story_id_fkey FOREIGN KEY (story_id) REFERENCES stories(id) ON DELETE CASCADE;
+
+alter table public.story_views add constraint story_views_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.wallet_log add constraint wallet_log_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table public.wallets add constraint wallets_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+CREATE INDEX acervo_user_idx ON public.acervo USING btree (user_id, pinned DESC, created_at DESC);
+
+CREATE INDEX activity_user_idx ON public.activity USING btree (user_id, created_at DESC);
+
+CREATE INDEX camps_mods_idx ON public.camps USING gin (mods);
+
+CREATE INDEX camps_owner_idx ON public.camps USING btree (owner);
+
+CREATE INDEX card_duels_guest_idx ON public.card_duels USING btree (guest);
+
+CREATE INDEX card_duels_host_idx ON public.card_duels USING btree (host);
+
+CREATE INDEX custom_tiers_user ON public.custom_tiers USING btree (user_id, updated_at DESC);
+
+CREATE INDEX filmes_user_idx ON public.filmes USING btree (user_id);
+
+CREATE INDEX friendships_addressee_fkidx ON public.friendships USING btree (addressee);
+
+CREATE UNIQUE INDEX friendships_pair_key ON public.friendships USING btree (LEAST(requester, addressee), GREATEST(requester, addressee));
+
+CREATE INDEX friendships_requester_fkidx ON public.friendships USING btree (requester);
+
+CREATE INDEX game_scores_game_idx ON public.game_scores USING btree (game, score DESC);
+
+CREATE INDEX games_user_idx ON public.games USING btree (user_id, n);
+
+CREATE INDEX group_activity_user_id_fkidx ON public.group_activity USING btree (user_id);
+
+CREATE INDEX group_channels_g ON public.group_channels USING btree (group_id, pos, created_at);
+
+CREATE INDEX group_claims_user_id_fkidx ON public.group_claims USING btree (user_id);
+
+CREATE INDEX group_members_user_id_fkidx ON public.group_members USING btree (user_id);
+
+CREATE INDEX group_messages_channel_id_fkidx ON public.group_messages USING btree (channel_id);
+
+CREATE INDEX group_messages_g_idx ON public.group_messages USING btree (group_id, created_at DESC);
+
+CREATE INDEX group_messages_user_id_fkidx ON public.group_messages USING btree (user_id);
+
+CREATE INDEX groups_owner_fkidx ON public.groups USING btree (owner);
+
+CREATE INDEX item_transfers_from_user_idx ON public.item_transfers USING btree (from_user);
+
+CREATE INDEX item_transfers_to_user_idx ON public.item_transfers USING btree (to_user);
+
+CREATE INDEX lesson_requests_user_id_fkidx ON public.lesson_requests USING btree (user_id);
+
+CREATE INDEX messages_pair_idx ON public.messages USING btree (sender, recipient, created_at DESC);
+
+CREATE INDEX messages_unread_idx ON public.messages USING btree (recipient, read_at);
+
+CREATE INDEX notifications_actor_fkidx ON public.notifications USING btree (actor);
+
+CREATE INDEX notifications_user_idx ON public.notifications USING btree (user_id, created_at DESC);
+
+CREATE INDEX post_comments_post ON public.post_comments USING btree (post_id, created_at);
+
+CREATE INDEX post_comments_user_id_fkidx ON public.post_comments USING btree (user_id);
+
+CREATE INDEX post_likes_user_id_fkidx ON public.post_likes USING btree (user_id);
+
+CREATE INDEX posts_user_created ON public.posts USING btree (user_id, created_at DESC);
+
+CREATE UNIQUE INDEX profiles_tag_key ON public.profiles USING btree (tag);
+
+CREATE UNIQUE INDEX profiles_username_key ON public.profiles USING btree (lower(username));
+
+CREATE INDEX push_subscriptions_user_idx ON public.push_subscriptions USING btree (user_id);
+
+CREATE INDEX race_rounds_user_id_fkidx ON public.race_rounds USING btree (user_id);
+
+CREATE INDEX reports_status_idx ON public.reports USING btree (status, created_at DESC);
+
+CREATE INDEX season_play_log_u ON public.season_play_log USING btree (user_id, day);
+
+CREATE INDEX sp_events_comp_time ON public.sp_events USING btree (comp, starts_at);
+
+CREATE INDEX sp_events_status ON public.sp_events USING btree (status, starts_at);
+
+CREATE INDEX sp_league_members_user_id_fkidx ON public.sp_league_members USING btree (user_id);
+
+CREATE INDEX sp_leagues_owner_fkidx ON public.sp_leagues USING btree (owner);
+
+CREATE INDEX sp_picks_event_id_fkidx ON public.sp_picks USING btree (event_id);
+
+CREATE INDEX sp_picks_open ON public.sp_picks USING btree (event_id) WHERE (points IS NULL);
+
+CREATE INDEX sp_season_picks_comp_fkidx ON public.sp_season_picks USING btree (comp);
+
+CREATE INDEX stories_user_created ON public.stories USING btree (user_id, created_at DESC);
+
+CREATE INDEX stories_via_fkidx ON public.stories USING btree (via);
+
+CREATE INDEX story_likes_user_id_fkidx ON public.story_likes USING btree (user_id);
+
+CREATE INDEX story_views_user_id_fkidx ON public.story_views USING btree (user_id);
+
+CREATE INDEX wallet_log_day ON public.wallet_log USING btree (user_id, day, kind, source);
+
+CREATE UNIQUE INDEX wallet_log_ref ON public.wallet_log USING btree (user_id, kind, ref) WHERE (ref IS NOT NULL);
+
+CREATE OR REPLACE FUNCTION public.accepts(uid uuid, what text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce((select (settings ->> ('allow_' || what))::boolean from public.profiles where user_id = uid), true);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.acervo_n()
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$ select count(*) from public.acervo where user_id = auth.uid() $function$
+;
+
+CREATE OR REPLACE FUNCTION public.are_friends(a uuid, b uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (select 1 from public.friendships where status = 'accepted'
+                 and ((requester = a and addressee = b) or (requester = b and addressee = a)));
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.bank_pix(p_to uuid, p_coins integer, p_msg text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; sent int; ref text := gen_random_uuid()::text; msg text := nullif(left(trim(coalesce(p_msg, '')), 80), ''); who text;
+begin
+  w := public.w_lock(uid);
+  if p_to is null or p_to = uid then raise exception 'Escolha outra pessoa para receber'; end if;
+  if not exists (select 1 from public.profiles where user_id = p_to) then raise exception 'Pessoa não encontrada'; end if;
+  if exists (select 1 from public.bans where user_id = p_to) then raise exception 'Essa conta não pode receber'; end if;
+  if p_coins is null or p_coins < 1 or p_coins > 500 then raise exception 'Envie de 1 a 500 Enzola Coins por Pix'; end if;
+  if msg is not null and public.hate_text(msg) then raise exception 'Mensagem não permitida'; end if;
+  select coalesce(-sum(coins), 0) into sent from public.wallet_log where user_id = uid and day = public.w_today() and kind = 'pix_out';
+  if sent + p_coins > 1000 then raise exception 'Limite de 1000 moedas enviadas por dia (faltam %)', greatest(0, 1000 - sent); end if;
+  if w.coins < p_coins then raise exception 'Saldo insuficiente'; end if;
+  perform public.w_lock(p_to);
+  update public.wallets set coins = coins - p_coins, updated_at = now() where user_id = uid;
+  update public.wallets set coins = coins + p_coins, updated_at = now() where user_id = p_to;
+  insert into public.wallet_log (user_id, kind, source, coins, item, note, ref) values (uid, 'pix_out', 'pix', -p_coins, p_to::text, msg, ref), (p_to, 'pix_in', 'pix', p_coins, uid::text, msg, ref);
+  select coalesce(nullif(nickname, ''), username, 'Alguém') into who from public.profiles where user_id = uid;
+  insert into public.notifications (user_id, actor, kind, payload) values (p_to, uid, 'pix', jsonb_build_object('coins', p_coins, 'msg', msg, 'who', who));
+  return jsonb_build_object('ok', true, 'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.bank_statement(p_limit integer DEFAULT 60, p_before bigint DEFAULT NULL::bigint)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(jsonb_agg(x order by x.id desc), '[]'::jsonb) from (
+    select l.id, l.kind, l.source, l.coins, l.item, l.note, l.created_at,
+      case when l.kind in ('pix_in', 'pix_out') and l.item ~ '^[0-9a-f-]{36}$' then (select coalesce(nullif(p.nickname, ''), p.username) from public.profiles p where p.user_id = l.item::uuid) end as other
+    from public.wallet_log l
+    where l.user_id = auth.uid() and (p_before is null or l.id < p_before)
+    order by l.id desc limit least(greatest(coalesce(p_limit, 60), 1), 200)
+  ) x $function$
+;
+
+CREATE OR REPLACE FUNCTION public.bank_summary()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); m date := date_trunc('month', public.w_today())::date;
+begin
+  perform public.w_lock(uid);
+  return jsonb_build_object('wallet', public.w_json(uid),
+    'month_in', (select coalesce(sum(coins), 0) from public.wallet_log where user_id = uid and day >= m and coins > 0),
+    'month_out', (select coalesce(-sum(coins), 0) from public.wallet_log where user_id = uid and day >= m and coins < 0),
+    'today_in', (select coalesce(sum(coins), 0) from public.wallet_log where user_id = uid and day = public.w_today() and coins > 0),
+    'by_source', (select coalesce(jsonb_object_agg(s, n), '{}'::jsonb) from (select coalesce(source, kind) s, sum(coins) n from public.wallet_log where user_id = uid and day >= m and coins > 0 group by 1) t),
+    'pix_today', (select coalesce(-sum(coins), 0) from public.wallet_log where user_id = uid and day = public.w_today() and kind = 'pix_out'));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.block_hate()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+begin
+  if public.hate_text(new.body) then raise exception 'conteudo_proibido' using errcode = 'P0001'; end if;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.call_notify(gid uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare me uuid := auth.uid(); gname text; who text; n int := 0;
+begin
+  if me is null or not public.is_group_member(gid, me) then return 0; end if;
+  if exists (select 1 from public.notifications where actor = me and kind = 'call' and payload->>'gid' = gid::text and created_at > now() - interval '20 minutes') then return 0; end if;
+  select name into gname from public.groups where id = gid;
+  select coalesce(nullif(nickname, ''), username, 'Alguém') into who from public.profiles where user_id = me;
+  insert into public.notifications (user_id, actor, kind, payload)
+  select m.user_id, me, 'call', jsonb_build_object('gid', gid, 'name', gname, 'who', who)
+  from public.group_members m
+  where m.group_id = gid and m.user_id <> me
+    and public.accepts(m.user_id, 'call')
+    and not exists (select 1 from public.notifications x where x.user_id = m.user_id and x.kind = 'call' and x.payload->>'gid' = gid::text and x.created_at > now() - interval '20 minutes');
+  get diagnostics n = row_count;
+  return n;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.camp_leave(p_id text)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  update public.camps set mods = array_remove(mods, auth.uid()) where id = p_id and auth.uid() = any(mods);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.camp_mods(p_id text, p_mods uuid[])
+ RETURNS uuid[]
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); c public.camps; novo uuid[]; u uuid; quem text; claims text; sub text;
+begin
+  if me is null then raise exception 'login' using errcode = 'P0001'; end if;
+  select * into c from public.camps where id = p_id and owner = me for update;
+  if not found then raise exception 'so_dono' using errcode = 'P0001'; end if;
+  select coalesce(array_agg(distinct x), '{}') into novo from unnest(coalesce(p_mods, '{}')) x
+    where x <> me and (x = any(c.mods) or public.are_friends(me, x));
+  if cardinality(novo) > 10 then raise exception 'limite' using errcode = 'P0001'; end if;
+  update public.camps set mods = novo, updated_at = now() where id = p_id;
+  select coalesce(nullif(nickname, ''), username, 'Um amigo') into quem from public.profiles where user_id = me;
+  claims := current_setting('request.jwt.claims', true); sub := current_setting('request.jwt.claim.sub', true);
+  begin
+    perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+    foreach u in array novo loop
+      if not (u = any(c.mods)) and not exists (select 1 from public.notifications n where n.user_id = u and n.kind = 'aviso'
+           and n.payload->>'url' = '#pacote/camp/' || p_id and n.created_at > now() - interval '1 day') then
+        insert into public.notifications (user_id, kind, payload) values (u, 'aviso', jsonb_build_object(
+          'title', '🏆 Você virou moderador', 'body', left(coalesce(quem, 'Um amigo'), 40) || ' colocou você como moderador de “' || left(coalesce(c.data->>'name', 'um campeonato'), 60) || '”.',
+          'url', '#pacote/camp/' || p_id));
+      end if;
+    end loop;
+  exception when others then null;
+  end;
+  perform set_config('request.jwt.claims', coalesce(claims, ''), true), set_config('request.jwt.claim.sub', coalesce(sub, ''), true);
+  return novo;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.camp_publicar(p_id text, p_on boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if auth.uid() is null then raise exception 'login' using errcode = 'P0001'; end if;
+  update public.camps set publico = coalesce(p_on, false) where id = p_id and (owner = auth.uid() or auth.uid() = any(mods));
+  if not found then raise exception 'sem_permissao' using errcode = 'P0001'; end if;
+  return coalesce(p_on, false);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.camp_publico(p_id text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select (c.data - 'prints') || jsonb_build_object(
+    'pen', coalesce((select jsonb_agg(x - 'by' - 'why' order by o) from jsonb_array_elements(case when jsonb_typeof(c.data->'pen') = 'array' then c.data->'pen' else '[]' end) with ordinality t(x, o)), '[]'::jsonb),
+    'quedas', coalesce((select jsonb_agg(case when jsonb_typeof(q->'ps') = 'array'
+        then q || jsonb_build_object('ps', coalesce((select jsonb_agg(p - 'by' order by i) from jsonb_array_elements(q->'ps') with ordinality u(p, i)), '[]'::jsonb)) else q end order by o)
+      from jsonb_array_elements(case when jsonb_typeof(c.data->'quedas') = 'array' then c.data->'quedas' else '[]' end) with ordinality t(q, o)), '[]'::jsonb))
+  from public.camps c where c.id = p_id and c.publico;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.camp_save(p_id text, p_data jsonb, p_rev bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); c public.camps;
+begin
+  if me is null then raise exception 'login' using errcode = 'P0001'; end if;
+  if jsonb_typeof(p_data) is distinct from 'object' then raise exception 'dados' using errcode = 'P0001'; end if;
+  select * into c from public.camps where id = p_id and (owner = me or me = any(mods)) for update;
+  if not found then return jsonb_build_object('ok', false, 'gone', true); end if;
+  if c.rev <> p_rev then return jsonb_build_object('ok', false, 'rev', c.rev, 'data', c.data, 'mods', to_jsonb(c.mods), 'by', c.updated_by); end if;
+  update public.camps set data = p_data, rev = rev + 1, updated_by = me, updated_at = now() where id = p_id returning * into c;
+  return jsonb_build_object('ok', true, 'rev', c.rev);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.camp_share(p_id text, p_data jsonb)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); r bigint;
+begin
+  if me is null then raise exception 'login' using errcode = 'P0001'; end if;
+  if jsonb_typeof(p_data) is distinct from 'object' then raise exception 'dados' using errcode = 'P0001'; end if;
+  select rev into r from public.camps where id = p_id and owner = me;
+  if found then return r; end if;
+  if (select count(*) from public.camps where owner = me) >= 60 then raise exception 'limite' using errcode = 'P0001'; end if;
+  insert into public.camps (id, owner, data, updated_by) values (p_id, me, p_data, me) returning rev into r;
+  return r;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.channel_add(g uuid, k text, n text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare nid uuid; cnt int; nm text := btrim(coalesce(n, ''));
+begin
+  if public.moderation_level(g, auth.uid()) < 1 then raise exception 'só o dono ou moderadores podem criar canais'; end if;
+  if k not in ('text','voice') then raise exception 'tipo inválido'; end if;
+  if char_length(nm) < 1 or char_length(nm) > 24 then raise exception 'nome inválido'; end if;
+  select count(*) into cnt from public.group_channels where group_id = g and kind = k;
+  if cnt >= 10 then raise exception 'limite de canais atingido'; end if;
+  insert into public.group_channels (group_id, kind, name, pos) values (g, k, nm, cnt) returning id into nid;
+  return nid;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.channel_del(c uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare g uuid; k text;
+begin
+  select group_id, kind into g, k from public.group_channels where id = c;
+  if g is null or public.moderation_level(g, auth.uid()) < 1 then raise exception 'sem permissão'; end if;
+  if (select count(*) from public.group_channels where group_id = g and kind = k) <= 1 then raise exception 'o grupo precisa ter pelo menos um canal de cada tipo'; end if;
+  delete from public.group_channels where id = c;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.channel_rename(c uuid, n text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare g uuid; nm text := btrim(coalesce(n, ''));
+begin
+  select group_id into g from public.group_channels where id = c;
+  if g is null or public.moderation_level(g, auth.uid()) < 1 then raise exception 'sem permissão'; end if;
+  if char_length(nm) < 1 or char_length(nm) > 24 then raise exception 'nome inválido'; end if;
+  update public.group_channels set name = nm where id = c;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.crypto_buy(p_coins integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; p numeric; u numeric;
+begin
+  w := public.w_lock(uid); p := public.crypto_today();
+  if p_coins is null or p_coins < 1 then raise exception 'Digite quantas moedas quer investir'; end if;
+  if p_coins > w.coins then raise exception 'Você só tem % Enzola Coins', w.coins; end if;
+  u := round(p_coins / p, 4);
+  update public.wallets set coins = coins - p_coins, crypto = crypto + u, updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, source, coins, note) values (uid, 'crypto_buy', 'cripto', -p_coins, u::text);
+  return jsonb_build_object('units', u, 'price', p, 'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.crypto_info()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); p numeric;
+begin
+  perform public.w_lock(uid); p := public.crypto_today();
+  return jsonb_build_object('price', p,
+    'history', (select jsonb_agg(jsonb_build_array(day, price) order by day) from (select * from public.crypto_prices order by day desc limit 30) h),
+    'invested', (select coalesce(-sum(coins), 0) from public.wallet_log where user_id = uid and kind = 'crypto_buy') - (select coalesce(sum(coins), 0) from public.wallet_log where user_id = uid and kind = 'crypto_sell'),
+    'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.crypto_sell(p_units numeric DEFAULT NULL::numeric)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; p numeric; u numeric; c int;
+begin
+  w := public.w_lock(uid); p := public.crypto_today();
+  u := coalesce(p_units, w.crypto);
+  if u <= 0 then raise exception 'Você não tem EnzolaCripto para vender'; end if;
+  if u > w.crypto then u := w.crypto; end if;
+  c := floor(u * p)::int;
+  update public.wallets set coins = coins + c, crypto = crypto - u, updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, source, coins, note) values (uid, 'crypto_sell', 'cripto', c, u::text);
+  return jsonb_build_object('coins', c, 'price', p, 'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.crypto_today()
+ RETURNS numeric
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare d date; p numeric; last_d date; last_p numeric;
+begin
+  d := public.w_today();
+  select price into p from public.crypto_prices where day = d;
+  if p is not null then return p; end if;
+  perform pg_advisory_xact_lock(4242);
+  select price into p from public.crypto_prices where day = d;
+  if p is not null then return p; end if;
+  select day, price into last_d, last_p from public.crypto_prices order by day desc limit 1;
+  if last_d is null then last_d := d - 30; last_p := 100; insert into public.crypto_prices values (last_d, last_p); end if;
+  -- preenche os dias que faltam (passeio aleatório de -15% a +16% por dia)
+  while last_d < d loop
+    last_d := last_d + 1;
+    last_p := round(least(2000, greatest(5, last_p * (1 + (random() * 0.31 - 0.15))))::numeric, 2);
+    insert into public.crypto_prices values (last_d, last_p) on conflict do nothing;
+  end loop;
+  return last_p;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.dm_topic_ok(t text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare a uuid; b uuid; me uuid := auth.uid();
+begin
+  if me is null or t !~ '^dm:[0-9a-f-]{36}:[0-9a-f-]{36}$' then return false; end if;
+  a := substr(t, 4, 36)::uuid; b := substr(t, 41, 36)::uuid;
+  if a >= b then return false; end if;
+  return (me = a or me = b) and public.are_friends(a, b);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.duel_create(p_guest uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); d uuid;
+begin
+  if me is null then raise exception 'Entre na sua conta'; end if;
+  if not are_friends(me, p_guest) then raise exception 'Só dá para desafiar amigos'; end if;
+  update card_duels set status='cancelled', updated_at=now() where status='pending' and created_at < now() - interval '1 day';
+  update card_duels set status='cancelled', updated_at=now() where status='active' and updated_at < now() - interval '2 days';
+  if exists (select 1 from card_duels where status in ('pending','active') and ((host=me and guest=p_guest) or (host=p_guest and guest=me))) then
+    raise exception 'Já existe um duelo em andamento com esse amigo';
+  end if;
+  insert into card_duels(host, guest) values (me, p_guest) returning id into d;
+  insert into notifications(user_id, actor, kind, payload) values (p_guest, me, 'duel', jsonb_build_object('duel', d, 'ev', 'invite'));
+  return d;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.duel_leave(p_id uuid)
+ RETURNS card_duels
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); r card_duels;
+begin
+  select * into r from card_duels where id = p_id for update;
+  if not found or me not in (r.host, r.guest) then raise exception 'Duelo não encontrado'; end if;
+  if r.status = 'pending' then
+    update card_duels set status = case when me = r.host then 'cancelled' else 'declined' end, updated_at = now() where id = p_id returning * into r;
+  elsif r.status = 'active' then
+    update card_duels set status = 'done', forfeit = me, updated_at = now() where id = p_id returning * into r;
+  end if;
+  return r;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.duel_move(p_id uuid, p_round integer, p_card text, p_att text DEFAULT NULL::text)
+ RETURNS card_duels
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); r card_duels; atk uuid; m jsonb; k text := p_round::text; i int; done int := 0;
+begin
+  select * into r from card_duels where id = p_id for update;
+  if not found or me not in (r.host, r.guest) or r.status <> 'active' then raise exception 'Duelo indisponível'; end if;
+  if p_round < 1 or p_round > 5 or p_card is null or length(p_card) > 40 then raise exception 'Jogada inválida'; end if;
+  for i in 1..5 loop
+    if (r.moves -> i::text) ? 'a' and (r.moves -> i::text) ? 'd' then done := done + 1; end if;
+  end loop;
+  if p_round <> done + 1 then raise exception 'Rodada fora de ordem'; end if;
+  atk := case when p_round % 2 = 1 then r.host else r.guest end;
+  m := coalesce(r.moves -> k, '{}'::jsonb);
+  if exists (select 1 from jsonb_each(r.moves) e where e.key <> k and (e.value #>> '{a,c}') = p_card and (case when (e.key::int) % 2 = 1 then r.host else r.guest end) = me)
+     or exists (select 1 from jsonb_each(r.moves) e where e.key <> k and (e.value #>> '{d,c}') = p_card and (case when (e.key::int) % 2 = 1 then r.guest else r.host end) = me) then
+    raise exception 'Carta já usada';
+  end if;
+  if me = atk then
+    if m ? 'a' then raise exception 'Você já jogou'; end if;
+    if p_att not in ('for','fof','sor','esp') then raise exception 'Atributo inválido'; end if;
+    m := m || jsonb_build_object('a', jsonb_build_object('c', p_card, 'att', p_att));
+  else
+    if not (m ? 'a') then raise exception 'Aguarde o ataque'; end if;
+    if m ? 'd' then raise exception 'Você já jogou'; end if;
+    m := m || jsonb_build_object('d', jsonb_build_object('c', p_card));
+  end if;
+  update card_duels set moves = jsonb_set(moves, array[k], m, true),
+     status = case when p_round = 5 and m ? 'a' and m ? 'd' then 'done' else status end, updated_at = now()
+   where id = p_id returning * into r;
+  return r;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.duel_respond(p_id uuid, p_accept boolean)
+ RETURNS card_duels
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); r card_duels;
+begin
+  select * into r from card_duels where id = p_id for update;
+  if not found or r.guest <> me or r.status <> 'pending' then raise exception 'Desafio indisponível'; end if;
+  update card_duels set status = case when p_accept then 'active' else 'declined' end, updated_at = now() where id = p_id returning * into r;
+  insert into notifications(user_id, actor, kind, payload) values (r.host, me, 'duel', jsonb_build_object('duel', p_id, 'ev', case when p_accept then 'accept' else 'decline' end));
+  return r;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.find_user(uname text)
+ RETURNS TABLE(user_id uuid, username text, nickname text, avatar text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select user_id, username, nickname, avatar from profiles where lower(username)=lower(trim(uname)) and (searchable or user_id = auth.uid()) limit 1
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.find_user2(q text)
+ RETURNS TABLE(user_id uuid, username text, nickname text, avatar text, tag text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with s as (select lower(trim(ltrim(trim(q), '@'))) as v)
+  select p.user_id, p.username, p.nickname, p.avatar, p.tag
+  from public.profiles p, s
+  where (s.v ~ '^#?\d{4}$' and p.tag = ltrim(s.v, '#'))
+     or (s.v !~ '#' and p.username = s.v)
+     or (s.v ~ '^[a-z0-9._-]+#\d{4}$' and p.username = split_part(s.v, '#', 1) and p.tag = split_part(s.v, '#', 2))
+  limit 5;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.friend_count(p uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select count(*)::int from public.friendships where status = 'accepted' and (requester = p or addressee = p)
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.friend_suggestions(lim integer DEFAULT 8)
+ RETURNS TABLE(user_id uuid, username text, nickname text, avatar text, tag text, mutual integer, groups integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  with me as (select auth.uid() as id),
+  mine as (
+    select case when f.requester = me.id then f.addressee else f.requester end as fid
+    from public.friendships f, me where f.status = 'accepted' and (f.requester = me.id or f.addressee = me.id)),
+  known as (
+    select case when f.requester = me.id then f.addressee else f.requester end as kid
+    from public.friendships f, me where f.requester = me.id or f.addressee = me.id),
+  fof as (
+    select case when f.requester = m.fid then f.addressee else f.requester end as uid, count(*)::int as n
+    from public.friendships f join mine m on f.status = 'accepted' and (f.requester = m.fid or f.addressee = m.fid)
+    group by 1),
+  grp as (
+    select gm2.user_id as uid, count(distinct gm2.group_id)::int as n
+    from public.group_members gm1 join public.group_members gm2 on gm1.group_id = gm2.group_id, me
+    where gm1.user_id = me.id group by 1),
+  cand as (
+    select coalesce(a.uid, b.uid) as uid, coalesce(a.n, 0) as mutual, coalesce(b.n, 0) as groups
+    from fof a full join grp b on a.uid = b.uid)
+  select p.user_id, p.username, p.nickname, p.avatar, p.tag, c.mutual, c.groups
+  from cand c join public.profiles p on p.user_id = c.uid, me
+  where c.uid <> me.id and me.id is not null
+    and c.uid not in (select kid from known)
+    and coalesce(p.searchable, true)
+  order by c.mutual * 2 + c.groups desc, p.updated_at desc nulls last
+  limit greatest(1, least(lim, 20));
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.group_claim(gid uuid, p_tier integer)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare th int[] := array[100,250,500,1000,2000]; rw int[] := array[20,40,80,150,300]; tot bigint; n int; uid uuid := auth.uid();
+begin
+  if uid is null or not public.is_group_member(gid, uid) then return false; end if;
+  if p_tier < 0 or p_tier > 4 then return false; end if;
+  select coalesce(sum(points),0) into tot from group_activity where group_id = gid;
+  if tot < th[p_tier+1] then return false; end if;
+  insert into group_claims(group_id,user_id,tier) values (gid, uid, p_tier) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n > 0 then
+    perform public.w_lock(uid);
+    update public.wallets set coins = coins + rw[p_tier+1], skins = case when p_tier = 4 then skins || '{""ff"": true}'::jsonb else skins end, updated_at = now() where user_id = uid;
+    insert into public.wallet_log (user_id, kind, source, coins, ref) values (uid, 'group', 'group', rw[p_tier+1], gid::text || ':' || p_tier);
+  end if;
+  return n > 0;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.group_log(p_points integer)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare d date := (now() at time zone 'America/Sao_Paulo')::date; p int := least(greatest(coalesce(p_points,0),0),100);
+begin
+  if auth.uid() is null or p = 0 then return; end if;
+  insert into group_activity(group_id,user_id,day,points)
+  select g.id, auth.uid(), d, p from groups g where public.is_group_member(g.id, auth.uid())
+  on conflict (group_id,user_id,day) do update
+    set points = greatest(group_activity.points, least(300, group_activity.points + excluded.points));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.groups_seed()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin perform public.seed_group_channels(new.id); return new; end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.has_recovery()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (select 1 from public.account_recovery where user_id = auth.uid() and code_hash is not null);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.hate_text(t text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select regexp_replace(regexp_replace(regexp_replace(translate(lower(coalesce(t,'')), 'áàâãäéèêëíìîïóòôõöúùûüç013457@$', 'aaaaaeeeeiiiiooooouuuucoieastas'), '[^a-z]+', ' ', 'g'), '(.)\1+', '\1', 'g'), '^\s+|\s+$', '', 'g') ~ '(^| )(viado|viadinho|viadao|baitola|sapatao|traveco|crioulo|retardado|mongoloide|heil hitler|sieg heil|viva hitler|salve hitler|hitler tinha razao|hitler foi (um )?(heroi|certo)|white power|supremacia branca|volta pra senzala|volta pro nordeste|(judeu|judeus|negro|negros|preto|pretos|gay|gays|gordo|gordos) (nojento|nojentos|imundo|imundos|lixo|fedido|fedidos)|holocausto (nao existiu|nunca existiu|foi (uma )?mentira)|(morte|matem|matar) (aos|os) (judeus|negros|gays|nordestinos))( |$)'
+         or coalesce(t,'') ~ '[卍卐]'
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_friend(a uuid, b uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select a = b or exists (select 1 from public.friendships f where f.status = 'accepted'
+    and ((f.requester = a and f.addressee = b) or (f.requester = b and f.addressee = a)));
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_group_member(gid uuid, uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists(select 1 from group_members where group_id=gid and user_id=uid) or exists(select 1 from groups where id=gid and owner=uid)
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_group_owner(gid uuid, uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists(select 1 from groups where id=gid and owner=uid)
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_related(a uuid, b uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists(select 1 from friendships where (requester=a and addressee=b) or (requester=b and addressee=a))
+  or exists(select 1 from group_members x join group_members y on x.group_id=y.group_id where x.user_id=a and y.user_id=b)
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.is_site_admin()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (select 1 from public.admins a where a.user_id = auth.uid())
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.leave_group(g uuid, new_owner uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); others int;
+begin
+  if not exists (select 1 from public.group_members m where m.group_id = g and m.user_id = me) then
+    raise exception 'você não está neste grupo';
+  end if;
+  if exists (select 1 from public.groups x where x.id = g and x.owner = me) then
+    select count(*) into others from public.group_members where group_id = g and user_id <> me;
+    if others = 0 then
+      delete from public.groups where id = g;
+      return;
+    end if;
+    if new_owner is null or new_owner = me or not exists (select 1 from public.group_members m where m.group_id = g and m.user_id = new_owner) then
+      raise exception 'escolha quem vai liderar o grupo';
+    end if;
+    update public.groups set owner = new_owner where id = g;
+    update public.group_members set is_mod = false where group_id = g and user_id = new_owner;
+  end if;
+  delete from public.group_members where group_id = g and user_id = me;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.messages_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  new.id := old.id; new.sender := old.sender; new.recipient := old.recipient;
+  new.body := old.body; new.created_at := old.created_at;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.moderation_level(g uuid, u uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select case
+    when exists (select 1 from public.admins a where a.user_id = u) then 3
+    when exists (select 1 from public.groups x where x.id = g and x.owner = u) then 2
+    when exists (select 1 from public.group_members m where m.group_id = g and m.user_id = u and m.is_mod) then 1
+    else 0 end
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.new_tag()
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare t text; tries int := 0;
+begin
+  loop
+    t := lpad(floor(random() * 10000)::int::text, 4, '0');
+    exit when not exists (select 1 from public.profiles where tag = t);
+    tries := tries + 1;
+    if tries > 100000 then raise exception 'Não há mais IDs livres'; end if;
+  end loop;
+  return t;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.notifications_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare c int; u text; v boolean;
+begin
+  if tg_op = 'UPDATE' then
+    new.user_id := old.user_id; new.actor := old.actor; new.kind := old.kind;
+    new.payload := old.payload; new.created_at := old.created_at;
+    return new;
+  end if;
+  if new.kind = 'poke' and exists (
+       select 1 from public.notifications
+       where kind = 'poke' and actor = new.actor and user_id = new.user_id
+         and created_at > now() - interval '1 minute') then
+    raise exception 'Espere um minuto para cutucar de novo' using errcode = 'P0001';
+  end if;
+  if new.kind = 'suggest' then
+    new.payload := jsonb_build_object(
+      'name',      left(coalesce(new.payload->>'name', ''), 200),
+      'rawg_id',   case when (new.payload->>'rawg_id') ~ '^\d+$' then (new.payload->>'rawg_id')::int end,
+      'cover_url', case when (new.payload->>'cover_url') ~ '^https://' then left(new.payload->>'cover_url', 500) end,
+      'note',      left(coalesce(new.payload->>'note', ''), 300));
+  elsif new.kind = 'duel' then
+    new.payload := jsonb_build_object('duel', new.payload->>'duel', 'ev', case when new.payload->>'ev' in ('invite','accept','decline') then new.payload->>'ev' else 'invite' end);
+  elsif new.kind = 'transfer' then
+    new.payload := jsonb_build_object('tid', new.payload->>'tid', 'ev', case when new.payload->>'ev' in ('gift','trade','accept','decline') then new.payload->>'ev' else 'gift' end);
+  elsif new.kind = 'call' then
+    new.payload := jsonb_build_object('gid', new.payload->>'gid', 'name', left(coalesce(new.payload->>'name', ''), 80), 'who', left(coalesce(new.payload->>'who', ''), 60));
+  elsif new.kind = 'pix' then
+    c := case when (new.payload->>'coins') ~ '^\d{1,6}$' then (new.payload->>'coins')::int else 0 end;
+    select username into u from public.profiles where user_id = new.actor;
+    new.payload := jsonb_build_object('coins', c,
+      'msg', left(coalesce(new.payload->>'msg', ''), 80), 'who', left(coalesce(new.payload->>'who', ''), 60), 'user', coalesce(u, ''),
+      'title', 'Pix recebido 💸',
+      'body', 'Pix no valor de ' || c || case when c = 1 then ' Enzola Coin' else ' Enzola Coins' end || ' recebido de @' || coalesce(u, 'alguém') || '.'
+              || case when coalesce(new.payload->>'msg', '') <> '' then ' “' || left(new.payload->>'msg', 80) || '”' else '' end,
+      'url', '#pacote/bank/extrato');
+  elsif new.kind = 'ring' then
+    v := coalesce((new.payload->>'video')::boolean, false);
+    new.payload := jsonb_build_object('who', left(coalesce(new.payload->>'who', ''), 60), 'video', v,
+      'title', case when v then '📹 Chamada de vídeo' else '📞 Ligação' end,
+      'body', left(coalesce(new.payload->>'who', 'Um amigo'), 60) || ' está te ligando. Toque para atender.',
+      'url', '#ligar/' || new.actor::text);
+  elsif new.kind = 'aviso' then
+    -- avisos do site (datas especiais): só o próprio servidor manda, nunca um usuário
+    if auth.uid() is not null then raise exception 'Não permitido'; end if;
+    new.actor := null;
+    new.payload := jsonb_build_object('title', left(coalesce(new.payload->>'title', 'Jogos Enzola'), 90),
+      'body', left(coalesce(new.payload->>'body', ''), 160),
+      'url', case when coalesce(new.payload->>'url', '') ~ '^#[\w/-]*$' then new.payload->>'url' else '#inicio' end,
+      'img', case when coalesce(new.payload->>'img', '') ~ '^[\w/.-]+$' then new.payload->>'img' end);
+  else
+    new.payload := '{}'::jsonb;
+  end if;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.notify_friendship()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op = 'INSERT' and new.status = 'pending' then
+    insert into public.notifications (user_id, actor, kind) values (new.addressee, new.requester, 'friend_request');
+  elsif tg_op = 'UPDATE' and new.status = 'accepted' and old.status is distinct from 'accepted' then
+    insert into public.notifications (user_id, actor, kind) values (new.requester, new.addressee, 'friend_accept');
+  end if;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.notify_message()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  insert into public.notifications (user_id, actor, kind) values (new.recipient, new.sender, 'message');
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.notify_post_comment()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare o uuid; m text; u uuid;
+begin
+  select user_id into o from public.posts where id = new.post_id;
+  if o is not null and o <> new.user_id then
+    insert into public.notifications (user_id, actor, kind, payload) values (o, new.user_id, 'comment', jsonb_build_object('post_id', new.post_id, 'text', left(new.body, 80)));
+  end if;
+  for m in select distinct lower(x[1]) from regexp_matches(new.body, '@([A-Za-z0-9._-]+)', 'g') x loop
+    select user_id into u from public.profiles where lower(username) = regexp_replace(m, '[._-]+$', '');
+    if u is not null and u <> new.user_id and u is distinct from o and public.is_friend(new.user_id, u) then
+      insert into public.notifications (user_id, actor, kind, payload) values (u, new.user_id, 'tag', jsonb_build_object('post_id', new.post_id, 'text', left(new.body, 80), 'in', 'comment'));
+    end if;
+  end loop;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.notify_post_like()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare o uuid;
+begin
+  select user_id into o from public.posts where id = new.post_id;
+  if o is not null and o <> new.user_id and not exists (select 1 from public.notifications where kind = 'like' and actor = new.user_id and user_id = o and read_at is null and payload->>'post_id' = new.post_id::text) then
+    insert into public.notifications (user_id, actor, kind, payload) values (o, new.user_id, 'like', jsonb_build_object('post_id', new.post_id));
+  end if;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.notify_post_tags()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare t uuid;
+begin
+  foreach t in array coalesce(new.tags, '{}') loop
+    if t <> new.user_id then
+      insert into public.notifications (user_id, actor, kind, payload) values (t, new.user_id, 'tag', jsonb_build_object('post_id', new.id, 'text', left(new.body, 80)));
+    end if;
+  end loop;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.plano_lembretes_set(p jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+                  declare uid uuid := auth.uid(); n int;
+                  begin
+                    if uid is null then raise exception 'login'; end if;
+                      if jsonb_typeof(p) <> 'array' or jsonb_array_length(p) > 120 then raise exception 'lista inválida'; end if;
+                        delete from public.plano_lembretes where user_id = uid;
+                          insert into public.plano_lembretes (user_id, k, hm, dow, dia, title, body, url)
+                            select uid, left(x->>'k', 60), x->>'hm',
+                                coalesce((select array_agg(v::int) from jsonb_array_elements_text(x->'dow') v where v ~ '^[0-6]$'), '{0,1,2,3,4,5,6}'),
+                                    case when coalesce(x->>'dia','') ~ '^\d{4}-\d{2}-\d{2}$' then (x->>'dia')::date end,
+                                        left(coalesce(x->>'title', 'Lembrete'), 90), left(x->>'body', 160),
+                                            case when coalesce(x->>'url', '') ~ '^#[A-Za-z0-9/_-]*$' then x->>'url' else '#pacote/plano' end
+                                              from jsonb_array_elements(p) x
+                                                where coalesce(x->>'hm', '') ~ '^[0-2][0-9]:[0-5][0-9]$' and coalesce(x->>'k', '') <> ''
+                                                  on conflict (user_id, k) do nothing;
+                                                    get diagnostics n = row_count; return n;
+                                                    end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.plano_lembretes_tick()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+                                                    declare t timestamp := now() at time zone 'America/Sao_Paulo'; cur text := to_char(t, 'HH24:MI'); d int := extract(dow from t)::int; n int;
+                                                    begin
+                                                      insert into public.notifications (user_id, kind, payload)
+                                                        select l.user_id, 'aviso', jsonb_build_object('title', l.title, 'body', coalesce(l.body, ''), 'url', l.url)
+                                                          from public.plano_lembretes l
+                                                            where l.hm = cur and (case when l.dia is not null then l.dia = t::date else d = any(l.dow) end)
+                                                                and exists (select 1 from public.push_subscriptions s where s.user_id = l.user_id);
+                                                                  get diagnostics n = row_count;
+                                                                    return n;
+                                                                    end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.posts_clean_tags()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  new.tags := coalesce((select array_agg(distinct t) from unnest(new.tags) t where t <> new.user_id and public.is_friend(new.user_id, t)), '{}');
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.profiles_of(ids uuid[])
+ RETURNS TABLE(user_id uuid, username text, nickname text, avatar text, tag text, banner text, bio text, favorites jsonb, now_playing uuid, birthday text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select p.user_id, p.username, p.nickname, p.avatar, p.tag,
+         case when f.ok or public.is_related(auth.uid(), p.user_id) then p.banner end,
+         case when f.ok then p.bio end, case when f.ok then p.favorites else '[]'::jsonb end,
+         case when f.ok then p.now_playing end, case when f.ok then p.birthday end
+  from public.profiles p cross join lateral (select public.is_friend(auth.uid(), p.user_id) ok) f
+  where auth.uid() is not null and p.user_id = any(ids[1:500]);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.profiles_skin_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare s text;
+begin
+  foreach s in array array[new.avatar, new.banner] loop
+    if s like 'skin:%' and substr(s, 6) <> 'classico'
+       and (tg_op = 'INSERT' or s is distinct from old.avatar and s is distinct from old.banner)
+       and not exists (select 1 from public.wallets w where w.user_id = new.user_id and w.skins ? substr(s, 6)) then
+      raise exception 'Você ainda não tem essa skin';
+    end if;
+  end loop;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.profiles_tag_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if tg_op = 'INSERT' then
+    if new.tag is null or new.tag !~ '^\d{4}$' or exists (select 1 from public.profiles where tag = new.tag) then
+      new.tag := public.new_tag();
+    end if;
+  else
+    new.tag := coalesce(old.tag, public.new_tag());
+  end if;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.public_profile(uname text)
+ RETURNS json
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with p as (
+    select user_id, username, nickname, bio, avatar, banner, favorites, now_playing, tag,
+           coalesce(settings->'tierNames','{}'::jsonb) as tier_names
+    from public.profiles where username = lower(uname) and is_public limit 1
+  )
+  select json_build_object(
+    'profile', (select row_to_json(p) from p),
+    'games', coalesce((
+      select json_agg(g order by g.n) from (
+        select id, n, name, status, exp, rating, tier, tier_order, cover_url, platform, genre, year, review, hours, finished_at
+        from public.games
+        where user_id = (select user_id from p) and status <> 'Não comprado' and coalesce(wishlist, false) = false
+      ) g), '[]'::json));
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.push_notification()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare u text; a text; h text;
+begin
+  select v into u from public.app_secrets where k = 'function_url';
+  select v into a from public.app_secrets where k = 'anon_key';
+  select v into h from public.app_secrets where k = 'push_hook';
+  if u is null or h is null then return new; end if;
+  if not exists (select 1 from public.push_subscriptions where user_id = new.user_id) then return new; end if;
+  perform net.http_post(
+    url := u,
+    body := jsonb_build_object('action', 'push', 'hook', h, 'id', new.id),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || coalesce(a, ''), 'apikey', coalesce(a, ''))
+  );
+  return new;
+exception when others then
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.race_bet(p_round uuid, p_pick integer, p_bet integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); rr public.race_rounds; w public.wallets; r numeric; acc numeric := 0; win integer; pay integer; i integer;
+begin
+  w := public.w_lock(uid);
+  select * into rr from public.race_rounds where id = p_round and user_id = uid and status = 'open' for update;
+  if not found then raise exception 'Corrida não encontrada. Sorteie novos corredores.'; end if;
+  if p_pick is null or p_pick < 0 or p_pick > 4 then raise exception 'Escolha um hipopótamo'; end if;
+  if p_bet is null or p_bet < 5 or p_bet > 100 then raise exception 'Aposta de 5 a 100 Enzola Coins'; end if;
+  if w.coins < p_bet then raise exception 'Enzola Coins insuficientes'; end if;
+  r := random();
+  for i in 0..4 loop acc := acc + (rr.runners -> i ->> 'chance')::numeric; if r < acc then win := i; exit; end if; end loop;
+  win := coalesce(win, 4);
+  pay := case when win = p_pick then p_bet * 2 else 0 end;
+  update public.wallets set coins = coins - p_bet + pay, updated_at = now() where user_id = uid;
+  update public.race_rounds set status = 'done', pick = p_pick, bet = p_bet, winner = win where id = rr.id;
+  insert into public.wallet_log (user_id, kind, coins, ref) values (uid, 'race', pay - p_bet, rr.id::text);
+  return jsonb_build_object('winner', win, 'pay', pay, 'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.race_deal()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); ids text[]; forms integer[]; tot numeric; rs jsonb := '[]'::jsonb; i integer; rid uuid;
+begin
+  if uid is null then raise exception 'Faça login primeiro'; end if;
+  delete from public.race_rounds where user_id = uid and (status = 'open' or created_at < now() - interval '2 days');
+  ids := array(select x from unnest(array['classico','festeiro','chef','fone','pirata','cauboi','mago','cavalheiro','heroi','cruzeirense','rei','dourado']) x order by random() limit 5);
+  loop
+    forms := array(select 1 + floor(random() * 5)::int from generate_series(1, 5));
+    exit when (select count(distinct f) from unnest(forms) f) >= 3;
+  end loop;
+  select sum(1 + 0.45 * (f - 1)) into tot from unnest(forms) f;
+  for i in 1..5 loop
+    rs := rs || jsonb_build_array(jsonb_build_object('id', ids[i], 'form', forms[i], 'chance', round((1 + 0.45 * (forms[i] - 1)) / tot, 4)));
+  end loop;
+  insert into public.race_rounds (user_id, runners) values (uid, rs) returning id into rid;
+  return jsonb_build_object('id', rid, 'runners', rs);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.ring_friend(p_to uuid, p_video boolean DEFAULT false)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); who text; nid uuid;
+begin
+  if me is null or p_to is null or p_to = me then raise exception 'Ligação inválida'; end if;
+  if not public.are_friends(me, p_to) then raise exception 'Vocês precisam ser amigos para ligar'; end if;
+  if exists (select 1 from public.notifications where actor = me and user_id = p_to and kind = 'ring' and created_at > now() - interval '15 seconds') then
+    raise exception 'Espere uns segundos para ligar de novo';
+  end if;
+  select coalesce(nullif(nickname, ''), username, 'Alguém') into who from public.profiles where user_id = me;
+  insert into public.notifications (user_id, actor, kind, payload) values (p_to, me, 'ring', jsonb_build_object('who', who, 'video', coalesce(p_video, false)))
+  returning id into nid;
+  return nid;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.rls_auto_enable()
+ RETURNS event_trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog'
+AS $function$
+DECLARE
+  cmd record;
+  tbl name;
+BEGIN
+  FOR cmd IN
+    SELECT *
+    FROM pg_event_trigger_ddl_commands()
+    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
+      AND object_type IN ('table','partitioned table')
+  LOOP
+     IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN
+      BEGIN
+        SELECT c.relname INTO tbl FROM pg_catalog.pg_class c WHERE c.oid = cmd.objid;
+        EXECUTE format('alter table if exists %I.%I enable row level security', cmd.schema_name, tbl);
+        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;
+      EXCEPTION
+        WHEN OTHERS THEN
+          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;
+      END;
+     ELSE
+        RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;
+     END IF;
+  END LOOP;
+END;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.run_backup(fotos boolean DEFAULT false)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare k text; id bigint;
+begin
+  select v into k from public.app_secrets where app_secrets.k = 'backup_key';
+  if k is null then raise exception 'backup_key ausente'; end if;
+  select net.http_post(
+    url := 'https://atijygnnmcnmrnaxilpi.supabase.co/functions/v1/enzola-backup',
+    headers := jsonb_build_object('content-type','application/json','x-backup-key',k),
+    body := jsonb_build_object('fotos', fotos),
+    timeout_milliseconds := 300000) into id;
+  return id;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.score_submit(p_game text, p_score integer, p_low boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); cur integer; cap integer;
+begin
+  if uid is null then raise exception 'Entre na sua conta'; end if;
+  if p_game is null or p_game !~ '^[a-z0-9-]{2,20}$' then raise exception 'Jogo inválido'; end if;
+  cap := case p_game when 'flappy' then 1000 when 'snake' then 600 when 'runner' then 50000 when 'g2048' then 500000
+                     when 'torre' then 500 when 'angry' then 1000000 when 'car' then 20000 when 'cidade' then 100000
+                     when 'eleicao' then 250 when 'eleicao-c' then 900 when 'elei-voto' then 1000 when 'elei-aprov' then 100
+                     else 10000 end;
+  if p_score is null or p_score < 0 or p_score > cap then raise exception 'Pontuação inválida'; end if;
+  select score into cur from public.game_scores where user_id = uid and game = p_game;
+  if cur is null or (not p_low and p_score > cur) or (p_low and p_score < cur) then
+    insert into public.game_scores (user_id, game, score, updated_at) values (uid, p_game, p_score, now())
+    on conflict (user_id, game) do update set score = excluded.score, updated_at = now();
+    return jsonb_build_object('best', true);
+  end if;
+  return jsonb_build_object('best', false);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.season_count(p_uid uuid, p_start date, p_end date)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select greatest(
+    (select count(*) from public.season_play_log where user_id = p_uid and day between p_start and p_end),
+    (select count(*) from public.wallet_log where user_id = p_uid and kind = 'earn' and coins > 0 and day between p_start and p_end
+       and source not in ('missao','eleicao-conq','destaque','palpite'))
+  )::integer
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.season_play(p_game text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); t date := public.w_today();
+begin
+  if uid is null then return 0; end if;
+  if not exists (select 1 from public.season_events where t between start_d and end_d) then return 0; end if;
+  perform pg_advisory_xact_lock(hashtextextended('season_play:' || uid::text, 0));
+  if exists (select 1 from public.season_play_log where user_id = uid and at > now() - interval '5 seconds') then return -1; end if;
+  insert into public.season_play_log(user_id, game) values (uid, left(coalesce(nullif(p_game, ''), 'jogo'), 40));
+  return 1;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.season_progress()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); e public.season_events; t date := public.w_today();
+begin
+  if uid is null then return null; end if;
+  select * into e from public.season_events where t between start_d and end_d + 2 order by start_d desc limit 1;
+  if not found then return null; end if;
+  return jsonb_build_object('id', e.id, 'count', public.season_count(uid, e.start_d, e.end_d), 'need', e.need,
+    'has', exists (select 1 from public.wallets w where w.user_id = uid and w.skins ? e.skin));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.seed_group_channels(g uuid)
+ RETURNS void
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  insert into public.group_channels (group_id, kind, name, pos) values
+    (g, 'text', 'geral', 0), (g, 'voice', 'Sala 1', 0), (g, 'voice', 'Sala 2', 1), (g, 'voice', 'Sala 3', 2);
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.send_aviso(p_title text, p_body text, p_url text DEFAULT '#inicio'::text, p_img text DEFAULT NULL::text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare n integer;
+begin
+  insert into public.notifications (user_id, kind, payload)
+  select p.user_id, 'aviso', jsonb_build_object('title', p_title, 'body', p_body, 'url', p_url, 'img', p_img)
+  from public.profiles p where not exists (select 1 from public.bans b where b.user_id = p.user_id);
+  get diagnostics n = row_count; return n;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.set_group_mod(g uuid, u uuid, on_ boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not exists (select 1 from public.groups x where x.id = g and x.owner = auth.uid()) then
+    raise exception 'só o dono do grupo pode fazer isso';
+  end if;
+  if u = auth.uid() then raise exception 'o dono já manda no grupo'; end if;
+  update public.group_members set is_mod = on_ where group_id = g and user_id = u;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.set_recovery_hash(h text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if auth.uid() is null then raise exception 'Faça login primeiro'; end if;
+  if h !~ '^[0-9a-f]{64}$' then raise exception 'Código inválido'; end if;
+  insert into public.account_recovery (user_id, code_hash, failed, locked_until, updated_at)
+  values (auth.uid(), h, 0, null, now())
+  on conflict (user_id) do update set code_hash = excluded.code_hash, failed = 0, locked_until = null, updated_at = now();
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.shares_games(uid uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce((select share_games from profiles where user_id = uid), true)
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.social_em_uso(p text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare t text; ok boolean;
+begin
+  if auth.uid() is null or p is null or split_part(p, '/', 1) <> auth.uid()::text or length(split_part(p, '/', 2)) < 10 then return true; end if;
+  for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+           and c.relname not like 'sp\_%' and c.relname not in ('notifications', 'reports', 'app_secrets') loop
+    execute format('select exists (select 1 from public.%I x where position($1 in x::text) > 0)', t) into ok using p;
+    if ok then return true; end if;
+  end loop;
+  return false;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.social_usado()
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce(sum((o.metadata->>'size')::bigint), 0)::bigint
+  from storage.objects o
+  where o.bucket_id = 'social' and (storage.foldername(o.name))[1] = (select auth.uid())::text
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_credit(p_uid uuid, p_coins integer, p_ref text, p_note text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if p_coins <= 0 then return; end if;
+  if exists (select 1 from public.wallet_log where user_id = p_uid and kind = 'earn' and ref = 'palpite:' || p_ref) then return; end if;
+  perform public.w_lock(p_uid);
+  update public.wallets set coins = coins + p_coins, updated_at = now() where user_id = p_uid;
+  insert into public.wallet_log (user_id, kind, source, coins, ref, note) values (p_uid, 'earn', 'palpite', p_coins, 'palpite:' || p_ref, left(p_note, 120));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_is_member(p_league uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (select 1 from public.sp_league_members where league_id = p_league and user_id = auth.uid()) $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_league_create(p_name text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); c text; l public.sp_leagues;
+begin
+  if uid is null then raise exception 'Faça login primeiro'; end if;
+  if char_length(trim(coalesce(p_name, ''))) < 2 then raise exception 'Dê um nome para a liga'; end if;
+  if public.hate_text(p_name) then raise exception 'Escolha outro nome'; end if;
+  if (select count(*) from public.sp_leagues where owner = uid) >= 10 then raise exception 'Você já criou 10 ligas'; end if;
+  loop c := upper(substr(md5(random()::text), 1, 6)); exit when not exists (select 1 from public.sp_leagues where code = c); end loop;
+  insert into public.sp_leagues (code, name, owner) values (c, left(trim(p_name), 40), uid) returning * into l;
+  insert into public.sp_league_members (league_id, user_id) values (l.id, uid);
+  return jsonb_build_object('id', l.id, 'code', l.code, 'name', l.name);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_league_info(p_code text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select jsonb_build_object('id', l.id, 'code', l.code, 'name', l.name, 'owner', l.owner,
+    'members', (select count(*) from public.sp_league_members m where m.league_id = l.id),
+    'in', exists (select 1 from public.sp_league_members m where m.league_id = l.id and m.user_id = auth.uid()))
+  from public.sp_leagues l where l.code = upper(trim(p_code))
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_league_join(p_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); l public.sp_leagues;
+begin
+  if uid is null then raise exception 'Faça login primeiro'; end if;
+  select * into l from public.sp_leagues where code = upper(trim(p_code));
+  if not found then raise exception 'Liga não encontrada'; end if;
+  if (select count(*) from public.sp_league_members where league_id = l.id) >= 200 then raise exception 'Essa liga está cheia'; end if;
+  insert into public.sp_league_members (league_id, user_id) values (l.id, uid) on conflict do nothing;
+  return jsonb_build_object('id', l.id, 'code', l.code, 'name', l.name);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_league_leave(p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid();
+begin
+  delete from public.sp_league_members where league_id = p_id and user_id = uid;
+  if exists (select 1 from public.sp_leagues where id = p_id and owner = uid) then
+    if exists (select 1 from public.sp_league_members where league_id = p_id) then
+      update public.sp_leagues set owner = (select user_id from public.sp_league_members where league_id = p_id order by joined_at limit 1) where id = p_id;
+    else delete from public.sp_leagues where id = p_id; end if;
+  end if;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_me(p_year integer DEFAULT NULL::integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select jsonb_build_object('pts', coalesce(x.pts, 0), 'exatos', coalesce(x.exatos, 0), 'palpites', coalesce(x.palpites, 0),
+    'pos', (select count(*) + 1 from public.sp_points(p_year) o where o.pts > coalesce(x.pts, 0)))
+  from (select 1) d left join public.sp_points(p_year) x on x.user_id = auth.uid()
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_my_leagues()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'code', l.code, 'name', l.name, 'owner', l.owner = auth.uid(),
+    'members', (select count(*) from public.sp_league_members m2 where m2.league_id = l.id)) order by m.joined_at), '[]')
+  from public.sp_league_members m join public.sp_leagues l on l.id = m.league_id where m.user_id = auth.uid()
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_pick(p_event text, p_pick jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); e public.sp_events; sp text; pk jsonb;
+begin
+  if uid is null then raise exception 'Faça login primeiro'; end if;
+  select * into e from public.sp_events where id = p_event;
+  if not found then raise exception 'Jogo não encontrado'; end if;
+  if e.starts_at < public.sp_start() then raise exception 'Os palpites começam na temporada 2027'; end if;
+  if e.status <> 'pre' or e.starts_at <= now() then raise exception 'Os palpites deste jogo já fecharam'; end if;
+  if e.starts_at > now() + interval '21 days' then raise exception 'Os palpites abrem perto do jogo'; end if;
+  select sport into sp from public.sp_comps where id = e.comp;
+  if p_pick is null then delete from public.sp_picks where user_id = uid and event_id = p_event; return null; end if;
+  if sp = 'futebol' then
+    if not ((p_pick->>'h') ~ '^\d{1,2}$' and (p_pick->>'a') ~ '^\d{1,2}$') then raise exception 'Placar inválido'; end if;
+    pk := jsonb_build_object('h', (p_pick->>'h')::int, 'a', (p_pick->>'a')::int);
+  elsif sp = 'nba' then
+    if coalesce(p_pick->>'w', '') not in ('h','a') then raise exception 'Escolha o vencedor'; end if;
+    pk := jsonb_build_object('w', p_pick->>'w');
+  else
+    if not ((p_pick->>'p1') ~ '^[a-z0-9_]{2,40}$' and (p_pick->>'p2') ~ '^[a-z0-9_]{2,40}$' and (p_pick->>'p3') ~ '^[a-z0-9_]{2,40}$')
+       or p_pick->>'p1' = p_pick->>'p2' or p_pick->>'p1' = p_pick->>'p3' or p_pick->>'p2' = p_pick->>'p3' then raise exception 'Escolha 3 pilotos diferentes'; end if;
+    pk := jsonb_build_object('p1', p_pick->>'p1', 'p2', p_pick->>'p2', 'p3', p_pick->>'p3');
+  end if;
+  insert into public.sp_picks (user_id, event_id, pick) values (uid, p_event, pk)
+  on conflict (user_id, event_id) do update set pick = excluded.pick, updated_at = now();
+  return pk;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_points(p_year integer DEFAULT NULL::integer)
+ RETURNS TABLE(user_id uuid, pts integer, exatos integer, palpites integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with y as (select coalesce(p_year, extract(year from now() at time zone 'America/Sao_Paulo')::int) y),
+  a as (
+    select p.user_id, p.points, (p.points >= 10 and c.sport = 'futebol')::int ex from public.sp_picks p
+      join public.sp_events e on e.id = p.event_id join public.sp_comps c on c.id = e.comp, y
+      where p.points is not null and extract(year from e.starts_at at time zone 'America/Sao_Paulo') = y.y
+    union all
+    select s.user_id, s.points, 0 from public.sp_season_picks s, y where s.points is not null and extract(year from s.settled_at at time zone 'America/Sao_Paulo') = y.y
+  )
+  select user_id, sum(points)::int, sum(ex)::int, count(*)::int from a group by user_id
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_rank(p_scope text DEFAULT 'amigos'::text, p_league uuid DEFAULT NULL::uuid, p_year integer DEFAULT NULL::integer)
+ RETURNS TABLE(user_id uuid, pts integer, exatos integer, palpites integer)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'Faça login primeiro'; end if;
+  if p_scope = 'liga' then
+    if not public.sp_is_member(p_league) then raise exception 'Você não está nessa liga'; end if;
+    return query select m.user_id, coalesce(x.pts, 0), coalesce(x.exatos, 0), coalesce(x.palpites, 0)
+      from public.sp_league_members m left join public.sp_points(p_year) x on x.user_id = m.user_id where m.league_id = p_league order by 2 desc;
+  elsif p_scope = 'geral' then
+    return query select x.* from public.sp_points(p_year) x order by x.pts desc limit 50;
+  else
+    return query select x.* from public.sp_points(p_year) x where x.user_id = uid or public.are_friends(uid, x.user_id) order by x.pts desc limit 100;
+  end if;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_season_pick(p_comp text, p_season integer, p_pick jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); s public.sp_seasons; pk jsonb;
+begin
+  if uid is null then raise exception 'Faça login primeiro'; end if;
+  select * into s from public.sp_seasons where comp = p_comp and season = p_season;
+  if not found then raise exception 'Temporada não encontrada'; end if;
+  if s.lock_at <= now() or s.settled_at is not null then raise exception 'Os palpites desta temporada já fecharam'; end if;
+  if not (coalesce(p_pick->>'champ', '') ~ '^[\w.-]{1,40}$') then raise exception 'Escolha o campeão'; end if;
+  pk := jsonb_build_object('champ', p_pick->>'champ', 'champ_n', left(coalesce(p_pick->>'champ_n', ''), 60));
+  if p_comp = 'f1' then
+    if not (coalesce(p_pick->>'team', '') ~ '^[\w.-]{1,40}$') then raise exception 'Escolha a equipe campeã'; end if;
+    pk := pk || jsonb_build_object('team', p_pick->>'team', 'team_n', left(coalesce(p_pick->>'team_n', ''), 60));
+  end if;
+  insert into public.sp_season_picks (user_id, comp, season, pick) values (uid, p_comp, p_season, pk)
+  on conflict (user_id, comp, season) do update set pick = excluded.pick, updated_at = now();
+  return pk;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_season_settle(p_comp text, p_season integer, p_winner jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r record; pts int; n int := 0;
+begin
+  if not public.is_site_admin() then raise exception 'Só o administrador'; end if;
+  update public.sp_seasons set winner = p_winner, settled_at = now() where comp = p_comp and season = p_season;
+  for r in select * from public.sp_season_picks where comp = p_comp and season = p_season loop
+    pts := case when r.pick->>'champ' = p_winner->>'champ' then 60 else 0 end
+         + case when p_comp = 'f1' and r.pick->>'team' = p_winner->>'team' then 40 else 0 end;
+    update public.sp_season_picks set points = pts, coins = pts / 2, settled_at = now() where user_id = r.user_id and comp = r.comp and season = r.season;
+    perform public.sp_credit(r.user_id, pts / 2, 'temporada-' || p_comp || '-' || p_season, 'Palpite da temporada');
+    n := n + 1;
+  end loop;
+  return n;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_settle()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r record; pts int; cn int; n int := 0; res jsonb; pod jsonb; k int; who text;
+begin
+  for r in select p.user_id, p.event_id, p.pick, e.hs, e.as_, e.data, e.home, e.away, c.sport, c.name cname
+           from public.sp_picks p join public.sp_events e on e.id = p.event_id join public.sp_comps c on c.id = e.comp
+           where p.points is null and e.status in ('post','canc') loop
+    pts := 0; cn := 0;
+    if r.sport = 'futebol' and r.hs is not null then
+      if (r.pick->>'h')::int = r.hs and (r.pick->>'a')::int = r.as_ then pts := 10; cn := 10;
+      elsif sign((r.pick->>'h')::int - (r.pick->>'a')::int) = sign(r.hs - r.as_) then
+        if (r.pick->>'h')::int - (r.pick->>'a')::int = r.hs - r.as_ then pts := 7; cn := 5; else pts := 5; cn := 3; end if;
+      end if;
+    elsif r.sport = 'nba' and r.hs is not null then
+      if (r.pick->>'w' = 'h' and r.hs > r.as_) or (r.pick->>'w' = 'a' and r.as_ > r.hs) then pts := 5; cn := 2; end if;
+    elsif r.sport = 'f1' then
+      pod := coalesce(r.data->'podium', '[]'::jsonb);
+      for k in 1..3 loop
+        who := r.pick->>('p' || k);
+        if pod->>(k - 1) = who then pts := pts + 10;
+        elsif pod ? who then pts := pts + 4; end if;
+      end loop;
+      if pts = 30 then pts := 40; end if;
+      cn := pts / 3;
+    end if;
+    update public.sp_picks set points = pts, coins = cn, settled_at = now() where user_id = r.user_id and event_id = r.event_id;
+    if cn > 0 then perform public.sp_credit(r.user_id, cn, r.event_id, 'Palpite: ' || coalesce(r.home, '') || coalesce(' × ' || r.away, '')); end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_start()
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$ select '2027-01-01 03:00+00'::timestamptz $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_sync(p_full boolean DEFAULT false)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare u text; a text; h text;
+begin
+  select v into u from public.app_secrets where k = 'function_url';
+  select v into a from public.app_secrets where k = 'anon_key';
+  select v into h from public.app_secrets where k = 'sp_hook';
+  return net.http_post(url := replace(u, '/functions/v1/enzola', '/functions/v1/enzola-esportes'),
+    body := jsonb_build_object('hook', h, 'full', p_full),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || coalesce(a, ''), 'apikey', coalesce(a, '')),
+    timeout_milliseconds := 120000);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.sp_sync_squads()
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare u text; a text; h text;
+begin
+  select v into u from public.app_secrets where k = 'function_url';
+  select v into a from public.app_secrets where k = 'anon_key';
+  select v into h from public.app_secrets where k = 'sp_hook';
+  return net.http_post(url := replace(u, '/functions/v1/enzola', '/functions/v1/enzola-esportes'),
+    body := jsonb_build_object('hook', h, 'squads', true),
+    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer '||coalesce(a,''),'apikey',coalesce(a,'')),
+    timeout_milliseconds := 120000);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.stories_clean()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  new.tags := coalesce((select array_agg(distinct t) from unnest(new.tags) t where t <> new.user_id and public.is_friend(new.user_id, t)), '{}');
+  if new.via is not null then
+    if not exists (select 1 from public.stories o where o.user_id = new.via and o.expires_at > now() and new.user_id = any(o.tags)) then
+      raise exception 'repost não permitido';
+    end if;
+    new.tags := '{}';
+  end if;
+  return new;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.story_owner(s uuid)
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select user_id from public.stories where id = s $function$
+;
+
+CREATE OR REPLACE FUNCTION public.story_visible(s uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select exists (select 1 from public.stories x where x.id = s and (x.user_id = auth.uid() or (x.expires_at > now() and public.is_friend(auth.uid(), x.user_id))))
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.transfer_cancel(p_id uuid)
+ RETURNS item_transfers
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); r item_transfers;
+begin
+  select * into r from item_transfers where id = p_id for update;
+  if not found or r.from_user <> me or r.status <> 'pending' then raise exception 'Proposta indisponível'; end if;
+  update item_transfers set status = 'cancelled', updated_at = now() where id = p_id returning * into r;
+  return r;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.transfer_create(p_to uuid, p_kind text, p_give jsonb, p_want jsonb DEFAULT NULL::jsonb)
+ RETURNS item_transfers
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); r item_transfers;
+begin
+  if me is null then raise exception 'Entre na sua conta'; end if;
+  if not are_friends(me, p_to) then raise exception 'Só dá para enviar para amigos'; end if;
+  if p_kind not in ('gift','trade') then raise exception 'Tipo inválido'; end if;
+  if jsonb_typeof(p_give) <> 'object' or (p_give->>'t') not in ('photo','skin') or coalesce(p_give->>'id','') !~ '^[a-z0-9-]{1,30}$' then raise exception 'Item inválido'; end if;
+  if p_kind = 'trade' and (p_want is null or jsonb_typeof(p_want) <> 'object' or (p_want->>'t') <> 'photo' or coalesce(p_want->>'id','') !~ '^h[0-9]{2}$' or (p_give->>'t') <> 'photo') then raise exception 'Troca inválida'; end if;
+  if p_kind = 'gift' then p_want := null; end if;
+  update item_transfers set status='cancelled', updated_at=now() where status='pending' and created_at < now() - interval '14 days';
+  if (select count(*) from item_transfers where from_user = me and status = 'pending') >= 12 then raise exception 'Você já tem propostas demais em aberto'; end if;
+  if (select count(*) from item_transfers where from_user = me and to_user = p_to and status = 'pending') >= 5 then raise exception 'Esse amigo já tem propostas suas em aberto'; end if;
+  insert into item_transfers(kind, from_user, to_user, give, want) values (p_kind, me, p_to, jsonb_build_object('t', p_give->>'t', 'id', p_give->>'id'), case when p_want is null then null else jsonb_build_object('t', 'photo', 'id', p_want->>'id') end) returning * into r;
+  insert into notifications(user_id, actor, kind, payload) values (p_to, me, 'transfer', jsonb_build_object('tid', r.id, 'ev', p_kind));
+  return r;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.transfer_group(g uuid, u uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not exists (select 1 from public.groups x where x.id = g and x.owner = auth.uid()) then
+    raise exception 'só o dono do grupo pode fazer isso';
+  end if;
+  if u = auth.uid() or not exists (select 1 from public.group_members m where m.group_id = g and m.user_id = u) then
+    raise exception 'escolha outro membro do grupo';
+  end if;
+  update public.groups set owner = u where id = g;
+  update public.group_members set is_mod = false where group_id = g and user_id = u;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.transfer_respond(p_id uuid, p_accept boolean)
+ RETURNS item_transfers
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare me uuid := auth.uid(); r item_transfers;
+begin
+  select * into r from item_transfers where id = p_id for update;
+  if not found or r.to_user <> me or r.status <> 'pending' then raise exception 'Proposta indisponível'; end if;
+  update item_transfers set status = case when p_accept then 'accepted' else 'declined' end, updated_at = now() where id = p_id returning * into r;
+  insert into notifications(user_id, actor, kind, payload) values (r.from_user, me, 'transfer', jsonb_build_object('tid', r.id, 'ev', case when p_accept then 'accept' else 'decline' end));
+  return r;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.username_taken(uname text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'auth'
+AS $function$
+  select exists (select 1 from public.profiles where username = lower(uname))
+      or exists (
+        select 1 from auth.users
+        where lower(split_part(email, '@', 1)) = lower(uname)
+           or lower(split_part(split_part(email, '@', 1), '+', 2)) = lower(uname)
+      );
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.w_free_rar(r double precision)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select case when r < 0.70 then 'comum' when r < 0.92 then 'raro' when r < 0.99 then 'epico' else 'lendario' end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.w_inc(j jsonb, k text, n integer)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select jsonb_set(coalesce(j, '{}'::jsonb), array[k], to_jsonb(greatest(0, public.w_int(coalesce(j, '{}'::jsonb) -> k) + n))) $function$
+;
+
+CREATE OR REPLACE FUNCTION public.w_int(v jsonb)
+ RETURNS integer
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select case when jsonb_typeof(v) = 'number' then greatest(0, floor((v #>> '{}')::numeric))::int
+              when jsonb_typeof(v) = 'string' and (v #>> '{}') ~ '^\d{1,9}$' then (v #>> '{}')::int else 0 end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.w_json(uid uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  select jsonb_build_object('coins', w.coins, 'skins', w.skins, 'album', w.album, 'chests', w.chests, 'crypto', w.crypto,
+    'free_left', greatest(0, 3 - case when w.free_day = public.w_today() then w.free_n else 0 end))
+  from public.wallets w where w.user_id = uid $function$
+;
+
+CREATE OR REPLACE FUNCTION public.w_lock(uid uuid)
+ RETURNS wallets
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare w public.wallets;
+begin
+  if uid is null then raise exception 'Faça login primeiro'; end if;
+  insert into public.wallets (user_id) values (uid) on conflict do nothing;
+  select * into w from public.wallets where user_id = uid for update;
+  if not w.welcome then
+    update public.wallets set welcome = true, chests = public.w_inc(chests, 'comum', 1) where user_id = uid returning * into w;
+  end if;
+  return w;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.w_today()
+ RETURNS date
+ LANGUAGE sql
+ STABLE
+AS $function$ select (now() at time zone 'America/Sao_Paulo')::date $function$
+;
+
+CREATE OR REPLACE FUNCTION public.w_xf_settle(uid uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare t record; pr integer; applied jsonb := '[]'::jsonb;
+begin
+  for t in select x.* from public.item_transfers x
+           where (x.from_user = uid or x.to_user = uid) and x.status in ('accepted', 'declined', 'cancelled')
+             and exists (select 1 from public.wallet_log l where l.user_id = x.from_user and l.kind = 'xf_out' and l.ref = x.id::text)
+  loop
+    if t.from_user = uid then
+      if t.status in ('declined', 'cancelled') and not exists (select 1 from public.wallet_log where user_id = uid and kind = 'xf_back' and ref = t.id::text) then
+        if t.give ->> 't' = 'photo' then update public.wallets set album = public.w_inc(album, t.give ->> 'id', 1) where user_id = uid;
+        else select price into pr from public.shop_skins where id = t.give ->> 'id'; update public.wallets set coins = coins + coalesce(pr, 0) where user_id = uid; end if;
+        insert into public.wallet_log (user_id, kind, ref, item) values (uid, 'xf_back', t.id::text, t.give ->> 'id');
+        applied := applied || jsonb_build_array(t.id);
+      elsif t.status = 'accepted' and t.kind = 'trade' and t.want is not null and not exists (select 1 from public.wallet_log where user_id = uid and kind = 'xf_want_in' and ref = t.id::text) then
+        update public.wallets set album = public.w_inc(album, t.want ->> 'id', 1) where user_id = uid;
+        insert into public.wallet_log (user_id, kind, ref, item) values (uid, 'xf_want_in', t.id::text, t.want ->> 'id');
+        applied := applied || jsonb_build_array(t.id);
+      end if;
+    end if;
+    if t.to_user = uid and t.status = 'accepted' and not exists (select 1 from public.wallet_log where user_id = uid and kind = 'xf_in' and ref = t.id::text) then
+      if t.give ->> 't' = 'photo' then update public.wallets set album = public.w_inc(album, t.give ->> 'id', 1) where user_id = uid;
+      elsif exists (select 1 from public.wallets where user_id = uid and skins ? (t.give ->> 'id')) then
+        select price into pr from public.shop_skins where id = t.give ->> 'id'; update public.wallets set coins = coins + coalesce(pr, 0) where user_id = uid;
+      else update public.wallets set skins = skins || jsonb_build_object(t.give ->> 'id', true) where user_id = uid; end if;
+      if t.kind = 'trade' and t.want is not null then update public.wallets set album = public.w_inc(album, t.want ->> 'id', -1) where user_id = uid; end if;
+      insert into public.wallet_log (user_id, kind, ref, item) values (uid, 'xf_in', t.id::text, t.give ->> 'id');
+      applied := applied || jsonb_build_array(t.id);
+    end if;
+  end loop;
+  return applied;
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_buy_chest(p_rar text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; pr integer;
+begin
+  w := public.w_lock(uid);
+  select price into pr from public.shop_chests where rar = p_rar;
+  if pr is null then raise exception 'Baú inválido'; end if;
+  if w.coins < pr then raise exception 'Faltam % Enzola Coins', pr - w.coins; end if;
+  update public.wallets set coins = coins - pr, chests = public.w_inc(chests, p_rar, 1), updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, coins, item) values (uid, 'buy_chest', -pr, p_rar);
+  return public.w_json(uid);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_buy_skin(p_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; pr integer;
+begin
+  w := public.w_lock(uid);
+  select price into pr from public.shop_skins where id = p_id and buyable and price > 0;
+  if pr is null then raise exception 'Skin indisponível'; end if;
+  if w.skins ? p_id then raise exception 'Você já tem essa skin'; end if;
+  if w.coins < pr then raise exception 'Faltam % Enzola Coins', pr - w.coins; end if;
+  update public.wallets set coins = coins - pr, skins = skins || jsonb_build_object(p_id, true), updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, coins, item) values (uid, 'buy_skin', -pr, p_id);
+  return public.w_json(uid);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_chest_earn(p_source text, p_rar text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); lim integer; used integer;
+begin
+  perform public.w_lock(uid);
+  select per_day into lim from public.chest_rules where source = p_source and rar = p_rar;
+  if lim is null then raise exception 'Baú inválido'; end if;
+  select count(*) into used from public.wallet_log where user_id = uid and day = public.w_today() and kind = 'chest_earn' and source = p_source and item = p_rar;
+  if used >= lim then return jsonb_build_object('got', 0, 'wallet', public.w_json(uid)); end if;
+  update public.wallets set chests = public.w_inc(chests, p_rar, 1), updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, source, item) values (uid, 'chest_earn', p_source, p_rar);
+  return jsonb_build_object('got', 1, 'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_claim_skin(p_id text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; ok boolean := false; total integer; done integer;
+begin
+  w := public.w_lock(uid);
+  if w.skins ? p_id then return public.w_json(uid); end if;
+  if p_id = 'colecionador' then
+    select count(*) into total from public.album_photos;
+    ok := total > 0 and (select count(*) from public.album_photos a where public.w_int(w.album -> a.id) > 0) = total;
+  elsif p_id = 'ave' then
+    select count(*) into done from public.profiles p, jsonb_each(case when jsonb_typeof(p.settings -> 'lingo' -> 'done') = 'object' then p.settings -> 'lingo' -> 'done' else '{}' end) e(k, v)
+      where p.user_id = uid and v = 'true'::jsonb;
+    ok := done >= 112;
+  elsif p_id = 'palhaco' then
+    select coalesce((p.settings -> 'lingo' ->> 'streak')::integer, 0) >= 7 into ok from public.profiles p where p.user_id = uid;
+    ok := coalesce(ok, false);
+  elsif p_id = 'presidente' then
+    ok := exists (select 1 from public.wallet_log where user_id = uid and kind = 'earn' and source = 'eleicao')
+       or exists (select 1 from public.profiles p where p.user_id = uid and (p.settings -> 'lingo' -> 'cert' ->> 'pres') is not null);
+  elsif p_id = 'formado' then
+    select exists (
+      select 1 from public.est_levels e, public.profiles p
+      where p.user_id = uid and e.total > 0
+        and (select count(*) from jsonb_object_keys(case when jsonb_typeof(p.settings -> 'est' -> 'done') = 'object' then p.settings -> 'est' -> 'done' else '{}' end) k
+             where k like e.level || '/%' and coalesce(p.settings -> 'est' -> 'quiz', '{}'::jsonb) ? k) >= e.total) into ok;
+  elsif p_id = 'esportista' then
+    ok := coalesce((select x.pts from public.sp_points(null) x where x.user_id = uid), 0) >= 300;
+  elsif exists (select 1 from public.season_events where skin = p_id) then
+    -- skin sazonal: só durante o evento (com 2 dias de tolerância para resgatar) e com as partidas feitas
+    ok := exists (select 1 from public.season_events e where e.skin = p_id
+                  and public.w_today() between e.start_d and e.end_d + 2
+                  and public.season_count(uid, e.start_d, e.end_d) >= e.need);
+  end if;
+  if not coalesce(ok, false) then raise exception 'Conquista ainda não liberada'; end if;
+  update public.wallets set skins = skins || jsonb_build_object(p_id, true), updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, item) values (uid, 'claim', p_id);
+  return public.w_json(uid);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_earn(p_source text, p_coins integer, p_ref text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); r public.earn_rules; used integer; amt integer; rf text := case when p_ref is null then null else p_source || ':' || left(p_ref, 80) end;
+begin
+  perform public.w_lock(uid);
+  select * into r from public.earn_rules where source = p_source;
+  if not found then raise exception 'Origem de moedas inválida'; end if;
+  amt := least(greatest(coalesce(p_coins, 0), 0), r.per_call);
+  if rf is not null and exists (select 1 from public.wallet_log where user_id = uid and kind = 'earn' and ref = rf) then amt := 0; end if;
+  select coalesce(sum(coins), 0) into used from public.wallet_log where user_id = uid and day = public.w_today() and kind = 'earn' and source = p_source;
+  amt := least(amt, greatest(r.per_day - used, 0));
+  if amt > 0 then
+    update public.wallets set coins = coins + amt, updated_at = now() where user_id = uid;
+    insert into public.wallet_log (user_id, kind, source, coins, ref) values (uid, 'earn', p_source, amt, rf);
+  end if;
+  return jsonb_build_object('got', amt, 'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_free_chest()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; n integer; k text;
+begin
+  w := public.w_lock(uid);
+  n := case when w.free_day = public.w_today() then w.free_n else 0 end;
+  if n >= 3 then raise exception 'Os baús grátis de hoje já foram pegos'; end if;
+  k := public.w_free_rar(random());
+  update public.wallets set free_day = public.w_today(), free_n = n + 1, chests = public.w_inc(chests, k, 1), updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, item) values (uid, 'free', k);
+  return public.w_json(uid) || jsonb_build_object('rar', k);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_get()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin perform public.w_lock(auth.uid()); return public.w_json(auth.uid()); end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_open_chest(p_rar text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; c public.shop_chests; got jsonb := '[]'::jsonb; i integer; k text; r numeric; sid text; amt integer; pid text; had integer; c0 integer;
+begin
+  w := public.w_lock(uid); c0 := w.coins;
+  if p_rar is null or public.w_int(w.chests -> p_rar) < 1 then
+    select s.rar into p_rar from public.shop_chests s where public.w_int(w.chests -> s.rar) > 0 order by s.ord desc limit 1;
+    if p_rar is null then raise exception 'Você não tem baús para abrir'; end if;
+  end if;
+  select * into c from public.shop_chests where rar = p_rar;
+  w.chests := public.w_inc(w.chests, p_rar, -1);
+  for i in 1..c.draws loop
+    if c.guarantee_skin and i = 1 then k := 'skin';
+    else r := random() * 100; k := case when r < c.p_photo then 'photo' when r < c.p_photo + c.p_coins then 'coins' else 'skin' end; end if;
+    if k = 'photo' and not exists (select 1 from public.album_photos) then k := 'coins'; end if;
+    if k = 'skin' then
+      select s.id into sid from public.shop_skins s where s.buyable and s.price > 0 and not (w.skins ? s.id)
+        order by -ln(1 - random()) / power(s.price::numeric, -c.skin_exp) limit 1;
+      if sid is not null then w.skins := w.skins || jsonb_build_object(sid, true); got := got || jsonb_build_array(jsonb_build_object('t', 'skin', 'id', sid, 'fresh', true));
+      else k := 'coins'; end if;
+    end if;
+    if k = 'coins' then
+      select (e ->> 0)::int into amt from jsonb_array_elements(c.coins) e order by -ln(1 - random()) / (e ->> 1)::numeric limit 1;
+      w.coins := w.coins + amt; got := got || jsonb_build_array(jsonb_build_object('t', 'coins', 'n', amt));
+    elsif k = 'photo' then
+      select a.id into pid from public.album_photos a order by -ln(1 - random()) / a.rar limit 1;
+      had := public.w_int(w.album -> pid);
+      w.album := public.w_inc(w.album, pid, 1); got := got || jsonb_build_array(jsonb_build_object('t', 'photo', 'id', pid, 'fresh', had = 0));
+    end if;
+  end loop;
+  update public.wallets set coins = w.coins, skins = w.skins, album = w.album, chests = w.chests, updated_at = now() where user_id = uid;
+  insert into public.wallet_log (user_id, kind, item, coins) values (uid, 'open', p_rar, w.coins - c0);
+  return jsonb_build_object('rar', p_rar, 'got', got, 'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_xf_reserve(p_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; t public.item_transfers; pr integer;
+begin
+  w := public.w_lock(uid);
+  select * into t from public.item_transfers where id = p_id and from_user = uid;
+  if not found then raise exception 'Proposta não encontrada'; end if;
+  if exists (select 1 from public.wallet_log where user_id = uid and kind = 'xf_out' and ref = p_id::text) then return public.w_json(uid); end if;
+  if t.status <> 'pending' then raise exception 'Proposta já encerrada'; end if;
+  if t.give ->> 't' = 'photo' then
+    if public.w_int(w.album -> (t.give ->> 'id')) < 2 then raise exception 'Você só pode enviar fotos repetidas'; end if;
+    update public.wallets set album = public.w_inc(album, t.give ->> 'id', -1), updated_at = now() where user_id = uid;
+  elsif t.give ->> 't' = 'skin' then
+    select price into pr from public.shop_skins where id = t.give ->> 'id' and buyable and price > 0;
+    if pr is null then raise exception 'Skin indisponível para presente'; end if;
+    if w.coins < pr then raise exception 'Enzola Coins insuficientes'; end if;
+    update public.wallets set coins = coins - pr, updated_at = now() where user_id = uid;
+  else raise exception 'Item inválido'; end if;
+  insert into public.wallet_log (user_id, kind, ref, item, coins) values (uid, 'xf_out', p_id::text, t.give ->> 'id', -coalesce(pr, 0));
+  return public.w_json(uid);
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_xf_respond(p_id uuid, p_accept boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); w public.wallets; t public.item_transfers; res jsonb; a jsonb;
+begin
+  w := public.w_lock(uid);
+  select * into t from public.item_transfers where id = p_id and to_user = uid and status = 'pending';
+  if not found then raise exception 'Proposta não encontrada'; end if;
+  if p_accept and t.kind = 'trade' and t.want is not null and public.w_int(w.album -> (t.want ->> 'id')) < 2 then
+    raise exception 'Você precisa de uma cópia repetida da foto pedida';
+  end if;
+  res := to_jsonb(public.transfer_respond(p_id => p_id, p_accept => p_accept));
+  a := public.w_xf_settle(uid);
+  return jsonb_build_object('transfer', res, 'applied', a, 'wallet', public.w_json(uid));
+end $function$
+;
+
+CREATE OR REPLACE FUNCTION public.wallet_xf_settle()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare uid uuid := auth.uid(); a jsonb;
+begin
+  perform public.w_lock(uid); a := public.w_xf_settle(uid);
+  return jsonb_build_object('applied', a, 'wallet', public.w_json(uid));
+end $function$
+;
+
+create policy ""acervo: apagar"" on public.acervo as PERMISSIVE for DELETE to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""acervo: criar"" on public.acervo as PERMISSIVE for INSERT to authenticated with check (((( SELECT auth.uid() AS uid) = user_id) AND (( SELECT acervo_n() AS acervo_n) < 300)));
+
+create policy ""acervo: editar"" on public.acervo as PERMISSIVE for UPDATE to public using ((( SELECT auth.uid() AS uid) = user_id)) with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""acervo: ver"" on public.acervo as PERMISSIVE for SELECT to public using (((( SELECT auth.uid() AS uid) = user_id) OR ((( SELECT auth.uid() AS uid) IS NOT NULL) AND are_friends(( SELECT auth.uid() AS uid), user_id)) OR (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.user_id = acervo.user_id) AND p.is_public)))));
+
+create policy ""apagar a propria atividade"" on public.activity as PERMISSIVE for DELETE to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""criar a propria atividade"" on public.activity as PERMISSIVE for INSERT to public with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""ver a propria atividade"" on public.activity as PERMISSIVE for SELECT to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""catalogo: leitura"" on public.album_photos as PERMISSIVE for SELECT to authenticated using (true);
+
+create policy ""bans: ver o proprio"" on public.bans as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy camps_apagar on public.camps as PERMISSIVE for DELETE to authenticated using ((owner = ( SELECT auth.uid() AS uid)));
+
+create policy camps_ler on public.camps as PERMISSIVE for SELECT to authenticated using (((owner = ( SELECT auth.uid() AS uid)) OR (( SELECT auth.uid() AS uid) = ANY (mods))));
+
+create policy ""duel: participantes veem"" on public.card_duels as PERMISSIVE for SELECT to public using (((( SELECT auth.uid() AS uid) = host) OR (( SELECT auth.uid() AS uid) = guest)));
+
+create policy ""catalogo: leitura"" on public.chest_rules as PERMISSIVE for SELECT to authenticated using (true);
+
+create policy ""cripto: leitura"" on public.crypto_prices as PERMISSIVE for SELECT to authenticated using (true);
+
+create policy ct_del on public.custom_tiers as PERMISSIVE for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy ct_ins on public.custom_tiers as PERMISSIVE for INSERT to authenticated with check (((user_id = ( SELECT auth.uid() AS uid)) AND (( SELECT count(*) AS count
+   FROM custom_tiers x
+  WHERE (x.user_id = ( SELECT auth.uid() AS uid))) < 20)));
+
+create policy ct_sel on public.custom_tiers as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy ct_upd on public.custom_tiers as PERMISSIVE for UPDATE to authenticated using ((user_id = ( SELECT auth.uid() AS uid))) with check ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy ""catalogo: leitura"" on public.earn_rules as PERMISSIVE for SELECT to authenticated using (true);
+
+create policy ""catalogo: leitura"" on public.est_levels as PERMISSIVE for SELECT to authenticated using (true);
+
+create policy ""filmes: amigos veem"" on public.filmes as PERMISSIVE for SELECT to public using (are_friends(( SELECT auth.uid() AS uid), user_id));
+
+create policy ""filmes: apagar os proprios"" on public.filmes as PERMISSIVE for DELETE to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""filmes: criar os proprios"" on public.filmes as PERMISSIVE for INSERT to public with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""filmes: editar os proprios"" on public.filmes as PERMISSIVE for UPDATE to public using ((( SELECT auth.uid() AS uid) = user_id)) with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""filmes: ver os proprios"" on public.filmes as PERMISSIVE for SELECT to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy fr_del on public.friendships as PERMISSIVE for DELETE to authenticated using (((( SELECT auth.uid() AS uid) = requester) OR (( SELECT auth.uid() AS uid) = addressee)));
+
+create policy fr_ins on public.friendships as PERMISSIVE for INSERT to authenticated with check (((requester = ( SELECT auth.uid() AS uid)) AND (status = 'pending'::text)));
+
+create policy fr_sel on public.friendships as PERMISSIVE for SELECT to authenticated using (((( SELECT auth.uid() AS uid) = requester) OR (( SELECT auth.uid() AS uid) = addressee)));
+
+create policy fr_upd on public.friendships as PERMISSIVE for UPDATE to authenticated using ((addressee = ( SELECT auth.uid() AS uid))) with check (((addressee = ( SELECT auth.uid() AS uid)) AND (status = 'accepted'::text)));
+
+create policy gs_own_del on public.game_saves as PERMISSIVE for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy gs_own_ins on public.game_saves as PERMISSIVE for INSERT to authenticated with check ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy gs_own_sel on public.game_saves as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy gs_own_upd on public.game_saves as PERMISSIVE for UPDATE to authenticated using ((user_id = ( SELECT auth.uid() AS uid))) with check ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy game_scores_sel on public.game_scores as PERMISSIVE for SELECT to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) OR is_friend(( SELECT auth.uid() AS uid), user_id)));
+
+create policy ""apagar os proprios jogos"" on public.games as PERMISSIVE for DELETE to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""criar os proprios jogos"" on public.games as PERMISSIVE for INSERT to public with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""editar os proprios jogos"" on public.games as PERMISSIVE for UPDATE to public using ((( SELECT auth.uid() AS uid) = user_id)) with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy games_friends on public.games as PERMISSIVE for SELECT to authenticated using ((are_friends(( SELECT auth.uid() AS uid), user_id) AND (COALESCE(wishlist, false) = false) AND shares_games(user_id)));
+
+create policy ""ver os proprios jogos"" on public.games as PERMISSIVE for SELECT to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ga_select on public.group_activity as PERMISSIVE for SELECT to authenticated using (is_group_member(group_id, ( SELECT auth.uid() AS uid)));
+
+create policy gch_sel on public.group_channels as PERMISSIVE for SELECT to public using (is_group_member(group_id, ( SELECT auth.uid() AS uid)));
+
+create policy gc_select on public.group_claims as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy gm_del on public.group_members as PERMISSIVE for DELETE to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) OR is_group_owner(group_id, ( SELECT auth.uid() AS uid))));
+
+create policy gm_ins on public.group_members as PERMISSIVE for INSERT to authenticated with check ((is_group_owner(group_id, ( SELECT auth.uid() AS uid)) AND ((user_id = ( SELECT auth.uid() AS uid)) OR are_friends(( SELECT auth.uid() AS uid), user_id))));
+
+create policy gm_sel on public.group_members as PERMISSIVE for SELECT to authenticated using (is_group_member(group_id, ( SELECT auth.uid() AS uid)));
+
+create policy gmsg_admin_del on public.group_messages as PERMISSIVE for DELETE to public using (is_site_admin());
+
+create policy gmsg_del on public.group_messages as PERMISSIVE for DELETE to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) OR is_group_owner(group_id, ( SELECT auth.uid() AS uid))));
+
+create policy gmsg_ins on public.group_messages as PERMISSIVE for INSERT to authenticated with check (((user_id = ( SELECT auth.uid() AS uid)) AND is_group_member(group_id, ( SELECT auth.uid() AS uid))));
+
+create policy gmsg_sel on public.group_messages as PERMISSIVE for SELECT to authenticated using (is_group_member(group_id, ( SELECT auth.uid() AS uid)));
+
+create policy gr_del on public.groups as PERMISSIVE for DELETE to authenticated using ((owner = ( SELECT auth.uid() AS uid)));
+
+create policy gr_ins on public.groups as PERMISSIVE for INSERT to authenticated with check ((owner = ( SELECT auth.uid() AS uid)));
+
+create policy gr_sel on public.groups as PERMISSIVE for SELECT to authenticated using (((owner = ( SELECT auth.uid() AS uid)) OR is_group_member(id, ( SELECT auth.uid() AS uid))));
+
+create policy gr_upd on public.groups as PERMISSIVE for UPDATE to authenticated using ((owner = ( SELECT auth.uid() AS uid))) with check ((owner = ( SELECT auth.uid() AS uid)));
+
+create policy ""transfer: participantes veem"" on public.item_transfers as PERMISSIVE for SELECT to public using (((( SELECT auth.uid() AS uid) = from_user) OR (( SELECT auth.uid() AS uid) = to_user)));
+
+create policy lr_del on public.lesson_requests as PERMISSIVE for DELETE to authenticated using (is_site_admin());
+
+create policy lr_ins on public.lesson_requests as PERMISSIVE for INSERT to authenticated with check ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy lr_sel on public.lesson_requests as PERMISSIVE for SELECT to authenticated using ((is_site_admin() OR (user_id = ( SELECT auth.uid() AS uid))));
+
+create policy ""msg: enviar para amigo"" on public.messages as PERMISSIVE for INSERT to authenticated with check (((sender = ( SELECT auth.uid() AS uid)) AND are_friends(( SELECT auth.uid() AS uid), recipient) AND accepts(recipient, 'message'::text)));
+
+create policy ""msg: marcar lida"" on public.messages as PERMISSIVE for UPDATE to authenticated using ((recipient = ( SELECT auth.uid() AS uid))) with check ((recipient = ( SELECT auth.uid() AS uid)));
+
+create policy ""msg: ver as minhas"" on public.messages as PERMISSIVE for SELECT to authenticated using (((sender = ( SELECT auth.uid() AS uid)) OR (recipient = ( SELECT auth.uid() AS uid))));
+
+create policy ""notif: apagar as minhas"" on public.notifications as PERMISSIVE for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy ""notif: cutucar ou sugerir amigo"" on public.notifications as PERMISSIVE for INSERT to authenticated with check (((actor = ( SELECT auth.uid() AS uid)) AND (kind = ANY (ARRAY['poke'::text, 'suggest'::text])) AND are_friends(( SELECT auth.uid() AS uid), user_id) AND accepts(user_id, kind)));
+
+create policy ""notif: marcar lida"" on public.notifications as PERMISSIVE for UPDATE to authenticated using ((user_id = ( SELECT auth.uid() AS uid))) with check ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy ""notif: ver as minhas"" on public.notifications as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy ""lembretes: dono le"" on public.plano_lembretes as PERMISSIVE for SELECT to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy comments_delete on public.post_comments as PERMISSIVE for DELETE to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1
+   FROM posts p
+  WHERE ((p.id = post_comments.post_id) AND (p.user_id = ( SELECT auth.uid() AS uid)))))));
+
+create policy comments_insert on public.post_comments as PERMISSIVE for INSERT to authenticated with check (((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM posts p
+  WHERE (p.id = post_comments.post_id)))));
+
+create policy comments_select on public.post_comments as PERMISSIVE for SELECT to authenticated using ((EXISTS ( SELECT 1
+   FROM posts p
+  WHERE (p.id = post_comments.post_id))));
+
+create policy pc_admin_del on public.post_comments as PERMISSIVE for DELETE to public using (is_site_admin());
+
+create policy likes_delete on public.post_likes as PERMISSIVE for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy likes_insert on public.post_likes as PERMISSIVE for INSERT to authenticated with check (((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM posts p
+  WHERE (p.id = post_likes.post_id)))));
+
+create policy likes_select on public.post_likes as PERMISSIVE for SELECT to authenticated using ((EXISTS ( SELECT 1
+   FROM posts p
+  WHERE (p.id = post_likes.post_id))));
+
+create policy posts_admin_del on public.posts as PERMISSIVE for DELETE to public using (is_site_admin());
+
+create policy posts_admin_sel on public.posts as PERMISSIVE for SELECT to public using (is_site_admin());
+
+create policy posts_delete on public.posts as PERMISSIVE for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy posts_insert on public.posts as PERMISSIVE for INSERT to authenticated with check ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy posts_select on public.posts as PERMISSIVE for SELECT to authenticated using (is_friend(( SELECT auth.uid() AS uid), user_id));
+
+create policy ""apagar o proprio perfil"" on public.profiles as PERMISSIVE for DELETE to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""criar o proprio perfil"" on public.profiles as PERMISSIVE for INSERT to public with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""editar o proprio perfil"" on public.profiles as PERMISSIVE for UPDATE to public using ((( SELECT auth.uid() AS uid) = user_id)) with check ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""ver o proprio perfil"" on public.profiles as PERMISSIVE for SELECT to public using ((( SELECT auth.uid() AS uid) = user_id));
+
+create policy ""push: dono"" on public.push_subscriptions as PERMISSIVE for ALL to authenticated using ((user_id = ( SELECT auth.uid() AS uid))) with check ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy rep_del on public.reports as PERMISSIVE for DELETE to authenticated using (is_site_admin());
+
+create policy rep_ins on public.reports as PERMISSIVE for INSERT to authenticated with check (((reporter = ( SELECT auth.uid() AS uid)) AND (status = 'aberto'::text)));
+
+create policy rep_sel on public.reports as PERMISSIVE for SELECT to authenticated using ((is_site_admin() OR (reporter = ( SELECT auth.uid() AS uid))));
+
+create policy rep_upd on public.reports as PERMISSIVE for UPDATE to authenticated using (is_site_admin()) with check (is_site_admin());
+
+create policy se_read on public.season_events as PERMISSIVE for SELECT to anon, authenticated using (true);
+
+create policy ""catalogo: leitura"" on public.shop_chests as PERMISSIVE for SELECT to authenticated using (true);
+
+create policy ""catalogo: leitura"" on public.shop_skins as PERMISSIVE for SELECT to authenticated using (true);
+
+create policy spk_read on public.sp_cache as PERMISSIVE for SELECT to anon, authenticated using (true);
+
+create policy spc_read on public.sp_comps as PERMISSIVE for SELECT to anon, authenticated using (true);
+
+create policy spe_read on public.sp_events as PERMISSIVE for SELECT to anon, authenticated using (true);
+
+create policy splm_read on public.sp_league_members as PERMISSIVE for SELECT to authenticated using (sp_is_member(league_id));
+
+create policy spl_read on public.sp_leagues as PERMISSIVE for SELECT to authenticated using (sp_is_member(id));
+
+create policy spp_own on public.sp_picks as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy spsp_own on public.sp_season_picks as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy sps_read on public.sp_seasons as PERMISSIVE for SELECT to anon, authenticated using (true);
+
+create policy stories_admin_del on public.stories as PERMISSIVE for DELETE to authenticated using (is_site_admin());
+
+create policy stories_admin_sel on public.stories as PERMISSIVE for SELECT to authenticated using (is_site_admin());
+
+create policy stories_delete on public.stories as PERMISSIVE for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy stories_insert on public.stories as PERMISSIVE for INSERT to authenticated with check ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy stories_select on public.stories as PERMISSIVE for SELECT to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) OR ((expires_at > now()) AND is_friend(( SELECT auth.uid() AS uid), user_id))));
+
+create policy story_likes_del on public.story_likes as PERMISSIVE for DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy story_likes_ins on public.story_likes as PERMISSIVE for INSERT to authenticated with check (((user_id = ( SELECT auth.uid() AS uid)) AND story_visible(story_id) AND (story_owner(story_id) <> ( SELECT auth.uid() AS uid))));
+
+create policy story_likes_sel on public.story_likes as PERMISSIVE for SELECT to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) OR (story_owner(story_id) = ( SELECT auth.uid() AS uid))));
+
+create policy story_views_ins on public.story_views as PERMISSIVE for INSERT to authenticated with check (((user_id = ( SELECT auth.uid() AS uid)) AND story_visible(story_id) AND (story_owner(story_id) <> ( SELECT auth.uid() AS uid))));
+
+create policy story_views_sel on public.story_views as PERMISSIVE for SELECT to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) OR (story_owner(story_id) = ( SELECT auth.uid() AS uid))));
+
+create policy ""videos: leitura"" on public.video_cache as PERMISSIVE for SELECT to anon, authenticated using (true);
+
+create policy ""carteira: ver a minha"" on public.wallets as PERMISSIVE for SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)));
+
+create policy ""drive apagar na propria pasta"" on storage.objects as PERMISSIVE for DELETE to authenticated using (((bucket_id = 'drive'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy ""drive editar na propria pasta"" on storage.objects as PERMISSIVE for UPDATE to authenticated using (((bucket_id = 'drive'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text))) with check (((bucket_id = 'drive'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy ""drive enviar na propria pasta"" on storage.objects as PERMISSIVE for INSERT to authenticated with check (((bucket_id = 'drive'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy ""drive ler a propria pasta"" on storage.objects as PERMISSIVE for SELECT to authenticated using (((bucket_id = 'drive'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy ""media apagar na propria pasta"" on storage.objects as PERMISSIVE for DELETE to authenticated using (((bucket_id = 'media'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy ""media editar na propria pasta"" on storage.objects as PERMISSIVE for UPDATE to authenticated using (((bucket_id = 'media'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy ""media enviar na propria pasta"" on storage.objects as PERMISSIVE for INSERT to authenticated with check (((bucket_id = 'media'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy ""media leitura"" on storage.objects as PERMISSIVE for SELECT to public using ((bucket_id = 'media'::text));
+
+create policy social_cota on storage.objects as RESTRICTIVE for INSERT to authenticated with check (((bucket_id <> 'social'::text) OR (social_usado() < ((100 * 1024) * 1024))));
+
+create policy social_delete on storage.objects as PERMISSIVE for DELETE to authenticated using (((bucket_id = 'social'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy social_insert on storage.objects as PERMISSIVE for INSERT to authenticated with check (((bucket_id = 'social'::text) AND ((storage.foldername(name))[1] = (auth.uid())::text)));
+
+create policy social_ler_propria on storage.objects as PERMISSIVE for SELECT to authenticated using (((bucket_id = 'social'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
+
+CREATE TRIGGER notify_friendship AFTER INSERT OR UPDATE ON public.friendships FOR EACH ROW EXECUTE FUNCTION notify_friendship();
+
+CREATE TRIGGER gm_hate BEFORE INSERT OR UPDATE OF body ON public.group_messages FOR EACH ROW EXECUTE FUNCTION block_hate();
+
+CREATE TRIGGER groups_seed_ch AFTER INSERT ON public.groups FOR EACH ROW EXECUTE FUNCTION groups_seed();
+
+CREATE TRIGGER messages_guard BEFORE UPDATE ON public.messages FOR EACH ROW EXECUTE FUNCTION messages_guard();
+
+CREATE TRIGGER notify_message AFTER INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION notify_message();
+
+CREATE TRIGGER notifications_guard BEFORE INSERT OR UPDATE ON public.notifications FOR EACH ROW WHEN ((pg_trigger_depth() = 0)) EXECUTE FUNCTION notifications_guard();
+
+CREATE TRIGGER push_notification AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION push_notification();
+
+CREATE TRIGGER notify_post_comment AFTER INSERT ON public.post_comments FOR EACH ROW EXECUTE FUNCTION notify_post_comment();
+
+CREATE TRIGGER pc_hate BEFORE INSERT OR UPDATE OF body ON public.post_comments FOR EACH ROW EXECUTE FUNCTION block_hate();
+
+CREATE TRIGGER notify_post_like AFTER INSERT ON public.post_likes FOR EACH ROW EXECUTE FUNCTION notify_post_like();
+
+CREATE TRIGGER notify_post_tags AFTER INSERT ON public.posts FOR EACH ROW EXECUTE FUNCTION notify_post_tags();
+
+CREATE TRIGGER posts_clean_tags BEFORE INSERT ON public.posts FOR EACH ROW EXECUTE FUNCTION posts_clean_tags();
+
+CREATE TRIGGER posts_hate BEFORE INSERT OR UPDATE OF body ON public.posts FOR EACH ROW EXECUTE FUNCTION block_hate();
+
+CREATE TRIGGER profiles_skin_guard BEFORE INSERT OR UPDATE OF avatar, banner ON public.profiles FOR EACH ROW EXECUTE FUNCTION profiles_skin_guard();
+
+CREATE TRIGGER profiles_tag_guard BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION profiles_tag_guard();
+
+CREATE TRIGGER stories_clean BEFORE INSERT ON public.stories FOR EACH ROW EXECUTE FUNCTION stories_clean();
+
+grant delete, insert, references, select, trigger, truncate, update on public.account_recovery to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.account_recovery to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.acervo to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.acervo to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.activity to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.activity to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.album_photos to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.album_photos to authenticated;
+
+grant select on public.bans to authenticated;
+
+grant delete, select on public.camps to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.card_duels to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.card_duels to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.chest_rules to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.chest_rules to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.crypto_prices to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.crypto_prices to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.custom_tiers to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.custom_tiers to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.earn_rules to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.earn_rules to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.est_levels to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.est_levels to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.filmes to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.filmes to authenticated;
+
+grant delete, insert, references, select, trigger, truncate on public.friendships to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.game_saves to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.game_saves to authenticated;
+
+grant references, select, trigger, truncate on public.game_scores to anon;
+
+grant references, select, trigger, truncate on public.game_scores to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.games to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.games to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_activity to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_activity to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_channels to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_channels to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_claims to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_claims to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_members to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_members to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_messages to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.group_messages to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.groups to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.groups to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.item_transfers to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.item_transfers to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.lesson_requests to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.lesson_requests to authenticated;
+
+grant delete, insert, references, select, trigger, truncate on public.messages to anon;
+
+grant delete, insert, references, select, trigger, truncate on public.messages to authenticated;
+
+grant delete, insert, references, select, trigger, truncate on public.notifications to anon;
+
+grant delete, insert, references, select, trigger, truncate on public.notifications to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.plano_lembretes to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.plano_lembretes to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.post_comments to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.post_likes to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.posts to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.profiles to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.profiles to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.push_subscriptions to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.push_subscriptions to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.race_rounds to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.race_rounds to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.reports to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.reports to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.season_events to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.season_events to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.shop_chests to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.shop_chests to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.shop_skins to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.shop_skins to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_cache to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_cache to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_comps to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_comps to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_events to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_events to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_league_members to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_league_members to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_leagues to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_leagues to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_picks to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_picks to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_season_picks to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_season_picks to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_seasons to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.sp_seasons to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.stories to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.story_likes to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.story_likes to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.story_views to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.story_views to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.video_cache to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.video_cache to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.wallet_log to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.wallet_log to authenticated;
+
+grant delete, insert, references, select, trigger, truncate, update on public.wallets to anon;
+
+grant delete, insert, references, select, trigger, truncate, update on public.wallets to authenticated;
+
+revoke all on function accepts(uuid,text) from public, anon, authenticated;
+grant execute on function accepts(uuid,text) to authenticated;
+
+revoke all on function acervo_n() from public, anon, authenticated;
+grant execute on function acervo_n() to authenticated;
+
+revoke all on function are_friends(uuid,uuid) from public, anon, authenticated;
+grant execute on function are_friends(uuid,uuid) to authenticated;
+
+revoke all on function bank_pix(uuid,integer,text) from public, anon, authenticated;
+grant execute on function bank_pix(uuid,integer,text) to authenticated;
+
+revoke all on function bank_statement(integer,bigint) from public, anon, authenticated;
+grant execute on function bank_statement(integer,bigint) to authenticated;
+
+revoke all on function bank_summary() from public, anon, authenticated;
+grant execute on function bank_summary() to authenticated;
+
+revoke all on function block_hate() from public, anon, authenticated;
+grant execute on function block_hate() to anon;
+grant execute on function block_hate() to authenticated;
+
+revoke all on function call_notify(uuid) from public, anon, authenticated;
+grant execute on function call_notify(uuid) to authenticated;
+
+revoke all on function camp_leave(text) from public, anon, authenticated;
+grant execute on function camp_leave(text) to authenticated;
+
+revoke all on function camp_mods(text,uuid[]) from public, anon, authenticated;
+grant execute on function camp_mods(text,uuid[]) to authenticated;
+
+revoke all on function camp_publicar(text,boolean) from public, anon, authenticated;
+grant execute on function camp_publicar(text,boolean) to authenticated;
+
+revoke all on function camp_publico(text) from public, anon, authenticated;
+grant execute on function camp_publico(text) to anon;
+grant execute on function camp_publico(text) to authenticated;
+
+revoke all on function camp_save(text,jsonb,bigint) from public, anon, authenticated;
+grant execute on function camp_save(text,jsonb,bigint) to authenticated;
+
+revoke all on function camp_share(text,jsonb) from public, anon, authenticated;
+grant execute on function camp_share(text,jsonb) to authenticated;
+
+revoke all on function channel_add(uuid,text,text) from public, anon, authenticated;
+grant execute on function channel_add(uuid,text,text) to authenticated;
+
+revoke all on function channel_del(uuid) from public, anon, authenticated;
+grant execute on function channel_del(uuid) to authenticated;
+
+revoke all on function channel_rename(uuid,text) from public, anon, authenticated;
+grant execute on function channel_rename(uuid,text) to authenticated;
+
+revoke all on function crypto_buy(integer) from public, anon, authenticated;
+grant execute on function crypto_buy(integer) to authenticated;
+
+revoke all on function crypto_info() from public, anon, authenticated;
+grant execute on function crypto_info() to authenticated;
+
+revoke all on function crypto_sell(numeric) from public, anon, authenticated;
+grant execute on function crypto_sell(numeric) to authenticated;
+
+revoke all on function crypto_today() from public, anon, authenticated;
+
+revoke all on function dm_topic_ok(text) from public, anon, authenticated;
+grant execute on function dm_topic_ok(text) to authenticated;
+
+revoke all on function duel_create(uuid) from public, anon, authenticated;
+grant execute on function duel_create(uuid) to authenticated;
+
+revoke all on function duel_leave(uuid) from public, anon, authenticated;
+grant execute on function duel_leave(uuid) to authenticated;
+
+revoke all on function duel_move(uuid,integer,text,text) from public, anon, authenticated;
+grant execute on function duel_move(uuid,integer,text,text) to authenticated;
+
+revoke all on function duel_respond(uuid,boolean) from public, anon, authenticated;
+grant execute on function duel_respond(uuid,boolean) to authenticated;
+
+revoke all on function find_user(text) from public, anon, authenticated;
+grant execute on function find_user(text) to authenticated;
+
+revoke all on function find_user2(text) from public, anon, authenticated;
+grant execute on function find_user2(text) to authenticated;
+
+revoke all on function friend_count(uuid) from public, anon, authenticated;
+grant execute on function friend_count(uuid) to anon;
+grant execute on function friend_count(uuid) to authenticated;
+
+revoke all on function friend_suggestions(integer) from public, anon, authenticated;
+grant execute on function friend_suggestions(integer) to authenticated;
+
+revoke all on function group_claim(uuid,integer) from public, anon, authenticated;
+grant execute on function group_claim(uuid,integer) to authenticated;
+
+revoke all on function group_log(integer) from public, anon, authenticated;
+grant execute on function group_log(integer) to authenticated;
+
+revoke all on function groups_seed() from public, anon, authenticated;
+grant execute on function groups_seed() to anon;
+grant execute on function groups_seed() to authenticated;
+
+revoke all on function has_recovery() from public, anon, authenticated;
+grant execute on function has_recovery() to authenticated;
+
+revoke all on function hate_text(text) from public, anon, authenticated;
+grant execute on function hate_text(text) to anon;
+grant execute on function hate_text(text) to authenticated;
+
+revoke all on function is_friend(uuid,uuid) from public, anon, authenticated;
+grant execute on function is_friend(uuid,uuid) to authenticated;
+
+revoke all on function is_group_member(uuid,uuid) from public, anon, authenticated;
+grant execute on function is_group_member(uuid,uuid) to authenticated;
+
+revoke all on function is_group_owner(uuid,uuid) from public, anon, authenticated;
+grant execute on function is_group_owner(uuid,uuid) to authenticated;
+
+revoke all on function is_related(uuid,uuid) from public, anon, authenticated;
+grant execute on function is_related(uuid,uuid) to authenticated;
+
+revoke all on function is_site_admin() from public, anon, authenticated;
+grant execute on function is_site_admin() to authenticated;
+
+revoke all on function leave_group(uuid,uuid) from public, anon, authenticated;
+grant execute on function leave_group(uuid,uuid) to authenticated;
+
+revoke all on function messages_guard() from public, anon, authenticated;
+
+revoke all on function moderation_level(uuid,uuid) from public, anon, authenticated;
+grant execute on function moderation_level(uuid,uuid) to authenticated;
+
+revoke all on function new_tag() from public, anon, authenticated;
+
+revoke all on function notifications_guard() from public, anon, authenticated;
+
+revoke all on function notify_friendship() from public, anon, authenticated;
+
+revoke all on function notify_message() from public, anon, authenticated;
+
+revoke all on function notify_post_comment() from public, anon, authenticated;
+
+revoke all on function notify_post_like() from public, anon, authenticated;
+
+revoke all on function notify_post_tags() from public, anon, authenticated;
+
+revoke all on function plano_lembretes_set(jsonb) from public, anon, authenticated;
+grant execute on function plano_lembretes_set(jsonb) to authenticated;
+
+revoke all on function plano_lembretes_tick() from public, anon, authenticated;
+
+revoke all on function posts_clean_tags() from public, anon, authenticated;
+
+revoke all on function profiles_of(uuid[]) from public, anon, authenticated;
+grant execute on function profiles_of(uuid[]) to authenticated;
+
+revoke all on function profiles_skin_guard() from public, anon, authenticated;
+grant execute on function profiles_skin_guard() to anon;
+grant execute on function profiles_skin_guard() to authenticated;
+
+revoke all on function profiles_tag_guard() from public, anon, authenticated;
+
+revoke all on function public_profile(text) from public, anon, authenticated;
+grant execute on function public_profile(text) to anon;
+grant execute on function public_profile(text) to authenticated;
+
+revoke all on function push_notification() from public, anon, authenticated;
+
+revoke all on function race_bet(uuid,integer,integer) from public, anon, authenticated;
+grant execute on function race_bet(uuid,integer,integer) to authenticated;
+
+revoke all on function race_deal() from public, anon, authenticated;
+grant execute on function race_deal() to authenticated;
+
+revoke all on function ring_friend(uuid,boolean) from public, anon, authenticated;
+grant execute on function ring_friend(uuid,boolean) to authenticated;
+
+revoke all on function rls_auto_enable() from public, anon, authenticated;
+
+revoke all on function run_backup(boolean) from public, anon, authenticated;
+
+revoke all on function score_submit(text,integer,boolean) from public, anon, authenticated;
+grant execute on function score_submit(text,integer,boolean) to authenticated;
+
+revoke all on function season_count(uuid,date,date) from public, anon, authenticated;
+
+revoke all on function season_play(text) from public, anon, authenticated;
+grant execute on function season_play(text) to authenticated;
+
+revoke all on function season_progress() from public, anon, authenticated;
+grant execute on function season_progress() to authenticated;
+
+revoke all on function seed_group_channels(uuid) from public, anon, authenticated;
+
+revoke all on function send_aviso(text,text,text,text) from public, anon, authenticated;
+
+revoke all on function set_group_mod(uuid,uuid,boolean) from public, anon, authenticated;
+grant execute on function set_group_mod(uuid,uuid,boolean) to authenticated;
+
+revoke all on function set_recovery_hash(text) from public, anon, authenticated;
+grant execute on function set_recovery_hash(text) to authenticated;
+
+revoke all on function shares_games(uuid) from public, anon, authenticated;
+grant execute on function shares_games(uuid) to authenticated;
+
+revoke all on function social_em_uso(text) from public, anon, authenticated;
+grant execute on function social_em_uso(text) to authenticated;
+
+revoke all on function social_usado() from public, anon, authenticated;
+grant execute on function social_usado() to authenticated;
+
+revoke all on function sp_credit(uuid,integer,text,text) from public, anon, authenticated;
+
+revoke all on function sp_is_member(uuid) from public, anon, authenticated;
+grant execute on function sp_is_member(uuid) to authenticated;
+
+revoke all on function sp_league_create(text) from public, anon, authenticated;
+grant execute on function sp_league_create(text) to authenticated;
+
+revoke all on function sp_league_info(text) from public, anon, authenticated;
+grant execute on function sp_league_info(text) to authenticated;
+
+revoke all on function sp_league_join(text) from public, anon, authenticated;
+grant execute on function sp_league_join(text) to authenticated;
+
+revoke all on function sp_league_leave(uuid) from public, anon, authenticated;
+grant execute on function sp_league_leave(uuid) to authenticated;
+
+revoke all on function sp_me(integer) from public, anon, authenticated;
+grant execute on function sp_me(integer) to authenticated;
+
+revoke all on function sp_my_leagues() from public, anon, authenticated;
+grant execute on function sp_my_leagues() to authenticated;
+
+revoke all on function sp_pick(text,jsonb) from public, anon, authenticated;
+grant execute on function sp_pick(text,jsonb) to authenticated;
+
+revoke all on function sp_points(integer) from public, anon, authenticated;
+
+revoke all on function sp_rank(text,uuid,integer) from public, anon, authenticated;
+grant execute on function sp_rank(text,uuid,integer) to authenticated;
+
+revoke all on function sp_season_pick(text,integer,jsonb) from public, anon, authenticated;
+grant execute on function sp_season_pick(text,integer,jsonb) to authenticated;
+
+revoke all on function sp_season_settle(text,integer,jsonb) from public, anon, authenticated;
+grant execute on function sp_season_settle(text,integer,jsonb) to authenticated;
+
+revoke all on function sp_settle() from public, anon, authenticated;
+
+revoke all on function sp_start() from public, anon, authenticated;
+grant execute on function sp_start() to anon;
+grant execute on function sp_start() to authenticated;
+
+revoke all on function sp_sync(boolean) from public, anon, authenticated;
+
+revoke all on function sp_sync_squads() from public, anon, authenticated;
+
+revoke all on function stories_clean() from public, anon, authenticated;
+grant execute on function stories_clean() to anon;
+grant execute on function stories_clean() to authenticated;
+
+revoke all on function story_owner(uuid) from public, anon, authenticated;
+grant execute on function story_owner(uuid) to authenticated;
+
+revoke all on function story_visible(uuid) from public, anon, authenticated;
+grant execute on function story_visible(uuid) to authenticated;
+
+revoke all on function transfer_cancel(uuid) from public, anon, authenticated;
+grant execute on function transfer_cancel(uuid) to authenticated;
+
+revoke all on function transfer_create(uuid,text,jsonb,jsonb) from public, anon, authenticated;
+grant execute on function transfer_create(uuid,text,jsonb,jsonb) to authenticated;
+
+revoke all on function transfer_group(uuid,uuid) from public, anon, authenticated;
+grant execute on function transfer_group(uuid,uuid) to authenticated;
+
+revoke all on function transfer_respond(uuid,boolean) from public, anon, authenticated;
+
+revoke all on function username_taken(text) from public, anon, authenticated;
+grant execute on function username_taken(text) to anon;
+grant execute on function username_taken(text) to authenticated;
+
+revoke all on function w_free_rar(double precision) from public, anon, authenticated;
+
+revoke all on function w_inc(jsonb,text,integer) from public, anon, authenticated;
+grant execute on function w_inc(jsonb,text,integer) to anon;
+grant execute on function w_inc(jsonb,text,integer) to authenticated;
+
+revoke all on function w_int(jsonb) from public, anon, authenticated;
+grant execute on function w_int(jsonb) to anon;
+grant execute on function w_int(jsonb) to authenticated;
+
+revoke all on function w_json(uuid) from public, anon, authenticated;
+
+revoke all on function w_lock(uuid) from public, anon, authenticated;
+
+revoke all on function w_today() from public, anon, authenticated;
+grant execute on function w_today() to anon;
+grant execute on function w_today() to authenticated;
+
+revoke all on function w_xf_settle(uuid) from public, anon, authenticated;
+
+revoke all on function wallet_buy_chest(text) from public, anon, authenticated;
+grant execute on function wallet_buy_chest(text) to authenticated;
+
+revoke all on function wallet_buy_skin(text) from public, anon, authenticated;
+grant execute on function wallet_buy_skin(text) to authenticated;
+
+revoke all on function wallet_chest_earn(text,text) from public, anon, authenticated;
+grant execute on function wallet_chest_earn(text,text) to authenticated;
+
+revoke all on function wallet_claim_skin(text) from public, anon, authenticated;
+grant execute on function wallet_claim_skin(text) to authenticated;
+
+revoke all on function wallet_earn(text,integer,text) from public, anon, authenticated;
+grant execute on function wallet_earn(text,integer,text) to authenticated;
+
+revoke all on function wallet_free_chest() from public, anon, authenticated;
+grant execute on function wallet_free_chest() to authenticated;
+
+revoke all on function wallet_get() from public, anon, authenticated;
+grant execute on function wallet_get() to authenticated;
+
+revoke all on function wallet_open_chest(text) from public, anon, authenticated;
+grant execute on function wallet_open_chest(text) to authenticated;
+
+revoke all on function wallet_xf_reserve(uuid) from public, anon, authenticated;
+grant execute on function wallet_xf_reserve(uuid) to authenticated;
+
+revoke all on function wallet_xf_respond(uuid,boolean) from public, anon, authenticated;
+grant execute on function wallet_xf_respond(uuid,boolean) to authenticated;
+
+revoke all on function wallet_xf_settle() from public, anon, authenticated;
+grant execute on function wallet_xf_settle() to authenticated;"
