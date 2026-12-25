@@ -59,7 +59,7 @@
     if (st && D.forma.length > 1) {
       const L = D.forma.slice(-8), yb = H - 96, y0b = y + 104, gp = 14, b = Math.min(150, (W - P * 2 - gp * (L.length - 1)) / L.length), marca = (X, w, h, Y, ganhou) => { corte(x, X + 1.5, Y + 1.5, w - 3, h - 3, Math.min(14, h / 3), "tl"); if (ganhou) { x.fillStyle = T.clara; x.fill() } else { x.lineWidth = 3; x.strokeStyle = T.mudo; x.stroke() } };
       tx("Últimas partidas", P, y + 62, 600, 30, B, T.clara); let X = W - P - tx("derrota", W - P, y + 62, 500, 25, B, T.mudo, "right").w - 32; marca(X, 22, 22, y + 43, 0); X -= 24; X -= tx("vitória", X, y + 62, 500, 25, B, T.mudo, "right").w + 32; marca(X, 22, 22, y + 43, 1);
-      L.forEach((p, i) => { const h = Math.max(24, (yb - y0b - 34) * p.v / 10), xx = P + i * (b + gp); marca(xx, b, h, yb - h, p.w); tx(p.v.toFixed(1).replace(".", ","), xx + b / 2, yb - h - 12, 700, 28, F, T.clara, "center") });
+      L.forEach((p, i) => { const h = Math.max(24, (yb - y0b - 34) * (p.v - 3) / 7), xx = P + i * (b + gp); marca(xx, b, h, yb - h, p.w); tx(p.v.toFixed(1).replace(".", ","), xx + b / 2, yb - h - 12, 700, 28, F, T.clara, "center") });
     }
   }
   window.PKCard = { desenha };

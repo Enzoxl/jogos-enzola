@@ -329,15 +329,28 @@
   const sigla = n => { const L = String(n).trim().split(/\s+/); return ((L[0] || "?")[0] + (L[1] ? L[1][0] : (L[0] || "")[1] || "")).toUpperCase() };
   const av = (c, id, k = "") => { const f = fotoDe(c, id), n = tn(c, id); return `<span class="cpk-av ${k}" aria-hidden="true">${f ? `<img src="${esc(f)}" alt="" loading="lazy"${/^https/.test(f) ? ` crossorigin="anonymous"` : ""}>` : esc(sigla(n))}</span>` };
 
-  /* Nota da partida (0 a 10): cada número é comparado com a média dos jogadores daquela partida. 6 = na média. */
-  const PESO = [["k", .3], ["real", .25], ["d", .15], ["a", .1], ["der", .1], ["lev", .05], ["cura", .05]], ntC = new WeakMap();
+  /* Nota da partida (3 a 10). Cada número é comparado com uma referência FIXA por round, então a nota não depende de quem mais jogou
+     e as antigas não mudam quando entram partidas novas. Desempenho comum = NBASE. Ir mal desconta menos (NBAIXO) do que ir bem soma.
+     REF: [valor comum por round, variação normal], tirados das 6 primeiras partidas detalhadas (dez/2026). Vale recalcular com umas 30. */
+  const PESO = [["k", .3], ["real", .25], ["d", .15], ["a", .12], ["der", .08], ["lev", .05], ["cura", .05]], NBASE = 6.8, NESC = 1.4, NBAIXO = .75, NRES = .2, ntC = new WeakMap();
+  const REF = { k: [.576, .249], real: [208.9, 64.4], dmg: [292.6, 90.1], d: [.579, .134], a: [.455, .225], der: [.763, .287], lev: [.143, .115], cura: [77.5, 27.9] };
+  const rounds = p => { const n = p.s ? (+p.s[0] || 0) + (+p.s[1] || 0) : 0; return n > 0 ? n : 13 };   // sem placar, usa o tamanho comum de uma partida
+  /* conta item por item: v = o número, m = o comum para o tamanho da partida, c = quanto somou ou tirou */
+  function notaDe(p, l, tem) {
+    const n = rounds(p), w = PESO.reduce((a, [k, x]) => a + (tem[k] ? x : 0), 0);
+    const I = PESO.filter(([k]) => tem[k]).map(([k, x]) => { const f = tem[k], v = l[SI[f]], [m, d] = REF[f], q = Math.max(-2, Math.min(2.5, (v / n - m) / d)); return { k, v, m: m * n, c: x / w * NESC * (k === "d" ? -q : q) } });
+    const z = I.reduce((a, x) => a + x.c, 0); if (z < 0) I.forEach(x => { x.c *= NBAIXO }); const res = ganhou(p, l[0]) ? NRES : -NRES;
+    return { I, r: res, tot: Math.max(3, Math.min(10, NBASE + (z < 0 ? z * NBAIXO : z) + res)) };
+  }
+  /* quais números todos da partida têm (dano real em falta usa o dano total); sem kills, mortes ou dano não há nota */
+  function notaTem(p) {
+    const L = Object.values(p.r), ok = f => L.every(l => l[SI[f]] != null), t = {}; if (L.length < 4) return null; PESO.forEach(([k]) => { t[k] = ok(k) ? k : k === "real" && ok("dmg") ? "dmg" : "" }); return t.k && t.d && t.real ? t : null;
+  }
   function notas(p) {
-    if (ntC.has(p)) return ntC.get(p); const L = Object.entries(p.r), o = {}; ntC.set(p, o); if (L.length < 4) return o;
-    const V = (l, k) => k === "real" ? l[SI.real] ?? l[SI.dmg] : l[SI[k]], M = {}; PESO.forEach(([k]) => { const v = L.map(([, l]) => V(l, k)).filter(x => x != null); M[k] = v.length === L.length ? v.reduce((a, b) => a + b, 0) / v.length : null }); if (M.k == null || M.d == null || M.real == null) return o;
-    L.forEach(([t, l]) => { let z = 0, w = 0; PESO.forEach(([k, x]) => { if (M[k] == null) return; const q = M[k] ? V(l, k) / M[k] : 1; w += x; z += x * (k === "d" ? Math.max(0, 2 - q) : Math.min(2.2, q)) }); o[t] = Math.max(0, Math.min(10, 6 + (z / w - 1) * 5 + (ganhou(p, l[0]) ? .3 : -.3))) }); return o;
+    if (ntC.has(p)) return ntC.get(p); const o = {}, t = notaTem(p); ntC.set(p, o); if (t) Object.entries(p.r).forEach(([id, l]) => { o[id] = notaDe(p, l, t).tot }); return o;
   }
   const nota1 = v => v == null ? "–" : v.toFixed(1).replace(".", ",");
-  const notaC = z => { const v = z == null ? null : Math.round(z * 10) / 10; return v == null ? "" : v >= 7.5 ? "n4" : v >= 6 ? "n3" : v >= 4.5 ? "n2" : "n1" };
+  const notaC = z => { const v = z == null ? null : Math.round(z * 10) / 10; return v == null ? "" : v >= 8 ? "n4" : v >= 7 ? "n3" : v >= 6 ? "n2" : "n1" };
   const chipN = (v, ref) => ref ? `<button class="cpk-nt ${notaC(v)}" data-cpk-nt="${ref}" title="Ver como a nota foi formada" aria-label="Nota ${nota1(v)}: ver como foi formada">${nota1(v)}</button>` : `<span class="cpk-nt ${notaC(v)}">${nota1(v)}</span>`;
 
   /* mínimo de partidas para disputar posição em médias (KD, nota, dano por partida…) */
@@ -611,15 +624,12 @@
 
   /* ================= nota explicada ================= */
   const NPE = { k: "Kills", real: "Dano real", d: "Mortes", a: "Assistências", der: "Derrubados", lev: "Levantados", cura: "Cura" };
-  /* a mesma conta de notas(), item por item: quanto cada número somou ou tirou dos 6 da média */
-  function notaPartes(p, id) {
-    const l = p.r[id], L = Object.values(p.r), tot = notas(p)[id]; if (!l || tot == null) return null; const V = (x, k) => k === "real" ? x[SI.real] ?? x[SI.dmg] : x[SI[k]], M = {}; PESO.forEach(([k]) => { const v = L.map(x => V(x, k)).filter(x => x != null); M[k] = v.length === L.length ? v.reduce((a, b) => a + b, 0) / v.length : null }); const w = PESO.reduce((a, [k, x]) => a + (M[k] == null ? 0 : x), 0);
-    return { tot, r: ganhou(p, l[0]) ? .3 : -.3, I: PESO.filter(([k]) => M[k] != null).map(([k, x]) => { const q = M[k] ? V(l, k) / M[k] : 1, z = k === "d" ? Math.max(0, 2 - q) : Math.min(2.2, q); return { k, v: V(l, k), m: M[k], c: x * (z - 1) / w * 5 } }) };
-  }
+  /* a nota de uma partida, item por item, para a janela de detalhe */
+  function notaPartes(p, id) { const l = p.r[id], t = l && notaTem(p); return t ? notaDe(p, l, t) : null }
   function notaDlg(c, ref) {
     const [e, a, b] = ref.split(":"), id = b || a, c1 = e === "t" ? recorte(c) : c, P = todasPs(c1).filter(m => e === "p" ? m.p.id === a : e === "q" ? c1.quedas[m.q].id === a : e === "s" ? semanaDe(qDia(c1, c1.quedas[m.q])) === a : true).filter(m => m.p.r[id]).map(m => notaPartes(m.p, id)).filter(Boolean); if (!P.length) return;
     const n = P.length, me = f => P.reduce((x, y) => x + f(y), 0) / n, tot = me(x => x.tot), I = PESO.map(([k]) => { const Z = P.map(x => x.I.find(y => y.k === k)).filter(Boolean); return Z.length ? { k, v: Z.reduce((x, y) => x + y.v, 0) / Z.length, m: Z.reduce((x, y) => x + y.m, 0) / Z.length, c: Z.reduce((x, y) => x + y.c, 0) / n } : null }).filter(Boolean), r = me(x => x.r), mx = Math.max(.6, ...I.map(x => Math.abs(x.c)), Math.abs(r)), s = v => `${v < -.049 ? "−" : v > .049 ? "+" : ""}${Math.abs(v).toFixed(1).replace(".", ",")}`, fv = (k, v) => ["real", "cura"].includes(k) ? int(v) : v.toFixed(n === 1 ? 0 : 1).replace(".", ","), mt = (k, v) => ["real", "cura"].includes(k) ? int(v) : v.toFixed(1).replace(".", ","), li = (nm, sub, v) => `<li><div><b>${nm}</b><small>${sub}</small></div><i class="${v >= 0 ? "u" : "d"}"><u style="width:${(Math.abs(v) / mx * 50).toFixed(1)}%"></u></i><strong>${s(v)}</strong></li>`;
-    dlg(`Nota de ${tn(c, id)}`, `<div class="cpk-ntt">${chipN(tot)}<p>${n === 1 ? "Nesta partida" : `Média de ${n} partidas`}. Quem fica na média dos jogadores tira 6; cada item soma ou tira.</p></div><ul class="cpk-ntl">${I.map(x => li(NPE[x.k], `${fv(x.k, x.v)} (média da mesa: ${mt(x.k, x.m)})`, x.c)).join("")}${li("Resultado", n === 1 ? (r > 0 ? "vitória" : "derrota") : `${P.filter(x => x.r > 0).length} vitórias em ${n}`, r)}</ul>${Math.abs(6 + I.reduce((x, y) => x + y.c, 0) + r - tot) > .06 ? `<p class="muted cpk-leg">A nota vai de 0 a 10, por isso a soma pode passar um pouco.</p>` : ""}`);
+    dlg(`Nota de ${tn(c, id)}`, `<div class="cpk-ntt">${chipN(tot)}<p>${n === 1 ? "Nesta partida" : `Média de ${n} partidas`}. Um desempenho comum vale ${nota1(NBASE)}; cada item soma ou tira.</p></div><ul class="cpk-ntl">${I.map(x => li(NPE[x.k], `${fv(x.k, x.v)} (comum: ${mt(x.k, x.m)})`, x.c)).join("")}${li("Resultado", n === 1 ? (r > 0 ? "vitória" : "derrota") : `${P.filter(x => x.r > 0).length} vitórias em ${n}`, r)}</ul>${Math.abs(NBASE + I.reduce((x, y) => x + y.c, 0) + r - tot) > .06 ? `<p class="muted cpk-leg">A nota vai de 3 a 10, por isso a soma pode passar um pouco.</p>` : ""}`);
   }
 
   /* ================= período, semana, forma, regularidade ================= */
@@ -641,9 +651,9 @@
   const perSel = c => { const P = perOk(c); if (!P.some(x => x[0] === S.per)) S.per = ""; return P.length > 1 ? `<label class="cpk-per"><span class="cpk-sr">Período</span><select data-cpk-per>${P.map(([k, n]) => `<option value="${k}" ${k === S.per ? "selected" : ""}>${n}</option>`).join("")}</select></label>` : `<span></span>` };
   /* últimas partidas: um risquinho por jogo, da mais antiga para a mais nova; altura = nota */
   const forma = (c, id, n = 5) => todasPs(c).filter(m => m.p.r[id]).slice(-n).map(m => ({ p: m.p.id, v: notas(m.p)[id], w: ganhou(m.p, m.p.r[id][0]) }));
-  function formaHTML(c, id) { const L = forma(c, id); return L.length < 2 ? "" : `<div class="cpk-fo" role="img" aria-label="Últimas ${L.length} partidas: ${L.map(x => `${x.w ? "vitória" : "derrota"}${x.v == null ? "" : `, nota ${nota1(x.v)}`}`).join("; ")}" title="Últimas ${L.length} partidas (a mais nova à direita)">${L.map(x => `<i class="${x.w ? "w" : ""}" style="--h:${Math.round(Math.max(18, (x.v ?? 5) * 10))}%"></i>`).join("")}</div>` }
+  function formaHTML(c, id) { const L = forma(c, id); return L.length < 2 ? "" : `<div class="cpk-fo" role="img" aria-label="Últimas ${L.length} partidas: ${L.map(x => `${x.w ? "vitória" : "derrota"}${x.v == null ? "" : `, nota ${nota1(x.v)}`}`).join("; ")}" title="Últimas ${L.length} partidas (a mais nova à direita)">${L.map(x => `<i class="${x.w ? "w" : ""}" style="--h:${Math.round(Math.max(18, ((x.v ?? NBASE) - 3) / 7 * 100))}%"></i>`).join("")}</div>` }
   /* regularidade: quanto a nota varia de uma partida para outra */
-  function regula(c, id) { const N = todasPs(c).map(m => [notas(m.p)[id], m]).filter(x => x[0] != null); if (N.length < 3) return null; const V = N.map(x => x[0]), m = V.reduce((a, b) => a + b, 0) / V.length, dp = Math.sqrt(V.reduce((a, b) => a + (b - m) ** 2, 0) / V.length), S0 = N.slice().sort((a, b) => b[0] - a[0]); return { dp, m, n: V.length, me: S0[0], pi: S0[S0.length - 1], t: dp < .8 ? "Muito regular" : dp < 1.4 ? "Regular" : "Oscila bastante" } }
+  function regula(c, id) { const N = todasPs(c).map(m => [notas(m.p)[id], m]).filter(x => x[0] != null); if (N.length < 3) return null; const V = N.map(x => x[0]), m = V.reduce((a, b) => a + b, 0) / V.length, dp = Math.sqrt(V.reduce((a, b) => a + (b - m) ** 2, 0) / V.length), S0 = N.slice().sort((a, b) => b[0] - a[0]); return { dp, m, n: V.length, me: S0[0], pi: S0[S0.length - 1], t: dp < .5 ? "Muito regular" : dp < .9 ? "Regular" : "Oscila bastante" } }
   function regHTML(c, id) {
     const R = regula(c, id); if (!R) return ""; const lin = (n, [v, m]) => `<button class="cpk-dp" data-cpk-sub="jogo:${m.p.id}"><span class="cpk-nt ${notaC(v)}">${nota1(v)}</span><div><b>${n}</b><small>${esc(qName(c, m.q))}${m.p.at ? ` às ${hora(m.p.at).slice(-5)}` : ""}, ${ganhou(m.p, m.p.r[id][0]) ? "vitória" : "derrota"} por ${Math.max(...m.p.s)}×${Math.min(...m.p.s)}</small></div>${ico("seta")}</button>`;
     return `<section class="cpk-card cpk-reg"><div><h5>Regularidade: ${R.t.toLowerCase()}</h5><p class="muted cpk-leg">A nota costuma variar ${nota1(R.dp)} para mais ou para menos, em ${R.n} partidas.</p></div>${lin("Melhor partida", R.me)}${lin("Pior partida", R.pi)}</section>`;
@@ -678,19 +688,19 @@
     if (B && B.t === "kd" && (b = best(T.filter(x => jogos(c, x) >= mk), x => x.bal))) o.push({ k: "kd", n: "Melhor KD", id: b.id, v: `KD ${balF("kd", b.bal)}`, s: `Entre quem tem ${mk} partidas ou mais` });
     const P = pares(c), mx = Math.max(0, ...P.J.map(z => z.n)), md = Math.max(2, Math.ceil(mx / 3)), J = P.J.filter(z => z.n >= md).sort(porAprov)[0]; if (J) o.push({ k: "dupla", n: "Melhor dupla", id: J.a, id2: J.b, v: pct(J), s: `${J.w} ${J.w === 1 ? "vitória" : "vitórias"} em ${J.n} partidas juntos` });
     const E = c.teams.map(t => { const N = todasPs(c).map(m => notas(m.p)[t.id]).filter(x => x != null), h = Math.floor(N.length / 2), m = L => L.reduce((a, z) => a + z, 0) / L.length; return N.length >= 4 ? { id: t.id, a: m(N.slice(0, h)), b: m(N.slice(-h)) } : null }).filter(x => x && x.b - x.a > .2).sort((x, y) => (y.b - y.a) - (x.b - x.a))[0]; if (E) o.push({ k: "evo", n: "Quem mais evoluiu", id: E.id, v: `+${nota1(E.b - E.a)}`, s: `De ${nota1(E.a)} para ${nota1(E.b)} de nota` });
-    const R = c.teams.map(t => [t.id, regula(c, t.id)]).filter(x => x[1] && x[1].n >= mi && x[1].m >= 5.5).sort((a, b) => a[1].dp - b[1].dp)[0]; if (R) o.push({ k: "reg", n: "Mais regular", id: R[0], v: `nota ${nota1(R[1].m)}`, s: `Varia só ${nota1(R[1].dp)} por partida` }); return o;
+    const R = c.teams.map(t => [t.id, regula(c, t.id)]).filter(x => x[1] && x[1].n >= mi && x[1].m >= 6.5).sort((a, b) => a[1].dp - b[1].dp)[0]; if (R) o.push({ k: "reg", n: "Mais regular", id: R[0], v: `nota ${nota1(R[1].m)}`, s: `Varia só ${nota1(R[1].dp)} por partida` }); return o;
   }
   function preHTML(c) { const L = premios(c); return `<div class="cpk-in"><div><h5>${c.fim ? "Prêmios do campeonato" : "Quem levaria os prêmios hoje"}</h5><p class="muted cpk-leg">${c.fim ? "Resultado final." : "Parcial. O resultado final sai quando o campeonato for encerrado."}</p></div>${L.length ? `<ul class="cpk-rec">${L.map(r => `<li><span class="cpk-avs">${av(c, r.id, "m")}${r.id2 ? av(c, r.id2, "m") : ""}</span><div><small>${r.n}</small><button data-cpk-sub="${r.id2 ? `vs:${r.id}:${r.id2}` : `info:${r.id}`}">${esc(tn(c, r.id))}${r.id2 ? ` e ${esc(tn(c, r.id2))}` : ""}</button><small>${esc(r.s)}</small></div><b>${esc(r.v)}</b></li>`).join("")}</ul>` : `<p class="muted cpk-empty">Os prêmios aparecem depois das primeiras partidas.</p>`}</div>` }
 
   /* ================= sorteio de times ================= */
   /* guardado neste aparelho: quem está marcado e os últimos sorteios. sort0(c) lê; com o 2º valor grava */
   function sort0(c, v) { const K = "pk-camp-times:" + c.id; try { if (v) { localStorage.setItem(K, JSON.stringify(v)); return v } } catch (e) { return v } let o = null; try { o = JSON.parse(localStorage.getItem(K) || "null") } catch (e) { } const ok = new Set(c.teams.map(t => t.id)); if (!o || !Array.isArray(o.on)) { const F = feitas(c), q = c.quedas[F[F.length - 1]]; o = { on: q ? c.teams.filter(t => has(ent(c, q, t.id))).map(t => t.id) : [], H: [] } } o.on = o.on.filter(x => ok.has(x)); o.H = (o.H || []).filter(h => [...h.A, ...h.B].every(x => ok.has(x)) && Date.now() - h.at < 432e5); return o }
-  /* força de cada um: a nota média. Com poucas partidas puxa para a média (6); sem nota, usa o KD da tabela */
+  /* força de cada um: a nota média. Com poucas partidas puxa para o comum (NBASE); sem nota, usa o KD da tabela */
   function forcas(c) {
     const T = tableP(c), K = T.filter(x => x.j && x.bal != null && balOf(c) && balOf(c).t === "kd"), mk = K.reduce((a, x) => a + x.bal, 0) / (K.length || 1), o = {};
-    T.forEach(x => { const d = detalhe(c, x.id), n = d.c.nt, kd = K.includes(x) && mk ? Math.min(8, Math.max(4, 6 + (x.bal / mk - 1) * 3)) : 6, base = (kd * 2 + 6) / 3; o[x.id] = ((n ? d.s.nt : 0) + base * 3) / (n + 3) }); return o;
+    T.forEach(x => { const d = detalhe(c, x.id), n = d.c.nt, kd = K.includes(x) && mk ? Math.min(8, Math.max(5.5, NBASE + (x.bal / mk - 1) * 2)) : NBASE, base = (kd * 2 + NBASE) / 3; o[x.id] = ((n ? d.s.nt : 0) + base * 3) / (n + 3) }); return o;
   }
-  const LIM = .7;   // diferença máxima aceita entre as notas médias dos times, quando existe divisão assim
+  const LIM = .45;   // diferença máxima aceita entre as notas médias dos times, quando existe divisão assim
   function sorteia(c, on, H) {
     const f = forcas(c), max = isFF(c) ? 8 : 100, n = Math.min(on.length, max); if (n < 2) return null;
     /* mais gente que vagas: joga quem ficou mais tempo de fora; em empate, sorteio */
@@ -699,9 +709,9 @@
     const pl = todasPs(c).filter(m => m.p.at && Date.now() - m.p.at < 432e5).map(m => { const E = Object.entries(m.p.r); return { at: m.p.at, A: E.filter(x => x[1][0] === 0).map(x => x[0]), B: E.filter(x => x[1][0] === 1).map(x => x[0]) } }), cv = h => [h.A, h.B].map(x => x.slice().sort().join()).sort().join("|"), vis = new Set(), P = {}, par = (a, b) => a < b ? a + b : b + a, R = [...H, ...pl].sort((a, b) => b.at - a.at).filter(h => !vis.has(cv(h)) && vis.add(cv(h))).slice(0, 8);
     R.forEach((h, i) => [h.A, h.B].forEach(L => L.forEach((a, x) => L.slice(x + 1).forEach(b => { P[par(a, b)] = (P[par(a, b)] || 0) + .75 ** i }))));
     const soma = L => L.reduce((a, x) => a + f[x], 0), jun = L => { let s = 0; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) s += P[par(L[i], L[j])] || 0; return s };
-    const O = [], add = A => { const s = new Set(A), B = J.filter(x => !s.has(x)); O.push({ A, B, d: Math.abs(n % 2 ? (soma(A) - soma(B) + 3 * (B.length - A.length)) / k : soma(A) / k - soma(B) / k), r: jun(A) + jun(B), z: vis.has(cv({ A, B })) ? 1 : 0 }) };
+    const O = [], add = A => { const s = new Set(A), B = J.filter(x => !s.has(x)); O.push({ A, B, d: Math.abs(n % 2 ? (soma(A) - soma(B) + 5 * (B.length - A.length)) / k : soma(A) / k - soma(B) / k), r: jun(A) + jun(B), z: vis.has(cv({ A, B })) ? 1 : 0 }) };
     if (n <= 14) { const vai = (i, A) => { if (A.length === k) return add(A); if (J.length - i < k - A.length) return; vai(i + 1, [...A, J[i]]); vai(i + 1, A) }; if (n % 2) vai(0, []); else vai(1, [J[0]]) } else for (let i = 0; i < 3000; i++) add(shuf(J).slice(0, k));
-    const mi = Math.min(...O.map(x => x.d)), lim = Math.max(n % 2 ? 1 : LIM, mi + .15), V = O.filter(x => x.d <= lim); V.forEach(x => { x.s = x.r + x.z * 4 + x.d * .6 }); const b = Math.min(...V.map(x => x.s)), Z = V.filter(x => x.s <= b + .45), e = Z[rnd(Z.length)], tr = rnd(2);
+    const mi = Math.min(...O.map(x => x.d)), lim = Math.max(n % 2 ? .65 : LIM, mi + .1), V = O.filter(x => x.d <= lim); V.forEach(x => { x.s = x.r + x.z * 4 + x.d * .9 }); const b = Math.min(...V.map(x => x.s)), Z = V.filter(x => x.s <= b + .45), e = Z[rnd(Z.length)], tr = rnd(2);
     return { id: uid(), at: Date.now(), A: tr ? e.B : e.A, B: tr ? e.A : e.B, F: fora1 };
   }
   function timesHTML(c) {
@@ -710,7 +720,7 @@
     return `<div class="cpk-form"><p class="muted cpk-leg">Marque quem vai jogar. O site equilibra os times pelo desempenho e evita repetir as mesmas duplas de uma partida para a outra.</p>
       <div class="cpk-tq">${T.map(x => `<button data-cpk-tq="${x.id}" role="checkbox" aria-checked="${o.on.includes(x.id)}">${av(c, x.id)}<span>${esc(tn(c, x.id))}</span></button>`).join("")}</div>
       <div class="cpk-tqb"><span>${txt}</span><button class="btn ghost sm" data-cpk="${n === T.length ? "tqnone" : "tqall"}">${n === T.length ? "Desmarcar todos" : "Marcar todos"}</button></div>
-      ${h ? `<section class="cpk-tms" aria-live="polite"><header><b>${o.H.length}ª partida</b><span>${h.A.length !== h.B.length ? "Quem tem um a menos ficou com um time mais forte" : dd < .35 ? "Times equilibrados" : dd <= LIM ? "Diferença pequena" : "O mais equilibrado possível com esses jogadores"}</span></header><div>${lado(h.A, "Time A")}<i>×</i>${lado(h.B, "Time B")}</div>${h.F && h.F.length ? `<p>De fora nesta: ${esc(h.F.map(x => tn(c, x)).join(", "))}</p>` : ""}</section>` : ""}
+      ${h ? `<section class="cpk-tms" aria-live="polite"><header><b>${o.H.length}ª partida</b><span>${h.A.length !== h.B.length ? "Quem tem um a menos ficou com um time mais forte" : dd < .22 ? "Times equilibrados" : dd <= LIM ? "Diferença pequena" : "O mais equilibrado possível com esses jogadores"}</span></header><div>${lado(h.A, "Time A")}<i>×</i>${lado(h.B, "Time B")}</div>${h.F && h.F.length ? `<p>De fora nesta: ${esc(h.F.map(x => tn(c, x)).join(", "))}</p>` : ""}</section>` : ""}
       <div class="cpk-acts"><button class="btn" data-cpk="tqgo" ${n < 2 ? "disabled" : ""}>${h ? "Sortear a próxima partida" : "Sortear times"}</button>${h ? `<button class="btn ghost" data-cpk="tqre" ${n < 2 ? "disabled" : ""}>Refazer este</button><button class="btn ghost" data-cpk="tqcp">Copiar times</button>` : ""}</div>
       ${o.H.length > 1 ? `<div class="cpk-f cpk-tqh"><span>Partidas anteriores</span><ol>${o.H.slice(1).map((y, i) => `<li><b>${o.H.length - 1 - i}ª</b><span>${esc(y.A.map(x => tn(c, x)).join(", "))} <i>×</i> ${esc(y.B.map(x => tn(c, x)).join(", "))}</span></li>`).join("")}</ol></div>` : ""}${h ? `<button class="btn ghost sm" data-cpk="tqclr">Começar do zero</button>` : ""}</div>`;
   }
