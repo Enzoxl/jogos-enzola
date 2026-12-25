@@ -14,7 +14,7 @@ const SL = {
   ice(relay) { return { iceServers: [...this.stun, ...((typeof CFG !== "undefined" && CFG.ICE_SERVERS) || []), ...(this.turn || [])], ...(relay && this.turn ? { iceTransportPolicy: "relay" } : {}) } },
 };
 const SL_DEV = Math.random().toString(36).slice(2, 10);   // identifica esta aba/aparelho
-const slNew = () => ({ heal: {}, healing: {}, cd: {}, glv: {}, gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null, home: false });
+const slNew = () => ({ cdP: {}, heal: {}, healing: {}, cd: {}, glv: {}, gid: null, ch: "geral", pane: "list", msgs: {}, loaded: {}, chans: {}, chst: {}, roster: {}, live: {}, hide: {}, tch: null, call: null, speak: {}, draft: "", vel: {}, open: false, blocked: false, elsewhere: null, home: false });
 let sl = slNew();
 
 const slMe = () => ({ user_id: user.id, nickname: nick(), username: uname(), avatar: profile && profile.avatar });
@@ -84,9 +84,11 @@ async function slOpen() {
   if (!sl.gid) sl.home = true;
   slRender(); if (sl.gid) slEnter(sl.gid);
   if (sl.home) loadFriends();
-  fr.groups.forEach(g => { try { slChan(g.id) } catch (e) { } });   // presença de todos os grupos, para mostrar quem está em chamada
+  slRevive();   // presença de todos os grupos, para mostrar quem está em chamada
   slGunSub(); slGunLoad();
 }
+/* liga a presença de todos os grupos. Canal que caiu enquanto a tela estava fechada fica "morto" e mostraria a call vazia: esse é refeito */
+function slRevive() { fr.groups.forEach(g => { const ch = sl.chans[g.id]; if (ch && !["joined", "joining"].includes(ch.state)) { sl.heal[g.id] = 0; slHeal(g.id, true) } else try { slChan(g.id) } catch (e) { } }) }
 function slEnter(gid) {
   sl.gid = gid; slMarkRead(gid); slChan(gid); slTextSub(gid); slFixCh();
   if (!sl.loaded[gid]) slLoadMsgs(gid);
@@ -177,7 +179,7 @@ function slRender() {
   const el = $("#salas"); if (!el || !sl.open) return;
   if (!fr.groups.length) sl.home = true;
   if (sl.home) {
-    el.innerHTML = `<div class="sl" data-home="1" data-pane="main"><aside class="sl-rail" aria-label="Grupos">${slRailHTML()}</aside><section class="sl-main sl-homepane" id="sl-home"></section></div>`;
+    el.innerHTML = `<div class="sl" data-home="1" data-pane="main"><aside class="sl-rail" aria-label="Grupos">${slRailHTML()}</aside><section class="sl-main sl-homepane"><div id="sl-now">${slNowHTML()}</div><div id="sl-home"></div></section></div>`;
     renderFriends(); slFit(); return;
   }
   const keep = $("#sl-in") ? $("#sl-in").value : sl.draft; sl.draft = keep || "";
@@ -199,15 +201,28 @@ function slRenderBar() {
   box.innerHTML = c ? `<div class="sl-bar"><div><b>🟢 Voz conectada</b><small>${esc(((fr.groups.find(x => x.id === c.gid) || {}).name) || "")} · ${slRoomName(c.room)}</small></div>
     <div class="sl-bar-b">${slMicBtns("sl", "iconbtn")}<button class="sl-bar-x" data-sl="leave" aria-label="Sair da chamada" title="Sair da chamada">${SL_HANG}<span>Sair</span></button></div></div>` : "";
 }
+/* quem está numa sala: foto, nome, microfone, fone, transmissão e câmera. Vale para qualquer grupo, sem entrar na call */
+function slWhoHTML(ms) {
+  return `<ul class="sl-who">${ms.map(m => { const p = slP(m.uid), mudo = m.mic === false, t = m.deaf ? "Sem ouvir e sem falar" : mudo ? "Microfone desligado" : "Microfone ligado"; return `<li${sl.speak[m.uid] ? ' class="speaking"' : ""} data-uid="${m.uid}"><span class="av xs">${avatar(p.avatar)}</span><span>${esc(slName(p))}</span>${m.share ? `<i class="sl-live">AO VIVO</i>` : ""}${m.cam ? `<i class="sl-live cam">CÂMERA</i>` : ""}<i class="sl-mic${mudo || m.deaf ? " off" : ""}" title="${t}" role="img" aria-label="${t}">${mudo || m.deaf ? "🔇" : "🎙"}${m.deaf ? `<u>🎧</u>` : ""}</i></li>` }).join("")}</ul>`;
+}
+/* "Em call agora": todas as salas com gente. No grupo aberto mostra só as dos outros, porque as dele já aparecem na lista */
+function slNowHTML(menos) {
+  const L = grpSorted().filter(g => g.id !== menos).flatMap(g => { const ro = slRoster(g.id), V = [...slCh(g.id).voice.map(v => v.id), "cine"]; return Object.keys(ro).filter(k => ro[k].length).sort((a, b) => V.indexOf(a) - V.indexOf(b)).map(k => ({ g, k, ms: ro[k] })) });
+  return L.length ? `<section class="sl-now" aria-label="${menos ? "Em call em outros grupos" : "Em call agora"}"><h3>${menos ? "Em call em outros grupos" : "Em call agora"}</h3>${L.map(x => `<div><button class="sl-nwb" data-sl="ir:${x.g.id}|${x.k}"><b>${esc(x.g.name)}</b><small>${esc(slRoomName(x.k) || "Sala de voz")}, ${x.ms.length} ${x.ms.length === 1 ? "pessoa" : "pessoas"}</small></button>${slWhoHTML(x.ms)}</div>`).join("")}</section>` : "";
+}
+function slNowPaint() { const a = $("#sl-now"), b = $("#sl-now2"); if (a) a.innerHTML = slNowHTML(); if (b) b.innerHTML = slNowHTML(sl.gid) }
+/* abre a sala (sem entrar na call) a partir do resumo */
+async function slIr(gid, room) { if (!sl.cd[gid]) await slLoadChans(gid); if (!sl.open) return; const troca = sl.home || sl.gid !== gid; sl.home = false; sl.gid = gid; sl.ch = room; sl.pane = "main"; if (troca) { sl.draft = ""; sl.elsewhere = null } slEnter(gid); slSync(gid); slRender(); slPill() }
 function slRenderList() {
   const box = $("#sl-chs"); if (!box) return; const g = slGroup(); if (!g) return;
   const ro = slRoster(g.id), dc = slCh(g.id), mod = slCanMod(g.id);
   box.innerHTML = `<div class="sl-gh"><b>${esc(g.name)}</b><button class="iconbtn" data-sl="cfg" aria-label="Configurações de voz" title="Configurações de voz">⚙</button><button class="iconbtn" data-sl="manage" aria-label="Membros e configurações do grupo">${ic("users")}</button></div>
+    <div id="sl-now2">${slNowHTML(g.id)}</div>
     <div class="sl-cat"><span>Canais de texto</span>${mod ? `<button class="sl-add" data-sl="chadd:text" title="Novo canal de texto" aria-label="Novo canal de texto">＋</button>` : ""}</div>
     ${dc.text.map(c => `<div class="sl-cr"><button class="sl-c${sl.ch === c.id ? " on" : ""}" data-sl="ch:${c.id}"><span class="sl-hash">#</span> ${esc(c.name)}</button>${mod ? `<button class="sl-ce" data-sl="chedit:${c.id}" title="Renomear ou excluir" aria-label="Editar canal ${esc(c.name)}">✎</button>` : ""}</div>`).join("")}
     <div class="sl-cat"><span>Salas de voz</span>${mod ? `<button class="sl-add" data-sl="chadd:voice" title="Nova sala de voz" aria-label="Nova sala de voz">＋</button>` : ""}</div>
     ${dc.voice.map(r => { const ms = ro[r.id] || []; return `<div class="sl-cr"><button class="sl-c${sl.ch === r.id ? " on" : ""}${sl.call && sl.call.gid === g.id && sl.call.room === r.id ? " live" : ""}" data-sl="ch:${r.id}"><span class="sl-hash">🔊</span> ${esc(r.name)}${ms.length ? `<small>${ms.length}/${SL.max}</small>` : ""}</button>${mod ? `<button class="sl-ce" data-sl="chedit:${r.id}" title="Renomear ou excluir" aria-label="Editar sala ${esc(r.name)}">✎</button>` : ""}</div>
-      ${ms.length ? `<ul class="sl-who">${ms.map(m => { const p = slP(m.uid); return `<li${sl.speak[m.uid] ? ' class="speaking"' : ""} data-uid="${m.uid}"><span class="av xs">${avatar(p.avatar)}</span><span>${esc(slName(p))}</span>${m.share ? `<i class="sl-live">AO VIVO</i>` : m.cam ? `<i class="sl-live cam">CÂMERA</i>` : ""}${m.mic === false ? `<i title="Microfone desligado">🔇</i>` : ""}</li>` }).join("")}</ul>` : ""}` }).join("")}
+      ${ms.length ? slWhoHTML(ms) : ""}` }).join("")}
     ${typeof cnListHTML === "function" ? cnListHTML(g.id, ro) : ""}`;
   slRenderBar();
 }
@@ -298,7 +313,7 @@ function slChan(gid) {
    e o servidor fechou o canal privado. Renova a sessão primeiro e recria o canal com espera crescente. */
 async function slHeal(gid, now) {
   if (!sl.chans[gid] || sl.healing[gid]) return;
-  const inCall = sl.call && sl.call.gid === gid; if (!inCall && !(sl.open && sl.gid === gid)) return;
+  const inCall = sl.call && sl.call.gid === gid; if (!inCall && !sl.open) return;   // com a tela aberta, todos os grupos contam
   sl.healing[gid] = true;
   const n = sl.heal[gid] = (sl.heal[gid] || 0) + 1;
   slLog("canal caiu, refazendo", gid, "tentativa", n);
@@ -321,8 +336,8 @@ function slCheck(reason) {
   if (!me) { slLog("vigia: presença sumiu, anunciando de novo"); slTrack() }
   if (reason === "online") for (const uid in c.pcs) { const p = c.pcs[uid]; if (p.pc.connectionState !== "connected") { try { p.pc.restartIce() } catch (e) { } } }
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) slCheck("visible") });
-window.addEventListener("online", () => setTimeout(() => slCheck("online"), 800));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { slCheck("visible"); if (sl.open) slRevive() } });
+window.addEventListener("online", () => setTimeout(() => { slCheck("online"); if (sl.open) slRevive() }, 800));
 if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", () => setTimeout(() => slCheck("online"), 1200));
 function slDrop(gid) { if (sl.call && sl.call.gid === gid) return; const c = sl.chans[gid]; if (c) { sb.removeChannel(c); delete sl.chans[gid]; delete sl.roster[gid]; delete sl.chst[gid] } }
 function slSync(gid) {
@@ -350,13 +365,14 @@ function slSync(gid) {
   sl.roster[gid] = ro;
   if (gid === sl.gid || (c && c.gid === gid)) sl.elsewhere = elsewhere && !c ? { gid, ...elsewhere } : null;
   if (c) slReconcile();
-  if (sl.open) { slRenderList(); const rl = $(".sl-rail"); if (rl) rl.innerHTML = slRailHTML(); if (sl.gid === gid && !slIsText(sl.ch)) slRenderVoice() }
+  if (Object.keys(ro).length && !sl.cd[gid] && !sl.cdP[gid]) { sl.cdP[gid] = 1; slLoadChans(gid).then(slNowPaint) }   // nome certo das salas dos outros grupos
+  if (sl.open) { slRenderList(); slNowPaint(); const rl = $(".sl-rail"); if (rl) rl.innerHTML = slRailHTML(); if (sl.gid === gid && !slIsText(sl.ch)) slRenderVoice() }
 }
-function slMine() { const c = sl.call; return { uid: user.id, room: c.room, mic: !c.muted && !c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", t: c.t, v: c.v, dev: SL_DEV, bot: slBotMine() } }
+function slMine() { const c = sl.call; return { uid: user.id, room: c.room, mic: !c.muted && !c.deaf, deaf: !!c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", t: c.t, v: c.v, dev: SL_DEV, bot: slBotMine() } }
 function slTrack() {
   const c = sl.call; const ch = c && sl.chans[c.gid]; if (!ch) return;
   c.v = (c.v || 0) + 1;
-  const st = { room: c.room, mic: !c.muted && !c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", name: nick(), t: c.t, v: c.v, dev: SL_DEV, bot: slBotMine() };
+  const st = { room: c.room, mic: !c.muted && !c.deaf, deaf: !!c.deaf, share: c.vidKind === "screen", cam: c.vidKind === "cam", name: nick(), t: c.t, v: c.v, dev: SL_DEV, bot: slBotMine() };
   // presença (para quem chegar depois) + aviso imediato (para quem já está na sala ver a mudança na hora)
   ch.track(st).catch(() => { });
   try { ch.send({ type: "broadcast", event: "st", payload: { from: user.id, ...st } }) } catch (e) { }
@@ -365,7 +381,7 @@ function slLive(gid, d) {
   if (!d || !d.from || d.from === user.id) return;
   const cur = sl.live[d.from];
   if (cur && cur.t === d.t && (cur.v || 0) >= (d.v || 0)) return;
-  sl.live[d.from] = { room: d.room, mic: d.mic, share: d.share, cam: d.cam, t: d.t, v: d.v, bot: d.bot };
+  sl.live[d.from] = { room: d.room, mic: d.mic, deaf: d.deaf, share: d.share, cam: d.cam, t: d.t, v: d.v, bot: d.bot };
   slSync(gid);
 }
 function slBye(gid, d) {
@@ -509,7 +525,7 @@ function slLeave(silent, keep) {
   for (const el of Object.values(sl.vel)) { try { el.pause(); el.srcObject = null; el.remove() } catch (e) { } }
   const box = $("#sl-audio"); if (box) box.innerHTML = "";
   sl.vel = {}; sl.blocked = false; sl.botEl = null;
-  if (c.gid !== sl.gid || !sl.open) slDrop(c.gid); else slSync(c.gid);
+  if (!sl.open) slDrop(c.gid); else slSync(c.gid);
   if (!silent) slRender();
   slPill();
   if (!silent && typeof musicPlay === "function" && typeof bgm !== "undefined" && bgm.started && !bgm.userPaused) musicPlay();
@@ -1104,7 +1120,8 @@ document.addEventListener("click", e => {
   if (a === "gorder") { sl.ordering = !sl.ordering; slRender(); if (!sl.ordering) toast("Ordem dos grupos salva."); return }
   if (a === "gmove") { const [gid, d] = v.split("|"); grpMove(gid, +d); return }
   if (sl.ordering && a === "srv") return;   // organizando: tocar no grupo não abre
-  if (a === "srv") { sl.home = false; slPill(); if (v === sl.gid) { sl.pane = "list"; slRender(); return } const old = sl.gid; sl.gid = v; sl.ch = "geral"; sl.pane = "list"; sl.draft = ""; sl.elsewhere = null; slEnter(v); if (old) slDrop(old); slSync(v); slRender() }
+  if (a === "srv") { sl.home = false; slPill(); if (v === sl.gid) { sl.pane = "list"; slRender(); return } sl.gid = v; sl.ch = "geral"; sl.pane = "list"; sl.draft = ""; sl.elsewhere = null; slEnter(v); slSync(v); slRender() }
+  else if (a === "ir") { const [gid, room] = v.split("|"); slIr(gid, room) }
   else if (a === "ch") { sl.ch = v; sl.pane = "main"; const el = $("#salas .sl"); if (el) el.dataset.pane = "main"; slRenderList(); slRenderMain() }
   else if (a === "back") { sl.pane = "list"; const el = $("#salas .sl"); if (el) el.dataset.pane = "list" }
   else if (a === "newgroup") openNewGroup();
@@ -1136,6 +1153,7 @@ window.addEventListener("pagehide", e => { if (!e.persisted && sl.call) slLeave(
 /* ao mudar a lista de grupos (criar/sair/excluir) a aba atualiza */
 function slGroupsChanged() {
   if (sl.call && !fr.groups.find(g => g.id === sl.call.gid)) slLeave(true);
+  Object.keys(sl.chans).forEach(id => { if (!fr.groups.find(g => g.id === id)) slDrop(id) }); if (sl.open) slRevive();
   if (sl.open) { if (!fr.groups.length) sl.home = true; if (!fr.groups.find(g => g.id === sl.gid)) { sl.gid = (fr.groups[0] || {}).id || null; sl.ch = "geral"; if (sl.gid) slEnter(sl.gid) } slRender() }
 }
 function slReset() {

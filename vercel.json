@@ -1,4 +1,7 @@
 {
+  "rewrites": [
+    { "source": "/c/:nome", "destination": "/campeonato.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
