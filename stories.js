@@ -114,7 +114,7 @@ function hmOpenStory(uid, id) {
   stAbre({ uid, list, i, order: eu || o.mudo.has(uid) ? [uid] : o.ids.filter(x => !o.mudo.has(x)), soNovos: !eu && o.novo(uid) });
 }
 function stAbre(v) { if (hm.sv) stSolta(hm.sv); hm.sv = { ps: new Set(), ...v }; if (document.hidden) hm.sv.ps.add("aba"); if (typeof musicPause === "function" && typeof bgm !== "undefined" && bgm.el && !bgm.el.paused) { hm.sv.bgm = true; musicPause() } hmShowStory() }
-function stSolta(v) { if (v.an) { v.an.onfinish = null; v.an.cancel(); v.an = null } clearTimeout(v.lt); if (typeof mdMusicStop === "function") mdMusicStop() }
+function stSolta(v) { if (v.an) { v.an.onfinish = null; v.an.cancel(); v.an = null } clearTimeout(v.lt); clearTimeout(v.mt); v.esp = false; if (typeof mdMusicStop === "function") mdMusicStop() }
 const stAt = () => hm.sv && hm.sv.list[hm.sv.i];
 function hmShowStory() {
   const v = hm.sv, s = stAt(); if (!v) return; if (!s) return hmStoryNextUser(); stSolta(v); stSheetX(true); v.ps.delete("janela"); v.ps.delete("dedo"); v.ps.delete("texto"); v.ps.delete("tecla"); v.pronto = false;
@@ -142,24 +142,34 @@ const stAtiv = (n, k, r) => `👁 <b>${n}</b> ${n === 1 ? "visualização" : "vi
 /* o tempo só começa a correr quando a foto ou o vídeo já apareceu */
 function stMidia(v, s) {
   const fr = $("#sv-fr"), img = fr.querySelector(".sv-bg img"), vid = fr.querySelector("video"), ld = fr.querySelector(".sv-load"), aqui = () => hm.sv === v && stAt() === s && fr.isConnected;
-  const vai = ms => { if (!aqui() || v.pronto) return; v.pronto = true; clearTimeout(v.lt); ld.hidden = true; if (s.music) mdMusicPlay(s.music, vid ? .45 : .85); const b = fr.querySelectorAll(".hm-bars i b")[v.i]; v.an = b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: ms, fill: "forwards" }); v.an.onfinish = () => { if (aqui()) hmStoryNext() }; if (v.ps.size) { v.an.pause(); if (typeof mdStoryPause === "function") mdStoryPause(true) } };
+  /* com música, a barra (e o vídeo) espera o som sair; se em 5 s ele não vier, o story segue assim mesmo */
+  const anda = () => { if (!aqui() || !v.esp) return; v.esp = false; clearTimeout(v.lt); clearTimeout(v.mt); ld.hidden = true; if (vid) vidToca(); if (!v.ps.size) v.an.play() };
+  const vai = ms => {
+    if (!aqui() || v.pronto) return; v.pronto = true; clearTimeout(v.lt); ld.hidden = true;
+    const b = fr.querySelectorAll(".hm-bars i b")[v.i]; v.an = b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: ms, fill: "forwards" }); v.an.onfinish = () => { if (aqui()) hmStoryNext() };
+    if (s.music) { v.esp = true; v.an.pause(); v.lt = setTimeout(() => { if (aqui() && v.esp) ld.hidden = false }, 300); v.mt = setTimeout(anda, 5000); mdMusicPlay(s.music, vid ? .45 : .85, anda) } else if (vid) vidToca();
+    if (v.ps.size) { v.an.pause(); if (typeof mdStoryPause === "function") mdStoryPause(true) }
+  };
+  const vidToca = () => {
+    if (!vid.readyState || v.ps.size) return;
+    vid.play().catch(() => { if (!aqui()) return; vid.muted = true; vid.play().catch(() => { }); if (!fr.querySelector(".md-unmute")) { const u = document.createElement("button"); u.className = "md-unmute"; u.textContent = "🔇 Toque para ouvir"; u.onclick = () => { vid.muted = false; vid.play().catch(() => { }); u.remove() }; fr.append(u) } });
+  };
+  if (s.music) mdMusicPrep(s.music);   // carrega junto com a foto, para o som sair logo
   const erro = () => { if (!aqui()) return; ld.hidden = true; fr.querySelector(".sv-bg").innerHTML = `<p class="sv-err">${vid ? "O vídeo" : "A foto"} não carregou. Confira a internet.<button class="btn sm" data-st="denovo">Tentar de novo</button></p>`; vai(8000) };
   if (!img && !vid) return vai(s.dur || s.music ? stDur(s) * 1000 : Math.max(ST_MS, Math.min(12000, (s.caption || "").length * 60)));
   v.lt = setTimeout(() => { if (aqui()) ld.hidden = false }, 300);
   if (img) { img.onload = () => vai(stDur(s) * 1000); img.onerror = erro; img.src = s.image; return }
-  vid.onloadeddata = () => {
-    if (!aqui()) return; vai(Math.min(60, isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 15) * 1000); if (v.ps.size) return;
-    vid.play().catch(() => { if (!aqui()) return; vid.muted = true; vid.play().catch(() => { }); if (!fr.querySelector(".md-unmute")) { const u = document.createElement("button"); u.className = "md-unmute"; u.textContent = "🔇 Toque para ouvir"; u.onclick = () => { vid.muted = false; vid.play().catch(() => { }); u.remove() }; fr.append(u) } });
-  };
-  vid.onwaiting = () => { if (aqui() && v.an) { ld.hidden = false; v.an.pause() } }; vid.onplaying = () => { if (aqui()) { ld.hidden = true; if (v.an && !v.ps.size) v.an.play() } };
+  vid.onloadeddata = () => { if (aqui()) vai(Math.min(60, isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 15) * 1000) };
+  vid.onwaiting = () => { if (aqui() && v.an) { ld.hidden = false; v.an.pause() } }; vid.onplaying = () => { if (aqui()) { if (v.esp) return; ld.hidden = true; if (v.an && !v.ps.size) v.an.play() } };
   vid.onerror = erro; vid.src = s.video;
 }
 /* deixa pronta a foto seguinte (e a primeira da próxima pessoa) */
-function stPreload(v) { const o = v.order ? v.order[v.order.indexOf(v.uid) + 1] : null, n = v.list[v.i + 1] || (o && stOrder().by[o] || [])[0]; if (n && n.image) { const i = new Image(); i.src = n.image; hm.pre = i } }
+function stPreload(v) { const o = v.order ? v.order[v.order.indexOf(v.uid) + 1] : null, n = v.list[v.i + 1] || (o && stOrder().by[o] || [])[0]; if (n && n.image) { const i = new Image(); i.src = n.image; hm.pre = i }
+  if (n && n.music) { if (n.music.url) { const a = new Audio(); a.preload = "auto"; a.src = n.music.url; hm.preM = a } else if (n.music.yt && typeof slYtApi === "function") slYtApi().catch(() => { }) } }
 /* pausa por motivo: só volta quando nenhum motivo sobrou (dedo na tela, janela aberta, escrevendo, aba escondida) */
 function stPause(m, on) {
   const v = hm.sv; if (!v) return; const era = v.ps.size > 0; on ? v.ps.add(m) : v.ps.delete(m); const ja = v.ps.size > 0; if (era === ja) return;
-  const e = $(".hm-sv"); if (e) e.classList.toggle("paused", ja); if (v.an) ja ? v.an.pause() : v.an.play(); if (v.pronto && typeof mdStoryPause === "function") mdStoryPause(ja);
+  const e = $(".hm-sv"); if (e) e.classList.toggle("paused", ja); if (v.an) ja ? v.an.pause() : v.esp || v.an.play(); if (v.pronto && typeof mdStoryPause === "function") mdStoryPause(ja); if (v.esp) { const x = $(".hm-svid"); if (x) x.pause() }
 }
 /* botão de pausar (e a tecla espaço): vale até a pessoa continuar ou trocar de story */
 function stPausaBt() { const v = hm.sv; if (!v) return; const on = !v.ps.has("tecla"); stPause("tecla", on); const b = $('.hm-svh [data-st="pausa"]'); if (b) { b.innerHTML = ic(on ? "play" : "pause"); b.setAttribute("aria-pressed", on); b.title = on ? "Continuar" : "Pausar"; b.setAttribute("aria-label", b.title) } }

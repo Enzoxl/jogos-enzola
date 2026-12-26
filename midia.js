@@ -190,21 +190,33 @@ function mdMusicStop() {
   if (MD.ytBox) { MD.ytBox.remove(); MD.ytBox = null }
   MD.music = null;
 }
-async function mdMusicPlay(m, vol = .8) {
+/* toca a música. "comecou" é chamado quando o som sai de verdade (ou quando não vai sair: bloqueado, fora do ar), para o story esperar por ela.
+   Com mdMusicPrep antes, o carregamento já vem adiantado e aqui é só dar o play. */
+function mdMusicPrep(m) { mdMusicLoad(m, .8, true) }
+function mdMusicPlay(m, vol = .8, comecou) {
+  if (!MD.music || MD.music.m !== m || !MD.music.prep) mdMusicLoad(m, vol, false);
+  const x = MD.music; if (!x) { if (comecou) comecou(); return }
+  x.prep = false; x.vol = vol; x.comecou = comecou;
+  if (x.falhou) mdSom(x); else if (x.el) { x.el.volume = vol; x.el.play().catch(e => { if (!e || e.name !== "AbortError") mdSom(x) }) } else if (x.pronto) mdYtToca(x);
+}
+function mdSom(x) { const f = x.comecou; x.comecou = null; if (f && MD.music === x) f() }
+function mdYtToca(x) { try { MD.yt.setVolume(Math.round(x.vol * 100)); if (hm.sv && hm.sv.ps.size) MD.yt.pauseVideo(); else MD.yt.playVideo() } catch (e) { } }
+async function mdMusicLoad(m, vol, prep) {
   mdMusicStop(); if (!m) return;
-  const start = Math.max(0, m.start || 0);
+  const start = Math.max(0, m.start || 0), x = { m, vol, prep };
   if (m.url) {
-    const el = new Audio(); el.src = m.url; el.loop = true; el.volume = vol; MD.music = { el, m };
+    const el = x.el = new Audio(); el.preload = "auto"; el.src = m.url; el.loop = true; el.volume = vol; MD.music = x;
     el.addEventListener("loadedmetadata", () => { try { if (start && el.duration > start) el.currentTime = start } catch (e) { } }, { once: true });
-    el.play().catch(() => { });
+    const saiu = () => { if (!el.paused && !el.seeking && el.currentTime > 0) mdSom(x) }; el.addEventListener("playing", saiu); el.addEventListener("timeupdate", saiu);
+    el.addEventListener("error", () => { x.falhou = true; mdSom(x) });
     return;
   }
   if (m.yt && typeof slYtApi === "function") {
-    MD.music = { m }; const box = document.createElement("div"); box.className = "md-ytbox"; box.innerHTML = '<div id="md-ytp"></div>'; document.body.appendChild(box); MD.ytBox = box;
-    try { await slYtApi() } catch (e) { return }
-    if (!MD.music || MD.music.m !== m) return;
-    MD.yt = new YT.Player("md-ytp", { width: 200, height: 200, videoId: m.yt, playerVars: { autoplay: 1, controls: 0, playsinline: 1, start, loop: 1, playlist: m.yt, origin: location.origin },
-      events: { onReady: e => { try { e.target.setVolume(Math.round(vol * 100)); if (hm.sv && hm.sv.ps.size) e.target.pauseVideo(); else e.target.playVideo() } catch (er) { } } } });
+    MD.music = x; const falha = () => { x.falhou = true; mdSom(x) }, box = document.createElement("div"); box.className = "md-ytbox"; box.innerHTML = '<div id="md-ytp"></div>'; document.body.appendChild(box); MD.ytBox = box;
+    try { await slYtApi() } catch (e) { return falha() }
+    if (MD.music !== x) return;
+    MD.yt = new YT.Player("md-ytp", { width: 200, height: 200, videoId: m.yt, playerVars: { autoplay: 0, controls: 0, playsinline: 1, start, loop: 1, playlist: m.yt, origin: location.origin },
+      events: { onReady: () => { if (MD.music !== x) return; x.pronto = true; if (!x.prep) mdYtToca(x) }, onStateChange: e => { if (e.data === 1) mdSom(x) }, onError: falha, onAutoplayBlocked: () => mdSom(x) } });
   }
 }
 function mdMusicToggle() { if (MD.music) { mdMusicStop() } else if (hm.sc && hm.sc.music) mdMusicPlay(hm.sc.music); mdMusicPaint() }
