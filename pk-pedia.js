@@ -2,14 +2,17 @@
    Tudo (resumo da Wikipédia + sites), Vídeos (YouTube, assiste aqui mesmo), Imagens (Wikimedia Commons), Notícias (Google Notícias)
    e Receitas. Sites, vídeos e notícias passam pela função do servidor "enzola-pedia"; Wikipédia e imagens vêm direto do navegador. */
 (function () {
-  const pd = { q: "", tab: "tudo", hist: lsGet("pk-pd-hist") || [], seq: 0 };
-  const TABS = [["tudo", "🔎 Tudo"], ["videos", "▶️ Vídeos"], ["imagens", "🖼️ Imagens"], ["noticias", "📰 Notícias"], ["receitas", "🍳 Receitas"]];
+  const pd = { q: "", tab: "tudo", hist: lsGet("pk-pd-hist") || [], salv: lsGet("pk-pd-salv") || [], seq: 0 };
+  const TABS = [["tudo", "Tudo"], ["videos", "Vídeos"], ["imagens", "Imagens"], ["noticias", "Notícias"], ["receitas", "Receitas"]];
   const SUG = ["Receita de bolo de cenoura", "Como fazer slime", "Sistema solar", "Minecraft dicas", "Capitais do Brasil", "Como desenhar um hipopótamo"];
+  /* filtro de conteúdo adulto: vale para o que se pesquisa e para o que aparece */
+  const ADU = /\b(porn\w*|xvideos|xnxx|xhamster|redtube|youporn|hentai|onlyfans|privacy\.com|camgirls?|nudes?|pelad[ao]s?|sexo (explicito|anal|oral|gratis)|videos? de sexo|putaria|boquete|punheta|siririca|buceta|xoxota|gozada|milf|bdsm|erotic[ao]s?|eroticos?|swing|garotas? de programa|acompanhantes? de luxo|nsfw|sex ?shop|sex tape)\b/, SAD = /(porn|xvideos|xnxx|xhamster|redtube|youporn|hentai|onlyfans|brasileirinhas|cameraprive|camerahot|fatalmodel|spankbang|chaturbate|stripchat|rule34|xxx)/i;
+  const ruim = t => ADU.test(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")), limpo = L => (L || []).filter(i => !ruim(`${i.title || ""} ${i.snippet || ""} ${i.channel || ""}`) && !SAD.test(i.url || ""));
   async function fn(type, q) {
     if (!sb || !user) throw new Error("login");
     const r = await Promise.race([sb.functions.invoke("enzola-pedia", { body: { type, q } }), new Promise(res => setTimeout(() => res({ error: { message: "tempo" } }), 15000))]);
     if (r.error) throw new Error(r.error.message || "erro");
-    return (r.data && r.data.items) || [];
+    return limpo(r.data && r.data.items);
   }
   const getJ = async u => { const r = await fetch(u); if (!r.ok) throw new Error("http"); return r.json() };
   async function wiki(q) {
@@ -17,11 +20,11 @@
     const t = s.query && s.query.search && s.query.search[0]; if (!t) return null;
     const d = await getJ(`https://pt.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.title.replace(/ /g, "_"))}`);
     if (!d || d.type === "disambiguation" || !d.extract) return null;
-    return { title: d.title, text: d.extract, img: d.thumbnail && d.thumbnail.source, url: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page };
+    if (ruim(d.title + " " + d.extract)) return null; return { title: d.title, text: d.extract, img: d.thumbnail && d.thumbnail.source, url: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page };
   }
   async function images(q) {
     const j = await getJ(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&gsrnamespace=6&gsrlimit=40&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=360&format=json&origin=*`);
-    return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index).map(p => p.imageinfo && p.imageinfo[0]).filter(i => i && i.thumburl && /image\/(jpe?g|png|webp|gif)/.test(i.mime)).map(i => ({ th: i.thumburl, full: i.url, page: i.descriptionurl, w: i.thumbwidth, h: i.thumbheight }));
+    return Object.values((j.query && j.query.pages) || {}).sort((a, b) => a.index - b.index).map(p => p.imageinfo && p.imageinfo[0]).filter(i => i && !ruim(decodeURIComponent(i.url || "").replace(/[_-]/g, " ")) && i.thumburl && /image\/(jpe?g|png|webp|gif)/.test(i.mime)).map(i => ({ th: i.thumburl, full: i.url, page: i.descriptionurl, w: i.thumbwidth, h: i.thumbheight }));
   }
   const host = u => { try { return new URL(u).hostname.replace(/^www\./, "") } catch (e) { return "" } };
   const fav = u => `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(host(u))}`;
@@ -32,14 +35,17 @@
   const when = d => { try { const t = new Date(d), m = (Date.now() - t) / 60000; return m < 60 ? `há ${Math.max(1, Math.round(m))} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : t.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) } catch (e) { return "" } };
   async function run() {
     const q = pd.q.trim(), box = $("#pd-res"); if (!box) return;
-    if (!q) { box.innerHTML = `<div class="pd-sug"><p class="muted">Experimente:</p>${SUG.map(s => `<button class="pk-chip" data-pd-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>`; return }
+    if (!q) { box.innerHTML = `<div class="pd-sug">${pd.salv.length ? `<h3 class="pk-h3">Salvas</h3><div class="pd-ln">${pd.salv.map(x => `<span class="pd-sv"><button data-pd-q="${esc(x)}">${esc(x)}</button><button data-pd-un="${esc(x)}" aria-label="Tirar ${esc(x)} das salvas">✕</button></span>`).join("")}</div>` : ""}${pd.hist.length ? `<h3 class="pk-h3">Recentes <button class="link" data-pd="clear">Limpar</button></h3><div class="pd-ln">${pd.hist.slice(0, 6).map(x => `<button class="pk-chip" data-pd-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}<h3 class="pk-h3">Ideias</h3><div class="pd-ln">${SUG.map(s => `<button class="pk-chip" data-pd-q="${esc(s)}">${esc(s)}</button>`).join("")}</div></div>`; return }
+    if (ruim(q)) { pd.seq++; box.innerHTML = `<p class="muted pk-err">A Enzolapédia não mostra conteúdo adulto. Tente outra pesquisa.</p>`; return }
     const my = ++pd.seq; box.innerHTML = `<div class="hub-load"><span class="hub-spin"></span>Pesquisando “${esc(q)}”…</div>`;
     const done = h => { if (my === pd.seq && $("#pd-res")) $("#pd-res").innerHTML = h };
     try {
       if (pd.tab === "tudo") {
         const [w, web, vids] = await Promise.all([wiki(q).catch(() => null), fn("web", q).catch(() => null), fn("videos", q).catch(() => [])]);
         if (!w && !web) { done(fallback(q)); return }
-        done(`${w ? `<article class="pd-wiki">${w.img ? `<img src="${esc(w.img)}" alt="">` : ""}<div><h3>${esc(w.title)}</h3><p>${esc(w.text)}</p>${w.url ? ext(w.url, "Ler mais na Wikipédia →") : ""}</div></article>` : ""}
+        /* resposta rápida: as duas primeiras frases da Wikipédia ou, sem ela, o trecho do primeiro site */
+        const fr2 = t => (t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t]).reduce((a, f) => a.length < 60 || (a.length + f.length < 260 && a.split(/[.!?]\s/).length < 3) ? a + f : a, "").trim(), w0 = !w && web && web.find(i => i.snippet && i.snippet.length > 60), rs = w ? fr2(w.text) : w0 ? fr2(w0.snippet) : "";
+        done(`${rs ? `<article class="pd-wiki">${w && w.img ? `<img src="${esc(w.img)}" alt="">` : ""}<div><small>Resposta rápida</small><h3>${esc(w ? w.title : q)}</h3><p>${esc(rs)}</p>${w && w.text.length > rs.length + 20 ? `<details><summary>Ler mais</summary><p>${esc(w.text)}</p></details>` : ""}${w && w.url ? ext(w.url, "Fonte: Wikipédia") : w0 ? ext(w0.url, "Fonte: " + esc(host(w0.url))) : ""}</div></article>` : ""}
           ${vids && vids.length ? `<h4 class="pk-h4">▶️ Vídeos</h4>${vidGrid(vids.slice(0, 4))}<button class="btn ghost sm" data-pd-tab="videos">Ver mais vídeos</button>` : ""}
           ${web && web.length ? `<h4 class="pk-h4">🌐 Sites</h4>${webList(web)}` : web ? "" : `<p class="muted">A busca em sites não respondeu agora. ${ext("https://www.google.com/search?q=" + encodeURIComponent(q), "Abrir no Google")}</p>`}`);
       } else if (pd.tab === "videos") { const v = await fn("videos", q); done(v.length ? vidGrid(v) : fallback(q)) }
@@ -58,25 +64,26 @@
   function search(q) {
     pd.q = q.trim(); const i = $("#pd-q"); if (i && i.value !== pd.q) i.value = pd.q;
     if (pd.q) { pd.hist = [pd.q, ...pd.hist.filter(x => x.toLowerCase() !== pd.q.toLowerCase())].slice(0, 12); lsSet("pk-pd-hist", pd.hist) }
-    paintTabs(); run();
+    if (pd.q) pkNav("Início", () => { search("") }, "Enzolapédia"); else pkNav(); paintTabs(); run();
   }
   function paintTabs() {
     const t = $("#pd-tabs"); if (t) t.innerHTML = TABS.map(([k, n]) => `<button class="${pd.tab === k ? "on" : ""}" data-pd-tab="${k}">${n}</button>`).join("");
-    const h = $("#pd-hist"); if (h) h.innerHTML = pd.hist.length && !pd.q ? `<span class="muted">Recentes:</span>${pd.hist.slice(0, 8).map(x => `<button class="pk-chip" data-pd-q="${esc(x)}">🕘 ${esc(x)}</button>`).join("")}<button class="pk-chip" data-pd="clear">Limpar</button>` : "";
+    const b = $("#pd-sal"); if (b) { const on = pd.salv.includes(pd.q); b.hidden = !pd.q; b.textContent = on ? "★ Salva" : "☆ Salvar pesquisa"; b.setAttribute("aria-pressed", on) }
     const w = $(".pd"); if (w) w.classList.toggle("has", !!pd.q);
   }
   function mount(el, sub) {
-    el.innerHTML = `<div class="pd${pd.q ? " has" : ""}"><div class="pd-logo"><span>E</span><span>n</span><span>z</span><span>o</span><span>l</span><span>a</span><span>pédia</span></div>
-      <form class="pd-bar" id="pd-form" role="search"><svg class="ic"><use href="#i-search"/></svg><input id="pd-q" type="search" placeholder="Pesquise qualquer coisa…" value="${esc(pd.q)}" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar"><button class="btn">Pesquisar</button></form>
-      <div class="pd-hist" id="pd-hist"></div><div class="pk-seg pd-tabs" id="pd-tabs"></div><div id="pd-res" class="pd-res"></div></div>`;
+    el.innerHTML = `<div class="pd${pd.q ? " has" : ""}"><div class="pd-cab"><img src="hipopotamo.webp" alt="" width="64" height="64"><h2>O que você quer saber?</h2></div>
+      <form class="pd-bar" id="pd-form" role="search"><svg class="ic"><use href="#i-search"/></svg><input id="pd-q" type="search" placeholder="Pesquisar na Enzolapédia" value="${esc(pd.q)}" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar"><button class="btn">Pesquisar</button></form>
+      <div class="pd-abas"><div class="pk-seg pk-rol pd-tabs" id="pd-tabs"></div><button class="btn ghost sm" id="pd-sal" data-pd="salva" hidden></button></div><div id="pd-res" class="pd-res"></div></div>`;
     $("#pd-form").addEventListener("submit", e => { e.preventDefault(); search($("#pd-q").value) });
-    if (sub) search(decodeURIComponent(sub)); else { paintTabs(); run(); setTimeout(() => { const i = $("#pd-q"); if (i && innerWidth > 700) i.focus() }, 50) }
+    if (sub) search(decodeURIComponent(sub)); else { if (pd.q) pkNav("Início", () => { search("") }, "Enzolapédia"); paintTabs(); run(); setTimeout(() => { const i = $("#pd-q"); if (i && innerWidth > 700) i.focus() }, 50) }
   }
   document.addEventListener("click", e => {
     if (!$(".pd") && !e.target.closest("[data-pd-img-close]")) return; let b;
     if ((b = e.target.closest("[data-pd-q]"))) { search(b.dataset.pdQ); return }
     if ((b = e.target.closest("[data-pd-tab]"))) { pd.tab = b.dataset.pdTab; paintTabs(); run(); window.scrollTo({ top: 0, behavior: "smooth" }); return }
-    if ((b = e.target.closest("[data-pd]"))) { pd.hist = []; lsSet("pk-pd-hist", []); paintTabs(); return }
+    if ((b = e.target.closest("[data-pd-un]"))) { pd.salv = pd.salv.filter(x => x !== b.dataset.pdUn); lsSet("pk-pd-salv", pd.salv); return run() }
+    if ((b = e.target.closest("[data-pd]"))) { if (b.dataset.pd === "salva") { pd.salv = pd.salv.includes(pd.q) ? pd.salv.filter(x => x !== pd.q) : [pd.q, ...pd.salv].slice(0, 30); lsSet("pk-pd-salv", pd.salv); return paintTabs() } if (b.dataset.pd === "inicio") { pd.q = ""; $("#pd-q").value = ""; paintTabs(); return run() } pd.hist = []; lsSet("pk-pd-hist", []); return run() }
     if ((b = e.target.closest("[data-pd-v]"))) { const id = b.dataset.pdV; if (!/^[\w-]{11}$/.test(id)) return; modalShell(`<h2 class="pd-mt">${esc(b.dataset.pdT)}</h2><div class="pd-player"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="Vídeo" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="cg-menu-a">${ext("https://www.youtube.com/watch?v=" + id, "Abrir no YouTube ↗")}</div>`, true); return }
     if ((b = e.target.closest("[data-pd-im]"))) { const i = (pd.imgs || [])[+b.dataset.pdIm]; if (!i) return; modalShell(`<img src="${esc(i.full)}" alt="" class="dv-pv"><div class="cg-menu-a">${ext(i.page, "Ver origem e licença ↗")}<button class="btn" data-pd-save="${b.dataset.pdIm}">☁️ Salvar no Drive</button></div>`, true); return }
   });

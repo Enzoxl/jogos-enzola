@@ -3,7 +3,20 @@
    Avaliação: AQ-10 (Autism Research Centre, Universidade de Cambridge), versão para adultos. Não é diagnóstico e nada é salvo. */
 (function () {
   let root = null, view = { id: null };
-  const back = `<button class="btn ghost sm ts-back" data-ts-home>← Todos os testes</button>`;
+  const back = "";
+  const cod = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), dec = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/"))))) } catch (e) { return null } };
+  const eu = () => user ? (typeof nick === "function" && nick()) || uname() : "Eu", link = (id, o) => `${location.origin}${location.pathname}#pacote/testes/${id}/c/${cod(o)}`;
+  /* imagem do resultado, pronta para o feed */
+  async function imagem({ top, tit, txt, img, emo, bars, cor }) {
+    const c = document.createElement("canvas"), x = c.getContext("2d"), F = "Figtree,system-ui,'Apple Color Emoji','Noto Color Emoji',sans-serif"; c.width = 1080; c.height = 1350; const g = x.createLinearGradient(0, 0, 700, 1350); g.addColorStop(0, cor || "#3b3fc4"); g.addColorStop(1, "#0b1026"); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350); x.textAlign = "center"; x.fillStyle = "rgba(255,255,255,.85)";
+    const q = (t, f, y, lh, w = 900, m = 9) => { x.font = f; tlQuebra(x, t, w, m).forEach(l => { x.fillText(l, 540, y); y += lh }); return y }; let y = q(top, `600 38px ${F}`, 110, 48, 900, 2) + 20;
+    if (img) try { const im = await PKU.foto(img), k = Math.min(430 / im.naturalWidth, 430 / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; x.drawImage(im, 540 - w / 2, y, w, h); y += h + 90 } catch (e) { emo = emo || "🦛" } if (!img && emo) { x.font = `220px ${F}`; x.fillText(emo, 540, y + 210); y += 340 }
+    x.fillStyle = "#fff"; y = q(tit, `800 76px ${F}`, y, 84, 960, 3) + 6; x.fillStyle = "rgba(255,255,255,.88)"; if (txt) y = q(txt, `500 36px ${F}`, y, 50, 880, bars ? 3 : 7) + 14;
+    if (bars) for (const [a, v, b] of bars) { x.font = `700 28px ${F}`; x.fillStyle = "rgba(255,255,255,.9)"; x.textAlign = "left"; x.fillText(a, 110, y); x.textAlign = "right"; x.fillText(b, 970, y); x.fillStyle = "rgba(255,255,255,.18)"; x.beginPath(); x.roundRect ? x.roundRect(110, y + 16, 860, 16, 8) : x.rect(110, y + 16, 860, 16); x.fill(); x.fillStyle = "#facc15"; x.beginPath(); x.arc(110 + 860 * (50 + v / 2) / 100, y + 24, 17, 0, 7); x.fill(); y += 92; x.textAlign = "center" }
+    x.textAlign = "center"; x.fillStyle = "rgba(255,255,255,.6)"; x.font = `600 28px ${F}`; x.fillText("Faça o seu em Jogos Enzola › Testes", 540, 1300); return new Promise(r => c.toBlob(r, "image/png"));
+  }
+  const convida = (id, n, o) => PKU.enviar("o convite do teste", async () => link(id, o), `Fiz o teste “${n}”. Faça o seu e veja o quanto a gente combina:`);
+  window.TST = { imagem, convida, eu, dec };
   const IMG = id => id === "classico" ? "hipopotamo.webp" : `loja/h-${id}.webp`;
   /* ---------- quizzes de diversão ---------- */
   const QZ = [
@@ -127,8 +140,7 @@
   function home() {
     const last = (() => { try { return JSON.parse(localStorage.getItem("ts-last") || "{}") } catch (e) { return {} } })();
     const card = (t, serious) => `<button class="ts-card${serious ? " sv" : ""}" data-ts-open="${t.id}"><span class="ts-e">${t.e}</span><span class="ts-tx"><b>${esc(t.n)}</b><small>${esc(t.d)}</small>${!serious && last[t.id] ? `<em>Seu último resultado: ${esc(last[t.id])}</em>` : ""}</span></button>`;
-    root.innerHTML = `<div class="ts"><div class="ts-hero"><span>🧪</span><div><h3>Testes</h3><p class="muted">Quizzes pra se divertir com os amigos e avaliações de triagem sérias, separadinhos.</p></div></div>
-      <button class="ts-feat" data-ts-open="ideologia"><span class="ts-fe">🧭</span><span class="ts-ft"><small>⭐ O carro-chefe</small><b>Teste político completo</b><em>Bússola política, 5 eixos, ideologia mais próxima, seu governo ideal, 11 temas e estilo de pensamento.</em>${last.ideologia ? `<i>Seu último resultado: ${esc(last.ideologia)}</i>` : ""}</span><span class="ts-fgo">Fazer o teste →</span></button>
+    root.innerHTML = `<div class="ts">      <button class="ts-feat" data-ts-open="ideologia"><span class="ts-fe">🧭</span><span class="ts-ft"><b>Teste político completo</b><em>Bússola política, 5 eixos, ideologia mais próxima, seu governo ideal, 11 temas e estilo de pensamento.</em>${last.ideologia ? `<i>Seu último resultado: ${esc(last.ideologia)}</i>` : ""}</span><span class="ts-fgo">Fazer o teste →</span></button>
       <h4 class="ts-h">🎭 Quizzes de personalidade <small>só diversão</small></h4><div class="ts-grid">${QZ.map(t => card(t)).join("")}</div>
       <h4 class="ts-h">🩺 Avaliações <small>triagem séria · não é diagnóstico</small></h4><div class="ts-grid">${AV.map(t => card(t, 1)).join("")}</div></div>`;
   }
@@ -137,7 +149,7 @@
     const t = QZ.find(x => x.id === view.id), i = view.step;
     if (i < t.q.length) {
       const [txt, opts] = t.q[i];
-      root.innerHTML = `${back}<div class="aq"><div class="ts-qh"><span>${t.e}</span><b>${esc(t.n)}</b></div><div class="aq-bar"><i style="width:${i / t.q.length * 100}%"></i></div><small class="aq-n">Pergunta ${i + 1} de ${t.q.length}</small>
+      root.innerHTML = `${back}<div class="aq">${view.cmp ? `<p class="ts-cv">${esc(view.cmp.n)} já fez. Responda para comparar!</p>` : ""}<div class="aq-bar"><i style="width:${i / t.q.length * 100}%"></i></div><small class="aq-n">Pergunta ${i + 1} de ${t.q.length}</small>
         <div class="aq-card"><p class="aq-q">${esc(txt)}</p><div class="aq-opts">${opts.map(([o], k) => `<button class="aq-o${view.ans[i] === k ? " on" : ""}" data-ts-a="${k}">${esc(o)}</button>`).join("")}</div></div>
         <div class="aq-nav">${i ? `<button class="btn ghost sm" data-ts-prev>← Voltar</button>` : `<span></span>`}</div></div>`;
       return;
@@ -147,11 +159,13 @@
     const max = Math.max(...Object.values(sc)), win = Object.keys(sc).filter(k => sc[k] === max), k = win[view.tie % win.length], r = t.r[k];
     const tot = Object.values(sc).reduce((a, b) => a + b, 0) || 1, top = Object.keys(sc).filter(x => x !== k).sort((a, b) => sc[b] - sc[a]).slice(0, 2);
     try { const L = JSON.parse(localStorage.getItem("ts-last") || "{}"); L[t.id] = r.n; localStorage.setItem("ts-last", JSON.stringify(L)) } catch (e) { }
+    view.res = { t, r, k, v: Object.keys(t.r).map(z => sc[z] || 0) };
     root.innerHTML = `${back}<div class="aq"><div class="aq-card ts-res"><small>${esc(t.n)}</small>
       <div class="ts-pic">${r.img ? `<img src="${r.img}" alt="">` : `<span>${r.e}</span>`}</div><h3>Você é: ${esc(r.n)}!</h3><p>${esc(r.t)}</p>
       <div class="ts-also"><small>Também tem um pouco de:</small>${top.map(x => `<span>${t.r[x].e || "🦛"} ${esc(t.r[x].n)} <i>${Math.round(sc[x] / tot * 100)}%</i></span>`).join("")}</div>
       ${t.note ? `<p class="muted ts-note">${esc(t.note)}</p>` : ""}
-      <div class="ts-acts"><button class="btn" data-ts-share>📋 Copiar resultado</button><button class="btn ghost" data-ts-again>Fazer de novo</button></div></div></div>`;
+      ${view.cmp && t.r[view.cmp.k] ? (() => { const o = view.cmp, A = Object.keys(t.r), va = A.map(z => sc[z] || 0), vb = A.map((z, i) => +(o.v || [])[i] || 0), m = v => Math.hypot(...v) || 1, sim = Math.round(va.reduce((a, z, i) => a + z * vb[i], 0) / m(va) / m(vb) * 100), R2 = t.r[o.k]; return `<div class="ts-cmp"><div><small>Você</small><b>${esc(r.n)}</b></div><strong>${sim}%<small>combinam</small></strong><div><small>${esc(o.n)}</small><b>${esc(R2.n)}</b></div></div>` })() : ""}
+      <div class="ts-acts"><button class="btn" data-ts-img>Postar ou enviar</button><button class="btn ghost" data-ts-cmp>Comparar com amigos</button><button class="btn ghost" data-ts-share>Copiar</button><button class="btn ghost" data-ts-again>Fazer de novo</button></div></div></div>`;
   }
   /* ---------- AQ-10 ---------- */
   const Q = [
@@ -198,9 +212,9 @@
 
   function render() {
     if (!root) return;
-    if (!view.id) return home();
+    if (!view.id) { pkNav(); return home() } pkNav("Testes", () => { if (location.hash !== "#pacote/testes") { location.hash = "pacote/testes"; return } view = { id: null }; st = { step: -1, ans: [] }; render(); scrollTo(0, 0) }, view.id === "ideologia" ? "Teste político" : view.id === "aq10" ? "AQ-10" : QZ.find(x => x.id === view.id).n);
     if (view.id === "aq10") return aqRender();
-    if (view.id === "ideologia") { if (window.IDEO) return IDEO.render(root, back); root.innerHTML = back + (typeof hippoLoad === "function" ? hippoLoad("Abrindo o teste…") : ""); loadJs("pk-ideologia.js").then(() => { if (view.id === "ideologia" && window.IDEO) { IDEO.reset(); IDEO.render(root, back) } }, () => { root.innerHTML = back + `<p class="muted">Não consegui abrir o teste. Confira a internet.</p>` }); return }
+    if (view.id === "ideologia") { if (window.IDEO) return IDEO.render(root, back); root.innerHTML = back + (typeof hippoLoad === "function" ? hippoLoad("Abrindo o teste…") : ""); loadJs("pk-ideologia.js").then(() => { if (view.id === "ideologia" && window.IDEO) { IDEO.reset(view.cmp); IDEO.render(root, back) } }, () => { root.innerHTML = back + `<p class="muted">Não consegui abrir o teste. Confira a internet.</p>` }); return }
     return quiz();
   }
   document.addEventListener("click", e => {
@@ -210,7 +224,9 @@
     if ((b = e.target.closest("[data-ts-open]"))) { if (window.IDEO) IDEO.reset(); view = { id: b.dataset.tsOpen, step: 0, ans: [], tie: Math.floor(Math.random() * 8) }; st = { step: -1, ans: [] }; render(); window.scrollTo({ top: 0, behavior: "smooth" }); return }
     if ((b = e.target.closest("[data-ts-a]"))) { view.ans[view.step] = +b.dataset.tsA; view.step++; render(); return }
     if ((b = e.target.closest("[data-ts-prev]"))) { view.step = Math.max(0, view.step - 1); render(); return }
-    if ((b = e.target.closest("[data-ts-again]"))) { view = { id: view.id, step: 0, ans: [], tie: Math.floor(Math.random() * 8) }; render(); return }
+    if ((b = e.target.closest("[data-ts-again]"))) { view = { id: view.id, step: 0, ans: [], tie: Math.floor(Math.random() * 8), cmp: view.cmp }; render(); return }
+    if ((b = e.target.closest("[data-ts-img]")) && view.res) { const { t, r } = view.res; b.disabled = true; imagem({ top: t.n, tit: r.n, txt: r.t, img: r.img, emo: r.e }).then(bl => PKU.saida(bl, `teste-${t.id}.png`, "Seu resultado"), () => toast("Não deu para gerar a imagem.")).then(() => { b.disabled = false }); return }
+    if (e.target.closest("[data-ts-cmp]") && view.res) return convida(view.res.t.id, view.res.t.n, { n: String(eu()).slice(0, 24), k: view.res.k, v: view.res.v });
     if ((b = e.target.closest("[data-ts-share]"))) {
       const t = QZ.find(x => x.id === view.id), h3 = root.querySelector(".ts-res h3"), txt = `${t.e} ${t.n}\n${h3 ? h3.textContent : ""}\nFaça o teste no Jogos Enzola: https://jogos-enzola.vercel.app/#pacote/testes`;
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Resultado copiado! É só colar no grupo."), () => toast("Não consegui copiar automaticamente."));
@@ -220,5 +236,5 @@
     if ((b = e.target.closest("[data-aq-a]"))) { st.ans[st.step] = +b.dataset.aqA; st.step++; render(); return }
     if ((b = e.target.closest("[data-aq]"))) { const a = b.dataset.aq; if (a === "start") st = { step: 0, ans: [] }; else if (a === "back") st.step = Math.max(0, st.step - 1); else if (a === "reset") st = { step: -1, ans: [] }; render() }
   });
-  PK.testes = { mount(el, sub) { root = el; view = { id: null }; st = { step: -1, ans: [] }; if (sub && (QZ.some(x => x.id === sub) || sub === "aq10" || sub === "ideologia")) view = { id: sub, step: 0, ans: [], tie: 0 }; render() }, stop() { root = null; view = { id: null }; st = { step: -1, ans: [] } } };
+  PK.testes = { mount(el, sub0) { const sub = String(sub0 || "").split("/")[0]; root = el; view = { id: null }; st = { step: -1, ans: [] }; if (sub && (QZ.some(x => x.id === sub) || sub === "aq10" || sub === "ideologia")) view = { id: sub, step: 0, ans: [], tie: 0 }; const cm = String(sub0 || "").split("/"); if (cm[1] === "c" && view.id) { const o = dec(cm[2] || ""); if (o && typeof o.n === "string") view.cmp = { ...o, n: o.n.slice(0, 24) } } if (window.IDEO) IDEO.reset(view.cmp); render() }, stop() { root = null; view = { id: null }; st = { step: -1, ans: [] } } };
 })();

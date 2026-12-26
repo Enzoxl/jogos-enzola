@@ -21,7 +21,7 @@ const webCache = new Map<string, { t: number; d: unknown }>();
 const UA = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", "accept-language": "pt-BR,pt;q=0.9" };
 const dec = (s: string) => strip(String(s || "").replace(/&#x27;/g, "'").replace(/&#x2F;/g, "/").replace(/&nbsp;/g, " ")).replace(/\s+/g, " ").trim();
 async function webDdg(q: string) {
-  const r = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}&kl=br-pt`, { headers: UA });
+  const r = await fetch(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}&kl=br-pt&kp=1`, { headers: UA });
   if (!r.ok) return [];
   const h = await r.text(), out: any[] = [];
   for (const blk of h.split(/<div class="result(?:s_links| )/).slice(1)) {
@@ -36,7 +36,7 @@ async function webDdg(q: string) {
   return out;
 }
 async function webBing(q: string) {
-  const r = await fetch(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=pt-br&cc=BR&mkt=pt-BR`, { headers: UA });
+  const r = await fetch(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=pt-br&cc=BR&mkt=pt-BR&adlt=strict`, { headers: UA });
   if (!r.ok) return [];
   const h = await r.text(), out: any[] = [];
   for (const blk of h.split('<li class="b_algo"').slice(1)) {
@@ -60,7 +60,7 @@ async function ytAny(q: string) {
   const key = env("YOUTUBE_KEY");
   if (key) {
     try {
-      const r = await getJSON(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&regionCode=BR&relevanceLanguage=pt&q=${encodeURIComponent(q)}&key=${key}`);
+      const r = await getJSON(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&safeSearch=strict&regionCode=BR&relevanceLanguage=pt&q=${encodeURIComponent(q)}&key=${key}`);
       const items = (r.items || []).filter((it: any) => /^[\w-]{11}$/.test(it?.id?.videoId || "")).map((it: any) => ({ id: it.id.videoId, title: strip(it.snippet.title), channel: it.snippet.channelTitle }));
       if (items.length) return items;
     } catch { /* tenta a página */ }

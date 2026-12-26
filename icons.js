@@ -24,7 +24,7 @@
       const k = m[0].replace(/\uFE0F/g, ""), hit = M[k]; if (!hit) continue;
       if (!frag) frag = document.createDocumentFragment();
       if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
-      const [n, c] = hit.split("|"); frag.appendChild(icon(n, c)); last = m.index + m[0].length;
+      const [n, c] = hit.split("|"), g = icon(n, c); if (k === "◀") g.style.transform = "scaleX(-1)"; frag.appendChild(g); last = m.index + m[0].length;
     }
     if (!frag) return; if (last < v.length) frag.appendChild(document.createTextNode(v.slice(last)));
     t.parentNode.replaceChild(frag, t);

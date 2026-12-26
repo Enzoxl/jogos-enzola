@@ -18,7 +18,7 @@
     ginc: ["🎪 Gincana", { dia: false, unit: "Prova", pos: [5, 3, 1], rules: [["Ponto extra", 1], ["Penalidade", -1]] }]
   };
   const KEY = () => "pk-camp:" + (user ? user.id : "x");
-  const S = { list: [], cur: null, tab: "", rd: 0, view: "home", form: null, ts: 0, meta: {}, q: "", revs: [], busy: null, blob: {}, sep: null, tgt: "", want: "", later: false, sort: "p", diag: "", sub: null, tv: "", open: {}, asc: false, pick: "", it: "", evo: "", ro: 0, pubB: 0, del: {}, pil: [], per: "", ds: "", av: null, avf: "", avn: 0, cd: { f: "feed", cor: 0, per: "", ori: (() => { try { return localStorage.getItem("pk-camp-card-foto") === "original" ? 1 : 0 } catch (e) { return 0 } })() }, hi: null };
+  const S = { list: [], cur: null, tab: "", rd: 0, view: "home", form: null, ts: 0, meta: {}, q: "", revs: [], busy: null, blob: {}, sep: null, tgt: "", want: "", later: false, sort: "p", diag: "", sub: null, tv: "", open: {}, asc: false, pick: "", it: "", evo: "", ro: 0, pubB: 0, del: {}, arq: {}, verArq: false, pil: [], per: "", ds: "", av: null, avf: "", avn: 0, cd: { f: "feed", cor: 0, per: "", ori: (() => { try { return localStorage.getItem("pk-camp-card-foto") === "original" ? 1 : 0 } catch (e) { return 0 } })() }, hi: null };
   let root = null, cT = 0;
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n };
@@ -49,20 +49,22 @@
   const isKd = c => c.cfg.sg === "kd";   // pontos corridos e grupos: KD no lugar do saldo
 
   /* ---------- salvar ---------- */
-  function load() { try { const o = JSON.parse(localStorage.getItem(KEY()) || "null"); if (o && Array.isArray(o.list)) { S.list = o.list; S.ts = o.ts || 0; S.meta = o.meta || {}; S.del = o.del || {}; S.list.forEach(old) } else { S.list = []; S.meta = {}; S.del = {} } } catch (e) { } }
-  const local = () => { try { localStorage.setItem(KEY(), JSON.stringify({ list: S.list, ts: S.ts, meta: S.meta, del: S.del })) } catch (e) { } };
+  function load() { try { const o = JSON.parse(localStorage.getItem(KEY()) || "null"); if (o && Array.isArray(o.list)) { S.list = o.list; S.ts = o.ts || 0; S.meta = o.meta || {}; S.del = o.del || {}; S.arq = o.arq || {}; S.list.forEach(old) } else { S.list = []; S.meta = {}; S.del = {} } } catch (e) { } }
+  const local = () => { try { localStorage.setItem(KEY(), JSON.stringify({ list: S.list, ts: S.ts, meta: S.meta, del: S.del, arq: S.arq })) } catch (e) { } };
   function save() {
     S.ts = Date.now(); local();
     if (!user || !sb) return; clearTimeout(cT);
-    cT = setTimeout(() => sb.from("game_saves").upsert({ user_id: user.id, game: "camp", data: { list: S.list.filter(c => !S.meta[c.id]), ts: S.ts, del: S.del }, updated_at: new Date().toISOString() }).then(() => { }, () => { }), 1500);
+    cT = setTimeout(() => sb.from("game_saves").upsert({ user_id: user.id, game: "camp", data: { list: S.list.filter(c => !S.meta[c.id]), ts: S.ts, del: S.del, arq: S.arq }, updated_at: new Date().toISOString() }).then(() => { }, () => { }), 1500);
   }
   async function cloud() {
     if (!user || !sb) return;
     try {
       const { data } = await sb.from("game_saves").select("data").eq("user_id", user.id).eq("game", "camp").maybeSingle();
       const L = data && data.data && data.data.list; if (!Array.isArray(L)) return;
+      if (S.perg) await S.perg;
       let ch = 0; const by = Object.fromEntries(S.list.map(c => [c.id, c])), D = data.data.del || {};
       /* lista do que foi apagado, para um aparelho não trazer de volta o que o outro apagou (guardada por 1 ano) */
+      { const q = data.data.arq || {}; Object.keys(q).forEach(id => { if (!S.arq[id] || q[id][0] > S.arq[id][0]) { S.arq[id] = q[id]; ch = 1 } }) }
       Object.keys(D).forEach(id => { S.del[id] = Math.max(S.del[id] || 0, D[id]) }); Object.keys(S.del).forEach(id => { if (Date.now() - S.del[id] > 31536e6) delete S.del[id] });
       const morto = c => !S.meta[c.id] && S.del[c.id] && S.del[c.id] >= (c.upd || 0); Object.values(by).forEach(c => { if (morto(c)) { delete by[c.id]; ch = 1 } });
       L.forEach(c => { old(c); if (S.meta[c.id] || morto(c)) return; const m = by[c.id]; if (!m || (c.upd || 0) > (m.upd || 0)) { by[c.id] = c; ch = 1 } });
@@ -120,7 +122,7 @@
     const m = S.meta[id], c = S.list.find(x => x.id === id), R = run[id] = run[id] || {}; if (!m || !c || !sb || !user) return;
     if (R.busy) { R.again = 1; return } R.busy = 1; R.again = 0; const sent = clone(c); let next = 0;
     try {
-      const { data, error } = await sb.rpc("camp_save", { p_id: id, p_data: sent, p_rev: m.rev }); if (error) throw error;
+      const { data, error } = await sb.rpc("camp_save", { p_id: id, p_data: sent, p_rev: m.rev }); if (error) throw error; if (S.perg) await S.perg;
       const now = S.list.find(x => x.id === id);
       if (data.ok) { m.rev = data.rev; m.base = sent; m.by = user.id; if (R.off) { R.off = 0; setTimeout(soft, 0) } if (now && !same(now, sent)) next = 1; local() }
       else if (data.gone) { const n = c.name; drop(id); toast(`Você não tem mais acesso a "${n}".`); soft() }
@@ -142,7 +144,7 @@
       const want = data.filter(x => !S.meta[x.id] || S.meta[x.id].rev < x.rev).map(x => x.id);
       data.forEach(x => { const m = S.meta[x.id]; if (m && !same(m.mods, x.mods)) { m.mods = x.mods; ch = 1 } });
       if (want.length) {
-        const full = await sb.from("camps").select("id,owner,mods,rev,updated_by,data").in("id", want);
+        const full = await sb.from("camps").select("id,owner,mods,rev,updated_by,data").in("id", want); if (S.perg) await S.perg;
         (full.data || []).forEach(x => {
           const m = S.meta[x.id], c = S.list.find(y => y.id === x.id); if (run[x.id] && run[x.id].busy || (m && m.rev >= x.rev)) return;
           const mine = m && c && !same(c, m.base), v = mine ? merge3(m.base, c, x.data) : clone(x.data); if (v.ko) koSync(v.ko); old(v);
@@ -470,7 +472,7 @@
   async function slugTenta(c) { const b = slugDe(c.name); if (b.length < 3) return; for (let i = 1; i < 6; i++) if (await slugSalva(c, i > 1 ? `${b.slice(0, 37).replace(/-$/, "")}-${i}` : b) !== "uso") return }
   async function slugForm(c, f) {
     const v = slugDe(f.elements.s.value), b = f.querySelector(".btn"); if (v.length < 3) { toast("Use pelo menos 3 letras ou números."); return } if (v === slugs[c.id]) { toast("O endereço já é esse."); return }
-    if (slugs[c.id] && !confirm(`Trocar o endereço? Quem tem /c/${slugs[c.id]} vai precisar do novo.`)) return; b.disabled = true; const e = await slugSalva(c, v); b.disabled = false;
+    if (slugs[c.id] && !(await PERG(`Trocar o endereço? Quem tem /c/${slugs[c.id]} vai precisar do novo.`))) return; b.disabled = true; const e = await slugSalva(c, v); b.disabled = false;
     if (e === "uso") { toast("Outro campeonato já usa esse nome. Tente outro."); return } if (e === "sql") toast("Falta rodar o arquivo campeonato-link.sql no Supabase."); else if (e) { toast(e === "inv" ? "Use só letras, números e hífen." : "Não consegui salvar agora. Tente de novo."); return } else toast("Endereço salvo!"); if (document.activeElement) document.activeElement.blur(); render();
   }
   function pubHTML(c) {
@@ -517,9 +519,9 @@
     return `<p class="muted cpk-leg">${h.srv ? "O que o dono e os moderadores mudaram, do mais novo para o mais antigo." : h.sql ? "Aqui aparece só o que foi feito neste aparelho. Para ver o de todos os moderadores, rode o arquivo campeonatos-historico.sql no Supabase." : "O que foi mudado neste aparelho, do mais novo para o mais antigo."} Desfazer tira só aquela mudança; o que veio depois continua.</p>
       ${V.length ? `<ol class="cpk-his">${V.map(([x, D]) => `<li><div><b>${esc(D.slice(0, 3).join(". "))}${D.length > 3 ? ` e mais ${D.length - 3}` : ""}</b><small>${[x.by && S.meta[c.id] ? pj(c, x.by) : "", hora(x.at)].filter(Boolean).join(", ")}</small></div><button class="btn ghost sm" data-cpk-des="${esc(x.id)}">Desfazer</button></li>`).join("")}</ol>` : `<p class="muted cpk-empty">Nenhuma alteração guardada ainda.</p>`}`;
   }
-  function desfaz(c, id) {
+  async function desfaz(c, id) {
     const L = S.hi && S.hi.L || [], i = L.findIndex(x => x.id === id); if (i < 0) return; const antes = L[i].d, depois = i ? L[i - 1].d : semP(c), D = descreve(antes, depois);
-    if (!confirm(`Desfazer esta mudança?\n\n${D.slice(0, 5).join("\n")}\n\nO que foi feito depois continua valendo.`)) return;
+    if (!(await PERG(`Desfazer esta mudança?\n\n${D.slice(0, 5).join("\n")}\n\nO que foi feito depois continua valendo.`))) return;
     const n = merge3(depois, antes, semP(c)); n.prints = c.prints || []; n.id = c.id; if (n.ko) koSync(n.ko); const k = S.list.findIndex(x => x.id === c.id); S.list[k] = n; if (n.quedas) ajPrints(n); S.hi = null; touch(n); render(); toast("Mudança desfeita.");
   }
 
@@ -1081,14 +1083,14 @@
     c.quedas.forEach(z => { if (z.ps) z.ps = z.ps.filter(y => y.id !== id) }); q.ps = (q.ps || []).concat(p).sort((a, b) => (a.at || 0) - (b.at || 0));
     (c.prints || []).forEach(x => { if (r.pids.includes(x.id)) { x.st = "ok"; x.q = q.id; x.m = id } }); S.q = q.id; S.revs = S.revs.filter(x => x !== r); return q;
   }
-  function aplicaFF(r) {
+  async function aplicaFF(r) {
     const c = cur(); if (!c || r.cid !== c.id) return; if (fechado(c)) { toast("Este campeonato está encerrado. Reabra em Ajustes para lançar."); return } const m = r.m, U = m.rows.filter(x => x.t), ids = U.map(x => x.t).filter(x => x !== "new");
     if (!U.length) { toast("Escolha quem é cada jogador."); return } if (new Set(ids).size < ids.length) { toast("O mesmo participante está em duas linhas."); return }
     if (!r.q) { toast("Escolha em que rodada esta partida entra."); return } if (m.s[0] == null || m.s[1] == null || m.s[0] === m.s[1]) { toast("Preencha o placar: é ele que diz quem ganhou."); return }
     if (U.some(x => x.x[0] == null || x.x[1] == null)) { toast("Kills e mortes não podem ficar vazias. Se foi zero, digite 0."); return }
     if (repetida(c, m, r.edit) >= 0) { toast("Esta partida já foi lançada."); return }
-    const a = avisos(r), n = Object.keys(a.bad).length + a.msgs.length; if (n && !confirm(`Ainda há ${n} ${n === 1 ? "aviso" : "avisos"} nesta partida. Você conferiu com o print e quer lançar assim mesmo?`)) return;
-    if (m.rows.some(x => !x.t && !r.man && !r.edit) && !confirm("Tem jogador marcado como ignorado: os números dele não entram. Continuar?")) return;
+    const a = avisos(r), n = Object.keys(a.bad).length + a.msgs.length; if (n && !(await PERG(`Ainda há ${n} ${n === 1 ? "aviso" : "avisos"} nesta partida. Você conferiu com o print e quer lançar assim mesmo?`))) return;
+    if (m.rows.some(x => !x.t && !r.man && !r.edit) && !(await PERG("Tem jogador marcado como ignorado: os números dele não entram. Continuar?"))) return;
     gravaFF(c, r); touch(c); S.sub = null; render(); toast(r.edit ? "✅ Partida corrigida." : r.in ? "✅ Detalhes guardados. Os pontos da tabela não mudaram." : "✅ Partida lançada.");
   }
   const vazia = l => ({ nm: "", lado: l, t: "", x: CP.map(() => null), pc: [], mvp: 0 });
@@ -1222,7 +1224,32 @@
   }
 
   /* ---------- criar ---------- */
-  function newForm() { S.form = { name: "", e: "⚽", fmt: "liga", names: "", ida: false, empate: true, terceiro: true, shuffle: true, ng: 0, pts: [3, 1, 0], nq: 1, game: "" }; setCfg(S.form, "zero"); S.view = "new" }
+  /* rascunho da criação: sair no meio não perde nada */
+  const RF = () => "cpk-rasc:" + (user ? user.id : "x"), rasc = { t: 0 };
+  function guardaForm() { clearTimeout(rasc.t); rasc.t = setTimeout(() => { try { if (S.form) localStorage.setItem(RF(), JSON.stringify(S.form)) } catch (e) { } }, 250) }
+  const temForm = f => !!f && (!!f.name.trim() || !!f.names.trim() || f.st > 1);
+  const nomesDe = f => f.names.split(/\n|;/).map(s => { const i = s.indexOf("="); return (i > 0 ? s.slice(0, i) : s).trim().slice(0, 40) }).filter(Boolean);
+  /* pergunta com a janela do site: a primeira frase vira o título. Enquanto ela está aberta, a nuvem espera (S.perg) */
+  const PERG = t => { const m = /^([\s\S]*?[?])\s*([\s\S]*)$/.exec(t) || [0, t, ""]; const p = pkConfirm(m[1].trim(), m[2].trim(), "Continuar"); S.perg = p; p.then(() => { if (S.perg === p) S.perg = null }); return p };
+  const repetidos = f => { const v = {}, r = []; nomesDe(f).forEach(n => { const k = n.toLowerCase(); if (v[k] && !r.includes(n)) r.push(n); v[k] = 1 }); return r };
+  const minF = f => f.fmt === "grupos" ? 6 : f.fmt === "pontos" ? 2 : 3;
+  function passo(n) {
+    const f = S.form; if (!f) return;
+    if (n > 2 && f.st < 3) { const q = new Set(nomesDe(f).map(x => x.toLowerCase())).size; if (q < minF(f)) { toast(`Coloque pelo menos ${minF(f)} participantes.`); f.st = 2; return render() } if (q > 64 || (f.fmt === "liga" && q > 24)) { toast(f.fmt === "liga" ? "Pontos corridos aceita até 24 participantes." : "No máximo 64 participantes."); f.st = 2; return render() } }
+    f.st = n; render(); root.scrollIntoView({ block: "start" });
+  }
+  /* repetir um campeonato: abre a criação com tudo igual, para conferir antes de criar */
+  function duplica(c) {
+    const ex = {}; c.teams.forEach(t => { const { id, n, al, ...o } = t; if (Object.keys(o).length) ex[n.toLowerCase()] = o }); const g = c.cfg || {};
+    newForm(); Object.assign(S.form, { name: (c.name.replace(/ \(\d+\)$/, "") + ` (${2 + S.list.filter(x => x.name.startsWith(c.name.replace(/ \(\d+\)$/, "") + " (")).length})`).slice(0, 60), e: c.e, fmt: c.fmt, names: c.teams.map(t => t.al && t.al.length ? `${t.n} = ${t.al.join(", ")}` : t.n).join("\n"), game: c.game || "", ex }, clone(c.fmt === "pontos" ? { dia: g.dia, unit: g.unit, pos: g.pos || [], rules: g.rules || [], bal: g.bal, ff: g.ff, pre: "" } : { ida: !!g.ida, empate: g.empate !== false, pts: g.pts || [3, 1, 0], terceiro: g.terceiro !== false, sg: g.sg }));
+    if (S.form.bal == null) delete S.form.bal; if (S.form.ff == null) delete S.form.ff; guardaForm(); render(); root.scrollIntoView({ block: "start" });
+  }
+  const arquivado = c => !!(S.arq[c.id] && S.arq[c.id][1]);
+  function newForm() { S.form = { st: 1, name: "", e: "⚽", fmt: "liga", names: "", ida: false, empate: true, terceiro: true, shuffle: true, ng: 0, pts: [3, 1, 0], nq: 1, game: "" }; setCfg(S.form, "zero"); S.view = "new" }
+  async function criar() {
+    const r = repetidos(S.form); if (r.length) { if (!(await pkConfirm("Nomes repetidos", `${r.join(", ")} ${r.length > 1 ? "aparecem" : "aparece"} mais de uma vez. Cada participante precisa ter um nome diferente.`, "Deixar só um de cada"))) { if (S.form) { S.form.st = 2; render() } return } }
+    if (S.form) create();
+  }
   function create() {
     const nick = {}, f = S.form, names = f.names.split(/\n|;/).map(s => { const i = s.indexOf("="), n = (i > 0 ? s.slice(0, i) : s).trim().slice(0, 40); if (i > 0 && n) nick[n] = s.slice(i + 1); return n }).filter(Boolean).filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i);
     const min = f.fmt === "grupos" ? 6 : f.fmt === "pontos" ? 2 : 3;
@@ -1230,7 +1257,7 @@
     if (names.length < min) { toast(`Coloque pelo menos ${min} participantes.`); return }
     if (names.length > 64) { toast("No máximo 64 participantes."); return }
     if (f.fmt === "liga" && names.length > 24) { toast("Pontos corridos aceita até 24 participantes."); return }
-    const teams = (f.shuffle && f.fmt !== "pontos" ? shuf(names) : names).map(n => ({ id: uid(), n, ...(nick[n] ? { al: nicks(nick[n]) } : {}) }));
+    const teams = (f.shuffle && f.fmt !== "pontos" ? shuf(names) : names).map(n => ({ id: uid(), n, ...((f.ex || {})[n.toLowerCase()] || {}), ...(nick[n] ? { al: nicks(nick[n]) } : {}) }));
     const ids = teams.map(t => t.id);
     const c = { id: uid(), name: (f.name.trim() || (f.fmt === "pontos" && f.game.trim() ? `Campeonato de ${f.game.trim()}` : f.e === "🎯" ? "Campeonato personalizado" : `Campeonato de ${ESP.find(x => x[0] === f.e)[1]}`)).slice(0, 60), e: f.e, fmt: f.fmt, teams, cfg: { ...(f.sg === "kd" && f.fmt !== "mata" ? { sg: "kd" } : {}), ida: f.ida, empate: f.fmt === "mata" ? false : f.empate, pts: f.pts.slice(), terceiro: f.terceiro }, matches: [], ko: null, created: Date.now(), upd: Date.now() };
     if (f.fmt === "pontos") { c.cfg = { ...(f.ff != null ? { ff: f.ff } : {}), dia: f.dia, unit: f.unit, pos: f.pos, rules: f.rules, ...(f.bal ? { bal: f.bal } : {}) }; c.quedas = Array.from({ length: Math.max(1, Math.min(60, f.nq || 1)) }, () => ({ id: uid(), r: {} })); c.prints = []; if (f.game.trim()) c.game = f.game.trim().slice(0, 40) }
@@ -1242,26 +1269,30 @@
       ids.forEach((id, i) => { const row = Math.floor(i / ng), col = row % 2 ? ng - 1 - i % ng : i % ng; c.groups[L[col]].push(id) });
       L.forEach(l => { c.matches = c.matches.concat(roundRobin(c.groups[l], f.ida, "g" + l)) });
     }
-    S.list.unshift(c); S.cur = c.id; S.view = "camp"; S.tab = c.fmt === "mata" ? "chave" : c.fmt === "grupos" ? "grupos" : c.fmt === "pontos" ? "lancar" : "tabela"; S.q = ""; S.rd = 0; S.form = null; S.sort = "p"; S.sub = null; S.tv = ""; S.open = {}; S.pil = []; S.per = ""; S.av = null; S.hi = null; semear(c); foto0(c);
-    save(); render(); toast("🏆 Campeonato criado!");
+    S.list.unshift(c); S.cur = c.id; S.view = "camp"; S.tab = c.fmt === "mata" ? "chave" : c.fmt === "grupos" ? "grupos" : c.fmt === "pontos" ? "lancar" : "tabela"; S.q = ""; S.rd = 0; S.form = null; clearTimeout(rasc.t); try { localStorage.removeItem(RF()) } catch (e) { } S.sort = "p"; S.sub = null; S.tv = ""; S.open = {}; S.pil = []; S.per = ""; S.av = null; S.hi = null; semear(c); foto0(c);
+    save(); render(); scrollTo(0, 0); toast("🏆 Campeonato criado!");
   }
 
   /* ---------- telas ---------- */
   function homeHTML() {
-    return `<div class="cpk-home"><div class="cpk-hero"><span>🏆</span><div><h3>Criador de Campeonato</h3><p class="muted">Do racha ao battle royale, de qualquer jogo: escolha quanto vale cada coisa, chame moderadores e mande os prints do resultado. Os placares ficam salvos na sua conta.</p></div></div>
+    const item = c => { const [d, t] = progress(c), ch = champion(c); return `<div class="cpk-itw"><button class="cpk-item" data-cpk-open="${c.id}"><span class="cpk-ie">${c.e}</span><div><b>${esc(c.name)}</b><small>${FMT[c.fmt][1]} · ${c.teams.length} participantes</small>${S.meta[c.id] ? `<small class="cpk-tag">${isOwner(c) ? `${S.meta[c.id].mods.length} moderador${S.meta[c.id].mods.length === 1 ? "" : "es"}` : "Você é moderador"}</small>` : ""}${ch ? `<em>🏆 ${chT(c)}: ${esc(chN(c))}</em>` : `<i class="cpk-pg"><b style="width:${t ? d / t * 100 : 0}%"></b></i><small>${d} de ${t} ${c.fmt === "pontos" ? "rodadas lançadas" : "jogos"}</small>`}</div></button><details class="cpk-mn cpk-itm"><summary aria-label="Opções de ${esc(c.name)}">⋯</summary><div><button data-cpk-dup="${c.id}">Duplicar</button><button data-cpk-arq="${c.id}">${arquivado(c) ? "Tirar do arquivo" : "Arquivar"}</button></div></details></div>` };
+    const at = S.list.filter(c => !arquivado(c)), ar = S.list.filter(arquivado), ras = S.form;
+    return `<div class="cpk-home">${temForm(ras) ? `<div class="cpk-ras"><div><b>Você estava criando ${ras.name.trim() ? `“${esc(ras.name.trim())}”` : "um campeonato"}</b><small>Parou no passo ${ras.st || 1} de 3</small></div><button class="btn sm" data-cpk="cont">Continuar</button><button class="btn ghost sm" data-cpk="desc">Descartar</button></div>` : ""}
+      ${at.length ? `<div class="cpk-list">${at.map(item).join("")}</div>` : ar.length ? "" : `<p class="muted cpk-empty">Você ainda não tem campeonatos. Serve para qualquer jogo: futebol, videogame, truco ou o que a turma inventar.</p>`}
       <button class="btn cpk-new" data-cpk="new">➕ Novo campeonato</button>
-      ${S.list.length ? `<div class="cpk-list">${S.list.map(c => { const [d, t] = progress(c), ch = champion(c); return `<button class="cpk-item" data-cpk-open="${c.id}"><span class="cpk-ie">${c.e}</span><div><b>${esc(c.name)}</b><small>${FMT[c.fmt][0]} ${FMT[c.fmt][1]} · ${c.teams.length} participantes</small>${S.meta[c.id] ? `<small class="cpk-tag">🛡️ ${isOwner(c) ? `${S.meta[c.id].mods.length} moderador${S.meta[c.id].mods.length === 1 ? "" : "es"}` : "Você é moderador"}</small>` : ""}${ch ? `<em>🏆 ${chT(c)}: ${esc(chN(c))}</em>` : `<i class="cpk-pg"><b style="width:${t ? d / t * 100 : 0}%"></b></i><small>${d} de ${t} ${c.fmt === "pontos" ? "rodadas lançadas" : "jogos"}</small>`}</div></button>` }).join("")}</div>` : `<p class="muted cpk-empty">Nenhum campeonato ainda. Crie o primeiro! ⚽🎮</p>`}</div>`;
+      ${ar.length ? `<button class="btn ghost sm cpk-arqb" data-cpk="verarq" aria-expanded="${!!S.verArq}">Arquivados (${ar.length})</button>${S.verArq ? `<div class="cpk-list arq">${ar.map(item).join("")}</div>` : ""}` : ""}</div>`;
   }
   function formHTML() {
     const f = S.form, n = f.names.split(/\n|;/).map(s => s.trim()).filter(Boolean).length;
     const friends = typeof frAccepted === "function" && typeof fr !== "undefined" && fr.rows ? frAccepted().map(other).map(id => pName(pOf(id))).filter(Boolean) : [];
-    return `<div class="cpk-form"><button class="btn ghost sm" data-cpk="home">← Meus campeonatos</button>
-      <label class="cpk-f"><span>Nome do campeonato</span><input id="cpk-name" maxlength="60" value="${esc(f.name)}" placeholder="Ex.: Copa do Racha 2026"></label>
+    const st = f.st || 1, rep = repetidos(f), P = ["Nome e formato", "Participantes", f.fmt === "pontos" ? "Pontuação" : "Regras"];
+    return `<div class="cpk-form"><ol class="cpk-etp">${P.map((x, i) => `<li><button data-cpk-st="${i + 1}" class="${i + 1 === st ? "on" : i + 1 < st ? "ok" : ""}" ${i + 1 === st ? 'aria-current="step"' : ""}><i>${i + 1}</i>${x}</button></li>`).join("")}</ol>
+      ${st === 1 ? `      <label class="cpk-f"><span>Nome do campeonato</span><input id="cpk-name" maxlength="60" value="${esc(f.name)}" placeholder="Ex.: Copa do Racha 2026"></label>
       <div class="cpk-f"><span>Modalidade</span><div class="cpk-chips">${ESP.map(([e, nm]) => `<button data-cpk-e="${e}" aria-pressed="${f.e === e}">${e} ${nm}</button>`).join("")}</div></div>
-      <div class="cpk-f"><span>Formato</span><div class="cpk-fmts">${Object.keys(FMT).map(k => `<button class="cpk-fmt" data-cpk-fmt="${k}" aria-pressed="${f.fmt === k}"><span>${FMT[k][0]}</span><b>${FMT[k][1]}</b><small>${FMT[k][2]}</small></button>`).join("")}</div></div>
-      <label class="cpk-f"><span>Participantes (um por linha) · <b id="cpk-n">${n}</b></span><textarea id="cpk-names" rows="7" placeholder="Times ou jogadores&#10;Ex.:&#10;Flamenguinho&#10;Os Hipopótamos&#10;Enzola FC">${esc(f.names)}</textarea><small class="muted">O nick no jogo é diferente? Escreva assim: <b>Diego = xX_Dieguin_Xx</b>. A tabela mostra o nome, e o nick serve para achar a pessoa no print.</small></label>
-      ${friends.length ? `<div class="cpk-f"><span>Adicionar amigos</span><div class="cpk-chips">${friends.slice(0, 30).map(nm => `<button data-cpk-fr="${esc(nm)}">+ ${esc(nm)}</button>`).join("")}</div></div>` : ""}
-      ${f.fmt === "pontos" ? `${`<label class="cpk-f"><span>Qual jogo ou disputa? (opcional)</span><input id="cpk-game" maxlength="40" value="${esc(f.game)}" placeholder="Fortnite, Valorant, Mario Kart, pesca, leitura…"></label>`}<div class="cpk-f"><span>Comece por um modelo (depois mude o que quiser)</span><div class="cpk-chips">${Object.keys(PRE).map(k => `<button data-cpk-pre="${k}" aria-pressed="${f.pre === k}">${PRE[k][0]}</button>`).join("")}</div></div>${f.ff ? `<div class="cpk-chips"><button data-cpk="turma">👥 Colocar a turma (${TURMA.filter(p => p[1]).length} jogadores com nick)</button></div>` : ""}${rulesHTML(f)}
+      <div class="cpk-f"><span>Formato</span><div class="cpk-fmts">${Object.keys(FMT).map(k => `<button class="cpk-fmt" data-cpk-fmt="${k}" aria-pressed="${f.fmt === k}"><span>${FMT[k][0]}</span><b>${FMT[k][1]}</b><small>${FMT[k][2]}</small></button>`).join("")}</div></div>` : ""}
+      ${st === 2 ? `<label class="cpk-f"><span>Participantes (um por linha) · <b id="cpk-n">${n}</b></span><textarea id="cpk-names" rows="7" placeholder="Times ou jogadores&#10;Ex.:&#10;Flamenguinho&#10;Os Hipopótamos&#10;Enzola FC">${esc(f.names)}</textarea><small class="muted">O nick no jogo é diferente? Escreva assim: <b>Diego = xX_Dieguin_Xx</b>. A tabela mostra o nome, e o nick serve para achar a pessoa no print.</small></label><p class="cpk-rep" id="cpk-rep" role="status"${rep.length ? "" : " hidden"}>${rep.length ? `Nome repetido: ${esc(rep.join(", "))}` : ""}</p>
+      ${friends.length ? `<div class="cpk-f"><span>Adicionar amigos</span><div class="cpk-chips">${friends.slice(0, 30).map(nm => `<button data-cpk-fr="${esc(nm)}">+ ${esc(nm)}</button>`).join("")}</div></div>` : ""}${f.ff ? `<div class="cpk-chips"><button data-cpk="turma">👥 Colocar a turma (${TURMA.filter(p => p[1]).length} jogadores com nick)</button></div>` : ""}` : ""}
+      ${st === 3 ? `      ${f.fmt === "pontos" ? `${`<label class="cpk-f"><span>Qual jogo ou disputa? (opcional)</span><input id="cpk-game" maxlength="40" value="${esc(f.game)}" placeholder="Fortnite, Valorant, Mario Kart, pesca, leitura…"></label>`}<div class="cpk-f"><span>Comece por um modelo (depois mude o que quiser)</span><div class="cpk-chips">${Object.keys(PRE).map(k => `<button data-cpk-pre="${k}" aria-pressed="${f.pre === k}">${PRE[k][0]}</button>`).join("")}</div></div>${rulesHTML(f)}
       <label class="cpk-f cpk-short"><span>Quantas rodadas já criar (dá para adicionar depois)</span><input type="number" id="cpk-nq" min="1" max="60" value="${f.nq}"></label>` : ""}
       ${f.fmt === "liga" || f.fmt === "grupos" ? ptsHTML(f.pts, f.empate, f.sg) : ""}
       ${f.fmt === "pontos" ? "" : `<div class="cpk-opts">
@@ -1270,7 +1301,8 @@
         ${f.fmt === "grupos" ? `<label>Grupos <select id="cpk-ng"><option value="0">Automático</option>${[2, 4, 8].map(g => `<option value="${g}" ${f.ng === g ? "selected" : ""}>${g} grupos</option>`).join("")}</select></label>` : ""}
         <label class="ck"><input type="checkbox" id="cpk-shuf" ${f.shuffle ? "checked" : ""}> Sortear a ordem${f.fmt !== "liga" ? " (senão, a ordem da lista vira cabeça de chave)" : ""}</label>
       </div>`}
-      <button class="btn cpk-go" data-cpk="create">🏆 Criar campeonato</button></div>`;
+      ` : ""}
+      <div class="cpk-nav">${st > 1 ? `<button class="btn ghost" data-cpk-st="${st - 1}">Voltar</button>` : ""}${st < 3 ? `<button class="btn cpk-go" data-cpk-st="${st + 1}">Continuar</button>` : `<button class="btn cpk-go" data-cpk="create">🏆 Criar campeonato</button>`}</div></div>`;
   }
   const ptsHTML = (p, emp, sg) => `<div class="cpk-f"><span>Quanto vale cada resultado</span><div class="cpk-pts">${[["Vitória", 0], ["Empate", 1], ["Derrota", 2]].filter(x => emp || x[1] !== 1).map(([n, i]) => `<label>${n}<input class="cpk-n" inputmode="text" data-cpk-pt="${i}" value="${nf(p[i] || 0)}"></label>`).join("")}</div></div>
     <div class="cpk-f"><span>Na tabela, mostrar</span><div class="cpk-chips"><button data-cpk-sg="" aria-pressed="${sg !== "kd"}">⚖️ Saldo</button><button data-cpk-sg="kd" aria-pressed="${sg === "kd"}">💀 KD</button></div><small class="muted">${sg === "kd" ? "Lance no placar as kills de cada lado (ex.: 15 × 9). As kills de um são as mortes do outro." : "Saldo é o que fez menos o que levou. Para jogo de tiro (x1, 4x4), use KD."}</small></div>`;
@@ -1376,20 +1408,20 @@
       ${pen.length ? `<button class="btn ghost sm" data-cpk-pver>${ico("alerta")} Ver ${pen.length === 1 ? `a ${penNm(pen[0]).toLowerCase()}` : pen.some(p => p.adv) ? "punições e advertências" : `as ${pen.length} punições`}</button>` : ""}</div>`;
   }
   /* tira alguém: antes do mata-mata os jogos dele somem; no mata-mata quem ia enfrentar passa por W.O. */
-  function removeTeam(c, id) {
+  async function removeTeam(c, id) {
     const n = tn(c, id), left = c.fmt === "pontos" ? 2 : 3;
     if (c.ko) {
       if (!c.ko.rounds.flat().some(m => m.a === id || m.b === id)) { toast(`${n} já não está mais na disputa.`); return }
-      if (!confirm(`Tirar ${n}? Quem ia jogar contra passa por W.O. Os jogos já feitos continuam valendo.`)) return;
+      if (!(await PERG(`Tirar ${n}? Quem ia jogar contra passa por W.O. Os jogos já feitos continuam valendo.`))) return;
       c.ko.out = (c.ko.out || []).concat(id); koSync(c.ko);
     } else {
       const g = c.groups && Object.values(c.groups).find(x => x.includes(id));
       if (c.teams.length <= left - (c.fmt === "liga" ? 1 : 0) || (g && g.length <= 2)) { toast("Não dá para tirar mais ninguém: ficaria gente de menos."); return }
       if (c.fmt === "pontos") {
-        if (!confirm(`Tirar ${n} da tabela? Os números dele continuam guardados nas partidas, então a nota dos outros não muda. Você pode trazer de volta depois.`)) return;
+        if (!(await PERG(`Tirar ${n} da tabela? Os números dele continuam guardados nas partidas, então a nota dos outros não muda. Você pode trazer de volta depois.`))) return;
         c.saiu = (c.saiu || []).concat(c.teams.find(t => t.id === id)); c.teams = c.teams.filter(t => t.id !== id); touch(c); render(); toast(`${n} saiu da tabela.`); return;
       }
-      if (!confirm(`Tirar ${n} do campeonato? Os jogos dele somem.`)) return;
+      if (!(await PERG(`Tirar ${n} do campeonato? Os jogos dele somem.`))) return;
       c.teams = c.teams.filter(t => t.id !== id); c.pen = (c.pen || []).filter(p => p.t !== id); if (c.quedas) c.quedas.forEach(q => { delete q.r[id]; (q.ps || []).forEach(p => { delete p.r[id] }) }); c.matches = (c.matches || []).filter(m => m.a !== id && m.b !== id);
       if (g) { g.splice(g.indexOf(id), 1); groupsToKo(c) }
       S.revs.forEach(r => (r.rows || r.m.rows).forEach(x => { ["t", "a", "b"].forEach(k => { if (x[k] === id) x[k] = "" }) }));
@@ -1660,6 +1692,7 @@
   function render() {
     if (!root) return; S.later = false; const c = cur(), sx = [...root.querySelectorAll(".cpk-tw,.cpk-rds,.cpk-dsn")].map(e => e.scrollLeft);
     if (S.view === "camp" && !c) S.view = "home";
+    if (S.ro || typeof pk === "undefined") { /* página pública: sem a barra das ferramentas */ } else { if (S.view === "new") { guardaForm(); pkNav("Campeonatos", () => { S.view = "home"; render(); root.scrollIntoView({ block: "start" }) }, "Novo campeonato") } else if (pk.navC) pkNav(); pk.navC = S.view === "new"; }
     root.innerHTML = `<div class="cpk">${S.view === "new" ? formHTML() : S.view === "camp" ? campHTML(c) : homeHTML()}</div>`;
     [...root.querySelectorAll(".cpk-tw,.cpk-rds,.cpk-dsn")].forEach((e, i) => { if (sx[i]) e.scrollLeft = sx[i] });
     guarda(); if (S.sub && S.sub.k === "card") cardPinta(); else if (S.sub && ["jornal", "retro"].includes(S.sub.k)) telaPinta(); if (window.jeArm) window.jeArm();
@@ -1706,7 +1739,7 @@
   }
 
   function mount(el, sub) {
-    S.ro = 0; root = el; load(); devolve(); S.view = S.view === "camp" && cur() ? "camp" : "home"; sub = String(sub || ""); const cid0 = sub.split("/")[0]; S.want = cid0; if (cid0 && S.list.some(c => c.id === cid0)) { openCamp(cid0); S.want = "" }
+    S.ro = 0; root = el; load(); pk.navC = false; try { S.form = JSON.parse(localStorage.getItem(RF()) || "null") } catch (e) { S.form = null } if (S.form && (!S.form.pts || typeof S.form.names !== "string")) S.form = null; devolve(); S.view = S.view === "camp" && cur() ? "camp" : "home"; sub = String(sub || ""); const cid0 = sub.split("/")[0]; S.want = cid0; if (cid0 && S.list.some(c => c.id === cid0)) { openCamp(cid0); S.want = "" }
     render(); cloud().then(pull); const sp = String(sub || "").split("/")[1]; S.wantT = sp === "avisos" ? "avisos" : ""; if (S.wantT && cur() && cur().id === cid0) { S.tab = S.wantT; S.wantT = ""; render() } clearInterval(poll); poll = setInterval(() => { if (root && !document.hidden) pull() }, 12000);
   }
   function stop() { fechaDlg(); root = null; clearInterval(poll) }
@@ -1716,18 +1749,18 @@
   const dentro = () => { if (!root || !document.body.contains(root)) return false; if (S.view === "new") return true; if (S.view !== "camp") return false; return !S.ro || !!S.sub || S.tab !== "tabela" || !!S.tv };
   function volta() { const c = cur(); if (S.view === "new") S.view = "home"; else if (S.av) S.av = null; else if (S.sub) return volta1(); else if (S.pick) S.pick = ""; else if (c && S.tab !== abas(c)[0][0]) { S.tab = ""; S.pil = [] } else if (S.tv) S.tv = ""; else if (!S.ro) S.view = "home"; render(); root.scrollIntoView({ block: "start" }) }
   function novoAv(c, k, t) { const F = c.quedas ? feitas(c) : []; S.av = k === "pun" ? { k, t: t || "", p: null, q: F.length ? c.quedas[F[F.length - 1]].id : "", w: "", pub: 1 } : { k, t0: TAV[k][2], x: TAV[k][3] }; S.tab = "avisos"; S.sub = null; S.pil = []; S.pick = ""; render(); root.scrollIntoView({ block: "start" }) }
-  function avAcao(c, s0) {
+  async function avAcao(c, s0) {
     const i = s0.indexOf(":"), k = s0.slice(0, i), id = s0.slice(i + 1), p = (c.pen || []).find(x => x.id === id), v = (c.av || []).find(x => x.id === id), edita = o => { S.av = o; render(); root.scrollIntoView({ block: "start" }) };
     if ((k === "edp" || k === "pub") && p) return edita({ id, k: "pun", t: p.t, p: p.p || null, q: p.q || "", w: p.m || p.why || "", adv: p.adv ? 1 : 0, pub: k === "pub" ? 1 : p.pub ? 1 : 0 }); if (k === "ed" && v) return edita({ id, k: v.k, t0: v.t, x: v.x, q: v.q || "", d: v.d, h: v.h, fix: v.fix });
-    if (k === "off" && p) { if (p.off) delete p.off; else { if (!confirm(`Anular a ${penNm(p).toLowerCase()} de ${tn(c, p.t)}? ${p.adv ? "O" : `Os ${nf(p.p)} pontos voltam, e o`} comunicado continua, marcado como anulado.`)) return; p.off = Date.now() } toast(p.off ? `${penNm(p)} anulada.` : `A ${penNm(p).toLowerCase()} voltou a valer.`) }
-    else if (k === "fix" && v) { if (v.fix) delete v.fix; else v.fix = 1 } else if (k === "del") { if (!confirm(p ? p.adv ? "Apagar esta advertência? O comunicado some." : "Apagar esta punição? Os pontos voltam e o comunicado some." : "Apagar este comunicado?")) return; if (p) c.pen = c.pen.filter(x => x !== p); else c.av = (c.av || []).filter(x => x !== v) }
+    if (k === "off" && p) { if (p.off) delete p.off; else { if (!(await PERG(`Anular a ${penNm(p).toLowerCase()} de ${tn(c, p.t)}? ${p.adv ? "O" : `Os ${nf(p.p)} pontos voltam, e o`} comunicado continua, marcado como anulado.`))) return; p.off = Date.now() } toast(p.off ? `${penNm(p)} anulada.` : `A ${penNm(p).toLowerCase()} voltou a valer.`) }
+    else if (k === "fix" && v) { if (v.fix) delete v.fix; else v.fix = 1 } else if (k === "del") { if (!(await PERG(p ? p.adv ? "Apagar esta advertência? O comunicado some." : "Apagar esta punição? Os pontos voltam e o comunicado some." : "Apagar este comunicado?"))) return; if (p) c.pen = c.pen.filter(x => x !== p); else c.av = (c.av || []).filter(x => x !== v) }
     else if (k === "esc") { const I = id.split(","); c.cfg.nx = (c.cfg.nx || []).filter(x => !I.includes(x)).concat(I).slice(-200); toast("Notícia escondida.") } else if (k === "mos") delete c.cfg.nx; else if (k === "tip") { liga(c, id, false); return }
     touch(c); render();
   }
   function liga(c, k, on) { const L = (c.cfg.na || []).filter(x => x !== k); if (!on) L.push(k); if (L.length) c.cfg.na = L; else delete c.cfg.na; touch(c); render(); toast(`${TNA[k][0]}: ${on ? "ligada" : "desligada"}.`) }
   /* mudar a pontuação: no formulário de criação ou no campeonato aberto */
   function editRules(fn, draw = true) { const n = S.view === "new", c = cur(), o = n ? S.form : c && c.cfg; if (!o) return; fn(o); if (!n) touch(c); if (draw) render() }
-  document.addEventListener("click", e => {
+  document.addEventListener("click", async e => {
     if (!root || !document.body.contains(root)) return; let b;
     root.querySelectorAll(".cpk-mn[open]").forEach(d => { if (!d.contains(e.target) || e.target.closest("[data-cpk-avx]")) d.open = false });
     if (e.target.closest("[data-cpk-dx]")) return void fechaDlg();
@@ -1769,14 +1802,17 @@
     if ((b = e.target.closest("[data-cpk-mvp]"))) { const [id, i] = b.dataset.cpkMvp.split(":"), r = S.revs.find(x => x.id === id); if (r) { const x = r.m.rows[+i], v = !x.mvp; r.m.rows.forEach(y => { if (y.lado === x.lado) y.mvp = 0 }); x.mvp = v ? 1 : 0 } return render() }
     if ((b = e.target.closest("[data-cpk-fix]"))) { const c = cur(), k = b.dataset.cpkFix; corrige(c, diferencas(c).filter(x => x.f && `${x.q}|${x.t}|${x.f}` === k)); return render() }
     if ((b = e.target.closest("[data-cpk-ped]"))) { const c = cur(), q = c.quedas.find(x => (x.ps || []).some(p => p.id === b.dataset.cpkPed)), p = q && q.ps.find(x => x.id === b.dataset.cpkPed); if (!p) return; const rows = Object.entries(p.r).map(([t, L]) => ({ nm: "", lado: L[0], t, x: [...L.slice(1, 9), L[SI.cap] == null ? null : L[1] ? Math.round(L[SI.cap] / L[1] * 1e4) / 100 : 0], pc: [], mvp: L[SI.mvp] })).sort((a, b) => a.lado - b.lado); [0, 1].forEach(l => { for (let n = rows.filter(x => x.lado === l).length; n < 4; n++) rows.push(vazia(l)) }); S.revs = S.revs.filter(r => !r.man && !r.edit); S.revs.unshift({ id: uid(), cid: c.id, mode: "ff", edit: p.id, q: q.id, in: !!p.in, pids: [], dup: -1, m: { mid: p.mid, at: p.at, s: p.s.slice(), rows, bad: {}, msgs: [] } }); S.tab = "lancar"; S.sub = null; S.pil = []; S.q = q.id; render(); root.scrollIntoView({ block: "start" }); return }
-    if ((b = e.target.closest("[data-cpk-pmd]"))) { const c = cur(), id = b.dataset.cpkPmd, q = c.quedas.find(x => (x.ps || []).some(p => p.id === id)); if (!q || !confirm(q.ps.find(p => p.id === id).in ? "Apagar os detalhes desta partida? Os pontos da tabela não mudam." : "Apagar esta partida? As kills, mortes e pontos dela saem da tabela.")) return; q.ps = q.ps.filter(p => p.id !== id); soltaPrints(c, p => p.m === id); touch(c); return render() }
+    if ((b = e.target.closest("[data-cpk-pmd]"))) { const c = cur(), id = b.dataset.cpkPmd, q = c.quedas.find(x => (x.ps || []).some(p => p.id === id)); if (!q || !(await PERG(q.ps.find(p => p.id === id).in ? "Apagar os detalhes desta partida? Os pontos da tabela não mudam." : "Apagar esta partida? As kills, mortes e pontos dela saem da tabela."))) return; q.ps = q.ps.filter(p => p.id !== id); soltaPrints(c, p => p.m === id); touch(c); return render() }
+    if ((b = e.target.closest("[data-cpk-st]"))) return passo(+b.dataset.cpkSt);
+    if ((b = e.target.closest("[data-cpk-dup]"))) { const c = S.list.find(x => x.id === b.dataset.cpkDup); if (c) duplica(c); return }
+    if ((b = e.target.closest("[data-cpk-arq]"))) { const id = b.dataset.cpkArq, c = S.list.find(x => x.id === id); if (!c) return; const v = !arquivado(c), poe = x => { S.arq[id] = [Date.now(), x ? 1 : 0]; save(); render() }; poe(v); PKU.undo(v ? "Campeonato arquivado." : "Campeonato de volta à lista.", () => poe(!v)); return }
     if ((b = e.target.closest("[data-cpk-open]"))) { openCamp(b.dataset.cpkOpen); return render() }
     if ((b = e.target.closest("[data-cpk-pre]"))) { setCfg(S.form, b.dataset.cpkPre); return render() }
     if ((b = e.target.closest("[data-cpk-dia]"))) { const d = b.dataset.cpkDia === "1"; return editRules(o => { if (o.dia === d) return; o.dia = d; if (d && /^(queda|rodada|partida)$/i.test(o.unit)) o.unit = "Dia"; else if (!d && /^dia$/i.test(o.unit)) o.unit = "Partida" }) }
     if ((b = e.target.closest("[data-cpk-bal]"))) { const k = b.dataset.cpkBal; return editRules(o => { if (k !== (o.bal ? o.bal.t : "")) setBal(o, k, S.view === "new" ? null : cur()) }) }
     if ((b = e.target.closest("[data-cpk-sg]"))) { const k = b.dataset.cpkSg; return editRules(o => { if (k) o.sg = k; else delete o.sg }) }
     if (e.target.closest("[data-cpk-radd]")) return editRules(o => o.rules.push({ id: uid(), n: "Critério", v: 1 }));
-    if ((b = e.target.closest("[data-cpk-rdel]"))) { const id = b.dataset.cpkRdel; if (S.view !== "new" && cur().quedas.some(q => Object.values(q.r).some(x => x.v && x.v[id])) && !confirm("Este critério já tem números lançados. Tirar mesmo assim?")) return; return editRules(o => { o.rules = o.rules.filter(r => r.id !== id); if (o.bal && [o.bal.a, o.bal.b].includes(id)) delete o.bal }) }
+    if ((b = e.target.closest("[data-cpk-rdel]"))) { const id = b.dataset.cpkRdel; if (S.view !== "new" && cur().quedas.some(q => Object.values(q.r).some(x => x.v && x.v[id])) && !(await PERG("Este critério já tem números lançados. Tirar mesmo assim?"))) return; return editRules(o => { o.rules = o.rules.filter(r => r.id !== id); if (o.bal && [o.bal.a, o.bal.b].includes(id)) delete o.bal }) }
     if ((b = e.target.closest("[data-cpk-padd]"))) { const k = +b.dataset.cpkPadd; return editRules(o => { if (k > 0) { if (o.pos.length < 60) o.pos.push(0) } else o.pos.pop() }) }
     if ((b = e.target.closest("[data-cpk-q]"))) { S.q = b.dataset.cpkQ; S.tab = "lancar"; S.sub = null; S.pil = []; return render() }
     if ((b = e.target.closest("[data-cpk-na]"))) { const c = cur(), q = curQ(c), t = b.dataset.cpkNa; if (q.r[t] && q.r[t].na) delete q.r[t]; else q.r[t] = { na: 1 }; touch(c); return render() }
@@ -1790,24 +1826,26 @@
     if ((b = e.target.closest("[data-cpk-mdel]"))) { const c = cur(); return void setMods(c, S.meta[c.id].mods.filter(x => x !== b.dataset.cpkMdel)) }
     if ((b = e.target.closest("[data-cpk-pread]"))) { const c = cur(), p = c.prints.find(x => x.id === b.dataset.cpkPread); if (!p) return; if (p.st === "ok" && p.q) S.tgt = p.q; return void readPrints(c.id, [p.id]) }
     if ((b = e.target.closest("[data-cpk-solto]"))) { const c = cur(), p = c.prints.find(x => x.id === b.dataset.cpkSolto); if (!p) return; const m = p.m; c.prints.forEach(x => { if (x.st === "solto" && (x === p || (m && x.m === m))) x.st = "novo" }); touch(c); render(); toast("Prints prontos. Toque em Ler prints pendentes."); return }
-    if ((b = e.target.closest("[data-cpk-pdel]"))) { const c = cur(), p = c.prints.find(x => x.id === b.dataset.cpkPdel); if (!p || !confirm("Apagar este print? Os pontos já lançados continuam.")) return; c.prints = c.prints.filter(x => x !== p); hmRemoveFile(p.url); touch(c); return render() }
+    if ((b = e.target.closest("[data-cpk-pdel]"))) { const c = cur(), p = c.prints.find(x => x.id === b.dataset.cpkPdel); if (!p || !(await PERG("Apagar este print? Os pontos já lançados continuam."))) return; c.prints = c.prints.filter(x => x !== p); hmRemoveFile(p.url); touch(c); return render() }
     if ((b = e.target.closest("[data-cpk-rok]"))) { const r = S.revs.find(x => x.id === b.dataset.cpkRok); if (r) applyRev(r); return }
     if ((b = e.target.closest("[data-cpk-rno]"))) { const r = S.revs.find(x => x.id === b.dataset.cpkRno), c = cur(); S.revs = S.revs.filter(x => x !== r); if (r && r.mode === "ff" && r.pids.length && c) { c.prints = (c.prints || []).filter(p => { if (!r.pids.includes(p.id) || p.st === "ok") return true; if (p.by === (user && user.id)) hmRemoveFile(p.url); return false }); touch(c) } return render() }
     if ((b = e.target.closest("[data-cpk-tab]"))) { S.tab = b.dataset.cpkTab; S.sub = null; S.pil = []; S.pick = ""; S.av = null; return render() }
     if ((b = e.target.closest("[data-cpk-rd]"))) { S.rd = +b.dataset.cpkRd; return render() }
     if ((b = e.target.closest("[data-cpk-e]"))) { S.form.e = b.dataset.cpkE; if (S.form.e === "🎯") S.form.fmt = "pontos"; return render() }
     if ((b = e.target.closest("[data-cpk-fmt]"))) { S.form.fmt = b.dataset.cpkFmt; return render() }
-    if ((b = e.target.closest("[data-cpk-fr]"))) { const n = b.dataset.cpkFr, L = S.form.names.split("\n").map(s => s.trim()).filter(Boolean); if (!L.some(x => x.toLowerCase() === n.toLowerCase())) L.push(n); S.form.names = L.join("\n"); b.disabled = true; const ta = $("#cpk-names"); if (ta) ta.value = S.form.names; const cn = $("#cpk-n"); if (cn) cn.textContent = L.length; return }
+    if ((b = e.target.closest("[data-cpk-fr]"))) { const n = b.dataset.cpkFr, L = S.form.names.split("\n").map(s => s.trim()).filter(Boolean); if (!L.some(x => x.toLowerCase() === n.toLowerCase())) L.push(n); S.form.names = L.join("\n"); b.disabled = true; const ta = $("#cpk-names"); if (ta) ta.value = S.form.names; const cn = $("#cpk-n"); if (cn) cn.textContent = L.length; guardaForm(); return }
     if ((b = e.target.closest("[data-cpk]"))) {
       const a = b.dataset.cpk, c = cur();
-      if (a === "new") { newForm(); render() }
+      if (a === "new") { newForm(); render(); root.scrollIntoView({ block: "start" }) }
+      else if (a === "cont") { S.view = "new"; render() } else if (a === "desc") { const f = S.form; S.form = null; clearTimeout(rasc.t); try { localStorage.removeItem(RF()) } catch (x) { } render(); PKU.undo("Rascunho descartado.", () => { S.form = f; guardaForm(); render() }) }
+      else if (a === "verarq") { S.verArq = !S.verArq; render() }
       else if (a === "home") { S.view = "home"; render() }
-      else if (a === "create") create();
+      else if (a === "create") criar();
       else if (a === "copy" && c) { const t = shareText(c); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("📋 Texto copiado!"), () => toast("Não consegui copiar.")) }
       else if (a === "share" && c) { const t = shareText(c); if (navigator.share) navigator.share({ title: c.name, text: t }).catch(() => { }); else window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener") }
-      else if (a === "ren" && c) { const n = prompt("Novo nome do campeonato:", c.name); if (n && n.trim()) { c.name = n.trim().slice(0, 60); touch(c); render() } }
-      else if (a === "del" && c) { if (!confirm(`Apagar "${c.name}"? Não dá para desfazer.`)) return; const go = () => { if (!S.meta[c.id]) S.del[c.id] = Date.now(); S.list = S.list.filter(x => x.id !== c.id); delete S.meta[c.id]; S.view = "home"; save(); render() }; if (!S.meta[c.id]) go(); else sb.from("camps").delete().eq("id", c.id).then(({ error }) => error ? toast("Não consegui apagar agora.") : go()) }
-      else if (a === "fim" && c) { if (!c.fim && !confirm(`Encerrar "${c.name}"? ${(z => z.length > 1 ? `Há empate em tudo: o título fica dividido entre ${chN({ ...c, fim: true })}.` : `O campeão será ${tn(c, z[0])}.`)(champs({ ...c, fim: true }))} Você pode reabrir depois.`)) return; c.fim = !c.fim; if (c.fim) c.fimAt = Date.now(); else delete c.fimAt; touch(c); render(); const ch = champion(c); if (ch) { confetti(); toast(`🏆 ${chT(c)}: ${chN(c)}!`) } }
+      else if (a === "ren" && c) { const n = await pkAsk("Novo nome do campeonato", c.name); if (n && n.trim()) { c.name = n.trim().slice(0, 60); touch(c); render() } }
+      else if (a === "del" && c) { if (!(await PERG(`Apagar "${c.name}"? Não dá para desfazer.`))) return; const go = () => { if (!S.meta[c.id]) S.del[c.id] = Date.now(); S.list = S.list.filter(x => x.id !== c.id); delete S.meta[c.id]; S.view = "home"; save(); render() }; if (!S.meta[c.id]) go(); else sb.from("camps").delete().eq("id", c.id).then(({ error }) => error ? toast("Não consegui apagar agora.") : go()) }
+      else if (a === "fim" && c) { if (!c.fim && !(await PERG(`Encerrar "${c.name}"? ${(z => z.length > 1 ? `Há empate em tudo: o título fica dividido entre ${chN({ ...c, fim: true })}.` : `O campeão será ${tn(c, z[0])}.`)(champs({ ...c, fim: true }))} Você pode reabrir depois.`))) return; c.fim = !c.fim; if (c.fim) c.fimAt = Date.now(); else delete c.fimAt; touch(c); render(); const ch = champion(c); if (ch) { confetti(); toast(`🏆 ${chT(c)}: ${chN(c)}!`) } }
       else if (a === "csv" && c) csv(c);
       else if ((a === "tqall" || a === "tqnone") && c) { const o = sort0(c); o.on = a === "tqall" ? c.teams.map(t => t.id) : []; sort0(c, o); render() }
       else if ((a === "tqgo" || a === "tqre") && c) { const o = sort0(c), an = a === "tqre" ? o.H[0] : null, H = an ? o.H.slice(1) : o.H, ch = h => [h.A, h.B].map(x => x.slice().sort().join()).sort().join("|"); let h = null; for (let i = 0; i < 12; i++) { h = sorteia(c, o, H); if (!h || !an || ch(h) !== ch(an)) break } if (!h) return; o.H = [h, ...H].slice(0, 30); sort0(c, o); render(); tqAnima() }
@@ -1830,18 +1868,18 @@
         (async () => { if (a === "fduas") { pkDownload(await photo(c), `${pkSafeName(c.name)}.png`); await new Promise(ok => setTimeout(ok, 900)) } pkDownload(await rodadaFoto(c, i), `${pkSafeName(`${c.name} ${qName(c, i)}`)}.png`) })()
           .then(() => toast(a === "fduas" ? "🖼️ As duas fotos foram baixadas!" : "🖼️ Foto do dia baixada!"), e => { console.error(e); toast("Não consegui criar a foto.") }).then(() => { b.disabled = false });
       }
-      else if (a === "pubon" && c) pubMuda(c, true); else if (a === "puboff" && c) { if (confirm("Desligar o link? Quem tem o endereço para de ver a tabela.")) pubMuda(c, false) }
+      else if (a === "pubon" && c) pubMuda(c, true); else if (a === "puboff" && c) { if ((await PERG("Desligar o link? Quem tem o endereço para de ver a tabela."))) pubMuda(c, false) }
       else if (a === "pubcop" && c) (navigator.clipboard ? navigator.clipboard.writeText(linkPub(c)) : Promise.reject()).then(() => toast("Link copiado!"), () => toast("Toque no endereço para copiar."))
       else if (a === "vsfoto" && c && S.sub) { const A = S.sub.a, Z = S.sub.b; b.disabled = true; vsFoto(c, A, Z).then(f => { pkDownload(f, `${pkSafeName(`${tn(c, A)} x ${tn(c, Z)}`)}.png`); toast("Foto do comparativo baixada!") }, e => { console.error(e); toast("Não consegui criar a foto.") }).then(() => { b.disabled = false }) }
-      else if (a === "fixall" && c) { const D = diferencas(c).filter(x => x.f); if (confirm(`Corrigir ${D.length} ${D.length === 1 ? "número" : "números"} da tabela com o que está nos prints?`)) { corrige(c, D); render() } }
+      else if (a === "fixall" && c) { const D = diferencas(c).filter(x => x.f); if ((await PERG(`Corrigir ${D.length} ${D.length === 1 ? "número" : "números"} da tabela com o que está nos prints?`))) { corrige(c, D); render() } }
       else if (a === "pman" && c) { S.revs = S.revs.filter(r => !r.man && !r.edit); S.revs.unshift({ id: uid(), cid: c.id, mode: "ff", man: 1, q: curQ(c) ? curQ(c).id : "new", in: false, pids: [], dup: -1, m: { mid: "", at: null, s: [null, null], rows: [0, 0, 0, 0, 1, 1, 1, 1].map(vazia), bad: {}, msgs: [] } }); render(); root.scrollIntoView({ block: "start" }) }
       else if (a === "ler" && c) readFF(c.id, (c.prints || []).filter(p => p.st === "novo" && !S.revs.some(r => r.pids && r.pids.includes(p.id))).map(p => p.id));
-      else if (a === "limpa" && c) { if (!confirm("Apagar os prints que ainda não foram lançados?")) return; const usa = p => p.st !== "novo" || S.revs.some(r => r.pids && r.pids.includes(p.id)); (c.prints || []).filter(p => !usa(p) && p.by === (user && user.id)).forEach(p => hmRemoveFile(p.url)); c.prints = (c.prints || []).filter(usa); telasDe[c.id] = []; touch(c); render() }
+      else if (a === "limpa" && c) { if (!(await PERG("Apagar os prints que ainda não foram lançados?"))) return; const usa = p => p.st !== "novo" || S.revs.some(r => r.pids && r.pids.includes(p.id)); (c.prints || []).filter(p => !usa(p) && p.by === (user && user.id)).forEach(p => hmRemoveFile(p.url)); c.prints = (c.prints || []).filter(usa); telasDe[c.id] = []; touch(c); render() }
       else if (a === "foto" && c) { b.disabled = true; photo(c).then(f => { pkDownload(f, `${pkSafeName(c.name)}.png`); toast("🖼️ Foto da tabela baixada!") }, () => toast("Não consegui criar a foto.")).then(() => { b.disabled = false }) }
       else if (a === "qadd" && c) { if (c.quedas.length >= 366) return; const hj = c.cfg.dia ? diaDe(Date.now()) : "", ja = hj && c.quedas.find(x => qDia(c, x) === hj); if (ja) { S.q = ja.id; render(); toast("A rodada de hoje já existe. Para outro dia, mude a data dela ou escolha outra rodada."); return } const q = { id: uid(), r: {}, ...(hj ? { d: hj } : {}) }; c.quedas.push(q); S.q = q.id; touch(c); render() }
       else if (a === "qna" && c) { const q = curQ(c); c.teams.forEach(t => { if (!has(ent(c, q, t.id))) q.r[t.id] = { na: 1 } }); touch(c); render() }
-      else if (a === "qdel" && c) { const q = curQ(c); if (qDone(q) && !confirm("Apagar esta rodada e os pontos dela?")) return; c.quedas = c.quedas.filter(x => x !== q); soltaPrints(c, p => p.q === q.id); S.q = ""; touch(c); render() }
-      else if (a === "leave" && c) { if (!confirm(`Sair da moderação de "${c.name}"?`)) return; sb.rpc("camp_leave", { p_id: c.id }).then(({ error }) => { if (error) { toast("Não consegui sair agora."); return } drop(c.id); S.view = "home"; render() }) }
+      else if (a === "qdel" && c) { const q = curQ(c); if (qDone(q) && !(await PERG("Apagar esta rodada e os pontos dela?"))) return; c.quedas = c.quedas.filter(x => x !== q); soltaPrints(c, p => p.q === q.id); S.q = ""; touch(c); render() }
+      else if (a === "leave" && c) { if (!(await PERG(`Sair da moderação de "${c.name}"?`))) return; sb.rpc("camp_leave", { p_id: c.id }).then(({ error }) => { if (error) { toast("Não consegui sair agora."); return } drop(c.id); S.view = "home"; render() }) }
     }
   });
   document.addEventListener("change", e => {
@@ -1891,16 +1929,16 @@
     if (D.cpkRsum) { const r = S.revs.find(x => x.id === D.cpkRsum); if (r) r.sum = t.checked; return }
     if (D.cpkRe) { const [id, i, k, rid] = D.cpkRe.split(":"), r = S.revs.find(x => x.id === id), x = r && r.rows[+i]; if (!x) return; if (k === "v") x.v[rid] = dec(t.value); else if (["pos", "n", "sa", "sb"].includes(k)) x[k] = num(t.value) || (k === "pos" ? null : num(t.value)); else x[k] = t.value; S.later = true; if (t.tagName === "SELECT") { t.blur(); render() } return }
     if (t.id === "cpk-nq") { S.form.nq = Math.max(1, Math.min(60, Math.round(+t.value) || 1)); t.value = S.form.nq; return }
-    if (!S.form) return;
+    if (!S.form) return; if (S.view === "new") guardaForm();
     if (t.id === "cpk-ida") S.form.ida = t.checked; else if (t.id === "cpk-emp") { S.form.empate = t.checked; render() } else if (t.id === "cpk-3") S.form.terceiro = t.checked; else if (t.id === "cpk-shuf") S.form.shuffle = t.checked; else if (t.id === "cpk-ng") S.form.ng = +t.value;
   });
   document.addEventListener("input", e => {
     if (!root || !document.body.contains(root)) return; const t = e.target;
     if (t.closest("[data-cpk-avform]") && S.av) { avLe(t.form); avVe(); return }
     if (t.matches("[data-cpk-sc]")) { const v = t.value.replace(/\D/g, "").slice(0, 3); if (v !== t.value) t.value = v; return }
-    if (!S.form) return;
+    if (!S.form) return; if (S.view === "new") guardaForm();
     if (t.id === "cpk-name") S.form.name = t.value; else if (t.id === "cpk-game") S.form.game = t.value;
-    else if (t.id === "cpk-names") { S.form.names = t.value; const cn = $("#cpk-n"); if (cn) cn.textContent = t.value.split(/\n|;/).map(s => s.trim()).filter(Boolean).length }
+    else if (t.id === "cpk-names") { S.form.names = t.value; const cn = $("#cpk-n"); if (cn) cn.textContent = t.value.split(/\n|;/).map(s => s.trim()).filter(Boolean).length; const r = repetidos(S.form), z = $("#cpk-rep"); if (z) { z.hidden = !r.length; z.textContent = r.length ? `Nome repetido: ${r.join(", ")}` : "" } }
   });
   document.addEventListener("submit", e => {
     const ad = e.target.closest && e.target.closest("[data-cpk-add]");

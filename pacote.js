@@ -62,20 +62,33 @@ function pkRender(arg) {
   const id = (arg || "").split("/")[0];
   if (id === "aq10") { pkOpen("testes", "aq10"); return }   // endereço antigo do teste de traços autistas
   if (id && pkTool(id)) { pkOpen(id, (arg || "").split("/").slice(1).join("/")); return }
-  pkStop();
+  pkStop(); pk.n = (pk.n || 0) + 1;
   const rec = (lsGet("pk-recent") || []).map(pkTool).filter(Boolean).slice(0, 1);
   el.innerHTML = `<div class="pkt">
     <h2 class="h">Ferramentas</h2>
     ${rec.length ? `<a class="pk-cont" href="#pacote/${rec[0].id}"><span><small>Continuar em</small><b>${esc(rec[0].n)}</b></span>${pkArt(rec[0].id)}</a>` : ""}
     <div class="pk-list">${PK_TOOLS.map(t => `<a class="pk-tool" href="#pacote/${t.id}">${pkArt(t.id)}<span><b>${esc(t.n)}</b><small>${esc(t.d)}</small></span></a>`).join("")}</div></div>`;
 }
+/* barra do topo da ferramenta: um único "voltar". Dentro de um documento, lista etc., a ferramenta chama pkNav(rótulo, função, título) */
+const pkBarHTML = t => `<a class="btn ghost sm" href="#pacote">← Ferramentas</a><b class="pk-title">${t.e} ${esc(t.n)}</b>${typeof $ === "function" && document.querySelector(".ia-fab") ? `<button class="pk-help" type="button" data-pk-help aria-label="Perguntar à IA do Enzola"><img src="hipopotamo.webp" alt="" width="34" height="34"></button>` : ""}`;
+let pkBack = null;
+function pkNav(label, fn, title) {
+  const b = $("#pk-bar"), t = pkTool(pk.cur); if (!b || !t) return; pkBack = fn || null;
+  b.innerHTML = pkBarHTML(t); if (!fn) return;
+  b.firstElementChild.outerHTML = `<button class="btn ghost sm" type="button" data-pk-back>← ${esc(label)}</button>`; if (title) b.querySelector(".pk-title").textContent = title;
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest) return;
+  if (e.target.closest("[data-pk-back]")) { const f = pkBack; if (f) f(); return }
+  if (e.target.closest("[data-pk-help]")) { const f = document.querySelector(".ia-fab"); if (f) f.click() }
+});
 async function pkOpen(id, sub) {
   const el = $("#pacote"), t = pkTool(id); if (!el || !t) return;
-  if (pk.cur && pk.cur !== id) pkStop();
+  if (pk.cur && pk.cur !== id) pkStop(); pkBack = null; const my = pk.n = (pk.n || 0) + 1;
   const a = (lsGet("pk-recent") || []).filter(x => x !== id); a.unshift(id); lsSet("pk-recent", a.slice(0, 6));
-  el.innerHTML = `<div class="pkt pk-in"><div class="pk-bar"><a class="btn ghost sm" href="#pacote">← Ferramentas</a><b class="pk-title">${t.e} ${esc(t.n)}</b></div><div id="pk-root" class="pk-root"><div class="hub-load"><span class="hub-spin"></span>Abrindo ${esc(t.n)}…</div></div></div>`;
-  try { await pkNeed(id) } catch (e) { const r = $("#pk-root"); if (r) r.innerHTML = `<p class="muted pk-err">Não consegui abrir agora. Confira a internet e tente de novo.</p>`; return }
-  const r = $("#pk-root"); if (!r || !PK[id]) return;
+  el.innerHTML = `<div class="pkt pk-in"><div class="pk-bar" id="pk-bar">${pkBarHTML(t)}</div><div id="pk-root" class="pk-root"><div class="hub-load"><span class="hub-spin"></span>Abrindo ${esc(t.n)}…</div></div></div>`;
+  try { await pkNeed("util"); await pkNeed(id) } catch (e) { const r = $("#pk-root"); if (r) r.innerHTML = `<p class="muted pk-err">Não consegui abrir agora. Confira a internet e tente de novo.</p>`; return }
+  const r = $("#pk-root"); if (!r || !PK[id] || my !== pk.n) return;
   pk.cur = id; r.innerHTML = "";
   try { PK[id].mount(r, sub || "") } catch (e) { console.error(e); r.innerHTML = `<p class="muted pk-err">Algo deu errado ao abrir esta ferramenta.</p>` }
 }
@@ -91,14 +104,24 @@ const pkKey = s => encodeURIComponent(pkSafeName(s)).replace(/%20/g, "+").replac
 const pkUnkey = s => { try { return decodeURIComponent(String(s).replace(/@/g, "%").replace(/\+/g, " ")) } catch (e) { return s } };
 const PK_QUOTA = 200 * 1048576, PK_MAXFILE = 25 * 1048576;
 /* sobe um arquivo para o Enzola Drive (pasta "folder", ex.: "Documentos/Escola"). Devolve o caminho. */
-async function pkDriveUp(blob, name, folder = "") {
+/* envio com porcentagem: o cliente do Supabase não informa o progresso, então usa a mesma rota direto */
+function pkSobe(path, blob, anda) {
+  return new Promise(async res => {
+    let tk = ""; try { tk = (await sb.auth.getSession()).data.session.access_token } catch (e) { } const base = sb.storage && sb.storage.url, key = sb.supabaseKey;
+    if (!tk || !base || !key) return res(await sb.storage.from("drive").upload(path, blob, { contentType: blob.type || "application/octet-stream", upsert: false, cacheControl: "3600" }));
+    const x = new XMLHttpRequest(); x.open("POST", `${base}/object/drive/${path.split("/").map(encodeURIComponent).join("/")}`); x.setRequestHeader("authorization", "Bearer " + tk); x.setRequestHeader("apikey", key); x.setRequestHeader("content-type", blob.type || "application/octet-stream"); x.setRequestHeader("cache-control", "max-age=3600"); x.setRequestHeader("x-upsert", "false");
+    x.upload.onprogress = e => e.lengthComputable && anda(e.loaded / e.total); x.onerror = () => res({ error: { message: "Sem internet." } });
+    x.onload = () => { if (x.status < 300) return res({ error: null }); let m = "erro " + x.status; try { const j = JSON.parse(x.responseText); m = j.message || j.error || m } catch (e) { } res({ error: { message: m, statusCode: String(x.status) } }) }; x.send(blob);
+  });
+}
+async function pkDriveUp(blob, name, folder = "", anda) {
   if (!user || !sb) throw new Error("Entre na sua conta para usar o Drive.");
   if (blob.size > PK_MAXFILE) throw new Error(`O arquivo passa de ${pkSize(PK_MAXFILE)} (limite por arquivo).`);
   const base = `${user.id}${folder ? "/" + folder.split("/").filter(Boolean).map(pkKey).join("/") : ""}`;
   const nm = pkSafeName(name), dot = nm.lastIndexOf("."), stem = dot > 0 ? nm.slice(0, dot) : nm, ext = dot > 0 ? nm.slice(dot) : "";
   for (let i = 0; i < 30; i++) {
     const n2 = i ? `${stem} (${i})${ext}` : nm, path = `${base}/${pkKey(n2)}`;
-    const r = await sb.storage.from("drive").upload(path, blob, { contentType: blob.type || "application/octet-stream", upsert: false, cacheControl: "3600" });
+    const r = anda ? await pkSobe(path, blob, anda) : await sb.storage.from("drive").upload(path, blob, { contentType: blob.type || "application/octet-stream", upsert: false, cacheControl: "3600" });
     if (!r.error) return path;
     if (!/exist|duplicate|409/i.test(r.error.message || r.error.statusCode || "")) throw new Error(/bucket|not found/i.test(r.error.message) ? "O Drive ainda não está pronto no servidor." : "Não deu para enviar: " + r.error.message);
   }

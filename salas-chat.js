@@ -341,7 +341,7 @@ async function slCvAbre(c) {
   modalShell(`<div class="ghead">${gPic(g, "lg")}<div><h2>${esc(g.name)}</h2><p class="sub">${g.n} membro${g.n === 1 ? "" : "s"}</p></div></div><p>Você recebeu um convite para entrar neste grupo.</p><div class="acts"><button class="btn ghost" data-close>Agora não</button><button class="btn" data-cv="${c}">Entrar no grupo</button></div>`);
 }
 document.addEventListener("click", async e => {
-  const b = e.target.closest("[data-cv]"); if (!b || b.disabled) return; b.disabled = true;
+  const b = e.target.closest("[data-cv]"); if (!b || b.disabled || !/^[a-f0-9]{16}$/.test(b.dataset.cv)) return; b.disabled = true;
   const { data, error } = await sb.rpc("convite_entrar", { p_code: b.dataset.cv });
   if (error) { b.disabled = false; if (/grupo_sem_convidados/.test(error.message || "")) { cvPede("Este grupo só aceita quem tem conta."); return } toast(/invalido/.test(error.message || "") ? "Este convite não vale mais." : "Não foi possível entrar no grupo."); return }
   closeModal(); await loadFriends(); sl.home = false; slGoGroup(data); if (tab === "salas" && sl.open) slOpen(); else location.hash = "#salas"; toast("Você entrou no grupo!");

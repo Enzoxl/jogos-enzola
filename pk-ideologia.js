@@ -147,21 +147,26 @@
     return `<div class="io-bar"><div class="io-bh"><span>${a.e} ${a.n}</span><b>${v === 0 ? "Centro" : Math.abs(v) < 20 ? "Levemente " + (v < 0 ? a.neg : a.pos).toLowerCase() : (v < 0 ? a.neg : a.pos)} <small>${Math.abs(v)}%</small></b></div>
       <div class="io-bt"><i style="left:${p}%"></i></div><div class="io-bl"><small>${a.neg}</small><small>${a.pos}</small></div></div>`;
   }
+  /* comparação: diferença média nos cinco eixos */
+  function cmpHTML(sc) {
+    const o = st.cmp, K = ["eco", "soc", "aut", "nac", "amb"], v = k => Math.max(-100, Math.min(100, +o.sc[k] || 0)), pr = Math.round(100 - K.reduce((a, k) => a + Math.abs(sc[k] - v(k)), 0) / K.length / 2);
+    return `<div class="io-card"><h3>Você e ${esc(o.n)}</h3><p>Vocês pensam parecido em <b>${pr}%</b>.</p>${K.map(k => `<div class="io-bar"><div class="io-bh"><span>${AX[k].n}</span></div><div class="io-bt"><i style="left:${50 + sc[k] / 2}%"></i><i class="o" style="left:${50 + v(k) / 2}%"></i></div><div class="io-bl"><small>${AX[k].neg}</small><small>${AX[k].pos}</small></div></div>`).join("")}<p class="muted pl-leg"><b class="eu"></b> você <b class="o"></b> ${esc(o.n)}</p></div>`;
+  }
   function result(root, back) {
-    const sc = scores(st.ans), near = nearest(sc), top = near[0], tm = temas(st.ans), gov = governo(sc), est = estilo(sc), answered = st.ans.filter(a => a != null && OPT[a][1] !== 0).length;
-    try { localStorage.setItem(KEY, JSON.stringify({ sc, id: top.id, at: Date.now() })); const L = JSON.parse(localStorage.getItem("ts-last") || "{}"); L.ideologia = top.n; localStorage.setItem("ts-last", JSON.stringify(L)) } catch (e) { }
+    const sc = st.sc || scores(st.ans), near = nearest(sc), top = near[0], tm = temas(st.ans), gov = governo(sc), est = estilo(sc), answered = st.sc ? 99 : st.ans.filter(a => a != null && OPT[a][1] !== 0).length;
+    if (!st.sc) try { localStorage.setItem(KEY, JSON.stringify({ sc, id: top.id, at: Date.now(), ans: st.ans })); const L = JSON.parse(localStorage.getItem("ts-last") || "{}"); L.ideologia = top.n; localStorage.setItem("ts-last", JSON.stringify(L)) } catch (e) { }
     root.innerHTML = `${back}<div class="io">
       <div class="io-top"><small>Seu resultado</small><div class="io-ic">${top.e}</div><h2>${esc(top.n)}</h2><p>${esc(top.d)}</p><span class="io-af">Afinidade de ${top.af}%</span>
         <div class="io-also">Também próximo de: ${near.slice(1, 3).map(i => `<span>${i.e} ${esc(i.n)} <i>${i.af}%</i></span>`).join("")}</div></div>
       <div class="io-two">${compass(sc, "aut", "Economia × Poder")}${compass(sc, "soc", "Economia × Costumes")}</div>
       <div class="io-card"><h3>📊 Seus eixos</h3>${["eco", "soc", "aut", "nac", "amb"].map(k => bar(k, sc[k])).join("")}</div>
       <div class="io-card"><h3>🏛️ Como seria o seu governo</h3><ul class="io-gov">${gov.map(g => `<li>${g}</li>`).join("")}</ul></div>
-      <div class="io-card"><h3>🗂️ Sua posição em cada tema</h3><div class="io-tms">${tm.map(t => `<div class="io-tm"><span>${t.e}</span><div><b>${esc(t.n)}</b><small>${esc(t.lab)}</small></div><i class="io-mini"><b style="left:${50 + t.v * 25}%"></b></i></div>`).join("")}</div></div>
+      <div class="io-card"><h3>🗂️ Sua posição em cada tema</h3>${st.sc ? `<p class="muted">Este resultado é antigo e não guardou as respostas. Refaça o teste para ver os temas.</p>` : ""}<div class="io-tms">${tm.map(t => `<div class="io-tm"><span>${t.e}</span><div><b>${esc(t.n)}</b><small>${esc(t.lab)}</small></div><i class="io-mini"><b style="left:${50 + t.v * 25}%"></b></i></div>`).join("")}</div></div>
       <div class="io-card"><h3>🧠 Seu estilo de pensamento</h3><div class="io-st">${est.map(([n, d]) => `<div><b>${n}</b><p>${d}</p></div>`).join("")}</div>${bar("mud", sc.mud)}${bar("prg", sc.prg)}</div>
       <div class="io-card"><h3>${top.e} Sobre ${esc(top.n)}</h3><div class="io-pc"><div class="pro"><b>👍 O que seus defensores dizem</b><p>${esc(top.pro)}</p></div><div class="con"><b>👎 O que seus críticos dizem</b><p>${esc(top.con)}</p></div></div><p class="muted">📚 Referências: ${esc(top.ref)}</p></div>
       <details class="io-card"><summary><h3 style="display:inline">🔎 Ver todas as ideologias</h3></summary><div class="io-all">${near.map(i => `<div><span>${i.e}</span><b>${esc(i.n)}</b><i class="io-afb"><b style="width:${i.af}%"></b></i><small>${i.af}%</small></div>`).join("")}</div></details>
       <p class="muted io-note">Este teste simplifica muito: ideias reais têm várias nuances e ninguém cabe numa caixinha só. Não é recomendação de voto e não fala de partidos. ${answered < 30 ? "⚠️ Você respondeu “neutro” em muitas perguntas, então o resultado ficou menos preciso. " : ""}🔒 Suas respostas ficam só no seu aparelho.</p>
-      <div class="ts-acts"><button class="btn" data-io="share">📋 Copiar resultado</button><button class="btn ghost" data-io="again">Refazer o teste</button></div></div>`;
+      ${st.cmp && st.cmp.sc ? cmpHTML(sc) : ""}<p class="muted io-note">Ao comparar ou postar, quem receber vê o seu resultado.</p><div class="ts-acts"><button class="btn" data-io="img">Postar ou enviar</button><button class="btn ghost" data-io="cmp">Comparar com amigos</button><button class="btn ghost" data-io="share">Copiar</button><button class="btn ghost" data-io="again">Refazer o teste</button></div></div>`;
   }
   function render(root, back) {
     if (st.step < 0) {
@@ -185,20 +190,22 @@
   window.IDEO = {
     Q, AX,
     meta: { id: "ideologia", e: "🧭", n: "Teste político completo", d: `${Q.length} perguntas: bússola política, 5 eixos, ideologia mais próxima, seu governo ideal, 11 temas e estilo de pensamento.` },
-    reset() { st = { step: -1, ans: [] } },
+    reset(c) { st = { step: -1, ans: [], cmp: c && c.sc ? c : null } },
     render,
     click(e, root, back) {
       let b;
       if ((b = e.target.closest("[data-io-a]"))) { st.ans[st.step] = +b.dataset.ioA; st.step++; render(root, back); window.scrollTo({ top: 0 }); return true }
       if ((b = e.target.closest("[data-io]"))) {
         const a = b.dataset.io;
-        if (a === "start") st = { step: 0, ans: [] };
+        if (a === "start") st = { step: 0, ans: [], cmp: st.cmp };
+        else if (a === "img") { const sc = st.sc || scores(st.ans), t = nearest(sc)[0]; b.disabled = true; TST.imagem({ top: "Teste político completo", tit: t.n, emo: t.e, bars: ["eco", "soc", "aut", "nac", "amb"].map(k => [AX[k].neg, sc[k], AX[k].pos]), cor: "#334155" }).then(x => PKU.saida(x, "teste-politico.png", "Seu resultado"), () => toast("Não deu para gerar a imagem.")).then(() => { b.disabled = false }); return true }
+        else if (a === "cmp") { TST.convida("ideologia", "Teste político completo", { n: String(TST.eu()).slice(0, 24), sc: st.sc || scores(st.ans) }); return true }
         else if (a === "prev") st.step = Math.max(0, st.step - 1);
         else if (a === "skip") { st.ans[st.step] = 2; st.step++ }
-        else if (a === "again") st = { step: -1, ans: [] };
-        else if (a === "last") { try { const L = JSON.parse(localStorage.getItem(KEY)); const ans = Q.map(([, ax, dir]) => { const v = (L.sc[ax] || 0) / 50 * dir; return v >= 1.5 ? 0 : v >= .5 ? 1 : v <= -1.5 ? 4 : v <= -.5 ? 3 : 2 }); st = { step: Q.length, ans } } catch (x) { return true } }
+        else if (a === "again") st = { step: -1, ans: [], cmp: st.cmp };
+        else if (a === "last") { try { const L = JSON.parse(localStorage.getItem(KEY)); st = Array.isArray(L.ans) && L.ans.length ? { step: Q.length, ans: L.ans, cmp: st.cmp } : { step: Q.length, ans: [], sc: L.sc, cmp: st.cmp } } catch (x) { return true } }
         else if (a === "share") {
-          const sc = scores(st.ans), top = nearest(sc)[0], f = (k) => { const v = sc[k]; return `${AX[k].e} ${AX[k].n}: ${v === 0 ? "centro" : (v < 0 ? AX[k].neg : AX[k].pos) + " " + Math.abs(v) + "%"}` };
+          const sc = st.sc || scores(st.ans), top = nearest(sc)[0], f = (k) => { const v = sc[k]; return `${AX[k].e} ${AX[k].n}: ${v === 0 ? "centro" : (v < 0 ? AX[k].neg : AX[k].pos) + " " + Math.abs(v) + "%"}` };
           const txt = `🧭 Teste político completo · Jogos Enzola\nMinha ideologia mais próxima: ${top.e} ${top.n} (${top.af}%)\n${["eco", "soc", "aut", "nac", "amb"].map(f).join("\n")}\nFaça o seu: https://jogos-enzola.vercel.app/#pacote/testes/ideologia`;
           (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Resultado copiado!"), () => toast("Não consegui copiar."));
           return true;

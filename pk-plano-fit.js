@@ -158,11 +158,11 @@
     if (q("[data-px-dttpl]")) { applyDtTpl(c, b.dataset.pxDttpl); toast("Cardápio criado! 🥗"); return done() }
     if (q("[data-px-extra]")) { extraF = b.dataset.pxExtra; c.render(); return true }
     if (q("[data-px-set]")) { const T = tr(c), k = c.dkey(), [id, i] = b.dataset.pxSet.split("|"), L = T.log[k] = T.log[k] || { sets: {}, kg: {} }; L.sets = L.sets || {}; if (extraF) L.f = extraF; L.sets[id] = (L.sets[id] || 0) > +i ? +i : +i + 1; return done() }
-    if (q("[data-px-fdel]")) { if (!confirm("Apagar esta ficha?")) return true; const T = tr(c); T.fichas = T.fichas.filter(f => f.id !== b.dataset.pxFdel); Object.keys(T.sem).forEach(d => { if (T.sem[d] === b.dataset.pxFdel) delete T.sem[d] }); return done() }
+    if (q("[data-px-fdel]")) { const i = b.dataset.pxFdel; c.desfaz("Ficha apagada.", () => { const T = tr(c); T.fichas = T.fichas.filter(f => f.id !== i); Object.keys(T.sem).forEach(d => { if (T.sem[d] === i) delete T.sem[d] }) }); return true }
     if (q("[data-px-edel]")) { const [fid, id] = b.dataset.pxEdel.split("|"), f = tr(c).fichas.find(x => x.id === fid); f.ex = f.ex.filter(x => x.id !== id); return done() }
     if (q("[data-px-ate]")) { const X = dt(c), k = c.dkey(), L = X.ml[k] = X.ml[k] || [], id = b.dataset.pxAte; if (L.includes(id)) X.ml[k] = L.filter(x => x !== id); else { L.push(id); if (X.meals.every(m => X.ml[k].includes(m.id))) { c.confetti(); toast("Todas as refeições do dia! 🥗") } } return done() }
     if (q("[data-px-cup]")) { const X = dt(c), k = c.dkey(), i = +b.dataset.pxCup, cur = Math.round((X.al[k] || 0) / X.copo); X.al[k] = (i < cur ? i : i + 1) * X.copo; return done() }
-    if (q("[data-px-mdel]")) { const X = dt(c); X.meals = X.meals.filter(m => m.id !== b.dataset.pxMdel); return done() }
+    if (q("[data-px-mdel]")) { const i = b.dataset.pxMdel; c.desfaz("Refeição apagada.", () => { const X = dt(c); X.meals = X.meals.filter(m => m.id !== i) }); return true }
     if (q("[data-px-didel]")) { const X = dt(c), k = c.dkey(); (X.diario[k] || []).splice(+b.dataset.pxDidel, 1); return done() }
     if (q("[data-px-cpok]")) { const x = dt(c).compras.find(i => i.id === b.dataset.pxCpok); x.ok = !x.ok; return done() }
     if (q("[data-px-cpdel]")) { const X = dt(c); X.compras = X.compras.filter(i => i.id !== b.dataset.pxCpdel); return done() }
@@ -191,9 +191,9 @@
     else if (t.matches("[data-px-kg]")) { const k = c.dkey(), L = T.log[k] = T.log[k] || { sets: {}, kg: {} }; L.kg = L.kg || {}; L.kg[t.dataset.pxKg] = t.value.slice(0, 6); c.save(); return true }
     else if (t.matches("[data-px-ff]")) { const [f, id] = t.dataset.pxFf.split("|"), F = T.fichas.find(x => x.id === id); if (F) F[f] = t.value; c.save(); return true }
     else if (t.matches("[data-px-ef]")) { const [f, fid, id] = t.dataset.pxEf.split("|"), x = (T.fichas.find(y => y.id === fid) || { ex: [] }).ex.find(y => y.id === id); if (x) x[f] = f === "s" ? Math.max(1, Math.min(12, +t.value || 1)) : t.value; c.save(); return true }
-    else if (t.matches("[data-px-addex]")) { const f = T.fichas.find(x => x.id === t.dataset.pxAddex), v = t.value; if (!v) return true; if (v === "custom") { const n = (prompt("Nome do exercício:") || "").trim().slice(0, 60); if (n) f.ex.push({ id: c.uid(), e: "💪", n, s: 3, r: "12" }) } else { const [g, i] = v.split("|"), x = LIB[g][+i]; f.ex.push({ id: c.uid(), e: x[0], n: x[1], s: x[2], r: x[3], g }) } }
-    else if (t.matches("[data-px-trtplsel]")) { if (!t.value || !confirm("Trocar suas fichas por este modelo? O histórico continua.")) return true; applyTrTpl(c, t.value) }
-    else if (t.matches("[data-px-dttplsel]")) { if (!t.value || !confirm("Trocar seu cardápio por este modelo?")) return true; applyDtTpl(c, t.value) }
+    else if (t.matches("[data-px-addex]")) { const f = T.fichas.find(x => x.id === t.dataset.pxAddex), v = t.value; if (!v) return true; if (v === "custom") { t.value = ""; pkAsk("Nome do exercício", "", "Adicionar").then(n => { if (n) { const F = tr(c).fichas.find(x => x.id === f.id); F.ex.push({ id: c.uid(), e: "💪", n: n.slice(0, 60), s: 3, r: "12" }); c.save(); c.render() } }); return true } else { const [g, i] = v.split("|"), x = LIB[g][+i]; f.ex.push({ id: c.uid(), e: x[0], n: x[1], s: x[2], r: x[3], g }) } }
+    else if (t.matches("[data-px-trtplsel]")) { if (t.value) { const v = t.value; c.desfaz("Fichas trocadas. O histórico continua.", () => applyTrTpl(c, v)) } return true }
+    else if (t.matches("[data-px-dttplsel]")) { if (t.value) { const v = t.value; c.desfaz("Cardápio trocado.", () => applyDtTpl(c, v)) } return true }
     else if (t.matches("[data-px-mf]")) { const [f, id] = t.dataset.pxMf.split("|"), m = X.meals.find(x => x.id === id); if (m) m[f] = t.value; c.save(); return true }
     else if (t.matches("[data-px-ameta]")) X.agua = Math.max(1000, Math.min(4000, +t.value || 2000));
     else if (t.matches("[data-px-kcal]")) X.kcal = t.checked;

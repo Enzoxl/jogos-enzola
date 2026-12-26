@@ -16,10 +16,10 @@
     s.onload = () => EST[lv] ? res(EST[lv]) : rej(new Error("vazio")); s.onerror = () => { delete loading[lv]; rej(new Error("load")) }; document.head.appendChild(s);
   }));
   const pKey = () => "est:" + (user ? user.id : "x");
-  const prog = () => lsGet(pKey()) || { done: {}, quiz: {} };
+  const prog = () => Object.assign({ done: {}, quiz: {}, err: {}, last: null }, lsGet(pKey()) || {});
   const save = p => { lsSet(pKey(), p); if (profile) { profile.settings = { ...(profile.settings || {}), est: p }; clearTimeout(save.t); save.t = setTimeout(() => { try { saveProfile({ settings: profile.settings }) } catch (e) { } }, 1200) } };
   // junta o que está no aparelho com o que está na conta (vale em qualquer aparelho)
-  function progSync() { const a = prog(), b = (profile && profile.settings && profile.settings.est) || {}; const m = { done: { ...(b.done || {}), ...(a.done || {}) }, quiz: { ...(b.quiz || {}), ...(a.quiz || {}) } }; lsSet(pKey(), m); return m }
+  function progSync() { const a = prog(), b = (profile && profile.settings && profile.settings.est) || {}; const m = { done: { ...(b.done || {}), ...(a.done || {}) }, quiz: { ...(b.quiz || {}), ...(a.quiz || {}) }, err: (a.et || 0) >= (b.et || 0) ? a.err || {} : b.err || {}, et: Math.max(a.et || 0, b.et || 0), last: (a.last || b.last) && ((a.last || {}).at || 0) >= ((b.last || {}).at || 0) ? a.last : b.last || null }; lsSet(pKey(), m); return m }
   let root = null, st = { path: [], quiz: null };
 
   const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*([^*\s][^*]*?)\*/g, "<i>$1</i>").replace(/\^(\d+)/g, "<sup>$1</sup>");
@@ -46,13 +46,16 @@
   const go = p => { location.hash = "pacote/estudo" + (p ? "/" + p : "") };
   const crumbs = (items) => `<nav class="es-crumbs">${items.map(([h, t], i) => i < items.length - 1 ? `<a href="#pacote/estudo${h ? "/" + h : ""}">${esc(t)}</a><span>›</span>` : `<b>${esc(t)}</b>`).join("")}</nav>`;
 
+  const nErr = p => Object.values(p.err || {}).reduce((a, x) => a + x.length, 0);
+  function anotaErro(k, i, certo) { const p = prog(), L = new Set((p.err || {})[k] || []); if (certo) L.delete(i); else L.add(i); p.err = { ...(p.err || {}) }; if (L.size) p.err[k] = [...L]; else delete p.err[k]; p.et = Date.now(); save(p) }
   function viewLevels() {
     const p = prog();
     root.innerHTML = `<div class="es">
-      <header class="es-hero"><img src="hipopotamo.webp" alt="" width="84" height="84"><div><h2>Matérias pra Estudo</h2><p class="muted">Escolha o seu nível. Cada aula tem explicação, exemplos, resumo e um quiz que dá Enzola Coins 🪙.</p></div></header>
+      <div class="es-search"><span class="inp">${ic("search")}<input type="search" id="es-q" placeholder="Procurar uma aula" autocomplete="off" aria-label="Procurar uma aula"></span><div id="es-res"></div></div>
+      ${p.last ? `<a class="es-cont" href="#pacote/estudo/${esc(p.last.k)}"><span><small>Continuar de onde parei</small><b>${esc(p.last.t)}</b><small>${esc(p.last.s)}</small></span><i>→</i></a>` : ""}
+      ${nErr(p) ? `<button class="es-cont er" data-es-x="erros"><span><small>Revisão</small><b>${nErr(p)} ${nErr(p) === 1 ? "pergunta que você errou" : "perguntas que você errou"}</b></span><i>→</i></button>` : ""}
       <div class="es-levels">${LEVELS.map(l => { const n = Object.keys(p.done).filter(k => k.startsWith(l.id + "/")).length; return `<a class="es-lv" href="#pacote/estudo/${l.id}" style="--c1:${l.c1};--c2:${l.c2}"><span class="es-lv-e">${l.e}</span><b>${l.n}</b><small>${l.s}</small>${n ? `<i>${n} aula${n > 1 ? "s" : ""} lida${n > 1 ? "s" : ""}</i>` : ""}</a>` }).join("")}</div>
       ${typeof hmAdm !== "undefined" && hmAdm ? `<div id="es-adm"></div>` : ""}
-      <div class="es-search"><span class="inp">${ic("search")}<input type="search" id="es-q" placeholder="Procurar uma aula (ex.: frações, Revolução Francesa)" autocomplete="off"></span><div id="es-res"></div></div>
     </div>`;
   }
   async function admReqs() {
@@ -83,7 +86,7 @@
     const L = LEVELS.find(l => l.id === lv), S = D.subjects[sk]; if (!S) return go(lv);
     const p = prog();
     root.innerHTML = `<div class="es">${crumbs([["", "Matérias"], [lv, L.n], [`${lv}/${sk}`, S.n]])}
-      <h2 class="es-h">${S.e} ${esc(S.n)}</h2>
+      <h2 class="es-h">${S.e} ${esc(S.n)}</h2><div class="es-tr"><button class="btn sm" data-es-x="sim">Simulado</button><button class="btn ghost sm" data-es-x="cards">Flashcards</button></div>
       ${sk === "ing" ? `<a class="es-link" href="#minigames/lingo">🦛 Quer praticar? Abra o <b>Enzolingo</b> e treine com lições de 2 minutos.</a>` : ""}
       <ol class="es-list">${S.aulas.map((a, i) => { const k = `${lv}/${sk}/${a.id}`, d = p.done[k], q = p.quiz[k]; return `<li><a href="#pacote/estudo/${k}" class="es-li${d ? " done" : ""}"><span class="es-num">${d ? "✓" : i + 1}</span><span class="es-lt"><b>${esc(a.t)}</b><small>${esc(a.d)}</small></span>${q != null ? `<span class="es-sc">${q}/${a.quiz.length}</span>` : ""}</a></li>` }).join("")}</ol></div>`;
   }
@@ -98,12 +101,34 @@
         <div class="es-intro"><img src="hipopotamo.webp" alt="" width="56" height="56"><p>${inl(A.intro)}</p></div>
         <div class="es-body">${md(A.body)}</div>
         <div class="es-sum"><b>📌 Resumo</b><ul>${A.resumo.map(r => `<li>${inl(r)}</li>`).join("")}</ul></div>
-        <section class="es-quiz" id="es-quiz">${quizHTML()}</section>
-        <p class="es-warn muted">Achou algum erro? Use o botão de pedir aula e conte para a gente.</p>
+        <p class="es-lida" id="es-lida" role="status">${prog().done[k] ? "✓ Aula lida" : ""}</p><section class="es-quiz" id="es-quiz">${quizHTML()}</section>
+        <p class="es-warn muted">Achou algum erro nesta aula? Conte para a gente em <a href="#pacote/estudo/${lv}">Pedir aula</a>.</p>
       </article>
       <nav class="es-nav">${prev ? `<a class="btn ghost sm" href="#pacote/estudo/${lv}/${sk}/${prev.id}">← ${esc(prev.t)}</a>` : "<span></span>"}${next ? `<a class="btn sm" href="#pacote/estudo/${lv}/${sk}/${next.id}">${esc(next.t)} →</a>` : `<a class="btn sm" href="#pacote/estudo/${lv}/${sk}">Ver todas as aulas</a>`}</nav></div>`;
-    const p = prog(); if (!p.done[k]) { p.done[k] = Date.now(); save(p); if (typeof lgStreakTick === "function") lgStreakTick() }
-    window.scrollTo({ top: 0 });
+    const p = prog(); p.last = { k, t: A.t, s: `${L.n} · ${S.n}`, at: Date.now() }; save(p); window.scrollTo({ top: 0 });
+    /* só conta como lida quando a pessoa chega ao resumo, depois de um tempo mínimo de leitura */
+    st.ob && st.ob.disconnect(); clearTimeout(st.tl); if (!p.done[k]) { const t0 = Date.now(), min = Math.min(45e3, Math.max(8e3, (A.body.length + A.intro.length) * 12)); st.ob = new IntersectionObserver(E => { if (!E.some(e => e.isIntersecting)) return clearTimeout(st.tl); clearTimeout(st.tl); st.tl = setTimeout(() => lida(k), Math.max(0, min - (Date.now() - t0))) }); const r = root.querySelector(".es-sum"); if (r) st.ob.observe(r) }
+  }
+  function lida(k) { if (st.ob) { st.ob.disconnect(); st.ob = null } const p = prog(); if (p.done[k]) return; p.done[k] = Date.now(); save(p); if (typeof lgStreakTick === "function") lgStreakTick(); const e = $("#es-lida"); if (e && st.quiz && st.quiz.k === k) e.textContent = "✓ Aula lida"; gradCheck(k.split("/")[0]) }
+
+  /* ---------- treino: simulado, flashcards e revisão dos erros ---------- */
+  const mist = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a };
+  async function perguntas(tipo, lv, sk) {
+    const out = [], poe = (l, s, a, i) => out.push({ k: `${l}/${s}/${a.id}`, i, q: a.quiz[i], t: a.t });
+    if (tipo === "erros") { const p = prog(); for (const [k, L] of Object.entries(p.err || {})) { const [l, s, id] = k.split("/"); let D; try { D = await need(l) } catch (e) { continue } const a = D.subjects[s] && D.subjects[s].aulas.find(x => x.id === id); if (a) L.forEach(i => a.quiz[i] && poe(l, s, a, i)) } }
+    else { const D = await need(lv); D.subjects[sk].aulas.forEach(a => a.quiz.forEach((_, i) => poe(lv, sk, a, i))) } return mist(out);
+  }
+  async function treino(tipo) {
+    const [lv, sk] = st.path; let L; try { L = await perguntas(tipo, lv, sk) } catch (e) { return toast("Não consegui abrir agora. Confira a internet.") } if (!L.length) return toast("Nenhuma pergunta por aqui.");
+    st.tr = { tipo, L: L.slice(0, tipo === "cards" ? 20 : tipo === "sim" ? 10 : 15), i: 0, ok: 0, r: null, v: false, er: [] }; st.tr.L.forEach(x => x.o = mist(x.q.o.map((_, j) => j)));
+    pkNav("Voltar", () => { st.tr = null; pkNav(); route(); scrollTo(0, 0) }, { sim: "Simulado", cards: "Flashcards", erros: "Revisão dos erros" }[tipo]); treinoUI(); scrollTo(0, 0);
+  }
+  function treinoUI() {
+    const T = st.tr; if (!T || !root) return; const n = T.L.length, x = T.L[T.i], barra = `<div class="aq-bar"><i style="width:${T.i / n * 100}%"></i></div>`;
+    if (!x) {
+      const pc = Math.round(T.ok / n * 100); root.innerHTML = `<div class="es es-tn"><div class="es-fim"><b>${T.tipo === "cards" ? `Você sabia ${T.ok} de ${n}` : `${T.ok} de ${n} certas`}</b><p class="muted">${pc === 100 ? "Mandou muito bem!" : T.tipo === "erros" ? "As que você acertou saíram da revisão." : T.tipo === "cards" ? "Repita os que faltaram até ficar fácil." : "As que você errou ficaram guardadas em Revisão, na página inicial."}</p><div class="es-tr"><button class="btn" data-es-x="${T.tipo}">${T.tipo === "sim" ? "Outro simulado" : "Fazer de novo"}</button></div>${T.er.length ? `<h3 class="pk-h3">Para revisar</h3><ul class="es-rv">${[...new Map(T.er.map(e => [e.k, e.t]))].map(([k, t]) => `<li><a href="#pacote/estudo/${k}">${esc(t)}</a></li>`).join("")}</ul>` : ""}</div></div>`; return }
+    if (T.tipo === "cards") root.innerHTML = `<div class="es es-tn">${barra}<small class="aq-n">${T.i + 1} de ${n} · ${esc(x.t)}</small><button class="es-fc${T.v ? " v" : ""}" data-es-vira aria-label="Virar o cartão">${T.v ? `<small>Resposta</small><b>${inl(x.q.o[x.q.a])}</b>${x.q.x ? `<p>${inl(x.q.x)}</p>` : ""}` : `<b>${inl(x.q.q)}</b><small>Toque para ver a resposta</small>`}</button>${T.v ? `<div class="es-tr"><button class="btn ghost" data-es-sab="0">Não sabia</button><button class="btn" data-es-sab="1">Sabia</button></div>` : ""}</div>`;
+    else root.innerHTML = `<div class="es es-tn">${barra}<small class="aq-n">${T.i + 1} de ${n} · ${esc(x.t)}</small><div class="es-q"><b>${inl(x.q.q)}</b><div class="es-ops">${x.o.map(j => `<button type="button" class="es-op${T.r != null ? (j === x.q.a ? " ok" : j === T.r ? " bad" : "") : ""}" data-es-tr="${j}"${T.r != null ? " disabled" : ""}>${inl(x.q.o[j])}</button>`).join("")}</div>${T.r != null ? `<p class="es-x ${T.r === x.q.a ? "ok" : "bad"}">${T.r === x.q.a ? "Isso aí!" : "Quase."} ${inl(x.q.x || "")}</p><button class="btn" data-es-prox>${T.i + 1 < n ? "Próxima" : "Ver resultado"}</button>` : ""}</div></div>`;
   }
   /* nível concluído = todas as aulas lidas e todos os quizzes respondidos → skin Enzola Formado */
   function lvStats(lv, D) { const p = prog(); let tot = 0, ok = 0; for (const [sk, S] of Object.entries(D.subjects)) for (const a of S.aulas) { tot++; const k = `${lv}/${sk}/${a.id}`; if (p.done[k] && p.quiz[k] != null) ok++ } return { tot, ok } }
@@ -126,13 +151,13 @@
     const right = Q.ans.filter((x, i) => x === A.quiz[i].a).length, all = Q.ans.length === A.quiz.length && Q.ans.every(x => x != null);
     return `<h3>🧠 Quiz rápido</h3><p class="muted">Responda para fixar. Acertando tudo você ganha Enzola Coins.</p>
       ${A.quiz.map((q, i) => { const r = Q.ans[i]; return `<div class="es-q"><b>${i + 1}. ${inl(q.q)}</b><div class="es-ops">${Q.ord[i].map(j => [q.o[j], j]).map(([o, j]) => `<button type="button" class="es-op${r != null ? (j === q.a ? " ok" : j === r ? " bad" : "") : ""}" data-es-a="${i}:${j}"${r != null ? " disabled" : ""}>${inl(o)}</button>`).join("")}</div>${r != null ? `<p class="es-x ${r === q.a ? "ok" : "bad"}">${r === q.a ? "✅ Isso aí!" : "❌ Quase."} ${inl(q.x || "")}</p>` : ""}</div>` }).join("")}
-      ${all ? `<div class="es-res"><b>Você acertou ${right} de ${A.quiz.length}.</b> ${right === A.quiz.length ? "Mandou muito! 🎉" : "Releia a parte que errou e tente de novo amanhã."}<button class="btn ghost sm" data-es-retry>Refazer</button></div>` : ""}`;
+      ${all ? `<div class="es-res"><b>Você acertou ${right} de ${A.quiz.length}.</b> ${right === A.quiz.length ? "Mandou muito! 🎉" : "Releia a parte que errou e refaça quando quiser."}<button class="btn ghost sm" data-es-retry>Refazer</button></div>` : ""}`;
   }
   function answer(i, j) {
-    const Q = st.quiz; if (!Q || Q.ans[i] != null) return; Q.ans[i] = j;
+    const Q = st.quiz; if (!Q || Q.ans[i] != null) return; Q.ans[i] = j; anotaErro(Q.k, i, j === Q.A.quiz[i].a);
     const A = Q.A, all = A.quiz.every((_, n) => Q.ans[n] != null);
     if (all && !Q.done) {
-      Q.done = true; const right = Q.ans.filter((x, n) => x === A.quiz[n].a).length, p = prog(), before = p.quiz[Q.k];
+      Q.done = true; lida(Q.k); const right = Q.ans.filter((x, n) => x === A.quiz[n].a).length, p = prog(), before = p.quiz[Q.k];
       p.quiz[Q.k] = Math.max(before || 0, right); save(p);
       // moedas: só na primeira vez que acerta tudo naquela aula
       if (right === A.quiz.length && before !== A.quiz.length && typeof lgAward === "function") { const n = 5 + 2 * A.quiz.length; lgAward(n, "estudo"); toast(`+${n} Enzola Coins 🪙 por gabaritar o quiz!`) }
@@ -166,10 +191,15 @@
     if (!lv) { viewLevels(); admReqs(); return }
     withLevel(lv, D => !sk ? viewSubjects(lv, D) : !id ? viewLessons(lv, sk, D) : viewLesson(lv, sk, id, D));
   }
-  function mount(el, sub) { root = el; progSync(); st.path = String(sub || "").split("/").filter(Boolean); route() }
+  function mount(el, sub) { root = el; st.tr = null; pkNav(); st.ob && st.ob.disconnect(); clearTimeout(st.tl); progSync(); st.path = String(sub || "").split("/").filter(Boolean); route() }
 
   document.addEventListener("click", e => {
     if (!root || !root.isConnected) return; let b;
+    if ((b = e.target.closest("[data-es-x]"))) return treino(b.dataset.esX);
+    if (e.target.closest("[data-es-vira]") && st.tr) { st.tr.v = !st.tr.v; return treinoUI() }
+    if ((b = e.target.closest("[data-es-sab]")) && st.tr) { const T = st.tr, x = T.L[T.i]; if (b.dataset.esSab === "1") T.ok++; else T.er.push(x); T.i++; T.v = false; return treinoUI() }
+    if ((b = e.target.closest("[data-es-tr]")) && st.tr && st.tr.r == null) { const T = st.tr, x = T.L[T.i]; T.r = +b.dataset.esTr; const ok = T.r === x.q.a; if (ok) T.ok++; else T.er.push(x); if (T.tipo === "erros" || !ok) anotaErro(x.k, x.i, ok); treinoUI(); const n = root.querySelector("[data-es-prox]"); if (n) n.focus({ preventScroll: true }); return }
+    if (e.target.closest("[data-es-prox]") && st.tr) { st.tr.i++; st.tr.r = null; treinoUI(); return scrollTo(0, 0) }
     if ((b = e.target.closest("[data-es-a]"))) { const [i, j] = b.dataset.esA.split(":").map(Number); answer(i, j); return }
     if ((b = e.target.closest("[data-es-rdel]"))) { sb.from("lesson_requests").delete().eq("id", b.dataset.esRdel).then(() => { const r = b.closest(".es-req"); if (r) r.remove() }); return }
     if (e.target.closest("[data-es-gradx]")) { const g = e.target.closest(".es-grad"); if (g) g.remove(); return }
@@ -178,5 +208,5 @@
   document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("[data-es-ask]"); if (!f) return; e.preventDefault(); ask(f) });
   let qt = null;
   document.addEventListener("input", e => { if (e.target.id === "es-q") { clearTimeout(qt); const v = e.target.value; qt = setTimeout(() => search(v), 200) } });
-  PK.estudo = { mount, stop() { root = null } };
+  PK.estudo = { mount, stop() { st.ob && st.ob.disconnect(); clearTimeout(st.tl); st.tr = null; root = null } };
 })();
