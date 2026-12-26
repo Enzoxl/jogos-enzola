@@ -510,7 +510,7 @@ function openGroup(gid, sec) {
   const mudo = () => { if (typeof slMudo !== "function") return ""; const m = slMudo(gid), H = [[1, "1 hora"], [8, "8 horas"], [24, "1 dia"], [-1, "Sempre"]];
     return `<h3>Silenciar</h3>${m ? `<div class="bar"><span class="grow">Silenciado ${slMudoTxt(gid)}.</span>${B("gmudo", "Ligar os avisos", ' data-h="0"')}</div>` : `<p class="muted">Sem avisos de call, de menção e sem contador deste grupo.</p><div class="bar">${H.map(([h, t]) => B("gmudo", t, ` data-h="${h}"`)).join("")}</div>`}` };
   const grupo = () => `${mudo()}${own ? `<h3>Nome</h3><div class="bar"><input type="text" class="grow" id="g-nm" maxlength="40" value="${esc(g.name)}" aria-label="Nome do grupo">${B("gren", "Salvar", "", "")}</div>
-      <h3>Foto</h3><div class="bar">${B("gpic", ic("camera") + (g.photo ? "Trocar foto" : "Colocar foto"))}${g.photo ? B("gpicx", "Remover") : ""}</div>` : `<p class="muted">Só o dono muda o nome e a foto do grupo.</p>`}
+      <h3>Foto</h3><div class="bar">${B("gpic", ic("camera") + (g.photo ? "Trocar foto" : "Colocar foto"))}${g.photo ? B("gpicx", "Remover") : ""}</div>` : `<p class="muted">Só o dono muda o nome e a foto do grupo.</p>`}${own && "ia" in g ? `<h3>IA no chat</h3><button class="g-sw" role="switch" aria-checked="${!!g.ia}" data-fr="gia" data-gid="${gid}"><span><b>Enzola responde no grupo</b><small>Quem escrever @Enzola ou @ia recebe resposta, e dá para pedir um resumo do que perdeu. As mensagens lidas vão para um serviço de IA de fora (como o Google).</small></span><i class="st-ck">${ic("check")}</i></button>` : ""}
       <h3>Sair</h3>${own ? `${ms.some(m => m.user_id !== user.id && !cvEh(pOf(m.user_id))) ? `<p class="muted">Para sair, escolha quem vai liderar no seu lugar.</p><div class="bar"><select class="grow" id="g-newowner" aria-label="Quem vai liderar o grupo"><option value="">Escolha uma pessoa…</option>${ms.filter(m => m.user_id !== user.id && !cvEh(pOf(m.user_id))).map(m => { const p = pOf(m.user_id); return `<option value="${m.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>` }).join("")}</select>${B("gownleave", "Sair do grupo")}</div>` : ""}<p class="muted">Excluir apaga o grupo e todas as mensagens para todos.</p>${B("gdel", ic("trash") + "Excluir grupo", "", "danger")}` : B("gleave", "Sair do grupo", "", "danger")}`;
   const html = `<div class="ghead">${gPic(g, "lg")}<div><h2>${esc(g.name)}</h2><p class="sub">${ms.length} membro${ms.length === 1 ? "" : "s"}</p></div></div>
   <div class="subtabs g-secs" role="tablist">${secs.map(([k, t]) => `<button role="tab" aria-selected="${k === sec}" data-fr="gsec" data-gid="${gid}" data-id="${k}">${t}</button>`).join("")}</div>
@@ -562,6 +562,10 @@ document.addEventListener("click", async e => {
   if (a === "group") return openGroup(id);
   if (a === "gsec") { openGroup(gid, id); const f = document.querySelector(`#modal [data-fr="gsec"][data-id="${id}"]`); if (f) f.focus(); return }
   if (a === "gmudo") { b.disabled = true; await slMudar(gid, +b.dataset.h); openGroup(gid); return }
+  if (a === "gia") {
+    const g = fr.groups.find(x => x.id === gid); if (!g || b.disabled) return; b.disabled = true; const on = !g.ia, { error } = await sb.from("groups").update({ ia: on }).eq("id", gid);
+    if (error) toast("Não foi possível mudar agora."); else { g.ia = on; toast(on ? `Pronto. Escreva @${slIaNm(gid)} no chat para chamar.` : "A IA não responde mais neste grupo.") } openGroup(gid, "grupo"); return
+  }
   if (a === "gconv") {
     const g = fr.groups.find(x => x.id === gid); if (!g || b.disabled) return; b.disabled = true; const on = g.guests === false, { error } = await sb.from("groups").update({ guests: on }).eq("id", gid);
     if (error) toast("Não foi possível mudar agora."); else { g.guests = on; toast(on ? "O grupo aceita convidados." : "Só entra quem tem conta.") } openGroup(gid); return

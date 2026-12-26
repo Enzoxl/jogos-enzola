@@ -201,6 +201,11 @@ function hmComFoto(blob) {
   hm.only = null; hm.composeOpen = true; if (hm.imgs.length >= hmMaxF()) { hm.imgs.forEach(x => URL.revokeObjectURL(x.url)); hm.imgs = [] } hm.imgs.push({ blob, url: URL.createObjectURL(blob) });
   if (tab === "inicio") renderHome(); else location.hash = "#inicio"; setTimeout(() => { const c = $("#hm-comp"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }) }, 500);
 }
+/* abre o Início com um texto pronto para revisar e publicar (resposta da IA) */
+function hmComTexto(t) {
+  hm.only = null; hm.composeOpen = true; if (tab === "inicio") renderHome(); else location.hash = "#inicio";
+  setTimeout(() => { const i = $("#hm-text"), c = $("#hm-comp"); if (i) { i.value = String(t).slice(0, i.maxLength > 0 ? i.maxLength : 2000); i.dispatchEvent(new Event("input", { bubbles: true })) } if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }) }, 500);
+}
 async function hmPost() {
   if (hm.busy) return; const ta = $("#hm-text"), t0 = ta ? ta.value : "", t = t0.trim(), ops = hm.enq ? [...document.querySelectorAll("#hm-cx [data-eq]")].map(i => i.value.trim()).filter(Boolean) : [];
   if (hm.enq && !t) { toast("Escreva a pergunta da enquete."); ta.focus(); return } if (hm.enq && ops.length < 2) { toast("A enquete precisa de pelo menos 2 opções."); return }

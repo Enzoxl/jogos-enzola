@@ -82,6 +82,8 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-pk-back]")) { const f = pkBack; if (f) f(); return }
   if (e.target.closest("[data-pk-help]")) { const f = document.querySelector(".ia-fab"); if (f) f.click() }
 });
+/* pedido confirmado na conversa com a IA: abre a ferramenta e entrega os dados para ela (PK.<ferramenta>.ia) */
+function pkRecado(id, d) { if (pk.cur === id && PK[id] && PK[id].ia && $("#pk-root")) return PK[id].ia(d); pk.ia = { id, d }; if (location.hash === "#pacote/" + id) pkRender(id); else location.hash = "#pacote/" + id }
 async function pkOpen(id, sub) {
   const el = $("#pacote"), t = pkTool(id); if (!el || !t) return;
   if (pk.cur && pk.cur !== id) pkStop(); pkBack = null; const my = pk.n = (pk.n || 0) + 1;
@@ -90,7 +92,7 @@ async function pkOpen(id, sub) {
   try { await pkNeed("util"); await pkNeed(id) } catch (e) { const r = $("#pk-root"); if (r) r.innerHTML = `<p class="muted pk-err">Não consegui abrir agora. Confira a internet e tente de novo.</p>`; return }
   const r = $("#pk-root"); if (!r || !PK[id] || my !== pk.n) return;
   pk.cur = id; r.innerHTML = "";
-  try { PK[id].mount(r, sub || "") } catch (e) { console.error(e); r.innerHTML = `<p class="muted pk-err">Algo deu errado ao abrir esta ferramenta.</p>` }
+  try { await PK[id].mount(r, sub || ""); if (pk.ia && pk.ia.id === id) { const d = pk.ia.d; pk.ia = null; if (PK[id].ia) await PK[id].ia(d) } } catch (e) { console.error(e); r.innerHTML = `<p class="muted pk-err">Algo deu errado ao abrir esta ferramenta.</p>` }
 }
 
 /* ---------- comuns ---------- */

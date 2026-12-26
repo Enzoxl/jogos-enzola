@@ -143,8 +143,21 @@ function slUpd(m) { if (!m) return; slFixMuda(m); for (const k in sl.msgs) { con
 function slGone(id) { for (const k in sl.fix || {}) if (sl.fix[k].some(x => x.id === id)) { sl.fix[k] = sl.fix[k].filter(x => x.id !== id); slFixPinta() } for (const k in sl.msgs) if (sl.msgs[k].some(m => m.id === id)) { sl.msgs[k] = sl.msgs[k].filter(m => m.id !== id); if (k === slCur()) slRenderMsgs(false) } delete sl.quo[id]; delete sl.rx[id] }
 
 /* ---------- mostrar ---------- */
+/* @Enzola: a IA do site responde no grupo quando o dono liga (coluna groups.ia, arquivo ia.sql) */
+const slIaOn = gid => { const g = fr.groups.find(x => x.id === gid); return !!(g && g.ia) }, slNmM = m => m && m.ia ? "Enzola" : slName(slP(m.user_id)), SL_IA_AV = `<img src="hipopotamo.webp" alt="">`;
+async function slIaResp(m) {
+  const k = slCur(); sl.iaW = { ...(sl.iaW || {}), [k]: 1 }; slCtx();
+  try { const r = await IAE.pede("grupo", { grupo: m.group_id, canal: m.channel_id || "geral", id: m.id }); if (r.msg) slPush(r.msg) } catch (e) { toast(e.message) }
+  delete sl.iaW[k]; slCtx();
+}
+function slIaResumo() {
+  const H = [["6 horas", 6], ["24 horas", 24], ["3 dias", 72]]; modalShell(`<h2>O que eu perdi?</h2><p class="muted">A IA resume este canal só para você.</p><div class="tl-mn" id="sl-iar">${H.map(([t, h]) => `<button data-h="${h}">Últimas ${t}</button>`).join("").replace("Últimas 3 dias", "Últimos 3 dias")}</div>`); const gid = sl.gid, ch = sl.ch;
+  $("#sl-iar").onclick = async e => { const b = e.target.closest("[data-h]"); if (!b) return; const x = $("#sl-iar"); x.innerHTML = `<div class="hub-load"><span class="hub-spin"></span>Lendo a conversa…</div>`; let h; try { const r = await IAE.pede("resumo", { grupo: gid, canal: ch, desde: new Date(Date.now() - b.dataset.h * 36e5).toISOString() }); h = `<div class="dc-iar">${IAE.md(r.text)}</div><p class="muted">${r.n} mensagens lidas. A IA pode errar.</p>` } catch (er) { h = `<p class="muted">${esc(er.message)}</p>` } if (x.isConnected) x.innerHTML = h };
+}
+/* se alguém do grupo já usa o nome "enzola", a IA atende por @ia */
+const slIaNm = gid => slUsers(gid).enzola === "ia" ? "Enzola" : "ia";
 const slMembers = gid => fr.members.filter(m => m.group_id === gid).map(m => slP(m.user_id)).filter(p => p && p.user_id);
-const slUsers = gid => { const o = {}; slMembers(gid).forEach(p => { if (p.username) o[p.username.toLowerCase()] = p.user_id }); return o };
+const slUsers = gid => { const o = {}; slMembers(gid).forEach(p => { if (p.username) o[p.username.toLowerCase()] = p.user_id }); if (slIaOn(gid)) { o.enzola = o.enzola || "ia"; o.ia = o.ia || "ia" } return o };
 /* texto da mensagem: endereços viram links e @usuario de quem é do grupo fica destacado. Tudo o mais é escapado */
 function slRich(t, users) {
   const at = s => esc(s).replace(/(^|[^\w.@-])@([\w.\-]+)/g, (all, a, u) => { const n = u.replace(/[.\-]+$/, ""), id = users[n.toLowerCase()]; return id ? `${a}<span class="sl-at${id === user.id ? " eu" : ""}">@${n}</span>${u.slice(n.length)}` : all });
@@ -166,7 +179,7 @@ function slCanDel(m) { return m.user_id === user.id || (sl.chatOk && (sl.glv[m.g
 function slActs(m) {
   if (sl.rxOn === m.id) return `<div class="sl-ma" role="group" aria-label="Escolher reação" data-emo>${SL_RX.map(e => `<button data-sl="mrx:${m.id}|${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</div>`;
   const b = (a, i, t, x = "") => `<button data-sl="${a}:${m.id}" title="${t}" aria-label="${t}"${x}>${i}</button>`;
-  const l = (sl.chatOk ? b("mpick", "😀", "Reagir") + b("mrep", "↩", "Responder") + (m.user_id === user.id ? b("medit", ic("pencil"), "Editar") : "") : "") + (sl.fixOk && slSouMod(m.group_id) ? b("mfix", ic("bookmark"), m.pinned_at ? "Desafixar" : "Fixar", m.pinned_at ? ' class="on"' : "") : "") + (slCanDel(m) ? sl.delOn === m.id ? b("mdel", "Apagar?", "Confirmar: apagar mensagem", ' class="sure"') : b("mdel", ic("trash"), "Apagar") : "");
+  const l = (sl.chatOk ? b("mpick", "😀", "Reagir") + b("mrep", "↩", "Responder") + (m.user_id === user.id && !m.ia ? b("medit", ic("pencil"), "Editar") : "") : "") + (sl.fixOk && slSouMod(m.group_id) ? b("mfix", ic("bookmark"), m.pinned_at ? "Desafixar" : "Fixar", m.pinned_at ? ' class="on"' : "") : "") + (slCanDel(m) ? sl.delOn === m.id ? b("mdel", "Apagar?", "Confirmar: apagar mensagem", ' class="sure"') : b("mdel", ic("trash"), "Apagar") : "");
   return l ? `<div class="sl-ma">${l}</div>` : "";
 }
 function slRenderMsgs(scroll, nova) {
@@ -177,11 +190,11 @@ function slRenderMsgs(scroll, nova) {
   if (!list.length) return vazio(`<div class="sl-empty sl-hi"><img src="hipopotamo.webp" alt=""><b>Ninguém falou ainda</b><span class="muted">Mande um oi ou um meme para começar.</span></div>`);
   const users = slUsers(sl.gid), foc = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.sl : null; let last = null, lastT = 0, day = "";
   box.innerHTML = (sl.more[k] ? `<button class="btn ghost sm sl-old" data-sl="old">${sl.lding[k] ? "Carregando…" : "Ver mensagens anteriores"}</button>` : "") + list.map(m => {
-    const t = new Date(m.created_at), p = slP(m.user_id), d = slDay(t), novoDia = d !== day, q = m.reply_to && slFind(m.reply_to), head = novoDia || !!m.reply_to || last !== m.user_id || t - lastT > 5 * 60000; last = m.user_id; lastT = +t; day = d;
-    const hh = t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), rx = sl.rx[m.id] || {}, pub = typeof hmPostMsg === "function" ? hmPostMsg(m.body) : null, txt = slRich(slBody(pub ? msgPlain(m.body) : m.body || ""), users), eu = m.user_id !== user.id && txt.includes('class="sl-at eu"') || q && q.user_id === user.id && m.user_id !== user.id;
-    return `${novoDia ? `<div class="sl-day"><span>${d}</span></div>` : ""}<div class="sl-m${head ? " head" : ""}${m.user_id === user.id ? " me" : ""}${eu ? " eu" : ""}${sl.msgOn === m.id || sl.rxOn === m.id || sl.delOn === m.id ? " on" : ""}" data-mid="${m.id}">${head ? `<span class="av sm">${avatar(p.avatar)}</span>` : `<time class="sl-hh">${hh}</time>`}<div class="sl-mb">
-      ${m.reply_to ? q ? `<button class="sl-q" data-sl="mgo:${q.id}">↩ <b>${esc(slName(slP(q.user_id)))}</b> <span data-emo>${esc(slResumo(q))}</span></button>` : `<span class="sl-q">↩ mensagem apagada</span>` : ""}
-      ${head ? `<b>${esc(slName(p))}</b> <small class="muted">${hh}</small>` : ""}${m.body ? `<p>${txt}${m.edited_at ? ` <small class="muted">(editada)</small>` : ""}</p>` : ""}${pub || ""}
+    const t = new Date(m.created_at), p = slP(m.user_id), d = slDay(t), novoDia = d !== day, q = m.reply_to && slFind(m.reply_to), quem = m.ia ? "ia" : m.user_id, head = novoDia || !!m.reply_to || last !== quem || t - lastT > 5 * 60000; last = quem; lastT = +t; day = d;
+    const hh = t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), rx = sl.rx[m.id] || {}, pub = typeof hmPostMsg === "function" ? hmPostMsg(m.body) : null, txt = slRich(slBody(pub ? msgPlain(m.body) : m.body || ""), users), eu = m.user_id !== user.id && txt.includes('class="sl-at eu"') || q && !q.ia && q.user_id === user.id && (m.ia || m.user_id !== user.id);
+    return `${novoDia ? `<div class="sl-day"><span>${d}</span></div>` : ""}<div class="sl-m${head ? " head" : ""}${m.ia ? " ia" : m.user_id === user.id ? " me" : ""}${eu ? " eu" : ""}${sl.msgOn === m.id || sl.rxOn === m.id || sl.delOn === m.id ? " on" : ""}" data-mid="${m.id}">${head ? `<span class="av sm">${m.ia ? SL_IA_AV : avatar(p.avatar)}</span>` : `<time class="sl-hh">${hh}</time>`}<div class="sl-mb">
+      ${m.reply_to ? q ? `<button class="sl-q" data-sl="mgo:${q.id}">↩ <b>${esc(slNmM(q))}</b> <span data-emo>${esc(slResumo(q))}</span></button>` : `<span class="sl-q">↩ mensagem apagada</span>` : ""}
+      ${head ? `<b>${esc(slNmM(m))}</b>${m.ia ? ` <span class="sl-iat">IA</span>` : ""} <small class="muted">${hh}</small>` : ""}${m.body ? `<p>${txt}${m.edited_at ? ` <small class="muted">(editada)</small>` : ""}</p>` : ""}${pub || ""}
       ${slImgOk(m.image) ? `<button class="sl-img" data-sl="mimg:${m.id}" aria-label="Abrir foto"><img src="${esc(m.image)}" alt="Foto enviada por ${esc(slName(p))}" loading="lazy"></button>` : ""}
       ${Object.keys(rx).length ? `<div class="sl-rxs" data-emo>${SL_RX.filter(e => rx[e]).map(e => `<button class="${rx[e].includes(user.id) ? "on" : ""}" data-sl="mrx:${m.id}|${e}" aria-pressed="${rx[e].includes(user.id)}" title="${esc(rx[e].map(u => u === user.id ? "Você" : slName(slP(u))).join(", "))}">${e} ${rx[e].length}</button>`).join("")}</div>` : ""}</div>${slActs(m)}</div>`;
   }).join("");
@@ -210,7 +223,7 @@ function slGrow() { const i = $("#sl-in"); if (!i) return; i.style.height = "aut
 function slCtx() {
   const b = $("#sl-ctx"); if (!b) return; const d = slDraft(), m = d.edit || d.reply ? slFind(d.edit || d.reply) : null;
   const pic = $("#sl-pic"); if (pic) pic.hidden = !sl.chatOk || !!d.edit;
-  b.innerHTML = (m ? `<div class="sl-cx"><span>${d.edit ? "Editando a mensagem" : `Respondendo a <b>${esc(slName(slP(m.user_id)))}</b>`}</span><small data-emo>${esc(slResumo(m))}</small><button type="button" class="iconbtn" data-sl="cxx" aria-label="Cancelar">${ic("x")}</button></div>` : "")
+  b.innerHTML = (sl.iaW && sl.iaW[slCur()] ? `<div class="sl-cx" role="status"><span>Enzola está escrevendo…</span></div>` : "") + (m ? `<div class="sl-cx"><span>${d.edit ? "Editando a mensagem" : `Respondendo a <b>${esc(slNmM(m))}</b>`}</span><small data-emo>${esc(slResumo(m))}</small><button type="button" class="iconbtn" data-sl="cxx" aria-label="Cancelar">${ic("x")}</button></div>` : "")
     + (d.img ? `<div class="sl-cx"><img src="${d.img.url}" alt="Foto escolhida"><span>Foto pronta para enviar</span><button type="button" class="iconbtn" data-sl="cximg" aria-label="Tirar a foto">${ic("x")}</button></div>` : "");
 }
 function slCxOff() { const d = slDraft(), ed = d.edit; delete d.edit; delete d.reply; if (ed) { d.t = d.antes || ""; delete d.antes; const i = $("#sl-in"); if (i) i.value = d.t; slGrow() } slCtx() }
@@ -243,7 +256,7 @@ async function slSendMsg() {
     toast(typeof isHateErr === "function" && isHateErr(err) ? HATE_MSG : typeof HM_COTA !== "undefined" && err.message === HM_COTA ? HM_COTA : d.img ? "Não foi possível enviar a foto. Tente de novo." : d.edit ? "Não foi possível editar a mensagem." : "Não foi possível enviar a mensagem."); return;
   }
   if (d.img) URL.revokeObjectURL(d.img.url);
-  if (data) slPush(data);
+  if (data) { slPush(data); const mt = /(^|[^\w.@-])@(enzola|ia)(?![\w-])/i.exec(body); if (mt && window.IAE && slUsers(gid)[mt[2].toLowerCase()] === "ia") slIaResp(data) }
 }
 async function slDelMsg(id) {
   if (sl.delOn !== id) { sl.delOn = id; slRenderMsgs(false); setTimeout(() => { if (sl.delOn === id) { sl.delOn = null; slRenderMsgs(false) } }, 4000); return }
@@ -265,10 +278,10 @@ function slRxEvt(gid, d) { if (d && /^[0-9a-f-]{36}$/i.test(d.id || "") && Objec
 function slMnClose() { const b = $("#sl-mn"); if (b) b.remove(); sl.mn = null }
 function slMnCheck() {
   const i = $("#sl-in"); if (!i) return slMnClose(); const m = /(^|\s)@([\w.\-]{0,30})$/.exec(i.value.slice(0, i.selectionStart)); if (!m) return slMnClose();
-  const q = m[2].toLowerCase(), l = slMembers(sl.gid).filter(p => p.user_id !== user.id && p.username && (p.username.toLowerCase().includes(q) || slName(p).toLowerCase().includes(q))).slice(0, 6);
+  const q = m[2].toLowerCase(), l = slMembers(sl.gid).filter(p => p.user_id !== user.id && p.username && (p.username.toLowerCase().includes(q) || slName(p).toLowerCase().includes(q))).slice(0, 6); if (slIaOn(sl.gid) && ("enzola".includes(q) || q === "i" || q === "ia")) l.unshift({ username: slIaNm(sl.gid), ia: 1 });
   slMnClose(); if (!l.length) return; sl.mn = { at: m.index + m[1].length, i: 0, l };
   const b = document.createElement("div"); b.id = "sl-mn"; b.className = "hm-mn sl-mn"; b.setAttribute("role", "listbox");
-  b.innerHTML = l.map((p, n) => `<button type="button" role="option" class="hm-mo${n ? "" : " on"}" data-mn="${n}"><span class="av xs">${avatar(p.avatar)}</span><span><b>${esc(slName(p))}</b><i>@${esc(p.username)}</i></span></button>`).join(""); $("#sl-form").append(b);
+  b.innerHTML = l.map((p, n) => `<button type="button" role="option" class="hm-mo${n ? "" : " on"}" data-mn="${n}"><span class="av xs">${p.ia ? SL_IA_AV : avatar(p.avatar)}</span><span><b>${p.ia ? "Enzola (IA do site)" : esc(slName(p))}</b><i>@${esc(p.username)}</i></span></button>`).join(""); $("#sl-form").append(b);
 }
 function slMnPick(n) { const i = $("#sl-in"), o = sl.mn; if (!i || !o) return; const u = "@" + o.l[n].username + " ", e = i.selectionStart; i.value = i.value.slice(0, o.at) + u + i.value.slice(e); slDraft().t = i.value; slMnClose(); i.focus(); i.setSelectionRange(o.at + u.length, o.at + u.length) }
 document.addEventListener("pointerdown", e => { const b = e.target.closest("[data-mn]"); if (b) { e.preventDefault(); slMnPick(+b.dataset.mn) } else if (sl.mn) slMnClose() });
@@ -301,7 +314,7 @@ document.addEventListener("click", e => {
   else if (a === "mgo") { const m = box && box.querySelector(`[data-mid="${CSS.escape(v)}"]`); if (m) { m.scrollIntoView({ block: "center" }); m.classList.remove("pisca"); void m.offsetWidth; m.classList.add("pisca") } else { const q = sl.quo[v]; if (q) slIrMsg(q); else toast("Essa mensagem é mais antiga. Suba a conversa para encontrar.") } }
   else if (a === "mfix") slFixar(v);
   else if (a === "fixver") slFixVer();
-  else if (a === "busca") slBusca();
+  else if (a === "busca") slBusca(); else if (a === "iares") slIaResumo();
   else if (a === "bir") { const m = (sl.achou || []).find(x => x.id === v); closeModal2(); if (m) slIrMsg(m) }
   else if (a === "mimg") { const m = slFind(v); if (m && slImgOk(m.image)) modal2(`<button class="iconbtn mclose" data-close2 aria-label="Fechar">${ic("x")}</button><img class="sl-zoom" src="${esc(m.image)}" alt="Foto enviada por ${esc(slName(slP(m.user_id)))}">`) }
   else if (a === "cxx") { slCxOff(); const f = $("#sl-in"); if (f) f.focus() }

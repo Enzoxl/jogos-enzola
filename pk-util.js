@@ -60,18 +60,19 @@
   }
 
   /* ---------- enviar para amigo ou grupo (o arquivo sobe para o Drive e vai um link que vale 7 dias) ---------- */
+  const enviarTexto = (titulo, t) => enviar(titulo, null, t);
   async function enviar(titulo, prepara, texto) {
     if (!user || !sb) return toast("Entre na sua conta para enviar.");
     if (typeof ehConv === "function" && ehConv()) return toast("Crie uma conta para enviar arquivos.");
     const F = (typeof frAccepted === "function" ? frAccepted() : []).map(f => pOf(other(f))), G = (typeof fr !== "undefined" && fr.groups) || [];
     if (!F.length && !G.length) return toast("Você ainda não tem amigos nem grupos para enviar.");
-    modalShell(`<h2>Enviar ${esc(titulo)}</h2><p class="muted">Quem receber abre pelo link, que vale por 7 dias.</p><div class="pk-env">${G.map(g => `<button data-env="g:${g.id}"><span class="av sm">${g.photo ? `<img src="${esc(g.photo)}" alt="">` : "👥"}</span><b>${esc(g.name)}</b><small>Grupo</small></button>`).join("")}${F.map(p => `<button data-env="p:${p.user_id}"><span class="av sm">${avatar(p.avatar)}</span><b>${esc(pName(p))}</b><small>Amigo</small></button>`).join("")}</div>`);
+    modalShell(`<h2>Enviar ${esc(titulo)}</h2>${prepara ? `<p class="muted">Quem receber abre pelo link, que vale por 7 dias.</p>` : ""}<div class="pk-env">${G.map(g => `<button data-env="g:${g.id}"><span class="av sm">${g.photo ? `<img src="${esc(g.photo)}" alt="">` : "👥"}</span><b>${esc(g.name)}</b><small>Grupo</small></button>`).join("")}${F.map(p => `<button data-env="p:${p.user_id}"><span class="av sm">${avatar(p.avatar)}</span><b>${esc(pName(p))}</b><small>Amigo</small></button>`).join("")}</div>`);
     let link = ""; const box = document.querySelector("#modal .pk-env");
     box.onclick = async e => {
       const b = e.target.closest("[data-env]"); if (!b || b.disabled) return; const s = b.querySelector("small"), [t, id] = b.dataset.env.split(":"); b.disabled = true; s.textContent = "Enviando…";
       try {
-        if (!link) link = await prepara();
-        const body = `${texto}\n${link}`.slice(0, 1000), r = await (t === "p" ? sb.from("messages").insert({ recipient: id, body }) : sb.from("group_messages").insert({ group_id: id, body })); if (r.error) throw r.error; s.textContent = "Enviado ✓";
+        if (!link && prepara) link = await prepara();
+        const body = (link ? `${texto}\n${link}` : texto).slice(0, 1000), r = await (t === "p" ? sb.from("messages").insert({ recipient: id, body }) : sb.from("group_messages").insert({ group_id: id, body })); if (r.error) throw r.error; s.textContent = "Enviado ✓";
       } catch (er) { b.disabled = false; s.textContent = "Não foi. Toque para tentar de novo" }
     };
   }
@@ -238,6 +239,6 @@
     return c;
   }
   const foto = u => new Promise((ok, no) => { const i = new Image(); if (!/^data:|^blob:/.test(u)) i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = no; i.src = u });
-  window.PKU = { qr, foto, undo, nuvem, enviar, enviarArq, linkDe, saida, desenho, canvas, pdf, pdfDeCanvas, docx, libPdf, libZip, abas, cor };
+  window.PKU = { enviarTexto, qr, foto, undo, nuvem, enviar, enviarArq, linkDe, saida, desenho, canvas, pdf, pdfDeCanvas, docx, libPdf, libZip, abas, cor };
   PK.util = { mount() { }, stop() { } };
 })();

@@ -1,6 +1,6 @@
 /* Jogos Enzola — tier lists personalizadas (qualquer tema, fotos próprias, modelos prontos com fotos da Pixabay). Tabela: custom_tiers */
 const TL_MODELOS = true;   // modelos prontos + fotos automáticas (Pixabay, guardadas no bucket "tier-fotos" via função "enzola")
-const TL_MAX_LISTS = 20, TL_MAX_ITEMS = 120;
+const TL_MAX_LISTS = 50, TL_MAX_ITEMS = 120;
 const TL_COLORS = ["#F28B82", "#F6B26B", "#F5DC78", "#A8D5A2", "#9CC0F5", "#C6A8F0", "#F0A8D0"];
 const TL_THEMES = {
   escuro: { n: "Escuro", bg: "#0f1530", zone: "#1a2142", fg: "#ffffff", pal: ["#F28B82", "#F6B26B", "#F5DC78", "#A8D5A2", "#9CC0F5"] },
@@ -111,17 +111,17 @@ function tlPlace(id, rowId, beforeId) {
   if (bi >= 0) d.items.splice(bi, 0, it); else d.items.push(it);
   tl.sel = null; tlRender(); tlSaveSoon();
 }
-async function tlCreate(title, tplId) {
+async function tlCreate(title, tplId, itens) {
   if (tl.busy) return; tl.busy = true;
   const th = TL_THEMES.escuro, tpl = TL_TPL.find(t => t.id === tplId);
-  const d = { pv: 2, cat: tpl ? TL_CAT[tpl.id] || "" : "", theme: "escuro", tpl: tpl ? tpl.id : "", qs: tpl ? TL_Q[tpl.id] : "", more: false, rows: tlRowsFor(th), items: tpl ? tpl.loc ? tpl.loc().map(([v, n]) => ({ id: tlUid(), t: "loc", v, n, row: null, f: 0 })) : tlParse(tpl.items, !tpl.np) : [] };
+  const d = { pv: 2, cat: tpl ? TL_CAT[tpl.id] || "" : "", theme: "escuro", tpl: tpl ? tpl.id : "", qs: tpl ? TL_Q[tpl.id] : "", more: false, rows: tlRowsFor(th), items: tpl ? tpl.loc ? tpl.loc().map(([v, n]) => ({ id: tlUid(), t: "loc", v, n, row: null, f: 0 })) : tlParse(tpl.items, !tpl.np) : (itens || []).slice(0, TL_MAX_ITEMS).map(v => ({ id: tlUid(), t: "text", v: String(v).slice(0, 40), n: "", row: null, f: 0 })) };
   const { data, error } = await sb.from("custom_tiers").insert({ title, data: d }).select("id,title,data").single();
   tl.busy = false;
-  if (error || !data) { toast(error && /row-level|policy/i.test(error.message) ? `Limite de ${TL_MAX_LISTS} tier lists atingido.` : "Não foi possível criar a tier list."); return }
+  if (error || !data) { toast(error && /recursion/i.test(error.message) ? "O servidor ainda não recebeu a correção das tier lists (arquivo ia.sql)." : error && /row-level/i.test(error.message) ? `Você já tem ${TL_MAX_LISTS} tier lists. Apague uma antiga para criar outra.` : "Não foi possível criar a tier list. Confira a internet e tente de novo."); return }
   tl.lists.unshift({ id: data.id, title: data.title, d }); tl.cur = data.id; tl.sel = null; closeModal(); tlRerender(); toast("Tier list criada!");
 }
 function tlNewOpen() {
-  if (tl.lists.length >= TL_MAX_LISTS) { toast(`Limite de ${TL_MAX_LISTS} tier lists atingido.`); return }
+  if (tl.lists.length >= TL_MAX_LISTS) { toast(`Você já tem ${TL_MAX_LISTS} tier lists. Apague uma antiga para criar outra.`); return }
   modalShell(`<h2>Criar tierlist personalizada</h2><p class="sub">Escolha um modelo pronto ou comece em branco. Depois você coloca as fotos e itens que quiser.</p>
     <form id="tl-new"><label class="fld"><span>Nome da tier list</span><input type="text" id="tl-name" maxlength="60" placeholder="Ex.: Melhores comidas" required></label>
     ${TL_MODELOS ? `<div class="tl-tpls" role="radiogroup" aria-label="Modelo"><label class="tl-tpl"><input type="radio" name="tpl" value="" checked><span><b>✨ Em branco</b><small>Só suas fotos e itens</small></span></label>

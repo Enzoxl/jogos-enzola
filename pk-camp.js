@@ -1950,5 +1950,7 @@
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && fechaDlg()) return;
     if (e.key === "Enter" && root && e.target.matches && e.target.matches("[data-cpk-en],input[data-cpk-ff]")) { const a = [...root.querySelectorAll("[data-cpk-en]:not(:disabled),input[data-cpk-ff]")], n = a[a.indexOf(e.target) + 1]; if (n) { n.focus(); n.select() } else e.target.blur(); return } if (e.key === "Enter" && e.target.matches && e.target.matches("[data-cpk-sc]")) { e.target.dataset.go = 1; e.target.blur() } });
-  PK.camp = { mount, stop, publico, dentro, volta, fechaDlg };
+  PK.camp = { ia(a) { newForm(); Object.assign(S.form, { name: String(a.t || "").slice(0, 60), names: a.nomes.join("\n"), fmt: { liga: "liga", mata: "mata", grupos: "grupos" }[a.fmt] || "liga", st: 1 }); S.view = "new"; guardaForm(); render(); toast("Confira cada passo e crie o campeonato.") },
+    /* tabela do campeonato mexido por último, em texto, para a IA responder (só quando a pessoa pede) */
+    resumoIA() { if (!root) load(); const c = S.list.filter(x => !arquivado(x)).sort((x, y) => (y.upd || 0) - (x.upd || 0))[0]; return c ? "CAMPEONATO:\n" + shareText(c).slice(0, 4000) : "" }, mount, stop, publico, dentro, volta, fechaDlg };
 })();

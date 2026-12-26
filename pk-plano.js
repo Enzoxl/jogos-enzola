@@ -264,5 +264,13 @@
     if (q("[data-pl-gdel]")) { const i = b.dataset.plGdel; return comDesfazer("Meta apagada.", () => { D.goals = D.goals.filter(g => g.id !== i) }) }
     if (q("[data-pl-step]")) { const [id, i] = b.dataset.plStep.split("|"), g = D.goals.find(x => x.id === id), s = g.steps[+i]; s.done = !s.done; if (g.steps.every(x => x.done) && !g.done) toast("Todos os passos feitos! Marque a meta como concluída ✅"); save(); return render() }
   });
-  PK.plano = { mount(el, sub) { root = el; if (["hoje", "cal", "tarefas", "habitos", "treino", "dieta", "dinheiro", "metas", "lembretes"].includes(sub)) tab = sub; edit = null; render() }, stop() { root = null; edit = null } };
+  /* pedido da IA, já confirmado pela pessoa */
+  async function ia(a) {
+    for (let i = 0; i < 60 && !(D && D._u === (user && user.id)); i++) await new Promise(r => setTimeout(r, 100)); if (!D || !root) return; const t = String(a.t || "").slice(0, 200);
+    if (a.tipo === "tarefa") { tab = "tarefas"; const rp = ["d", "u", "w", "m"].includes(a.rp) ? a.rp : "", due = /^\d{4}-\d\d-\d\d$/.test(a.due || "") ? a.due : rp ? dkey() : null; comDesfazer("Tarefa criada.", () => D.tasks.push({ id: uid(), t, p: 0, due, cat: null, rp, done: false })) }
+    else if (a.tipo === "meta") { tab = "metas"; comDesfazer("Meta criada.", () => D.goals.push({ id: uid(), y: new Date().getFullYear(), cat: "❤️ Pessoal", t, done: false, steps: [] })) }
+    else if (a.tipo === "habito") { tab = "habitos"; comDesfazer("Hábito criado.", () => D.habits.push({ id: uid(), e: "✨", n: t, days: {} })) }
+    else { tab = "dinheiro"; ym = null; const k = mkey(), v = Math.round(+a.v * 100) / 100; comDesfazer(a.tipo === "entrada" ? "Entrada anotada." : "Gasto anotado.", () => { D.money[k] = D.money[k] || { items: [], ok: {} }; D.money[k].items.push({ id: uid(), type: a.tipo === "entrada" ? "in" : "out", t, v, cat: "📦 Outros", ok: false }) }) }
+  }
+  PK.plano = { ia, mount(el, sub) { root = el; if (["hoje", "cal", "tarefas", "habitos", "treino", "dieta", "dinheiro", "metas", "lembretes"].includes(sub)) tab = sub; edit = null; render() }, stop() { root = null; edit = null } };
 })();

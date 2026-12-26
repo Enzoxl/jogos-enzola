@@ -67,7 +67,7 @@
   /* ---------- telas ---------- */
   function home(el) {
     const L = live(), when = a => new Date(a).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-    el.innerHTML = `<div class="ss-home"><h3 class="pk-h3">Começar uma apresentação</h3>
+    el.innerHTML = `<div class="ss-home">${window.IAE ? `<button class="btn ss-iab" data-ss-iaab>Montar com a IA</button>` : ""}<h3 class="pk-h3">Começar uma apresentação</h3>
       <div class="ss-tpls">${Object.entries(TPL).map(([k, [n, th, mk]]) => { const d = { theme: th }; return `<button class="ss-tpl" data-ss-new="${k}"><span class="ss-mini">${slideHTML(d, mk()[0], false)}</span><small>${k === "branco" ? "Em branco" : esc(n)}</small></button>` }).join("")}</div>
       <h3 class="pk-h3">Suas apresentações</h3>
       ${L.length ? `<div class="ss-list">${L.map(d => `<div class="ss-row" data-ss-open="${d.id}" role="button" tabindex="0"><span class="ss-mini sm">${slideHTML(d, d.slides[0] || sl("capa"), false)}</span><span><b>${esc(d.title || "Apresentação sem título")}</b><small class="muted">${d.slides.length} slide${d.slides.length === 1 ? "" : "s"} · ${when(d.at)}</small></span><button class="iconbtn" data-ss-del="${d.id}" aria-label="Apagar">🗑️</button></div>`).join("")}</div>`
@@ -172,6 +172,18 @@
     } catch (e) { toast("Não deu para gerar o PowerPoint.") }
   }
 
+  /* ---------- montar com a IA ---------- */
+  function iaAbre() {
+    modalShell(`<h2>Montar com a IA</h2><p class="muted">Diga o assunto e para quem é. Depois você muda o que quiser.</p><form id="ss-ia" class="fld"><textarea id="ss-iat" rows="4" maxlength="1500" placeholder="Ex.: trabalho do 7º ano sobre a água, com dicas para economizar" required aria-label="Assunto"></textarea><label class="ss-ian">Quantos slides <input type="number" id="ss-ianq" min="3" max="12" value="7"></label><p class="muted pk-err" id="ss-iae" role="status" hidden></p><button class="btn">Montar</button></form>`); setTimeout(() => { const t = $("#ss-iat"); if (t) t.focus() }, 50);
+    $("#ss-ia").onsubmit = async e => {
+      e.preventDefault(); const t = $("#ss-iat").value.trim(), n = +$("#ss-ianq").value || 7, b = e.target.querySelector(".btn"); if (!t || b.disabled) return; b.disabled = true; b.textContent = "Montando…"; $("#ss-iae").hidden = true;
+      try { const j = (await IAE.pede("slides", { tema: t, n }, 90000)).slides; if (!$("#ss-ia")) return; closeModal(); doIA(j) } catch (er) { const x = $("#ss-iae"); if (x) { x.textContent = er.message; x.hidden = false; b.disabled = false; b.textContent = "Montar" } }
+    };
+  }
+  function doIA(j) {
+    const s = v => String(v ?? "").slice(0, 700), L = (j.slides || []).filter(x => x && LAYOUTS[x.l] && x.l !== "imagem").slice(0, 14).map(x => sl(x.l, s(x.t), s(x.s), s(x.b), s(x.b2), { ...(x.b3 ? { b3: s(x.b3) } : {}), n: s(x.n) })); if (!L.length) return toast("Não consegui montar agora. Tente de novo.");
+    const d = { id: uid(), title: s(j.titulo || L[0].t).slice(0, 80), theme: "enzola", slides: L, at: Date.now() }; S.decks.push(d); S.cur = d; S.i = 0; S.hist = []; saveLocal(); push(); editor($("#pk-root")); scrollTo(0, 0); toast("Pronto. Confira os dados antes de apresentar.");
+  }
   /* ---------- eventos ---------- */
   async function mount(el) {
     if (!user) { el.innerHTML = `<p class="muted pk-err">Entre na sua conta para usar o Enzola Slides.</p>`; return }
@@ -182,6 +194,7 @@
     if ($("#ss-pres")) { if ((b = e.target.closest("[data-ssp]"))) { const a = b.dataset.ssp; return a === "x" ? presEnd() : a === "notas" ? notas(true) : presGo(a === "next" ? 1 : -1) } const pr = e.target.closest("#ss-pres"); if (!pr) return; const de = pr.classList.contains("deitado"), pos = de ? e.clientY / innerHeight : e.clientX / innerWidth; presGo(pos < 1 / 3 ? -1 : 1); return }
     if ((b = e.target.closest("[data-ss-addl]"))) { const d = S.cur; if (!d) return; snap(); const n = demo(b.dataset.ssAddl); n.id = uid(); d.slides.splice(S.i + 1, 0, n); S.i++; closeModal(); touch(); return editor(el) }
     if (!$(".ss-home") && !$(".ss-wrap")) return;
+    if (e.target.closest("[data-ss-iaab]")) return iaAbre();
     if ((b = e.target.closest("[data-ss-new]"))) { const [t, th, mk] = TPL[b.dataset.ssNew]; const d = { id: uid(), title: b.dataset.ssNew === "branco" ? "" : t, theme: th, slides: mk(), at: Date.now() }; S.decks.push(d); S.cur = d; S.i = 0; S.hist = []; saveLocal(); push(); return editor(el) }
     if ((b = e.target.closest("[data-ss-del]"))) { e.stopPropagation(); const d = S.decks.find(x => x.id === b.dataset.ssDel); if (!d) return; d.del = true; d.at = Date.now(); saveLocal(); push(); home(el); PKU.undo("Apresentação apagada.", () => { d.del = false; d.at = Date.now(); saveLocal(); push(); if (!S.cur) home($("#pk-root")) }); return }
     if ((b = e.target.closest("[data-ss-open]"))) { S.cur = S.decks.find(x => x.id === b.dataset.ssOpen); S.i = 0; S.hist = []; return editor(el) }

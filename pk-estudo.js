@@ -101,6 +101,7 @@
         <div class="es-intro"><img src="hipopotamo.webp" alt="" width="56" height="56"><p>${inl(A.intro)}</p></div>
         <div class="es-body">${md(A.body)}</div>
         <div class="es-sum"><b>📌 Resumo</b><ul>${A.resumo.map(r => `<li>${inl(r)}</li>`).join("")}</ul></div>
+        ${window.IAE ? `<div class="es-ia"><b>Ficou dúvida?</b><button class="btn ghost sm" data-es-ia="Explique esta aula de outro jeito, com um exemplo do dia a dia.">Explicar de outro jeito</button><button class="btn ghost sm" data-es-ia="Crie 4 exercícios novos sobre esta aula, em quiz.">Mais exercícios</button><button class="btn ghost sm" data-es-ia="">Fazer uma pergunta</button></div>` : ""}
         <p class="es-lida" id="es-lida" role="status">${prog().done[k] ? "✓ Aula lida" : ""}</p><section class="es-quiz" id="es-quiz">${quizHTML()}</section>
         <p class="es-warn muted">Achou algum erro nesta aula? Conte para a gente em <a href="#pacote/estudo/${lv}">Pedir aula</a>.</p>
       </article>
@@ -197,6 +198,7 @@
     if (!root || !root.isConnected) return; let b;
     if ((b = e.target.closest("[data-es-x]"))) return treino(b.dataset.esX);
     if (e.target.closest("[data-es-vira]") && st.tr) { st.tr.v = !st.tr.v; return treinoUI() }
+    if ((b = e.target.closest("[data-es-ia]")) && st.quiz && window.IAE) { const A = st.quiz.A; return IAE.abrir(b.dataset.esIa, { aula: `${A.t}\n${A.intro}\n${A.body}\nResumo: ${A.resumo.join("; ")}`.replace(/<[^>]+>/g, ""), enviar: !!b.dataset.esIa }) }
     if ((b = e.target.closest("[data-es-sab]")) && st.tr) { const T = st.tr, x = T.L[T.i]; if (b.dataset.esSab === "1") T.ok++; else T.er.push(x); T.i++; T.v = false; return treinoUI() }
     if ((b = e.target.closest("[data-es-tr]")) && st.tr && st.tr.r == null) { const T = st.tr, x = T.L[T.i]; T.r = +b.dataset.esTr; const ok = T.r === x.q.a; if (ok) T.ok++; else T.er.push(x); if (T.tipo === "erros" || !ok) anotaErro(x.k, x.i, ok); treinoUI(); const n = root.querySelector("[data-es-prox]"); if (n) n.focus({ preventScroll: true }); return }
     if (e.target.closest("[data-es-prox]") && st.tr) { st.tr.i++; st.tr.r = null; treinoUI(); return scrollTo(0, 0) }

@@ -98,7 +98,7 @@
     el.innerHTML = `<div class="dc-wrap">
       <div class="dc-head"><input id="dc-title" class="dc-title" value="${esc(d.title || "")}" placeholder="Documento sem título" maxlength="120" aria-label="Título"><span class="dc-sync" id="dc-sync">☁️ Salvo</span>
         <div class="dc-menu"><button class="btn sm" data-dc="export">⬇️ Baixar</button><div class="dc-exp" id="dc-exp" hidden><button data-dc-exp="pdf">PDF</button><button data-dc-exp="docx">Word (.docx)</button><button data-dc-exp="txt">Texto (.txt)</button><button data-dc-exp="html">Página (.html)</button><button data-dc-exp="drive">Salvar no Drive</button><button data-dc-exp="imp">Imprimir</button></div></div><button class="btn ghost sm" data-dc="env">Enviar</button></div>
-      <div class="dc-tb" role="toolbar" aria-label="Formatação">${tb}<button class="dc-b dc-mais" data-dc="mais" aria-label="Mais ferramentas" aria-expanded="false">⋯</button><i class="dc-sep"></i><button class="dc-b" data-dc="achar" title="Localizar e substituir" aria-label="Localizar e substituir">🔎</button>${window.SpeechRecognition || window.webkitSpeechRecognition ? `<button class="dc-b" data-dc="voz" title="Ditar por voz" aria-label="Ditar por voz" aria-pressed="false">🎤</button>` : ""}<button class="dc-b" data-dc="vers" title="Versões anteriores" aria-label="Versões anteriores">🕒</button></div>
+      <div class="dc-tb" role="toolbar" aria-label="Formatação">${tb}<button class="dc-b dc-mais" data-dc="mais" aria-label="Mais ferramentas" aria-expanded="false">⋯</button><i class="dc-sep"></i>${window.IAE ? `<button class="dc-b dc-ia" data-dc="ia" title="Ajuda da IA" aria-label="Ajuda da IA">IA</button>` : ""}<button class="dc-b" data-dc="achar" title="Localizar e substituir" aria-label="Localizar e substituir">🔎</button>${window.SpeechRecognition || window.webkitSpeechRecognition ? `<button class="dc-b" data-dc="voz" title="Ditar por voz" aria-label="Ditar por voz" aria-pressed="false">🎤</button>` : ""}<button class="dc-b" data-dc="vers" title="Versões anteriores" aria-label="Versões anteriores">🕒</button></div>
       <form class="dc-find" id="dc-find" hidden><input id="dc-fa" placeholder="Localizar" aria-label="Localizar" autocomplete="off"><input id="dc-fb" placeholder="Trocar por" aria-label="Trocar por" autocomplete="off"><small id="dc-fn" class="muted" role="status"></small><button class="btn ghost sm">Próximo</button><button type="button" class="btn ghost sm" data-dc="troca">Trocar</button><button type="button" class="btn ghost sm" data-dc="trocat">Trocar todos</button><button type="button" class="iconbtn" data-dc="achar" aria-label="Fechar">✕</button></form>
       <div class="dc-desk"><div class="dc-page"><div id="dc-ed" class="dc-ed" contenteditable="true" spellcheck="true" lang="pt-BR">${d.html || "<p><br></p>"}</div></div></div>
       <div class="dc-foot"><span id="dc-count"></span></div></div>`;
@@ -184,6 +184,23 @@
     } catch (e) { toast("Não consegui abrir esse arquivo."); return }
     const d = { id: uid(), title, html: clean(html), at: Date.now() }; dc.docs.push(d); saveLocal(); push(); editor($("#pk-root"), d); toast("📄 Documento aberto.");
   }
+  /* ---------- ajuda da IA: corrige, resume, melhora. Trabalha no trecho selecionado ou no documento todo ---------- */
+  const IA_M = [["corrigir", "Corrigir o português"], ["melhorar", "Deixar mais claro"], ["resumir", "Resumir"], ["continuar", "Continuar escrevendo"], ["formal", "Deixar mais formal"], ["simples", "Usar palavras simples"], ["ingles", "Traduzir para o inglês"], ["portugues", "Traduzir para o português"]];
+  const paraHTML = t => window.IAE ? IAE.md(t) : t.split(/\n+/).map(x => `<p>${esc(x)}</p>`).join("");
+  function iaMenu() {
+    const ed = $("#dc-ed"); if (!ed || !window.IAE) return; const s = getSelection(), dentro = range && ed.contains(range.commonAncestorContainer) && !range.collapsed, sel = dentro ? range.toString().trim() : "", todo = ed.innerText.trim(), t = sel || todo;
+    if (!t) return toast("Escreva alguma coisa primeiro."); if (t.length > 12000) return toast("Selecione um trecho menor, de até 12 mil letras.");
+    modalShell(`<h2>Ajuda da IA</h2><p class="muted">${sel ? "No trecho selecionado." : "No documento todo. Para usar só uma parte, selecione o trecho antes."}</p><div class="tl-mn" id="dc-iam">${IA_M.map(([k, n]) => `<button data-dc-iam="${k}">${n}</button>`).join("")}</div>`);
+    $("#dc-iam").onclick = async e => {
+      const b = e.target.closest("[data-dc-iam]"); if (!b) return; const k = b.dataset.dcIam, cx = $("#modal .modal"); $("#dc-iam").innerHTML = `<div class="hub-load"><span class="hub-spin"></span>Escrevendo…</div>`;
+      let r; try { r = (await IAE.pede("texto", { modo: k, texto: t })).text } catch (er) { if ($("#dc-iam")) $("#dc-iam").innerHTML = `<p class="muted pk-err">${esc(er.message)}</p>`; return }
+      if (!cx.isConnected || !$("#dc-iam")) return; const nv = k === "continuar" || k === "resumir";
+      $("#dc-iam").innerHTML = `<div class="dc-iar">${paraHTML(r)}</div><div class="cg-menu-a"><button class="btn ghost" data-r="cop">Copiar</button>${nv ? "" : `<button class="btn ghost" data-r="fim">Pôr no fim</button>`}<button class="btn" data-r="${nv ? "fim" : "troca"}">${nv ? "Pôr no fim" : sel ? "Trocar o trecho" : "Trocar o texto todo"}</button></div>`;
+      $("#dc-iam").onclick = ev => { const x = ev.target.closest("[data-r]"); if (!x) return; const q = x.dataset.r; if (q === "cop") { navigator.clipboard.writeText(r).then(() => toast("Copiado."), () => { }); return }
+        closeModal(); if (dc.cur) { touch(); versao(dc.cur, 1) } if (q === "fim") { ed.insertAdjacentHTML("beforeend", paraHTML(r)); touch(); ed.lastElementChild.scrollIntoView({ block: "center" }) } else if (sel) exec("insertHTML", /\n/.test(r) ? paraHTML(r) : esc(r)); else { ed.innerHTML = paraHTML(r); touch() } saveLocal(); push(); toast("Pronto. A versão de antes está em Versões anteriores.") };
+    };
+  }
+  function ia(a) { const el = $("#pk-root"), d = { id: uid(), title: String(a.t || "").slice(0, 120), html: paraHTML(String(a.texto || "").slice(0, 20000)), at: Date.now() }; dc.docs.push(d); saveLocal(); push(); editor(el, d); toast("Documento criado.") }
   async function mount(el) {
     if (!user) { el.innerHTML = `<p class="muted pk-err">Entre na sua conta para usar o Enzola Docs.</p>`; return }
     if (dc.uid !== user.id) { dc.uid = user.id; dc.synced = false; dc.q = dc.pasta = "" } dc.lixo = false; loadLocal(); home(el);
@@ -199,7 +216,7 @@
     if ((b = e.target.closest("[data-dc-cmd]"))) { e.preventDefault(); exec(b.dataset.dcCmd); return }
     if ((b = e.target.closest("[data-dc-exp]"))) { $("#dc-exp").hidden = true; exp(b.dataset.dcExp); return }
     if ((b = e.target.closest("[data-dc]"))) {
-      const a = b.dataset.dc;
+      const a = b.dataset.dc; if (a === "ia") return iaMenu();
       if (a === "import") imp(); else if (a === "lixo") { dc.lixo = !dc.lixo; home(el) }
       else if (a === "mais") { const t = b.closest(".dc-tb"), v = t.classList.toggle("todos"); b.setAttribute("aria-expanded", v) }
       else if (a === "env") { touch(); envia(dc.cur) } else if (a === "voz") dita(); else if (a === "vers") { touch(); versoes() } else if (a === "troca" || a === "trocat") troca(a === "trocat")
@@ -235,5 +252,5 @@
     if (n && n.nodeType === 3) { const t = n.textContent, i = t[o] === "☐" || t[o] === "☑" ? o : (t[o - 1] === "☐" || t[o - 1] === "☑") ? o - 1 : -1; if (i >= 0) { n.textContent = t.slice(0, i) + (t[i] === "☐" ? "☑" : "☐") + t.slice(i + 1); const r = document.createRange(); r.setStart(n, Math.min(i + 1, n.length)); s.removeAllRanges(); s.addRange(r); touch() } }
   });
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-dc-open]")) { e.preventDefault(); e.target.click() } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && $("#dc-ed")) { e.preventDefault(); touch(); saveLocal(); push(); toast("💾 Salvo.") } });
-  PK.docs = { mount, stop() { calaVoz(); if (window.CSS && CSS.highlights) CSS.highlights.delete("dc-ach"); if (dc.cur) { touch(); versao(dc.cur, 1); saveLocal(); push() } dc.cur = null } };
+  PK.docs = { ia, mount, stop() { calaVoz(); if (window.CSS && CSS.highlights) CSS.highlights.delete("dc-ach"); if (dc.cur) { touch(); versao(dc.cur, 1); saveLocal(); push() } dc.cur = null } };
 })();

@@ -75,13 +75,14 @@
       const a = b.dataset.tlgx; if (a === "conv") return convida(); if (a === "img") { const x = vista(); b.disabled = true; try { await tlExport({ title: x.t, d: x.d }, `${G.d.votos.length} pessoas · Jogos Enzola`) } catch (er) { toast("Não consegui gerar a imagem.") } b.disabled = false; return }
       if (!(await pkConfirm(G.d.dono ? "Apagar para todos?" : "Sair desta lista?", G.d.dono ? "A lista do grupo e o que cada um montou somem." : "O que você montou aqui é apagado.", G.d.dono ? "Apagar" : "Sair"))) return; const { error } = await sb.rpc("tg_apagar", { p_id: G.id }); if (error) return toast(msg(error)); clearTimeout(tl.timer); tl.timer = null; tl.lists = tl.lists.filter(x => !x.g); tl.cur = null; G.minhas = null; location.hash = "pacote/tierlist"; return;
     }
-    if ((b = e.target.closest("[data-tlx-tpl]"))) { const t = TL_TPL.find(x => x.id === b.dataset.tlxTpl); if (tl.lists.filter(x => !x.g).length >= TL_MAX_LISTS) return toast(`Limite de ${TL_MAX_LISTS} tier lists atingido.`); const n = await pkAsk("Nome da tier list", t.n, "Criar"); if (n) tlCreate(n.slice(0, 60), t.id) }
+    if ((b = e.target.closest("[data-tlx-tpl]"))) { const t = TL_TPL.find(x => x.id === b.dataset.tlxTpl); if (tl.lists.filter(x => !x.g).length >= TL_MAX_LISTS) return toast(`Você já tem ${TL_MAX_LISTS} tier lists. Apague uma antiga para criar outra.`); const n = await pkAsk("Nome da tier list", t.n, "Criar"); if (n) tlCreate(n.slice(0, 60), t.id) }
   });
   PK.tierlist = {
     mount(el, sub) {
       root = el; tlHost = { view: null, render }; clearInterval(chT); const m = String(sub || "").match(/^g\/([0-9a-f-]{36})$/);
       if (m && user) return abre(m[1]); if (G.id) { tl.lists = tl.lists.filter(x => !x.g); tl.cur = null } G.id = ""; render(); if (!G.minhas) minhas();
     },
+    async ia(a) { for (let i = 0; i < 60 && !tl.loaded; i++) await new Promise(r => setTimeout(r, 100)); if (tl.lists.filter(x => !x.g).length >= TL_MAX_LISTS) return toast(`Você já tem ${TL_MAX_LISTS} tier lists. Apague uma antiga para criar outra.`); await tlCreate(String(a.t || "Tier list").slice(0, 60), "", a.itens) },
     stop() { try { tlSaveNow() } catch (e) { } clearInterval(chT); G.id = ""; tl.lists = tl.lists.filter(x => !x.g); tlHost = null; root = null; tl.cur = null; tl.sel = null },
     grupo,
   };

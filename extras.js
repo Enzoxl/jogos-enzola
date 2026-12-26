@@ -782,8 +782,17 @@ async function openAdmin() {
   try { const me = await api("admin_me"); if (!me || !me.admin) return } catch (e) { return }
   modalShell(`<h2>Administração</h2><p class="sub">Contas do site. Banir bloqueia o login; os jogos da pessoa ficam guardados e dá para desbanir.</p>
     <label class="fld"><span class="inp">${ic("search")}<input type="text" id="adm-q" placeholder="Buscar usuário" autocapitalize="none" spellcheck="false"></span></label>
-    <div id="adm-list" class="adm-list"><div class="sk" style="height:120px;border-radius:14px"></div></div>`, true);
+    <details class="adm-ia" id="adm-ia"><summary>Uso da IA</summary><div class="adm-iab"></div></details><div id="adm-list" class="adm-list"><div class="sk" style="height:120px;border-radius:14px"></div></div>`, true);
+  $("#adm-ia").addEventListener("toggle", admIA, { once: true });
   admLoad();
+}
+async function admIA() {
+  const b = $("#adm-ia .adm-iab"); if (!b) return; b.innerHTML = `<p class="muted">Carregando…</p>`; const { data: d, error } = await sb.rpc("ia_painel").then(x => x, e => ({ error: e }));
+  if (error || !d) { b.innerHTML = `<p class="muted">Rode o arquivo ia.sql no Supabase para ver o uso.</p>`; return }
+  const N = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", anthropic: "Claude" }, V = d.provs.find(p => p.prov === "voto"), dia = x => new Date(x + "T12:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }), mx = Math.max(1, ...d.dias.map(x => x.n || 0));
+  b.innerHTML = `<h3>Quem respondeu nos últimos 7 dias</h3>${d.provs.filter(p => p.prov !== "voto").map(p => `<div class="adm-il"><b>${esc(N[p.prov] || p.prov)}</b><span>${p.ok} respostas${p.ms ? `, ${(p.ms / 1000).toFixed(1).replace(".", ",")} s até começar` : ""}</span><span class="${p.falha > p.ok ? "bad" : ""}">${p.falha} falha${p.falha === 1 ? "" : "s"}</span></div>`).join("") || `<p class="muted">Nenhum uso ainda.</p>`}${V ? `<p class="muted">Avaliações: ${V.ok} gostei, ${V.falha} não gostei.</p>` : ""}
+    <h3>Mensagens por dia</h3>${d.dias.map(x => `<div class="adm-il"><b>${dia(x.dia)}</b><i><u style="width:${Math.round((x.n || 0) / mx * 100)}%"></u></i><span>${x.n || 0} de ${x.pessoas || 0} pessoa${x.pessoas === 1 ? "" : "s"}${x.fotos ? `, ${x.fotos} fotos` : ""}</span></div>`).join("") || `<p class="muted">Nenhum uso ainda.</p>`}
+    ${d.hoje.length ? `<h3>Quem mais usou hoje</h3><p>${d.hoje.map(x => `${esc(x.nome)} (${x.n})`).join(", ")}</p>` : ""}`;
 }
 let admUsers = [];
 async function admLoad() {

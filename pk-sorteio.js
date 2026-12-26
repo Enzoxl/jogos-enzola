@@ -233,5 +233,5 @@
     else if (id === "so-teams") so.teams = +t.value; else if (id === "so-dice") so.dice = +t.value; else if (id === "so-faces") so.faces = +t.value;
   });
   document.addEventListener("change", e => { if (!$("#so-root")) return; const id = e.target.id; if (id === "so-modo") so.modo = e.target.value; else if (id === "so-eq") { so.eq = e.target.checked; pintaNiv() } else if (id === "so-rep") { so.rep = e.target.checked; erroSo("") } else if (id === "so-rem") so.rem = e.target.checked; else if (id === "so-nrep") so.nrep = e.target.checked; else if (id === "so-sort") so.sort = e.target.checked });
-  PK.sorteio = { mount, stop() { so.spinning = false; clearInterval(onT) }, pares };
+  PK.sorteio = { ia(a) { so.tab = "nomes"; so.names = a.nomes.join("\n"); so.qty = Math.max(1, Math.min(a.nomes.length, +a.q || 1)); lsSet("pk-so-names", so.names); render(); toast("Nomes prontos. Toque em Sortear.") }, mount, stop() { so.spinning = false; clearInterval(onT) }, pares };
 })();
