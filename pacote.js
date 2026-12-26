@@ -70,7 +70,7 @@ function pkRender(arg) {
     <div class="pk-list">${PK_TOOLS.map(t => `<a class="pk-tool" href="#pacote/${t.id}">${pkArt(t.id)}<span><b>${esc(t.n)}</b><small>${esc(t.d)}</small></span></a>`).join("")}</div></div>`;
 }
 /* barra do topo da ferramenta: um único "voltar". Dentro de um documento, lista etc., a ferramenta chama pkNav(rótulo, função, título) */
-const pkBarHTML = t => `<a class="btn ghost sm" href="#pacote">← Ferramentas</a><b class="pk-title">${t.e} ${esc(t.n)}</b>${typeof $ === "function" && document.querySelector(".ia-fab") ? `<button class="pk-help" type="button" data-pk-help aria-label="Perguntar à IA do Enzola"><img src="hipopotamo.webp" alt="" width="34" height="34"></button>` : ""}`;
+const pkBarHTML = t => `<a class="btn ghost sm" href="#pacote">← Ferramentas</a><b class="pk-title">${t.e} ${esc(t.n)}</b>${typeof $ === "function" && document.querySelector(".ia-fab") ? `<button class="pk-help" type="button" data-pk-help aria-label="Perguntar à IA do Enzola"><img src="ia-enzola.webp" alt="" width="34" height="34"></button>` : ""}`;
 let pkBack = null;
 function pkNav(label, fn, title) {
   const b = $("#pk-bar"), t = pkTool(pk.cur); if (!b || !t) return; pkBack = fn || null;

@@ -11,7 +11,7 @@
   /* personagens: [nome, foto, frase de abertura] */
   const elenco = n => { const c = typeof CAST !== "undefined" && CAST.find(x => semAc(x[1]).includes(n)); return c ? `convite/${c[0]}.jpg` : "hipopotamo.webp" };
   const JEITOS = {
-    enzola: ["Enzola", () => "hipopotamo.webp", "Oi! Eu sou o Enzola. Pergunte qualquer coisa, do site ou da vida."],
+    enzola: ["Enzola", () => "ia-enzola.webp", "Oi! Eu sou o Enzola. Pergunte qualquer coisa, do site ou da vida."],
     pato: ["Pato Josefo", () => "cards/x-pato.webp", "Que foi agora? Fala logo que eu te ajudo."],
     hulk: ["Hulk Padre", () => "cards/x-padre.webp", "Paz! Sente aí e me conte o que você precisa."],
     calango: ["Calango do Mica", () => "cards/x-lagartixa.webp", "Suave? Manda a dúvida que a gente resolve."],
@@ -186,7 +186,7 @@ Conta: quem entrou como convidado pode criar conta e manter o progresso. Senha e
   /* ---------- tela ---------- */
   function build() {
     root = document.createElement("div"); root.id = "ia-root";
-    root.innerHTML = `<button class="ia-fab" type="button" aria-label="Conversar com a IA do Enzola" aria-expanded="false"><span class="ia-av"><img src="hipopotamo.webp" alt="" draggable="false"></span><span class="ia-tip">Precisa de ajuda?</span></button>
+    root.innerHTML = `<button class="ia-fab" type="button" aria-label="Conversar com a IA do Enzola" aria-expanded="false"><span class="ia-av"><img src="ia-enzola.webp" alt="" draggable="false"></span><span class="ia-tip">Precisa de ajuda?</span></button>
 <section class="ia-pan" hidden role="dialog" aria-label="Conversa com a IA do Enzola"><header class="ia-top"></header><div class="ia-log" tabindex="-1"></div><div class="ia-baixo"></div><div class="ia-aviso" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(root); $$1(".ia-fab", root).onclick = () => abre(!st.on);
     root.addEventListener("click", clique); root.addEventListener("input", e => { if (e.target.id === "ia-in") cresce(); if (e.target.id === "ia-bq") { st.busca = e.target.value; const l = $$1(".ia-hl", root); if (l) l.innerHTML = listaHTML() } });
