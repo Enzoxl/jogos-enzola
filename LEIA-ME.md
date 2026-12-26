@@ -34,6 +34,7 @@
     b) Authentication > Sign In / Providers > ligue **Allow anonymous sign-ins** (é o que cria a sessão do convidado);
     c) Edge Functions > **enzola** > Code > cole `supabase/functions/enzola/index.ts` > Deploy;
     d) suba os arquivos. O botão "Entrar como convidado" só aparece com (a) e (b) feitos. Para desligar, desfaça só o (b).
+11. **Feed (várias fotos, enquete, música, editar, responder, salvar, etiqueta, mais curtidas)**: SQL Editor > cole o `feed.sql` > Run (depois do `contas.sql`). Sem ele o feed funciona, só que essas novidades ficam escondidas.
 
 O que mudou (resumo):
 - **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,

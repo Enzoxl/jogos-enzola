@@ -157,7 +157,7 @@ function slRich(t, users) {
   return out + at(t.slice(i));
 }
 const slImgOk = u => /^https:\/\/[a-z0-9.-]+\/storage\/v1\/object\/public\/social\/[\w-]+\/[\w.-]+$/i.test(u || "");
-const slResumo = m => m.body ? slBody(m.body).replace(/\s+/g, " ").slice(0, 90) : "Foto";
+const slResumo = m => m.body ? slBody(typeof msgPlain === "function" ? msgPlain(m.body) : m.body).replace(/\s+/g, " ").slice(0, 90) : "Foto";
 function slDay(d) {
   const z = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), n = Math.round((z(new Date()) - z(d)) / 864e5);
   return n === 0 ? "Hoje" : n === 1 ? "Ontem" : d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
@@ -178,10 +178,10 @@ function slRenderMsgs(scroll, nova) {
   const users = slUsers(sl.gid), foc = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.sl : null; let last = null, lastT = 0, day = "";
   box.innerHTML = (sl.more[k] ? `<button class="btn ghost sm sl-old" data-sl="old">${sl.lding[k] ? "Carregando…" : "Ver mensagens anteriores"}</button>` : "") + list.map(m => {
     const t = new Date(m.created_at), p = slP(m.user_id), d = slDay(t), novoDia = d !== day, q = m.reply_to && slFind(m.reply_to), head = novoDia || !!m.reply_to || last !== m.user_id || t - lastT > 5 * 60000; last = m.user_id; lastT = +t; day = d;
-    const hh = t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), rx = sl.rx[m.id] || {}, txt = slRich(slBody(m.body || ""), users), eu = m.user_id !== user.id && txt.includes('class="sl-at eu"') || q && q.user_id === user.id && m.user_id !== user.id;
+    const hh = t.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), rx = sl.rx[m.id] || {}, pub = typeof hmPostMsg === "function" ? hmPostMsg(m.body) : null, txt = slRich(slBody(pub ? msgPlain(m.body) : m.body || ""), users), eu = m.user_id !== user.id && txt.includes('class="sl-at eu"') || q && q.user_id === user.id && m.user_id !== user.id;
     return `${novoDia ? `<div class="sl-day"><span>${d}</span></div>` : ""}<div class="sl-m${head ? " head" : ""}${m.user_id === user.id ? " me" : ""}${eu ? " eu" : ""}${sl.msgOn === m.id || sl.rxOn === m.id || sl.delOn === m.id ? " on" : ""}" data-mid="${m.id}">${head ? `<span class="av sm">${avatar(p.avatar)}</span>` : `<time class="sl-hh">${hh}</time>`}<div class="sl-mb">
       ${m.reply_to ? q ? `<button class="sl-q" data-sl="mgo:${q.id}">↩ <b>${esc(slName(slP(q.user_id)))}</b> <span data-emo>${esc(slResumo(q))}</span></button>` : `<span class="sl-q">↩ mensagem apagada</span>` : ""}
-      ${head ? `<b>${esc(slName(p))}</b> <small class="muted">${hh}</small>` : ""}${m.body ? `<p>${txt}${m.edited_at ? ` <small class="muted">(editada)</small>` : ""}</p>` : ""}
+      ${head ? `<b>${esc(slName(p))}</b> <small class="muted">${hh}</small>` : ""}${m.body ? `<p>${txt}${m.edited_at ? ` <small class="muted">(editada)</small>` : ""}</p>` : ""}${pub || ""}
       ${slImgOk(m.image) ? `<button class="sl-img" data-sl="mimg:${m.id}" aria-label="Abrir foto"><img src="${esc(m.image)}" alt="Foto enviada por ${esc(slName(p))}" loading="lazy"></button>` : ""}
       ${Object.keys(rx).length ? `<div class="sl-rxs" data-emo>${SL_RX.filter(e => rx[e]).map(e => `<button class="${rx[e].includes(user.id) ? "on" : ""}" data-sl="mrx:${m.id}|${e}" aria-pressed="${rx[e].includes(user.id)}" title="${esc(rx[e].map(u => u === user.id ? "Você" : slName(slP(u))).join(", "))}">${e} ${rx[e].length}</button>`).join("")}</div>` : ""}</div>${slActs(m)}</div>`;
   }).join("");

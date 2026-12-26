@@ -15,19 +15,17 @@ function hmAdmInit() {
 }
 
 /* =====================================================================
-   Jogos Enzola — tela inicial: feed, curtidas, comentários, stories (24 h)
+   Jogos Enzola — tela inicial: aura, menções, envio de arquivos (o feed fica em feed.js)
    e a página do Instagram do Movimento Enzola.
    Só quem é amigo (ou você mesmo) vê posts e stories.
    ===================================================================== */
 const HM_IG = "https://www.instagram.com/movimento.enzola";
 const HM_LINKS = "https://linktr.ee/movimento.enzola";
 const HM_BG = ["linear-gradient(160deg,#6C93FF,#A88BFA)", "linear-gradient(160deg,#ff9a3c,#e8505b)", "linear-gradient(160deg,#13895D,#0b4f6c)", "linear-gradient(160deg,#f5c542,#e0742a)", "linear-gradient(160deg,#2B7DE9,#0B1129)", "linear-gradient(160deg,#c04fd8,#4b2a9c)"];
-const hm = { loaded: false, loading: false, posts: [], likes: {}, comments: {}, stories: [], open: new Set(), img: null, imgUrl: "", tags: [], tagOpen: false, busy: false, sc: null, sv: null };
+const hm = { loaded: false, loading: false, posts: [], likes: {}, comments: {}, stories: [], open: new Set(), tags: [], tagOpen: false, busy: false, sc: null, sv: null };
 const hmSeen = () => { try { return new Set(JSON.parse(localStorage.getItem("seen:" + user.id) || "[]")) } catch (e) { return new Set() } };
 const hmMarkSeen = id => { try { const s = hmSeen(); s.add(id); localStorage.setItem("seen:" + user.id, JSON.stringify([...s].slice(-300))) } catch (e) { } };
 const hmWho = id => id === user.id ? { user_id: user.id, nickname: nick(), username: uname(), avatar: profile && profile.avatar } : pOf(id);
-
-function hmReset() { hm.loaded = false; hm.posts = []; hm.likes = {}; hm.comments = {}; hm.stories = []; hm.open = new Set(); hm.img = null; hm.imgUrl = ""; hm.tags = []; hm.tagOpen = false }
 
 /* ---------- imagens ---------- */
 function hmResize(file, max = 1080) {
@@ -68,10 +66,6 @@ async function rmSweep() { if (rmSwept || !user) return; rmSwept = true; for (co
 
 /* ---------- @menções ---------- */
 const hmUsers = () => { const m = {}; [...Object.values(fr.profs), { user_id: user.id, username: uname() }].forEach(p => { if (p && p.username) m[p.username.toLowerCase()] = p.user_id }); return m };
-function hmRich(t) {
-  const m = hmUsers();
-  return esc(t).replace(/@([\w.\-]+)/g, (all, u) => { const id = m[u.toLowerCase().replace(/[.\-]+$/, "")]; if (!id) return all; const tail = u.length - u.replace(/[.\-]+$/, "").length; return `<a class="hm-at" href="${isFriend(id) ? "#amigo/" + id : "#inicio"}">@${esc(u.slice(0, u.length - tail))}</a>${u.slice(u.length - tail)}` });
-}
 const hmMentioned = t => { const m = hmUsers(), ids = new Set(); (String(t).match(/@[\w.\-]+/g) || []).forEach(x => { const id = m[x.slice(1).toLowerCase().replace(/[.\-]+$/, "")]; if (id && id !== user.id) ids.add(id) }); return ids };
 let hmMn = null;
 function hmMnClose() { const b = $("#hm-mn"); if (b) b.remove(); hmMn = null }
@@ -98,47 +92,8 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape") { e.stopImmediatePropagation(); hmMnClose() }
 }, true);
 
-/* ---------- carregar ---------- */
-async function hmLoad(force) {
-  if (!sb || !user || hm.loading) return;
-  if (hm.loaded && !force) return;
-  hm.loading = true;
-  try {
-    if (!fr.loaded) await loadFriends();
-    const admP = hmAdmInit();
-    const [p, s] = await Promise.all([
-      sb.from("posts").select("*").order("created_at", { ascending: false }).limit(40),
-      stQuery(),
-    ]);
-    if (p.error || s.error) { hm.error = true; toast("Não foi possível carregar o feed."); hm.loading = false; hm.loaded = true; return renderHome() }
-    await admP; hm.error = false; hm.posts = (p.data || []).filter(x => hmAdm || !hateCheck(x.body));
-    await stSet(s.data || []);
-    setTimeout(rmSweep, 4000);
-    const ids = hm.posts.map(x => x.id); hm.likes = {}; hm.comments = {};
-    if (ids.length) {
-      const [l, c] = await Promise.all([sb.from("post_likes").select("post_id,user_id").in("post_id", ids), sb.from("post_comments").select("*").in("post_id", ids).order("created_at", { ascending: true })]);
-      (l.data || []).forEach(x => (hm.likes[x.post_id] = hm.likes[x.post_id] || []).push(x.user_id));
-      (c.data || []).filter(x => hmAdm || !hateCheck(x.body)).forEach(x => (hm.comments[x.post_id] = hm.comments[x.post_id] || []).push(x));
-    }
-    await loadProfiles([...hm.posts.flatMap(x => x.tags || []), ...hm.posts.map(x => x.user_id), ...stIds(), ...Object.values(hm.comments).flat().map(x => x.user_id)]);
-    hm.loaded = true;
-  } catch (e) { toast("Não foi possível carregar o feed.") }
-  hm.loading = false; if (tab === "inicio") renderHome();
-}
-
 /* ---------- tela ---------- */
 function hmAv(id, cls = "sm") { const p = hmWho(id); return `<span class="av ${cls}">${avatar(p.avatar)}</span>` }
-function hmPostHTML(p) {
-  const ment = hmMentioned(p.body), tg = (p.tags || []).filter(t => !ment.has(t));
-  const w = hmWho(p.user_id), likes = hm.likes[p.id] || [], cm = hm.comments[p.id] || [], liked = likes.includes(user.id), open = hm.open.has(p.id);
-  const name = isFriend(p.user_id) ? `<a class="hm-nm" href="#amigo/${p.user_id}">${esc(pName(w))}</a>` : `<span class="hm-nm">${esc(pName(w))}</span>`;
-  const comments = open ? `<div class="hm-cl">${cm.map(c => `<div class="hm-c">${hmAv(c.user_id, "xs")}<div class="hm-cb"><b>${esc(pName(hmWho(c.user_id)))}</b> ${hmRich(c.body)}<span class="muted"> · ${rel(c.created_at)}</span></div>${c.user_id !== user.id ? `<button class="iconbtn sm" data-rep="comment" data-id="${c.id}" data-p="${p.id}" aria-label="Denunciar comentário" title="Denunciar">${ic("flag")}</button>` : ""}${c.user_id === user.id || p.user_id === user.id || hmAdm ? `<button class="iconbtn sm" data-hm="delc" data-id="${c.id}" data-p="${p.id}" aria-label="Apagar comentário">${ic("x")}</button>` : ""}</div>`).join("") || `<p class="muted hm-nc">Seja o primeiro a comentar.</p>`}
-    <form class="hm-cf" data-hm-form="${p.id}"><input type="text" maxlength="500" placeholder="Escreva um comentário…" aria-label="Comentário" autocomplete="off"><button class="btn sm" type="submit">${ic("send")}</button></form></div>` : "";
-  return `<article class="hm-post panel" data-pid="${p.id}"><header class="hm-ph">${hmAv(p.user_id, "md")}<div class="hm-pn">${name}<span class="muted">${rel(p.created_at)}</span></div>${p.user_id !== user.id ? `<button class="iconbtn" data-rep="post" data-id="${p.id}" aria-label="Denunciar publicação" title="Denunciar">${ic("flag")}</button>` : ""}${p.user_id === user.id || hmAdm ? `<button class="iconbtn" data-hm="delp" data-id="${p.id}" aria-label="Apagar publicação">${ic("trash")}</button>` : ""}</header>
-    ${tg.length ? `<p class="hm-tags">${ic("users")}com ${tg.map(t => `<a href="${isFriend(t) ? "#amigo/" + t : "#inicio"}">${esc(pName(hmWho(t)))}</a>`).join(", ")}</p>` : ""}${p.body ? `<p class="hm-body">${hmRich(p.body)}</p>` : ""}${p.image ? `<img class="hm-img" src="${esc(p.image)}" alt="Foto da publicação" loading="lazy" data-hm="zoom" data-src="${esc(p.image)}">` : ""}${p.video ? `<video class="hm-vid" src="${esc(p.video)}" controls playsinline preload="metadata"></video>` : ""}${p.audio ? `<div class="hm-aud post">🎤 <audio src="${esc(p.audio)}" controls preload="none"></audio></div>` : ""}
-    <div class="hm-acts"><button class="hm-act${liked ? " on" : ""}" data-hm="like" data-id="${p.id}" aria-pressed="${liked}" aria-label="Curtir">${ic("heart")}<span>${likes.length || ""}</span></button>
-      <button class="hm-act" data-hm="cm" data-id="${p.id}" aria-expanded="${open}" aria-label="Comentários">${ic("message")}<span>${cm.length || ""}</span></button><button class="hm-act" data-hm="pstory" data-id="${p.id}" aria-label="Compartilhar no seu story" title="Compartilhar no seu story">${ic("share")}</button></div>${comments}</article>`;
-}
 /* ---------- medidor de aura diário ---------- */
 const AU_TIERS = [
   { min: 0, name: "Desaura", emoji: "🌧️", c1: "#5b6b8c", c2: "#2b3350", msgs: ["O universo está em atualização. Evite decisões importantes e proteja seu Wi-Fi hoje.", "Dia de ficar quietinho: o lag da vida está alto. Amanhã a gente reinicia.", "Sua sorte foi pra loja trocar a bateria. Jogue só o que você já domina."] },
@@ -208,42 +163,16 @@ function auCard(a, t) {
   });
 }
 async function auPost() {
-  const a = auGet(); if (!a || a.posted || hm.busy) return;
+  const a = auGet(); if (!a || a.posted || hm.busy) return; let image = null;
   hm.busy = true; renderHome(); const t = auTier(a.v);
   try {
-    const blob = await auCard(a, t), image = blob ? await hmUpload(blob).catch(() => null) : null;
+    const blob = await auCard(a, t); image = blob ? await hmUpload(blob).catch(() => null) : null;
     const body = `${t.emoji} Minha aura de hoje: ${a.v}% — ${t.name}\n${t.msgs[a.m % t.msgs.length]}\n🍀 Número da sorte: ${a.n} · 🎨 Cor do dia: ${a.col}`;
     const { data, error } = await sb.from("posts").insert({ body, image, tags: [] }).select().single();
     if (error) throw error;
     hm.posts.unshift(data); a.posted = true; auSet(a); toast("Aura publicada para seus amigos!");
-  } catch (e) { toast("Não foi possível publicar agora.") }
+  } catch (e) { if (image) hmRemoveFile(image); toast("Não foi possível publicar agora.") }
   hm.busy = false; renderHome();
-}
-function renderHome() {
-  const el = $("#inicio"); if (!el || !user) return;
-  if (!hm.loaded) { el.innerHTML = hmPromo() + hmIntro() + hippoLoad("Carregando o feed…"); hmLoad(); return }
-  if (ehConv()) { el.innerHTML = hmPromo() + cvHome() + hmIntro(); return }
-  const kc = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-hm-form]");
-  if (kc && kc.querySelector("input").value) return;      // não apaga o comentário que a pessoa está digitando
-  const t0 = $("#hm-text"), txt0 = t0 && !hm.limpa ? t0.value : ""; hm.limpa = false;   // o que a pessoa já escreveu não se perde quando o feed atualiza
-  const cOpen = hm.composeOpen || !!hm.imgUrl || !!hm.media || hm.tags.length > 0 || hm.tagOpen;
-  el.innerHTML = `${hmPromo()}${typeof repBanner === "function" ? repBanner() : ""}${hmIntro()}${hmStoryBar()}${rcLembra() || (typeof pushPromo === "function" ? pushPromo() : "")}${hmToday()}
-    <div class="hm-compose panel${cOpen ? "" : " compact"}"><div class="hm-cr">${hmAv(user.id, "md")}<textarea id="hm-text" rows="${cOpen ? 2 : 1}" maxlength="2000" placeholder="${cOpen ? `O que você está jogando ou pensando, ${esc(nick())}?` : "Publicar algo…"}" data-ph="O que você está jogando ou pensando, ${esc(nick())}?" aria-label="Nova publicação"></textarea></div>
-      ${hm.imgUrl ? `<div class="hm-prev"><img src="${hm.imgUrl}" alt="Prévia"><button class="iconbtn" data-hm="rmimg" aria-label="Remover foto">${ic("x")}</button></div>` : ""}
-      ${hm.media ? `<div class="hm-prev ${hm.media.kind}">${hm.media.kind === "video" ? `<video src="${hm.media.url}" controls playsinline preload="metadata"></video>` : `<div class="hm-aud">🎤 <audio src="${hm.media.url}" controls preload="metadata"></audio></div>`}<button class="iconbtn" data-hm="rmmedia" aria-label="Remover">${ic("x")}</button></div>` : ""}
-      ${hm.tags.length ? `<div class="hm-chips">${hm.tags.map(t => `<button class="hm-chip" data-hm="tag" data-id="${t}" aria-label="Remover marcação">${esc(pName(hmWho(t)))} ${ic("x")}</button>`).join("")}</div>` : ""}
-      ${hm.tagOpen ? `<div class="hm-pick" role="group" aria-label="Marcar amigos">${frAccepted().length ? frAccepted().map(f => { const id = other(f), on = hm.tags.includes(id); return `<button class="hm-pk${on ? " on" : ""}" data-hm="tag" data-id="${id}" aria-pressed="${on}">${hmAv(id, "xs")}<span>${esc(pName(pOf(id)))}</span>${on ? ic("check") : ""}</button>` }).join("") : `<span class="muted">Adicione amigos para poder marcá-los.</span>`}</div>` : ""}
-      <div class="hm-cb2"><div class="hm-l"><label class="btn ghost sm hm-file">${ic("image")}Foto<input type="file" id="hm-file" accept="image/*" hidden></label><label class="btn ghost sm hm-file">🎬 Vídeo<input type="file" id="hm-vfile" accept="video/*" hidden></label><button class="btn ghost sm" data-hm="cam">📷 Câmera</button><button class="btn ghost sm" data-hm="mic">🎤 Áudio</button><button class="btn ghost sm" data-hm="tagtoggle" aria-expanded="${hm.tagOpen}">${ic("userplus")}Marcar</button></div><button class="btn sm" data-hm="post"${hm.busy ? " disabled" : ""}>${ic("send")}Publicar</button></div></div>
-    <div class="hm-feed">${hm.posts.length ? hm.posts.map(hmPostHTML).join("") : `<div class="panel empty"><b>Nada por aqui ainda</b>Publique algo ou adicione amigos para ver as novidades deles.<br><a class="btn sm" href="#amigos">Encontrar amigos</a></div>`}</div>`;
-  if (txt0) $("#hm-text").value = txt0;
-  if (hm.focus) hmFocusRun();
-}
-// vem de uma notificação de curtida/comentário: rola até o post, abre os comentários e destaca
-function hmFocusRun() {
-  const id = hm.focus; if (!id || !hm.loaded) return; hm.focus = null;
-  if (!hm.posts.some(p => p.id === id)) { toast("Esse post não está mais no feed."); return }
-  if (!hm.open.has(id)) { hm.open.add(id); renderHome() }
-  requestAnimationFrame(() => { const el = document.querySelector(`.hm-post[data-pid="${id}"]`); if (!el) return; el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("hm-hl"); setTimeout(() => el.classList.remove("hm-hl"), 2600) });
 }
 /* trailer do site: card no Início, botão na tela de login e player em tela cheia */
 function hmIntro() { const age = user && user.created_at ? Date.now() - new Date(user.created_at).getTime() : 1e12; if (age > 14 * 864e5) return ""; return `<div class="hm-intro"><button class="hm-intro-b" data-trailer><i>▶</i> Veja como usar o site <small>· 40 s</small></button></div>` }
@@ -279,51 +208,6 @@ function hmPromo() {
 }
 
 /* ---------- ações ---------- */
-/* abre o Início com uma foto já escolhida para publicar (usado pela previsão do tempo) */
-function hmComFoto(blob) {
-  if (hm.imgUrl) URL.revokeObjectURL(hm.imgUrl); hm.img = blob; hm.imgUrl = URL.createObjectURL(blob);
-  if (tab === "inicio") { hmKeepText(); renderHome(); hmRestoreText() } else location.hash = "#inicio";
-  setTimeout(() => { const c = $(".hm-compose"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }) }, 500);
-}
-async function hmPost() {
-  if (hm.busy) return; const t = ($("#hm-text") || {}).value || "";
-  if (!t.trim() && !hm.img && !hm.media) { toast("Escreva algo ou escolha uma foto, vídeo ou áudio."); return }
-  if (hateCheck(t)) { toast(HATE_MSG); return }
-  hm.busy = true; renderHome();
-  try {
-    const image = hm.img ? await hmUpload(hm.img) : null, med = hm.media ? await hmUpload(hm.media.blob) : null;
-    const row = { body: t.trim(), image, tags: [...new Set([...hm.tags, ...hmMentioned(t)])] };
-    if (med) row[hm.media.kind] = med;
-    const { data, error } = await sb.from("posts").insert(row).select().single();
-    if (error) { if (med) hmRemoveFile(med); throw error }
-    hm.posts.unshift(data); hm.img = null; hm.imgUrl = ""; if (hm.media) { URL.revokeObjectURL(hm.media.url); hm.media = null } hm.tags = []; hm.tagOpen = false; hm.composeOpen = false; hm.limpa = true; toast("Publicado!");
-  } catch (e) { toast(isHateErr(e) ? HATE_MSG : e && e.message === HM_COTA ? HM_COTA : /payload|too large|size/i.test((e && e.message) || "") ? "Arquivo grande demais (máximo 8 MB)." : "Não foi possível publicar agora.") }
-  hm.busy = false; renderHome();
-}
-async function hmLike(id) {
-  const l = hm.likes[id] = hm.likes[id] || [], had = l.includes(user.id);
-  if (had) l.splice(l.indexOf(user.id), 1); else l.push(user.id); renderHome();
-  const r = had ? await sb.from("post_likes").delete().eq("post_id", id).eq("user_id", user.id) : await sb.from("post_likes").insert({ post_id: id });
-  if (r.error) { if (had) l.push(user.id); else l.splice(l.indexOf(user.id), 1); renderHome(); toast("Não foi possível curtir agora.") }
-}
-async function hmComment(id, input) {
-  const body = input.value.trim(); if (!body || input.disabled) return;   // travado = já está enviando
-  if (hateCheck(body)) { toast(HATE_MSG); return }
-  input.disabled = true; const go = input.form && input.form.querySelector("button"); if (go) go.disabled = true;
-  const { data, error } = await sb.from("post_comments").insert({ post_id: id, body }).select().single();
-  if (error) { input.disabled = false; if (go) go.disabled = false; toast(isHateErr(error) ? HATE_MSG : "Não foi possível comentar agora."); return }
-  (hm.comments[id] = hm.comments[id] || []).push(data); input.value = ""; renderHome();
-}
-async function hmDelComment(id, pid) {
-  const { error } = await sb.from("post_comments").delete().eq("id", id); if (error) { toast("Não foi possível apagar."); return }
-  hm.comments[pid] = (hm.comments[pid] || []).filter(c => c.id !== id); renderHome();
-}
-async function hmDelPost(id) {
-  const p = hm.posts.find(x => x.id === id); if (!p || !confirm(p.user_id === user.id ? "Apagar esta publicação?" : "Apagar a publicação de outra pessoa (como administrador)?")) return;
-  const { error } = await sb.from("posts").delete().eq("id", id); if (error) { toast("Não foi possível apagar."); return }
-  [p.image, p.video, p.audio].forEach(u => { if (u) hmRemoveFile(u) }); hm.posts = hm.posts.filter(x => x.id !== id); renderHome();
-}
-
 /* ---------- janela por cima de tudo (ver foto, stories) ---------- */
 function hmOvl() { let b = $("#hm-ovl"); if (!b) { b = document.createElement("div"); b.id = "hm-ovl"; b.className = "hm-ovl"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); document.body.append(b); document.documentElement.classList.add("lg-open") } return b }
 function hmCloseOvl() {
@@ -348,24 +232,13 @@ function hmIgZoom(n) {
   hmOvl().innerHTML = `<div class="hm-zoom"><button class="iconbtn hm-x" data-hm="close" aria-label="Fechar">${ic("x")}</button><img src="movimento/p${n}.webp" alt="Publicação do Movimento Enzola"><a class="btn" href="${HM_IG}" target="_blank" rel="noopener">${ic("insta")}Ver no Instagram</a></div>`;
 }
 
-let hmTxt = "";
-function hmKeepText() { hmTxt = ($("#hm-text") || {}).value || "" }
-function hmRestoreText() { const t = $("#hm-text"); if (t && hmTxt) t.value = hmTxt }
 /* ---------- eventos ---------- */
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-hm]"); if (!b || !user) return;
   const a = b.dataset.hm, id = b.dataset.id;
-  if (a === "tagtoggle") { hmKeepText(); hm.tagOpen = !hm.tagOpen; renderHome(); hmRestoreText() }
-  else if (a === "tag") { hmKeepText(); hm.tags = hm.tags.includes(id) ? hm.tags.filter(x => x !== id) : hm.tags.length < 10 ? [...hm.tags, id] : hm.tags; renderHome(); hmRestoreText() }
-  else if (a === "like") hmLike(id); else if (a === "cm") { hm.open.has(id) ? hm.open.delete(id) : hm.open.add(id); renderHome() }
-  else if (a === "promox") { e.preventDefault(); try { sessionStorage.setItem("promo-x", "1") } catch (er) { } const w = b.closest(".hm-promo-w"); if (w) w.remove(); 0 }
+  if (a === "promox") { e.preventDefault(); try { sessionStorage.setItem("promo-x", "1") } catch (er) { } const w = b.closest(".hm-promo-w"); if (w) w.remove(); 0 }
   else if (a === "today") { const k = b.dataset.k; if (k === "aura" && !auGet()) { hm.today = "aura"; auMeasure(); return } hm.today = hm.today === k ? null : k; renderHome() }
   else if (a === "aura") auMeasure(); else if (a === "aurapost") auPost();
-  else if (a === "post") hmPost(); else if (a === "delp") hmDelPost(id); else if (a === "delc") hmDelComment(id, b.dataset.p);
-  else if (a === "rmimg") { hm.img = null; hm.imgUrl = ""; renderHome() }
-  else if (a === "rmmedia") { hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = null; renderHome(); hmRestoreText() }
-  else if (a === "cam") mdCamera({ max: 30 }).then(r => { if (!r) return; hmKeepText(); if (r.kind === "image") { hm.img = r.blob; hm.imgUrl = URL.createObjectURL(r.blob) } else { if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "video", blob: r.blob, url: URL.createObjectURL(r.blob) } } renderHome(); hmRestoreText() })
-  else if (a === "mic") mdMic().then(r => { if (!r) return; hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "audio", blob: r.blob, url: URL.createObjectURL(r.blob) }; renderHome(); hmRestoreText() })
   else if (a === "smusicx") { if (hm.sc) { hm.sc.music = null; hm.sc.mopen = true; mdMusicStop(); mdMusicPaint() } }
   else if (a === "newstory") hmNewStory(); else if (a === "story") hmOpenStory(b.dataset.u);
   else if (a === "srepost") hmRepost();
@@ -373,26 +246,7 @@ document.addEventListener("click", e => {
   else if (a === "snext") hmStoryNext(); else if (a === "sprev") hmStoryPrev(); 
   else if (a === "slike") hmStoryLike(); else if (a === "sfwd") hmStoryForward(); else if (a === "sviews") hmStoryViewers(id);
   else if (a === "srx") { stVoa(b.dataset.r); hmStoryReply("", "x:" + b.dataset.r); if (document.activeElement) document.activeElement.blur() }
-  else if (a === "pstory") stNovo([], { post: id });
-  else if (a === "zoom") { hmOvl().innerHTML = `<div class="hm-zoom"><button class="iconbtn hm-x" data-hm="close" aria-label="Fechar">${ic("x")}</button><img src="${esc(b.dataset.src)}" alt="Foto"></div>` }
   else if (a === "igzoom") hmIgZoom(b.dataset.n);
-});
-document.addEventListener("submit", e => { const f = e.target.closest("[data-hm-form]"); if (!f) return; e.preventDefault(); hmComment(f.dataset.hmForm, f.querySelector("input")) });
-document.addEventListener("change", async e => {
-  if (e.target.id === "hm-vfile") {
-    const f0 = e.target.files[0]; e.target.value = ""; if (!f0) return;
-    const f = await mdPrepVideo(f0, 30); if (!f) return;
-    hmKeepText(); if (hm.media) URL.revokeObjectURL(hm.media.url); hm.media = { kind: "video", blob: f, url: URL.createObjectURL(f) }; renderHome(); hmRestoreText();
-    return;
-  }
-  if (e.target.id === "hm-file") {
-    const f = e.target.files && e.target.files[0]; if (!f) return;
-    if (!/^image\//.test(f.type)) { toast("Escolha uma imagem."); return }
-    try {
-      const blob = await hmResize(f), url = URL.createObjectURL(blob);
-      hm.img = blob; hm.imgUrl = url; const t = ($("#hm-text") || {}).value; renderHome(); if (t) $("#hm-text").value = t;
-    } catch (er) { toast("Não foi possível usar essa imagem.") }
-  }
 });
 /* resposta ao story: enquanto escreve o tempo para; enviar vai para o chat privado */
 document.addEventListener("focusin", e => { if (e.target.id === "hm-svi") { stPause("texto", true); const s = $(".hm-sv"); if (s) s.classList.add("escreve") } });
@@ -424,9 +278,3 @@ function hmToday() {
     ${ms ? tile("mis", `data-hm="today" data-k="mis"`, "🎯", "Missões", `${ms.d}/3${ms.d === 3 ? " 🏆" : ""}`, ms.d === 3) : ""}
   </div>${body ? `<div class="hm-td-body">${body}</div>` : ""}</div>`;
 }
-/* caixa de publicar: abre os botões quando a pessoa toca para escrever */
-document.addEventListener("focusin", e => { if (e.target.id === "hm-text") { hm.composeOpen = true; const c = e.target.closest(".hm-compose"); if (c && c.classList.contains("compact")) { c.classList.remove("compact"); e.target.rows = 2; e.target.placeholder = e.target.dataset.ph || e.target.placeholder } } });
-document.addEventListener("focusout", e => {
-  if (e.target.id !== "hm-text") return;
-  setTimeout(() => { const c = document.querySelector(".hm-compose"), t = $("#hm-text"); if (!c || !t || c.contains(document.activeElement) || t.value.trim() || hm.imgUrl || hm.media || hm.tags.length || hm.tagOpen) return; hm.composeOpen = false; c.classList.add("compact"); t.rows = 1; t.placeholder = "Publicar algo…" }, 250);
-});

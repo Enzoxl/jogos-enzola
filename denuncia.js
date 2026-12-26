@@ -9,7 +9,7 @@ function repOvl(html) {
 function repClose() { const b = $("#rep-ovl"); if (b) b.remove(); if (rep.wasStory && typeof hmStoryPause === "function") hmStoryPause(false); rep.wasStory = false }
 
 function repTarget(kind, id, pid) {
-  if (kind === "post") { const p = (hm.posts || []).find(x => x.id === id); return p && { owner: p.user_id, preview: { body: (p.body || "").slice(0, 600), image: p.image || null, video: p.video || null, audio: p.audio || null } } }
+  if (kind === "post") { const p = hmP(id); return p && { owner: p.user_id, preview: { body: (p.body || "").slice(0, 600), image: p.image || null, video: p.video || null, audio: p.audio || null } } }
   if (kind === "comment") { const c = ((hm.comments || {})[pid] || []).find(x => x.id === id); return c && { owner: c.user_id, preview: { body: (c.body || "").slice(0, 600), post_id: pid } } }
   if (kind === "story") { const s = (hm.stories || []).find(x => x.id === id) || (hm.sv && hm.sv.list.find(x => x.id === id)); return s && { owner: s.user_id || (hm.sv && hm.sv.uid), preview: { caption: (s.caption || "").slice(0, 600), image: s.image || null, video: s.video || null } } }
 }

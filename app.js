@@ -356,6 +356,7 @@ function renderProfile() {
     el.innerHTML = hippoLoad("Carregando seu perfil…", "big");
     return;
   }
+  if (!ehConv() && hm.lab[user.id] === undefined) labLoad([user.id]).then(() => { if (tab === "perfil" && hm.lab[user.id]) renderProfile() });
   const p = profile || {};
   const favs = (p.favorites || []).filter(id => gameById(id)).slice(0, 5).map(gameById);
   const cur = gameById(p.now_playing) || games.find(g => g.status === "Jogando");
@@ -393,7 +394,7 @@ function renderProfile() {
       <button class="btn ghost sm" data-act="edit-profile" aria-label="Editar perfil">${ic("pencil")}<span>Editar</span></button></div></div>
   <div class="phead pf-clean">
     <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-    <div class="pid"><h1>${esc(nick())}</h1><div class="un">${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div></div>
+    <div class="pid"><h1>${esc(nick())}</h1><div class="un">${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div>${ehConv() ? "" : hm.lab[user.id] ? labHTML(user.id) : `<button class="link hm-lab0" data-act="edit-profile">Criar etiqueta</button>`}</div>
   </div>
   ${ehConv() ? cvFaixa() : ""}<div class="pf-meta">
     ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ehConv() ? "" : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
@@ -851,6 +852,7 @@ function openProfileEditor() {
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost sm" id="pe-bup">${ic("image")}Escolher banner da galeria</button><button class="btn ghost sm" id="pe-brm">${ic("trash")}Remover</button></div></div>
     <div class="f2"><label>Nickname<input type="text" id="pe-nick" maxlength="30" value="${esc(p.nickname || "")}" placeholder="${esc(uname())}"></label>
       <label>Jogo do momento<select id="pe-cur"><option value="">Automático (jogando agora)</option>${sorted(games, "name").map(g => `<option value="${g.id}"${p.now_playing === g.id ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label></div>
+    <label>Etiqueta<input type="text" id="pe-lab" maxlength="60" value="${esc(hm.lab[user.id] || "")}" placeholder="Uma frase curta sobre você"><span class="hint">Aparece embaixo do seu nome nas publicações.</span></label>
     <label>Biografia<textarea id="pe-bio" rows="3" maxlength="200" placeholder="Conte um pouco sobre você como gamer">${esc(p.bio || "")}</textarea></label>
     ${caps.pub ? `<div class="pubbox"><label class="tg"><input type="checkbox" id="pe-pub"${p.is_public ? " checked" : ""}>${ic("globe")}Perfil público</label>
       <span class="hint">Qualquer pessoa com o link vê seu perfil, favoritos, tier list e jogos zerados. A lista de desejos e as observações não aparecem.</span>
@@ -1142,6 +1144,7 @@ function show(h) {
   if (tab === "desejos" && loaded) refreshPrices(false);
   if (tab === "jogo") { openGame(routeArg); window.scrollTo({ top: 0 }); return }
   if (tab === "amigo") { openFriendPage(routeArg); window.scrollTo({ top: 0 }); return }
+  if (tab === "inicio" && typeof hm !== "undefined" && !hm.focus) hm.only = null;
   if (tab === "inicio" && prev !== "inicio" && typeof hm !== "undefined" && hm.loaded) hmLoad(true);
   render(); if (prev !== tab || tab !== "perfil") window.scrollTo({ top: 0 });
 }
@@ -1237,6 +1240,7 @@ document.addEventListener("click", async e => {
     if (busy) return; busy = true;
     const patch = { nickname: $("#pe-nick").value.trim() || null, bio: $("#pe-bio").value.trim() || null, avatar: pe.avatar, banner: pe.banner || null, favorites: pe.favorites, now_playing: $("#pe-cur").value || null };
     if ($("#pe-pub")) patch.is_public = $("#pe-pub").checked;
+    if ($("#pe-lab") && !(await labSalva($("#pe-lab").value))) { busy = false; return }
     const ok = await saveProfile(patch);
     busy = false; if (ok) { closeModal(); toast(patch.is_public && !(profile && profile.is_public === false) ? "Perfil salvo." : "Perfil salvo.") } return;
   }

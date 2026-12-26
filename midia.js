@@ -154,7 +154,7 @@ function mdMusicPaint() {
     const st = s.music.start || 0;
     b.innerHTML = `<div class="md-mus"><span class="md-mi">🎵</span><div><b>${esc(s.music.title)}</b><small id="md-tt"></small></div><button class="iconbtn" data-mprev aria-label="Ouvir">${MD.music ? "⏸" : "▶"}</button><button class="iconbtn" data-hm="smusicx" aria-label="Tirar a música">✕</button></div><input type="range" class="md-tr" id="md-tr" min="0" max="${st}" step="1" value="${st}" aria-label="Onde a música começa" hidden>`; mdTrecho();
   } else if (s.mopen) {
-    b.innerHTML = `<form class="md-msr" id="md-msr"><input id="md-mq" placeholder="Nome da música ou link do YouTube" autocomplete="off" maxlength="200" aria-label="Buscar música"><button type="button" class="btn sm" data-msearch>${s.msearch ? "…" : "Buscar"}</button></form><small class="muted">Mesma busca do DJ Enzola: YouTube, Audius ou prévia de 30 s. Com música, o story dura 15 s; mude em Duração.</small>`;
+    b.innerHTML = `<form class="md-msr" id="md-msr"><input id="md-mq" placeholder="Nome da música ou link do YouTube" autocomplete="off" maxlength="200" aria-label="Buscar música"><button type="button" class="btn sm" data-msearch>${s.msearch ? "…" : "Buscar"}</button></form><small class="muted">Mesma busca do DJ Enzola: YouTube, Audius ou prévia de 30 s.${s.post ? "" : " Com música, o story dura 15 s; mude em Duração."}</small>`;
     const q = document.getElementById("md-mq"); if (q) q.focus();
   } else b.innerHTML = "";
 }
@@ -166,7 +166,7 @@ function mdTrecho() {
   const r = document.getElementById("md-tr"), t = document.getElementById("md-tt"), s = hm.sc; if (!r || !t || !s || !s.music) return;
   const d = mdDur() || s.mdur || 0, n = s.vid ? 15 : stDur(s), st = +r.dataset.v || s.music.start || 0; if (d) s.mdur = d;
   const max = Math.max(0, Math.floor(d - n)); r.hidden = !max; if (max) { r.max = max; if (!r.dataset.v) r.value = st }
-  const h = max ? `Trecho: ${mdFmt(st)} a ${mdFmt(st + n)}` : d ? "Toca inteira no story" : MD.music ? "Carregando…" : "Toque em ▶ para escolher o trecho"; if (t.textContent !== h) t.textContent = h; r.setAttribute("aria-valuetext", h);
+  const h = max ? `Trecho: ${mdFmt(st)} a ${mdFmt(st + n)}` : d ? "Toca inteira" : MD.music ? "Carregando…" : "Toque em ▶ para escolher o trecho"; if (t.textContent !== h) t.textContent = h; r.setAttribute("aria-valuetext", h);
   if (!r.dataset.v && MD.music && max) { const p = mdPos(); if (p > st + n || p >= 0 && p < st - 1.5) mdIr(st) }
 }
 setInterval(() => { if (document.getElementById("md-tr")) mdTrecho() }, 500);

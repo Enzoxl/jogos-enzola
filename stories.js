@@ -10,7 +10,7 @@ const ST_COR = [["#FFFFFF", 0], ["#111827", 1], ["#FFD23F", 0], ["#FF5D5D", 0], 
 const ST_FONT = ["Normal", "Título", "Clássica", "Máquina"];
 hm.sl = {}; hm.sv2 = {}; hm.vt = {}; hm.hl = {}; hm.sq = {}; hm.visto = new Set(); hm.cap = null; hm.perto = null; hm.ed = null; hm.rasc = null;
 /* o player de música (midia.js) mexe no story que está sendo editado: hm.sc é sempre o item aberto no editor */
-Object.defineProperty(hm, "sc", { configurable: true, get() { return hm.ed ? hm.ed.items[hm.ed.i] : null }, set() { } });
+Object.defineProperty(hm, "sc", { configurable: true, get() { return hm.ed ? hm.ed.items[hm.ed.i] : hm.mp || null }, set() { } });
 const stFr = () => typeof frAccepted === "function" ? frAccepted().map(other) : [];
 const stMudos = () => { const m = setting("smute", []); return Array.isArray(m) ? m : [] };
 const stLay = s => Array.isArray(s.layers) ? s.layers.filter(l => l && l.t) : [];
@@ -75,7 +75,7 @@ function hmStoryBar() {
     <div class="hm-st me"><button class="hm-ring${mine.length ? " has" : ""}" data-hm="${mine.length ? "story" : "newstory"}" data-u="${user.id}" aria-label="${mine.length ? "Ver seu story" : "Criar story"}">${hmAv(user.id, "md")}</button><button class="hm-plus" data-hm="newstory" aria-label="Novo story">${ic("plus")}</button><span class="hm-sn">Seu story</span></div>
     ${ids.map(bub).join("")}</div>`;
 }
-function stBarPaint() { const b = $("#inicio .hm-stories"); if (!b) return; const x = b.scrollLeft; b.outerHTML = hmStoryBar(); $("#inicio .hm-stories").scrollLeft = x }
+function stBarPaint() { hmStPinta() }
 
 /* ---------- camadas (iguais no editor e na tela de ver) ---------- */
 function stLayer(l, i, s) {   // s: story aberto; sem s é o editor
@@ -92,7 +92,7 @@ function stLayer(l, i, s) {   // s: story aberto; sem s é o editor
   return h ? `<div class="sv-l ${l.t}" data-l="${i}" style="${st}">${h}</div>` : "";
 }
 function stPostCard(id, ver) {
-  const p = hm.posts.find(x => x.id === id) || hm.sq["p" + id];
+  const p = hmP(id) || hm.sq["p" + id];
   if (p === undefined) { hm.sq["p" + id] = undefined; sb.from("posts").select("*").eq("id", id).maybeSingle().then(async r => { if (r.data) await loadProfiles([r.data.user_id]); hm.sq["p" + id] = r.data || null; document.querySelectorAll(`[data-stp="${CSS.escape(id)}"]`).forEach(e => e.outerHTML = stPostCard(id, ver)) }, () => { }) }
   if (!p) return `<div class="sv-card post" data-stp="${esc(id)}"><span class="sv-pb">${p === null ? "Esta publicação não está disponível para você." : "Carregando…"}</span></div>`;
   return `<${ver ? "button" : "div"} class="sv-card post"${ver ? ` data-st="post:${esc(id)}"` : ""}><span class="sv-ph">${hmAv(p.user_id, "xs")}<b>${esc(pName(hmWho(p.user_id)))}</b></span>${p.image ? `<img src="${esc(p.image)}" alt="">` : ""}${p.body && !hateCheck(p.body) ? `<span class="sv-pb">${esc(p.body.length > 140 ? p.body.slice(0, 138) + "…" : p.body)}</span>` : p.video ? `<span class="sv-pb">Vídeo</span>` : p.audio ? `<span class="sv-pb">Áudio</span>` : ""}</${ver ? "button" : "div"}>`;
@@ -103,7 +103,7 @@ function stSheet(html, nome) {
   stSheetX(true); const b = document.createElement("div"); b.className = "hm-fwd"; b.innerHTML = `<div class="hm-fwdc" role="dialog" aria-modal="true" aria-label="${esc(nome)}">${html}</div>`;
   hmOvl().append(b); stPause("janela", true); const f = b.querySelector("input,textarea,button"); if (f && !/^(INPUT|TEXTAREA)$/.test(f.tagName)) f.focus({ preventScroll: true }); else if (f) f.focus(); return b;
 }
-function stSheetX(troca) { const b = document.querySelector(".hm-fwd"); if (!b) return false; b.remove(); if (hm.sc) { hm.sc.mopen = false; mdMusicStop(); if (!troca && typeof stEdUI === "function") stEdUI() } if (!troca) { if (!hm.sv && !hm.ed) hmCloseOvl(); else stPause("janela", false) } return true }
+function stSheetX(troca) { const b = document.querySelector(".hm-fwd"); if (!b) return false; b.remove(); if (hm.sc && !hm.sc.post) { hm.sc.mopen = false; mdMusicStop(); if (!troca && typeof stEdUI === "function") stEdUI() } if (!troca) { if (!hm.sv && !hm.ed) hmCloseOvl(); else stPause("janela", false) } return true }
 const stFecha = t => `<button class="btn ghost" data-st="x">${t || "Fechar"}</button>`;
 
 /* ---------- ver ---------- */

@@ -80,6 +80,6 @@ function mgMsgHTML(body) {
   return `<button class="mg-card" data-mg-open="${m[1]}:${m[2]}"><span class="mg-card-e">${g ? g.e : "🎮"}</span><span><b>${esc(g ? g.name : MG_GAME_NAMES[m[1]] || "Minigame")}</b><small>Convite para a sala ${m[2]} · tocar para entrar</small></span></button>`;
 }
 /* mensagens especiais no chat: convite de jogo e resposta/encaminhamento de story */
-function msgRich(body, mine) { return mgMsgHTML(body) || (typeof hmStoryMsg === "function" ? hmStoryMsg(body, mine) : null) }
+function msgRich(body, mine) { return mgMsgHTML(body) || (typeof hmPostMsg === "function" ? hmPostMsg(body) : null) || (typeof hmStoryMsg === "function" ? hmStoryMsg(body, mine) : null) }
 /* texto limpo para prévias (lista de conversas, notificações) */
 const msgPlain = body => String(body || "").replace(/\s*⟦[^⟧]*⟧/g, "").trim();
