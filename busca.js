@@ -14,7 +14,7 @@ function gsSite(q, big) {
   const out = [];
   if (typeof fr !== "undefined" && fr.profs) rank(Object.values(fr.profs).filter(p => p && p.user_id), p => p.nickname || p.username, p => [p.username], 3 * K).forEach(p => out.push(["amigo/" + p.user_id, null, pName(p), "@" + (p.username || "") + (typeof isFriend === "function" && isFriend(p.user_id) ? " · amigo" : ""), p.avatar || null]));
   if (typeof HUB !== "undefined") rank(HUB, g => g.name, g => [g.d, g.id], 4 * K).forEach(g => out.push(["minigames/" + g.id, g.e, g.name, "Minigame"]));
-  if (typeof PK_TOOLS !== "undefined") rank(PK_TOOLS, t => t.n, t => [t.d, t.id], 3 * K).forEach(t => out.push(["pacote/" + t.id, t.e, t.n, "Ferramenta"]));
+  if (typeof PK_TOOLS !== "undefined") rank(PK_TOOLS, t => t.n, t => [t.d, t.k, t.id], 3 * K).forEach(t => out.push(["pacote/" + t.id, t.e, t.n, "Ferramenta"]));
   rank(GS_PAGES, p => p[2], p => [p[3]], 3 * K).forEach(p => out.push([p[0], p[1], p[2], "Parte do site"]));
   return out;
 }
