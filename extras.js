@@ -513,33 +513,6 @@ async function applyInvite() {
   else if (state === "already") toast(`Você e @${u} já são amigos por aqui.`);
 }
 
-/* ---------- elenco da tela de abertura ---------- */
-const CAST_FILES = ["c1", "c2", "c3", "c4", "c5", "c6", "c8", "c9", "c10", "c11", "c12", "c13", "c14", "c15", "c16", "c17"];
-// Espalha as bolhas de forma aleatória ao redor do hipopótamo, sem encostar nele nem umas nas outras
-function layoutCast(stage) {
-  const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return;
-  const mob = W < 560, hh = H * (mob ? .72 : .94), hw = hh * .854;
-  const cx = W / 2, cy = H / 2, tk = stage.querySelector(".w-ticket"); let rx = hw / 2 + 10, ry = hh / 2 + 6;
-  if (tk) { rx = tk.offsetWidth / 2 + 12; ry = tk.offsetHeight / 2 + 10 }   // convite: os rostos ficam em volta do ingresso
-  const sizes = mob ? [42, 48, 54, 60] : [58, 66, 76, 88], minS = mob ? 36 : 44, placed = [];
-  const els = [...stage.querySelectorAll(".cb")].sort(() => Math.random() - .5);
-  for (const el of els) {
-    let s = sizes[Math.floor(Math.random() * sizes.length)], ok = false;
-    for (let t = 0; t < 1500 && !ok; t++) {
-      if (t % 150 === 149) s = Math.max(minS, s - 6);
-      // sorteia num anel em volta do hipopótamo (fica mais equilibrado que no retângulo todo)
-      const ang = Math.random() * Math.PI * 2, k = 1.12 + Math.random() * (mob ? .9 : 1.25);
-      const x = cx + Math.cos(ang) * (rx + s / 2) * k, y = cy + Math.sin(ang) * (ry + s / 2) * k;
-      if (x < s / 2 + 3 || x > W - s / 2 - 3 || y < s / 2 + 3 || y > H - s / 2 - 3) continue;
-      if (((x - cx) / (rx + s * .45)) ** 2 + ((y - cy) / (ry + s * .45)) ** 2 < 1) continue;
-      if (placed.some(p => Math.hypot(p.x - x, p.y - y) < (p.s + s) / 2 + 6)) continue;
-      placed.push({ x, y, s }); ok = true;
-      Object.assign(el.style, { left: (x / W * 100).toFixed(2) + "%", top: (y / H * 100).toFixed(2) + "%", width: s + "px", height: s + "px", margin: `${-s / 2}px 0 0 ${-s / 2}px`, display: "" });
-    }
-    if (!ok) el.style.display = "none";
-  }
-}
-
 /* ---------- notificações no celular (Web Push) ----------
    Cutucadas, sugestões e mensagens chegam como notificação do sistema, mesmo com o site fechado.
    Android/computador: funciona no navegador. iPhone: só com o app instalado na tela de início (iOS 16.4+). */
@@ -778,13 +751,13 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#music-
 })();
 // primeiro toque/clique/tecla em qualquer lugar liberam o som
 ["pointerdown", "keydown", "touchend"].forEach(ev => document.addEventListener(ev, e => {
-  if (e.target && e.target.closest && e.target.closest("#music-btn,#music-pop,[data-cfg-local='pref-music'],#w-go")) return;
+  if (e.target && e.target.closest && e.target.closest("#music-btn,#music-pop,[data-cfg-local='pref-music'],#w-sound,[data-w]")) return;
   if (splashOpen()) { splashSound(); return }
   if (!bgm.started && !bgm.userPaused && musicOn()) musicPlay();
 }, { capture: true, passive: true }));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { musicPause(false); if (splash.el) splash.el.pause() }
-  else if (splashOpen()) { if (splash.started) splash.el.play().catch(() => { }) }
+  else if (splashOpen()) { if (splash.started && splashSom()) splash.el.play().catch(() => { }) }
   else if (bgm.started && !bgm.userPaused) musicPlay();
 });
 // pausa a música enquanto um vídeo (trailer) estiver tocando
@@ -792,91 +765,11 @@ document.addEventListener("play", e => { if (e.target.tagName === "VIDEO") { bgm
 ["pause", "ended"].forEach(ev => document.addEventListener(ev, e => { if (e.target.tagName === "VIDEO") { bgm.videoPaused = false; if (bgm.started && !bgm.userPaused) musicPlay() } }, true));
 document.addEventListener("input", e => { if (e.target.id === "music-vol") musicSetVol(+e.target.value / 100) });
 
-/* ---------- tela de abertura: hipopótamo, elenco, balões e fogos ----------
-   Aparece toda vez que alguém abre o site. O áudio de abertura toca em looping até tocar em "Entrar". */
-const splash = { el: null, gain: null, started: false };
-const splashOpen = () => !!document.getElementById("welcome");
-function splashSound() {
-  if (!splashOpen() || (splash.el && !splash.el.paused)) return;
-  if (!splash.el) { const a = mediaSrc(new Audio(), "musica/entrada.mp3"); a.loop = true; a.preload = "auto"; a.setAttribute("playsinline", ""); splash.el = a; splash.gain = wire(a, .55) }
-  const pr = splash.el.play(); resumeCtx();
-  pr.then(() => { splash.started = true; fade(splash.gain, splash.el, .55, 500); const h = $("#w-sound"); if (h) h.classList.add("on") }).catch(() => { });
-}
-function showSplash() {
-  if (splashOpen()) return;
-  const inv = lsGet("invite");
-  const w = document.createElement("div");
-  w.id = "welcome"; w.className = "welcome"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-labelledby", "w-title");
-  const COLORS = ["#FF5D73", "#FFC845", "#5BD1FF", "#8B7BFF", "#5EE3A1", "#FF8A3D"];
-  const balloons = Array.from({ length: 10 }, (_, i) => {
-    const s = 34 + Math.random() * 26;
-    return `<i class="bal" style="--c:${COLORS[i % COLORS.length]};left:${(4 + Math.random() * 92).toFixed(1)}%;width:${s.toFixed(0)}px;height:${(s * 1.22).toFixed(0)}px;animation-duration:${(11 + Math.random() * 9).toFixed(1)}s,${(2.6 + Math.random() * 2).toFixed(1)}s;animation-delay:${(-Math.random() * 18).toFixed(1)}s,0s"></i>`;
-  }).join("");
-  w.innerHTML = `<div class="w-rays" aria-hidden="true"></div><canvas class="w-fx" aria-hidden="true"></canvas><div class="w-bals" aria-hidden="true">${balloons}</div>
-    <button class="w-sound" id="w-sound" type="button" aria-label="Tocar o som da abertura">${ic("music")}<span>Toque para ouvir</span></button>
-    <div class="w-card"><span class="logo sm w-logo" role="img" aria-label="Movimento Enzola"></span>
-      <div class="w-stage cast"><div class="w-cast" aria-hidden="true">${CAST_FILES.map((f, i) => `<span class="cb" style="--i:${i};--d:${(4 + Math.random() * 2.6).toFixed(1)}s"><img src="convite/${f}.jpg" alt="" loading="eager" draggable="false"></span>`).join("")}</div>
-      ${inv ? `<div class="w-ticket"><div class="w-tk-art"><img src="ia-enzola.webp" alt="" width="150" height="150"><span>VIP</span></div>
-        <div class="w-tk-body"><small>🎟️ CONVITE ESPECIAL</small><b>@${esc(inv)}</b><span>te chamou para jogar no</span><strong>Jogos Enzola</strong>
-        <ul><li>🎮 Minigames</li><li>⚽ Esportes</li><li>🎬 Filmes</li><li>🧰 Ferramentas</li><li>👥 Grupos</li></ul></div>
-        <div class="w-tk-stub" aria-hidden="true"><span>ENTRADA LIBERADA</span></div></div>`
-      : `<img class="w-hippo" src="hipopotamo.webp" alt="Filhote de hipopótamo nadando na sua direção" width="300">`}</div>
-      <h1 id="w-title">${inv ? "Você foi convidado! 🎉" : "Jogos Enzola"}</h1>
-      <p>${inv ? `Entra com a gente: tem minigames, palpites de futebol e F1, filmes e séries, ferramentas, grupos e muito mais. Assim que você criar a conta, você e <b>@${esc(inv)}</b> viram amigos.` : "Minigames, esportes, filmes, ferramentas e grupos com a galera. Tudo num lugar só."}</p>
-      <button class="btn w-go${inv ? " inv" : ""}" id="w-go">${inv ? "Aceitar convite" : "Entrar"}</button></div>`;
-  document.body.append(w); document.documentElement.classList.add("splash-on");
-  const stage = w.querySelector(".w-stage.cast"), relayout = () => layoutCast(stage);
-  relayout(); window.addEventListener("resize", relayout);
-  const stopFx = fireworks(w.querySelector(".w-fx"));
-  splashSound();   // muitos navegadores bloqueiam; aí começa no primeiro toque na tela
-  const close = () => {
-    if (w.classList.contains("out")) return;
-    window.removeEventListener("resize", relayout); document.removeEventListener("keydown", onKey); stopFx();
-    w.classList.add("out");
-    if (splash.el) { fade(splash.gain, splash.el, 0, 300); const a = splash.el; setTimeout(() => a.pause(), 320) }
-    setTimeout(() => { w.remove(); document.documentElement.classList.remove("splash-on"); musicUI(); if (typeof lbAdMaybe === "function") setTimeout(lbAdMaybe, 250) }, 350);
-    setTimeout(() => musicPlay(), 0);   // o toque em "Entrar" libera a playlist
-  };
-  // musicPlay checa splashOpen(): marca como saindo antes
-  const go = () => { w.id = "welcome-out"; close() };
-  const onKey = ev => { if (ev.key === "Escape" || ev.key === "Enter") { ev.preventDefault(); go() } };
-  document.addEventListener("keydown", onKey);
-  w.querySelector("#w-go").addEventListener("click", go);
-  w.querySelector("#w-sound").addEventListener("click", e => { e.stopPropagation(); splashSound() });
-  w.querySelector("#w-go").focus({ preventScroll: true });
-}
-// fogos de artifício leves num canvas (param sozinhos ao fechar; desligados em "Reduzir animações")
-function fireworks(cv) {
-  if (!cv || reduceMotion()) return () => { };
-  const g = cv.getContext("2d"); let W = 0, H = 0, dpr = Math.min(2, devicePixelRatio || 1), parts = [], raf = 0, last = 0, next = 600, alive = true;
-  const size = () => { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0) };
-  size(); window.addEventListener("resize", size);
-  const COLS = ["#FFD166", "#FF6B8B", "#7BDFF2", "#B8A1FF", "#9BF6C1", "#FFFFFF"];
-  const burst = () => {
-    const x = W * (.12 + Math.random() * .76), y = H * (.08 + Math.random() * .32), c = COLS[Math.floor(Math.random() * COLS.length)], n = 26 + Math.floor(Math.random() * 14);
-    for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n + Math.random() * .2, v = 1.2 + Math.random() * 1.8; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, c }) }
-  };
-  const tick = t => {
-    if (!alive) return;
-    const dt = Math.min(50, t - (last || t)); last = t; next -= dt;
-    if (next <= 0 && !document.hidden) { burst(); next = 1100 + Math.random() * 1500 }
-    g.clearRect(0, 0, W, H);
-    parts = parts.filter(p => p.life > 0);
-    for (const p of parts) {
-      p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.vy += .03 * dt / 16; p.vx *= .985; p.life -= .012 * dt / 16;
-      g.globalAlpha = Math.max(0, p.life) * .85; g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 1.9, 0, 7); g.fill();
-    }
-    g.globalAlpha = 1; raf = requestAnimationFrame(tick);
-  };
-  raf = requestAnimationFrame(tick);
-  return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", size) };
-}
-
 // notificação tocada com o site aberto: o service worker pede para ir à tela certa
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go) location.href = e.data.go });
 // recarregou no meio de uma chamada de voz: sem a introdução e sem música, para a chamada voltar logo e sem tropeços
 const savedCall = (() => { try { const r = JSON.parse(sessionStorage.getItem("sl-call") || "null"); return !!(r && Date.now() - r.at < 10 * 60e3) } catch (e) { return false } })();
-if (!/[?&]n=1/.test(location.search)) { if (!window.__noSplash && !savedCall) showSplash() }   // quem toca numa notificação vai direto para a tela certa
+if (!/[?&]n=1/.test(location.search)) { if (!window.__noSplash && !savedCall && splashDeve()) showSplash() }   // quem toca numa notificação vai direto para a tela certa
 else history.replaceState(null, "", location.pathname + location.hash);
 musicUI(); if (!savedCall) musicPlay();
 
