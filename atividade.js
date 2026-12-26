@@ -4,7 +4,7 @@
 (function () {
   const S = {}, NOW = () => Date.now(), F = [["", "Tudo"], ["jogos", "Jogos"], ["filmes", "Filmes e séries"], ["mini", "Minigames"], ["posts", "Posts e acervo"], ["mais", "Outras"]];
   const RAR = { comum: "comum", raro: "raro", epico: "épico", lendario: "lendário" };
-  const GN = { snake: "Cobra", flappy: "Flappy Enzola", angry: "Angry Enzola", car: "Enzola Car", torre: "Torre", g2048: "2048", runner: "Enzola Runner", cidade: "Prefeito de Enzópolis", eleicao: "Enzola Presidente", "eleicao-c": "Enzola Presidente (carreira)", lingo: "Enzolingo", show: "Show do Enzolão", cards: "Duelo de Cartas", find: "Cadê o Enzola", puzzle: "Quebra-cabeça", damas: "Damas", naval: "Batalha Naval", stop: "Stop", truco: "Truco", chess: "Xadrez", termo_mais: "Termo", estudo: "Matérias pra Estudo", race: "Corrida de Hipopótamos" };
+  const GN = { snake: "Cobra", flappy: "Flappy Enzola", angry: "Angry Enzola", car: "Enzola Car", torre: "Torre", lavajato: "Lava-Jato do Enzola", casa: "Casa do Enzola", g2048: "2048", runner: "Enzola Runner", cidade: "Prefeito de Enzópolis", eleicao: "Enzola Presidente", "eleicao-c": "Enzola Presidente (carreira)", lingo: "Enzolingo", show: "Show do Enzolão", cards: "Duelo de Cartas", find: "Cadê o Enzola", puzzle: "Quebra-cabeça", damas: "Damas", naval: "Batalha Naval", stop: "Stop", truco: "Truco", chess: "Xadrez", termo_mais: "Termo", estudo: "Matérias pra Estudo", race: "Corrida de Hipopótamos" };
   const GO = { termo_mais: "termo", estudo: "", "eleicao-c": "eleicao" };
   const hub = g => { const id = g in GO ? GO[g] : g; return id ? "#minigames/" + id : "#minigames" };
   const gname = g => GN[g] || ((typeof HUB !== "undefined" && HUB.find(x => x.id === g)) || {}).name;

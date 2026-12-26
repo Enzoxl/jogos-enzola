@@ -35,6 +35,7 @@
     c) Edge Functions > **enzola** > Code > cole `supabase/functions/enzola/index.ts` > Deploy;
     d) suba os arquivos. O botão "Entrar como convidado" só aparece com (a) e (b) feitos. Para desligar, desfaça só o (b).
 11. **Feed (várias fotos, enquete, música, editar, responder, salvar, etiqueta, mais curtidas)**: SQL Editor > cole o `feed.sql` > Run (depois do `contas.sql`). Sem ele o feed funciona, só que essas novidades ficam escondidas.
+12. **Lava-Jato do Enzola e Casa do Enzola**: SQL Editor > cole o `jogos-novos.sql` > Run. Sem ele os jogos funcionam, só que as Enzola Coins ganhas ficam na fila até você rodar.
 
 O que mudou (resumo):
 - **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,
