@@ -277,8 +277,10 @@
     c.cfg.rules.forEach(r => C.push({ k: r.id, n: r.n, v: x => x.r[r.id] || 0, f: x => nf(x.r[r.id] || 0), base: 1, low: /morte|death|sofrid|penal/i.test(r.n) ? 1 : 0, main: r.v !== 0 || r === K || isWin(r) }));
     const kd = B && { k: "bal", n: BAL[B.t][1], v: x => x.bal, f: x => balF(B.t, x.bal), base: 1, main: 1 };
     if (kd) C.push(kd); if (hasPen(c)) C.push({ k: "pen", n: "Punição", v: x => x.pn, f: x => x.pn ? "−" + nf(x.pn) : "", base: 1 });
-    if (c.cfg.dia) C.push({ k: "n", n: "Partidas", v: x => x.n, f: x => x.n || "–", base: 1, main: 1 }, { k: "avg", n: avgN(c), v: x => avgV(c, x), f: x => avgF(avgV(c, x)), base: 1 }, { k: "j", n: "Rodadas", v: x => x.j, f: x => x.j, base: 1 });
+    if (c.cfg.dia) C.push({ k: "n", n: "Partidas", v: x => x.n, f: x => x.n || "–", base: 1, main: 1 }, ...(killR(c) ? [{ k: "avg", n: avgN(c), v: x => avgV(c, x), f: x => avgF(avgV(c, x)), base: 1 }] : []), { k: "j", n: "Rodadas", v: x => x.j, f: x => x.j, base: 1 });
     else C.push({ k: "j", n: isFF(c) ? "Partidas" : "Jogou", v: x => x.j, f: x => x.j, base: 1, main: 1 });
+    /* pontos por partida: o total da tabela dividido pelas partidas jogadas (só mostra; não muda pontos nem posição) */
+    const ppj = x => { const n = c.cfg.dia ? x.n : x.j; return n ? x.p / n : null }; C.push({ k: "ppj", n: "Pontos por partida", v: ppj, f: x => avgF(ppj(x)), base: c.cfg.dia && !killR(c) ? 1 : 0 });
     if (temPs(c)) {
       const D = {}, d = x => D[x.id] = D[x.id] || detalhe(c, x.id);
       if (!B || B.t !== "kd") C.push({ k: "t:d", n: "Mortes", g: "Total", low: 1, v: x => d(x).c.d ? d(x).s.d : null, f: x => d(x).c.d ? int(d(x).s.d) : "–" });
@@ -298,18 +300,18 @@
   const ico = k => `<svg class="cpk-i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k] || ""}"/></svg>`;
 
   /* escolhas de estatísticas (tabela, foto e comparativo), guardadas neste aparelho. esc0(onde, c) lê; com o 3º valor grava; null volta ao padrão */
-  const PADRAO = { tab: c => colsDe(c).filter(x => x.main).map(x => x.k), foto: c => colsDe(c).filter(x => x.base).map(x => x.k), vs: c => colsDe(c).filter(x => ["p", "bal", "avg"].includes(x.k) || (x.main && x.k !== "pos1") || x.g === "Média" || ["t:nt", "t:hs", "t:wr"].includes(x.k)).map(x => x.k) };
+  const PADRAO = { tab: c => colsDe(c).filter(x => x.main).map(x => x.k), foto: c => colsDe(c).filter(x => x.base).map(x => x.k), vs: c => colsDe(c).filter(x => ["p", "bal", "avg", ...(killR(c) ? [] : ["ppj"])].includes(x.k) || (x.main && x.k !== "pos1") || x.g === "Média" || ["t:nt", "t:hs", "t:wr"].includes(x.k)).map(x => x.k) };
   function esc0(w, c, v) {
     const K = `pk-camp-${w}:${c.id}`; try { if (v === null) { localStorage.removeItem(K); return } if (v) { localStorage.setItem(K, JSON.stringify(v)); return v } } catch (e) { return v }
     let o = null; try { o = JSON.parse(localStorage.getItem(K) || "null") } catch (e) { } const C = colsDe(c); if (!o || !Array.isArray(o.c)) o = { c: PADRAO[w](c), pad: 1 }; o.c = o.c.filter(k => C.some(x => x.k === k)); if (!o.c.length) o.c = ["p"]; if (!C.some(x => x.k === o.o)) o.o = "p"; delete o.pad; return o;
   }
   const colsTab = c => { const o = esc0("tab", c), M = colsDe(c).mainOrder, a = M.filter(x => x.main), z = M.filter(x => !x.main); return [...a, ...z].filter(x => x.k === "p" || o.c.includes(x.k)) };
-  const ehMedia = x => x.g === "Média" || ["avg", "bal", "t:nt", "t:hs", "t:wr"].includes(x.k);
+  const ehMedia = x => x.g === "Média" || ["ppj", "avg", "bal", "t:nt", "t:hs", "t:wr"].includes(x.k);
   const curto = n => n.replace(" por partida", "");
   /* painel de escolha: o mesmo na tabela, na foto e no comparativo */
   function painel(c, w, trava) {
-    const o = esc0(w, c), C = colsDe(c), G = [["Totais", C.filter(x => !ehMedia(x))], ["Médias por partida e aproveitamento", C.filter(ehMedia)]];
-    return `<div class="cpk-pick">${G.map(([t, L]) => `<fieldset><legend>${t}</legend><div class="cpk-opt">${L.map(x => `<button data-cpk-col="${w}|${esc(x.k)}" role="checkbox" aria-checked="${x.k === trava || o.c.includes(x.k)}" ${x.k === trava ? "disabled" : ""}><i></i>${esc(curto(x.n))}</button>`).join("")}</div></fieldset>`).join("")}
+    const o = esc0(w, c), C = colsDe(c), G = [["Totais", C.filter(x => !ehMedia(x))], ["Médias por partida e aproveitamento", C.filter(ehMedia).sort((a, b) => (b.k === "ppj") - (a.k === "ppj"))]];
+    return `<div class="cpk-pick">${G.map(([t, L]) => `<fieldset><legend>${t}</legend><div class="cpk-opt">${L.map(x => `<button data-cpk-col="${w}|${esc(x.k)}" role="checkbox" aria-checked="${x.k === trava || o.c.includes(x.k)}" ${x.k === trava ? "disabled" : ""}><i></i>${esc(x.k === "ppj" ? x.n : curto(x.n))}</button>`).join("")}</div></fieldset>`).join("")}
       ${!temPs(c) && isFF(c) ? `<small class="muted">Assistências, dano, cura e % na cabeça aparecem aqui depois que houver partidas com os 3 prints.</small>` : ""}
       <div class="cpk-pf0">${w === "foto" ? `<button class="btn ghost sm" data-cpk-col="${w}|=">Igual à tabela</button>` : ""}<button class="btn ghost sm" data-cpk-col="${w}|*">Voltar ao padrão</button></div></div>`;
   }
@@ -1288,7 +1290,7 @@
   /* partidas disputadas no campeonato (ou no período): em cada rodada, as detalhadas ou o maior total lançado para alguém */
   const totJ = c => c.cfg.dia ? feitas(c).reduce((a, i) => { const q = c.quedas[i]; return a + Math.max((q.ps || []).length, ...c.teams.map(t => { const e = ent(c, q, t.id); return e && !e.na && e.n || 0 })) }, 0) : feitas(c).length;
   /* ---------- telas da pontuação personalizada ---------- */
-  const ABR = { "% na cabeça": "% cab.", Pontos: "Pts", Partidas: "Part.", Participante: "Jogador" };
+  const ABR = { "% na cabeça": "% cab.", Pontos: "Pts", Partidas: "Part.", "Pontos por partida": "Pts/part.", Participante: "Jogador" };
   const barra = (c, dir) => `<div class="cpk-bar"><div class="cpk-view" role="group" aria-label="Como ver a tabela"><button data-cpk-tv="" aria-pressed="${!S.tv}">Geral</button><button data-cpk-tv="dias" aria-pressed="${S.tv === "dias"}">Por ${esc(uni(c))}</button><button data-cpk-tv="dest" aria-pressed="${S.tv === "dest"}">Destaques</button></div>${dir ? `<div class="cpk-dr">${dir}</div>` : ""}</div>`;
   function tabPHTML(c0) {
     const sp = perSel(c0), c = recorte(c0), C = colsTab(c); if (C.length > 5 && S.sort !== "p") { const i = C.findIndex(x => x.k === S.sort); if (i > 1) C.splice(1, 0, ...C.splice(i, 1)) } const T = tableP(c), rk = Object.fromEntries(T.map((x, i) => [x.id, i])), so = C.some(x => x.k === S.sort) ? S.sort : "p", asc = S.asc && so === S.sort, m50 = esc0("tab", c0).m, tj = totJ(c), T0 = S.per ? T.filter(x => x.j) : T, T1 = m50 ? T0.filter(x => x.j && jogos(c, x) * 2 >= tj) : T0, t = ordena(c, T1, so, asc), R = c.cfg.rules, B = balOf(c), P = posOf(c).length, D = S.ro || fechado(c0) ? 0 : diferencas(c0).filter(x => x.f).length, alt = so !== "p" || asc, nc = C.length - PADRAO.tab(c).length;
