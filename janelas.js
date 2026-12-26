@@ -10,6 +10,7 @@
   const camp = () => { try { return typeof PK !== "undefined" && PK.camp && PK.camp.dentro ? PK.camp : null } catch (e) { return null } };
   const LAYERS = [
     [() => has(".cpk-dlg"), () => camp() && camp().fechaDlg()],
+    [() => has(".sl-ask-bg"), () => { const a = document.querySelectorAll(".sl-ask-bg"); a[a.length - 1].remove() }],   // janelas das salas (ajustes, pessoa, canal, aviso)
     [() => has(".buyc"), () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })) }],
     [() => has("#ss-pres"), () => tap('#ss-pres [data-ssp="x"]')],
     [() => has("#trl-ov"), () => tap("[data-trl-x]")],

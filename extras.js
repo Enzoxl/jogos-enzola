@@ -79,6 +79,7 @@ function renderConfig() {
       ${v3 ? row("Receber cutucadas", "Amigos podem te cutucar (no máximo uma vez por minuto).", sw(`data-cfg="allow_poke"`, setting("allow_poke", true), "Receber cutucadas")) +
         row("Receber sugestões de jogos", "", sw(`data-cfg="allow_suggest"`, setting("allow_suggest", true), "Receber sugestões")) +
         row("Avisar quando alguém entrar numa call", "Quando alguém dos seus grupos entra numa call, você recebe um aviso.", sw(`data-cfg="allow_call"`, setting("allow_call", true), "Avisos de call")) +
+        row("Avisar quando mencionarem você", "Quando alguém escreve @ e o seu usuário no chat de um grupo.", sw(`data-cfg="allow_mention"`, setting("allow_mention", true), "Avisos de menção")) +
         row("Receber mensagens", "Só amigos podem te mandar mensagem.", sw(`data-cfg="allow_message"`, setting("allow_message", true), "Receber mensagens")) : `<p class="hint">Rode a migracao.sql para ativar mensagens, cutucadas e sugestões.</p>`}
     </section>
     <section class="panel cfg-sec" id="cfg-notificacoes"><h3>${ic("bell")}Notificações</h3>

@@ -25,6 +25,8 @@
    As fotos dos jogadores ficam em `jogadores/`; para trocar ou incluir alguém, veja `FOTO` e `TURMA` no `pk-camp.js`.
 7. **Histórico de alterações e aviso no sininho (opcional):** SQL Editor > cole o `campeonatos-historico.sql` > Run (depois do
    `campeonatos-moderadores.sql`). Sem ele o resto funciona; o histórico mostra só o que foi feito em cada aparelho.
+8. **Grupos (chat novo, convite por link e moderação da call):** SQL Editor > cole o `grupos-chat.sql` > Run, antes de publicar
+   os arquivos. Sem ele o chat funciona como antes: só ficam escondidos responder, editar, reagir, foto, menção e convite.
 
 O que mudou (resumo):
 - **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,

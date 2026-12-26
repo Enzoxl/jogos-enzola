@@ -1071,8 +1071,11 @@ function route() {
   if (h.startsWith("u/") && h.length > 2) { showPublic(h.slice(2)); return }
   document.title = "Jogos Enzola";
   if (!sessionKnown) return;
-  if (!user) { showAuth(true); return }
-  showAuth(false); show(h);
+  const cv = h.startsWith("convite/") ? h.slice(8).toLowerCase() : null;   // convite de grupo: sem login, espera a pessoa entrar
+  if (!user) { if (cv && typeof slCvGuarda === "function") slCvGuarda(cv); showAuth(true); return }
+  showAuth(false); const pend = cv || (typeof slCvPend === "function" ? slCvPend() : null);
+  if (pend) { history.replaceState(history.state, "", "#salas"); show("salas"); slCvAbre(pend); return }
+  show(h);
 }
 /* abas pesadas: o arquivo só é baixado quando a pessoa abre a aba pela primeira vez */
 const lazyJs = {};

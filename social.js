@@ -50,7 +50,7 @@ async function loadFriends() {
 function updateBadge() {
   const b = $("#fr-badge"); if (!b) return;
   const n = user ? frIn().length + Object.values(fr.unread).reduce((a, x) => a + x, 0) + (typeof slGunTotal === "function" ? slGunTotal() : 0) : 0;
-  const r = typeof sl !== "undefined" && sl.open && !sl.ordering ? document.querySelector("#salas .sl-rail") : null; if (r && typeof slRailHTML === "function") r.innerHTML = slRailHTML();
+  const r = typeof sl !== "undefined" && sl.open && !sl.ordering ? document.querySelector("#salas .sl-rail") : null; if (r && typeof slRailHTML === "function") slHTML(r, slRailHTML());
   b.hidden = !n; b.textContent = n > 9 ? "9+" : n;
 }
 
@@ -227,6 +227,7 @@ function nActions(n) {
   if (n.kind === "pix") return `<a class="btn ghost sm" href="#pacote/bank/extrato">Ver no Enzola Bank</a>`;
   if (n.kind === "call") return `<button class="btn ghost sm" data-go="salas">${ic("headset")}Ir para a call</button>`;
   if (n.kind === "aviso" && n.payload && /^#pacote\/camp\/[a-z0-9]{6,40}(\/avisos)?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir campeonato</a>`;
+  if (n.kind === "aviso" && n.payload && /^#salas\/[0-9a-f-]{36}(\/[0-9a-f-]{36})?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir conversa</a>`;
   if (n.kind === "message") return `<button class="btn ghost sm" data-fr="chat" data-id="${a}">${ic("message")}Responder</button>`;
   if (n.kind === "suggest") return `${gameHref(n.payload) ? `<a class="btn ghost sm" href="#${gameHref(n.payload)}">Ver jogo</a>` : ""}<button class="btn ghost sm" data-nt="addwish" data-id="${n.id}">${ic("bookmark")}Quero</button>`;
   if (n.kind === "friend_request") { const r = fr.rows.find(f => f.requester === a && f.addressee === user.id && f.status === "pending"); return r ? `<button class="btn sm" data-fr="accept" data-id="${r.id}">${ic("check")}Aceitar</button>` : `<a class="btn ghost sm" href="#amigos">Ver amigos</a>` }
@@ -461,18 +462,27 @@ function groupLingoHTML(gid) {
 }
 /* foto do grupo: usada na lista de grupos, na barra das salas e aqui no modal */
 const gPic = (g, cls = "") => g && g.photo ? `<span class="gpic ${cls}" style="background-image:url('${esc(g.photo)}')"></span>` : `<span class="gpic ${cls} none">${esc([...String((g && g.name) || "?").trim()][0] || "?").toUpperCase()}</span>`;
-function openGroup(gid) {
+/* configurações do grupo: em seções, uma de cada vez */
+function openGroup(gid, sec) {
   const g = fr.groups.find(x => x.id === gid); if (!g) { closeModal(); return }
-  const own = g.owner === user.id, ms = fr.members.filter(m => m.group_id === gid);
-  const addable = frAccepted().map(f => pOf(other(f))).filter(p => !ms.some(m => m.user_id === p.user_id));
-  const canPic = own || (ms.find(m => m.user_id === user.id) || {}).is_mod;
-  modalShell(`<div class="ghead">${gPic(g, "lg")}<div><h2>${esc(g.name)}</h2><p class="sub">${ms.length} membro${ms.length === 1 ? "" : "s"}</p>${own ? `<div class="ghead-a"><button class="btn ghost sm" data-fr="gpic" data-gid="${gid}">${ic("camera")}${g.photo ? "Trocar foto" : "Colocar foto"}</button>${g.photo ? `<button class="btn ghost sm" data-fr="gpicx" data-gid="${gid}">Remover</button>` : ""}</div>` : ""}</div></div>
-  ${groupLingoHTML(gid)}
-  <div class="flist">${ms.map(m => { const me = m.user_id === user.id, p = me ? { ...(profile || {}), username: uname(), user_id: user.id } : pOf(m.user_id);
-    return person(p, `${m.user_id === g.owner ? `<span class="badge st-Jogando">dono</span>` : m.is_mod ? `<span class="badge st-Jogando">moderador</span>` : ""}${own && !me ? `<button class="btn ghost sm" data-fr="gown" data-gid="${gid}" data-id="${m.user_id}">Passar liderança</button>` : ""}${own && !me && m.user_id !== g.owner ? `<button class="btn ghost sm" data-fr="gmod" data-gid="${gid}" data-id="${m.user_id}" data-on="${m.is_mod ? 0 : 1}">${m.is_mod ? "Tirar moderador" : "Tornar moderador"}</button>` : ""}${own && !me ? `<button class="iconbtn" data-fr="gkick" data-gid="${gid}" data-id="${m.user_id}" aria-label="Remover do grupo">${ic("x")}</button>` : ""}`, !me) }).join("")}</div>
-  ${own ? `<div class="bar" style="margin:14px 0 0"><select class="grow" id="g-add"><option value="">Adicionar amigo…</option>${addable.map(p => `<option value="${p.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>`).join("")}</select><button class="btn" data-fr="gadd" data-gid="${gid}">Adicionar</button></div>` : ""}
-  ${own && ms.length > 1 ? `<div class="bar" style="margin:14px 0 0"><select class="grow" id="g-newowner" aria-label="Quem vai liderar o grupo"><option value="">Sair do grupo e passar a liderança para…</option>${ms.filter(m => m.user_id !== user.id).map(m => { const p = pOf(m.user_id); return `<option value="${m.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>` }).join("")}</select><button class="btn danger" data-fr="gownleave" data-gid="${gid}">Sair</button></div>` : ""}
-  <div class="acts">${own ? `<button class="btn danger left" data-fr="gdel" data-gid="${gid}">${ic("trash")}Excluir grupo</button>` : `<button class="btn danger left" data-fr="gleave" data-gid="${gid}">Sair do grupo</button>`}<button class="btn ghost" data-close>Fechar</button></div>`);
+  const own = g.owner === user.id, ms = fr.members.filter(m => m.group_id === gid), mod = own || !!(ms.find(m => m.user_id === user.id) || {}).is_mod;
+  const secs = [["membros", "Membros"], ...(mod ? [["convite", "Convidar"]] : []), ["metas", "Metas"], ["grupo", "Grupo"]]; sec = secs.some(x => x[0] === (sec || openGroup.sec)) ? sec || openGroup.sec : "membros"; openGroup.sec = sec;
+  const B = (a, t, x = "", c = "ghost sm") => `<button class="btn ${c}" data-fr="${a}" data-gid="${gid}"${x}>${t}</button>`;
+  const membros = () => { const cargo = m => m.user_id === g.owner ? "Dono" : m.is_mod ? "Moderador" : "", peso = m => m.user_id === g.owner ? 0 : m.is_mod ? 1 : 2;
+    return `<div class="g-mem">${[...ms].sort((a, b) => peso(a) - peso(b)).map(m => { const me = m.user_id === user.id, p = me ? { ...(profile || {}), username: uname(), user_id: user.id } : pOf(m.user_id), id = ` data-id="${m.user_id}"`, amigo = !me && isFriend(m.user_id);
+      return `<div class="g-mr">${amigo ? `<a class="g-mp" href="#amigo/${m.user_id}">` : `<div class="g-mp">`}<span class="av sm">${avatar(p.avatar)}</span><span><b>${esc(pName(p))}${me ? " (você)" : ""}</b><small>${cargo(m) || "@" + esc(p.username || "")}</small></span>${amigo ? "</a>" : "</div>"}
+        ${own && !me ? `<details class="fp-more" name="g-mr"><summary class="iconbtn" aria-label="Opções de ${esc(pName(p))}">⋯</summary><div class="fp-menu">${B("gmod", m.is_mod ? "Tirar moderador" : "Tornar moderador", id + ` data-on="${m.is_mod ? 0 : 1}"`)}${B("gown", "Passar a liderança", id)}${B("gkick", "Remover do grupo", id, "ghost sm danger-text")}</div></details>` : ""}</div>` }).join("")}</div>` };
+  const convite = () => { const addable = own ? frAccepted().map(f => pOf(other(f))).filter(p => !ms.some(m => m.user_id === p.user_id)) : [];
+    return `<h3>Link de convite</h3><div id="g-cv"></div>${own ? `<h3>Adicionar um amigo</h3>${addable.length ? `<div class="bar"><select class="grow" id="g-add" aria-label="Amigo"><option value="">Escolha um amigo…</option>${addable.map(p => `<option value="${p.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>`).join("")}</select>${B("gadd", "Adicionar", "", "")}</div>` : `<p class="muted">Todos os seus amigos já estão no grupo.</p>`}` : ""}` };
+  const grupo = () => `${own ? `<h3>Nome</h3><div class="bar"><input type="text" class="grow" id="g-nm" maxlength="40" value="${esc(g.name)}" aria-label="Nome do grupo">${B("gren", "Salvar", "", "")}</div>
+      <h3>Foto</h3><div class="bar">${B("gpic", ic("camera") + (g.photo ? "Trocar foto" : "Colocar foto"))}${g.photo ? B("gpicx", "Remover") : ""}</div>` : `<p class="muted">Só o dono muda o nome e a foto do grupo.</p>`}
+      <h3>Sair</h3>${own ? `${ms.length > 1 ? `<p class="muted">Para sair, escolha quem vai liderar no seu lugar.</p><div class="bar"><select class="grow" id="g-newowner" aria-label="Quem vai liderar o grupo"><option value="">Escolha uma pessoa…</option>${ms.filter(m => m.user_id !== user.id).map(m => { const p = pOf(m.user_id); return `<option value="${m.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>` }).join("")}</select>${B("gownleave", "Sair do grupo")}</div>` : ""}<p class="muted">Excluir apaga o grupo e todas as mensagens para todos.</p>${B("gdel", ic("trash") + "Excluir grupo", "", "danger")}` : B("gleave", "Sair do grupo", "", "danger")}`;
+  const html = `<div class="ghead">${gPic(g, "lg")}<div><h2>${esc(g.name)}</h2><p class="sub">${ms.length} membro${ms.length === 1 ? "" : "s"}</p></div></div>
+  <div class="subtabs g-secs" role="tablist">${secs.map(([k, t]) => `<button role="tab" aria-selected="${k === sec}" data-fr="gsec" data-gid="${gid}" data-id="${k}">${t}</button>`).join("")}</div>
+  <div class="g-sec">${sec === "membros" ? membros() : sec === "convite" ? convite() : sec === "metas" ? groupLingoHTML(gid) : grupo()}</div>`, at = document.querySelector(`#modal .modal[data-g="${gid}"]`);
+  if (at) at.innerHTML = at.querySelector(".mclose").outerHTML + html;   // já aberta: troca só o conteúdo, sem piscar
+  else { modalShell(html); document.querySelector("#modal .modal").dataset.g = gid }
+  if (sec === "convite" && typeof slCvBox === "function") slCvBox(gid);
 }
 
 /* ---------- eventos ---------- */
@@ -515,6 +525,13 @@ document.addEventListener("click", async e => {
   if (a === "unfriend") { if (!b.dataset.sure) { b.dataset.sure = 1; b.classList.add("sure"); toast("Toque de novo para remover este amigo."); return } const ok = await frDo(sb.from("friendships").delete().eq("id", id), "Amigo removido."); if (ok && tab === "amigo") location.hash = "amigos"; return }
   if (a === "newgroup") return openNewGroup();
   if (a === "group") return openGroup(id);
+  if (a === "gsec") { openGroup(gid, id); const f = document.querySelector(`#modal [data-fr="gsec"][data-id="${id}"]`); if (f) f.focus(); return }
+  if (a === "gren") {
+    const g = fr.groups.find(x => x.id === gid), name = $("#g-nm").value.trim(); if (!name) { toast("O grupo precisa de um nome."); return } if (!g || name === g.name) return; b.disabled = true;
+    const { data, error } = await sb.from("groups").update({ name }).eq("id", gid).select("id"); b.disabled = false;
+    if (error || !data || !data.length) { toast("Não foi possível mudar o nome."); return }
+    g.name = name; toast("Nome do grupo atualizado."); openGroup(gid); if (typeof sl !== "undefined" && sl.open) slRender(); if (frHere()) renderFriends(); return;
+  }
   if (a === "gclaim") return gClaim(gid, +b.dataset.i);
   if (a === "gcreate") {
     const name = $("#g-name").value.trim(); if (!name) { toast("Dê um nome ao grupo."); return }
