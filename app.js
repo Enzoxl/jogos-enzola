@@ -388,9 +388,10 @@ function renderProfile() {
     ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
     <div class="pf-line"><button class="pst bd" data-go="amigos"><b data-frn="${user.id}">${fr && fr.loaded ? frAccepted().length : "·"}</b> <span data-frw>${fr && fr.loaded && frAccepted().length === 1 ? "amigo" : "amigos"}</span></button>${stat("🎮", games.length, games.length === 1 ? "jogo" : "jogos")}${stat("🏆", fin, fin === 1 ? "zerado" : "zerados")}${avg !== "—" ? stat("⭐", avg, "de média") : ""}${hrs ? stat("⏱️", Math.round(hrs).toLocaleString("pt-BR"), "horas") : ""}${p.birthday && typeof agBdayTxt === "function" ? `<button class="pst bd" data-ag-open="cal">🎂 ${agBdayTxt(p.birthday)}</button>` : ""}</div>
   </div>
+  ${typeof stHl === "function" ? stHl(user.id) : ""}
   <div class="pf-tabs" role="tablist">${[["acervo", "🗂️ Acervo"], ["jogos", "🎮 Jogos"], ["atividade", "🕒 Atividade"]].map(([k, l]) => `<button role="tab" aria-selected="${ptab === k}" data-pf-tab="${k}">${l}</button>`).join("")}</div>
   <div class="pf-body">${body}</div>`;
-  if (typeof frnFill === "function") frnFill(el);
+  if (typeof frnFill === "function") frnFill(el); if (typeof stHlFill === "function") stHlFill();
   if (ptab === "atividade" && window.ATV) ATV.mount($("#atv-box"), user.id, { own: true, gs: () => games });
   if (ptab === "acervo") { const box = $("#acv-box"); const go = () => window.ACV && ACV.mount(box, user.id, true); if (window.ACV) go(); else if (typeof loadJs === "function") loadJs("acervo.js").then(go, () => { box.innerHTML = "" }) }
 }

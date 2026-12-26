@@ -815,10 +815,10 @@
     const c = cur(), cv = root && root.querySelector("[data-cpk-cv]"); if (!c || !cv || !S.sub) return; const n = ++cdN; try { const L = await cardLib(), D = cardDados(c, S.sub.a); const [foto, logo] = await Promise.all([D.foto ? carrega(D.foto) : null, carrega("ia-enzola.webp")]); if (n !== cdN || !cv.isConnected) return; await L.desenha(cv, { ...D, img: foto, logo }) } catch (e) { console.error(e); toast("Não consegui montar o card. Confira a internet.") }
   }
   /* story do próprio site: abre o "Novo story" já com o card (sempre no formato em pé), para a pessoa pôr legenda e postar */
-  const temStory = () => !S.ro && user && typeof hmNewStory === "function" && typeof hmScPaint === "function";
+  const temStory = () => !S.ro && user && typeof stNovo === "function";
   async function cardStory(c) {
     const L = await cardLib(), D = cardDados(c, S.sub.a), cv = document.createElement("canvas"), [img, logo] = await Promise.all([D.foto ? carrega(D.foto) : null, carrega("ia-enzola.webp")]); await L.desenha(cv, { ...D, f: "story", img, logo });
-    const b = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .9)); if (!b) throw new Error("card"); hmNewStory(); hm.sc.img = b; hm.sc.url = URL.createObjectURL(b); hmScPaint();
+    const b = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .9)); if (!b) throw new Error("card"); stNovo([b]);
   }
   async function cardArq(c) { await cardPinta(); const cv = root.querySelector("[data-cpk-cv]"), b = await new Promise(ok => cv.toBlob(ok, "image/png")); if (!b) throw new Error("card"); return [b, `${pkSafeName(`${tn(c, S.sub.a)} ${c.name}`)}.png`] }
 
@@ -1817,7 +1817,7 @@
       else if (a === "cdenvia" && c && S.sub) { cardArq(c).then(async ([f, n]) => { const F = new File([f], n, { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [F] })) await navigator.share({ files: [F], title: c.name }); else { pkDownload(f, n); toast("Este aparelho não compartilha imagem direto: o card foi baixado.") } }).catch(e => { if (e && e.name !== "AbortError") toast("Não consegui compartilhar. Use Baixar card.") }) }
       else if (["jbaixa", "jenvia", "rbaixa", "rtudo", "renvia", "rstory"].includes(a) && c && S.sub) {
         b.disabled = true; const i = +S.sub.a || 0; (async () => {
-          if (a === "rstory") { const cv = await retPinta(document.createElement("canvas"), c, retDados(c)[i]), z = await cvBlob(cv, "image/jpeg", .9); hmNewStory(); hm.sc.img = z; hm.sc.url = URL.createObjectURL(z); hmScPaint(); return }
+          if (a === "rstory") { const cv = await retPinta(document.createElement("canvas"), c, retDados(c)[i]), z = await cvBlob(cv, "image/jpeg", .9); stNovo([z]); return }
           const A = a[0] === "j" ? await jorArq(c) : await retArq(c, a === "rbaixa" ? i : null); if (/envia/.test(a)) return envia(c, A); await baixaT(A); toast(a === "jbaixa" ? "Jornal baixado!" : A.length > 1 ? `${A.length} imagens baixadas!` : "Imagem baixada!");
         })().catch(e => { if (e && e.name === "AbortError") return; console.error(e); toast("Não consegui criar a imagem. Tente de novo.") }).then(() => { b.disabled = false });
       }

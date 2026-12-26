@@ -12,7 +12,7 @@ function mdOv(id, html) { let o = document.getElementById(id); if (!o) { o = doc
 const MD_MAXMB = 8;   // limite por vídeo (para não lotar o armazenamento grátis do Supabase)
 const mdIsVideo = f => f && (/^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(f.name || ""));
 /* deixa o vídeo pronto para postar: se for leve e curto, usa como está; senão comprime no próprio aparelho
-   (480p, até "max" segundos) gravando de novo com o MediaRecorder. Mostra o progresso numa caixinha. */
+   (720p, até "max" segundos) gravando de novo com o MediaRecorder. Mostra o progresso numa caixinha. */
 function mdPrepVideo(f, max) {
   return new Promise(async res => {
     const u = URL.createObjectURL(f), v = document.createElement("video");
@@ -23,7 +23,7 @@ function mdPrepVideo(f, max) {
     const dur = isFinite(v.duration) ? v.duration : 0;
     if (f.size <= MD_MAXMB * 1048576 && dur && dur <= max + .5 && /mp4|webm/.test(f.type || "")) { URL.revokeObjectURL(u); return res(f) }
     if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) { URL.revokeObjectURL(u); toast(`Vídeo grande demais (máximo ${MD_MAXMB} MB) e este navegador não consegue diminuir. Grave pela câmera do site.`); return res(null) }
-    const len = Math.min(dur || max, max), sc = Math.min(1, 854 / Math.max(v.videoWidth || 854, v.videoHeight || 480));
+    const len = Math.min(dur || max, max), sc = Math.min(1, 1280 / Math.max(v.videoWidth || 854, v.videoHeight || 480));
     const W = Math.max(2, Math.round((v.videoWidth || 854) * sc / 2) * 2), H = Math.max(2, Math.round((v.videoHeight || 480) * sc / 2) * 2);
     const box = mdOv("md-prep", `<div class="md-mic"><b>🎬 Preparando o vídeo…</b><small class="muted">Deixando leve para postar${dur > max + .5 ? ` (só os primeiros ${max} s)` : ""}</small><div class="md-pbar"><i id="md-pb"></i></div><span id="md-pp">0%</span><button class="btn ghost sm" data-prep-x>Cancelar</button></div>`);
     let cancel = false; box.querySelector("[data-prep-x]").onclick = () => { cancel = true };
@@ -35,7 +35,7 @@ function mdPrepVideo(f, max) {
     try { ac = new (window.AudioContext || window.webkitAudioContext)(); try { await ac.resume() } catch (e) { } const src = ac.createMediaElementSource(v), dst = ac.createMediaStreamDestination(); src.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); v.muted = false; v.volume = 1 } catch (e) { ac = null }
     if (!ac && v.captureStream) { try { v.muted = false; v.captureStream().getAudioTracks().forEach(t => stream.addTrack(t)) } catch (e) { } }
     const mime = mdPick(["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"]);
-    let rec; try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: Math.min(1200000, Math.floor((MD_MAXMB * 8e6 * .85) / len) - 64000), audioBitsPerSecond: 64000 }) } catch (e) { box.remove(); v.remove(); URL.revokeObjectURL(u); toast("Não consegui preparar o vídeo neste navegador."); return res(null) }
+    let rec; try { rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: Math.min(2000000, Math.floor((MD_MAXMB * 8e6 * .85) / len) - 64000), audioBitsPerSecond: 64000 }) } catch (e) { box.remove(); v.remove(); URL.revokeObjectURL(u); toast("Não consegui preparar o vídeo neste navegador."); return res(null) }
     const chunks = []; rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
     const done = () => new Promise(r => { rec.onstop = r; try { rec.stop() } catch (e) { r() } });
     v.currentTime = 0; await new Promise(r => { v.onseeked = r; setTimeout(r, 1500) });
@@ -80,7 +80,7 @@ function mdCamera({ max = 60 } = {}) {
     const live = o.querySelector(".md-live");
     const start = async () => {
       mdStopStream(); musicMic("md", true);
-      try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 854 }, height: { ideal: 480 } }, audio: true }) }
+      try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: true }) }
       catch (e) { try { MD.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }) } catch (e2) { musicMic("md", false); o.remove(); toast("Não consegui usar a câmera. Vou abrir a câmera do celular."); fallback(); return false } }
       live.srcObject = MD.stream; live.classList.toggle("mirror", facing === "user"); try { await live.play() } catch (e) { } return true;
     };
@@ -96,13 +96,15 @@ function mdCamera({ max = 60 } = {}) {
       else if (a === "again") { result = null; o.remove(); resolve(await mdCamera({ max })) }
       else if (a === "flip" && !recording) { facing = facing === "user" ? "environment" : "user"; await start() }
       else if (a === "photo" && !recording) {
-        const c = document.createElement("canvas"), w = live.videoWidth || 720, h = live.videoHeight || 1280, k = Math.min(1, 1440 / Math.max(w, h));
+        const c = document.createElement("canvas"), w = live.videoWidth || 720, h = live.videoHeight || 1280, k = Math.min(1, 1920 / Math.max(w, h));
         c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext("2d"); if (facing === "user") { x.translate(c.width, 0); x.scale(-1, 1) } x.drawImage(live, 0, 0, c.width, c.height);
         c.toBlob(bl => bl && review("image", bl), "image/jpeg", .88);
       } else if (a === "rec") {
         if (!recording) {
           const mime = mdPick(["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]);
-          try { MD.rec = new MediaRecorder(MD.stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 900000, audioBitsPerSecond: 64000 }) } catch (er) { toast("Este navegador não grava vídeo. Use a câmera do celular."); finish(null); fallback(); return }
+          // a câmera abre em alta para as fotos; para gravar desce para 720p, senão o vídeo passa do limite de tamanho
+          try { await MD.stream.getVideoTracks()[0].applyConstraints({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }) } catch (er) { } if (!MD.stream) return;
+          try { MD.rec = new MediaRecorder(MD.stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: Math.min(2000000, Math.floor(MD_MAXMB * 8e6 * .8 / max) - 64000), audioBitsPerSecond: 64000 }) } catch (er) { toast("Este navegador não grava vídeo. Use a câmera do celular."); finish(null); fallback(); return }
           MD.chunks = []; MD.rec.ondataavailable = ev => { if (ev.data && ev.data.size) MD.chunks.push(ev.data) };
           MD.rec.onstop = () => { const type = (MD.rec && MD.rec.mimeType || mime || "video/webm").split(";")[0]; const bl = new Blob(MD.chunks, { type }); if (bl.size) review("video", bl) };
           MD.rec.start(500); recording = true; MD.t0 = Date.now(); b.classList.add("on"); o.querySelector(".md-time").hidden = false; o.querySelector(".md-hint").textContent = "Gravando… toque de novo para parar";
@@ -201,23 +203,7 @@ document.addEventListener("click", e => {
   mdMusicPaint();
 });
 
-/* ---------- ver story com vídeo/música ---------- */
-function mdStoryMedia(s) {
-  mdMusicStop();
-  const v = hm.sv; if (!v) return;
-  const vid = document.querySelector(".hm-svid");
-  if (s.music) mdMusicPlay(s.music, vid ? .45 : .85);
-  if (vid) {
-    const setDur = () => {
-      if (!hm.sv || hm.sv !== v || v.list[v.i] !== s) return;
-      const d = Math.min(30, isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 15) * 1000;
-      clearTimeout(v.t); v.st = Date.now(); v.left = d; v.t = setTimeout(hmStoryNext, d);
-      const bar = document.querySelector(".hm-bars i.run b"); if (bar) { bar.style.animation = "none"; void bar.offsetWidth; bar.style.animation = ""; bar.style.animationDuration = d + "ms" }
-    };
-    vid.addEventListener("loadedmetadata", setDur, { once: true }); if (vid.readyState >= 1) setDur();
-    vid.play().catch(() => { vid.muted = true; vid.play().catch(() => { }); const b = document.querySelector(".hm-svb"); if (b && !b.querySelector(".md-unmute")) { const u = document.createElement("button"); u.className = "md-unmute"; u.textContent = "🔇 Toque para ouvir"; u.onclick = ev => { ev.stopPropagation(); vid.muted = false; vid.play().catch(() => { }); u.remove() }; b.appendChild(u) } });
-  }
-}
+/* pausa o vídeo e a música do story aberto (o resto do player fica em stories.js) */
 function mdStoryPause(on) {
   const vid = document.querySelector(".hm-svid"); if (vid) { try { on ? vid.pause() : vid.play() } catch (e) { } }
   if (MD.music) { if (MD.music.el) { try { on ? MD.music.el.pause() : MD.music.el.play() } catch (e) { } } else if (MD.yt && MD.yt.pauseVideo) { try { on ? MD.yt.pauseVideo() : MD.yt.playVideo() } catch (e) { } } }

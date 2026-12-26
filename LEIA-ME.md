@@ -27,6 +27,8 @@
    `campeonatos-moderadores.sql`). Sem ele o resto funciona; o histórico mostra só o que foi feito em cada aparelho.
 8. **Grupos (chat novo, convite por link e moderação da call):** SQL Editor > cole o `grupos-chat.sql` > Run, antes de publicar
    os arquivos. Sem ele o chat funciona como antes: só ficam escondidos responder, editar, reagir, foto, menção e convite.
+9. **Stories (figurinhas, melhores amigos, destaques e prazo garantido):** SQL Editor > cole o `stories.sql` > Run, antes de publicar os
+   arquivos. Sem ele dá para postar foto, vídeo, texto e música; ficam escondidos enquete, pergunta, menção, melhores amigos e destaques.
 
 O que mudou (resumo):
 - **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,
@@ -38,7 +40,8 @@ O que mudou (resumo):
 - **Anúncio do LABUM Awards** logo depois de entrar (1 vez por dia, X liberado após 5 s). Para desligar ou trocar o
   link/data: edite `LB_AD` no topo de `labum.js`.
 - **Montador de PC:** os preços de referência ficam em `PC_DB` no topo de `pc.js` (atualize quando quiser).
-- **Stories:** curtir, responder (vai para o chat), reagir com emoji, encaminhar e ver quem viu.
+- **Stories:** editor em tela cheia (texto, figurinhas, zoom, várias fotos), curtir, responder, reagir, encaminhar, enquete, pergunta,
+  melhores amigos e destaques no perfil. A tela de ver fica em `stories.js` e o editor em `stories-editor.js`.
 - **Lojas:** toda compra com Enzola Coins pede confirmação (item, preço, saldo agora e depois).
 - **Chamadas:** reconecta sozinha quando a internet oscila ou a aba fica em segundo plano; F5 mantém na chamada
   (inclusive mudo/ensurdecido); limite de **10 pessoas por sala** (mude em `SL.max` no `salas.js`).

@@ -14,7 +14,8 @@
     [() => has(".buyc"), () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })) }],
     [() => has("#ss-pres"), () => tap('#ss-pres [data-ssp="x"]')],
     [() => has("#trl-ov"), () => tap("[data-trl-x]")],
-    [() => has(".hm-fwd"), () => has(".hm-fwd").remove()],
+    [() => has(".hm-fwd"), () => call("stSheetX")],
+    [() => has(".sc-txt"), () => call("stTxOk")],   // escrevendo no story: Voltar conclui o texto
     [() => full("modal2"), () => call("closeModal2")],
     [() => full("modal"), () => call("closeModal")],
     [() => full("gsearch"), () => call("closeGlobalSearch")],

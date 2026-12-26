@@ -411,9 +411,10 @@ function renderFriendPage() {
     <button class="btn ghost" data-fp-sub="comum">${ic("users")}Comparar</button>
     <button class="btn ghost danger-text" data-fr="unfriend" data-id="${rel0.id}" title="Remover amigo">${ic("trash")}<span>Remover amigo</span></button></div></details>
   </div>
+  ${typeof stHl === "function" ? stHl(uid) : ""}
   <div class="subtabs" role="tablist">${subs.map(([k, l]) => `<button role="tab" aria-selected="${sub === k}" data-fp-sub="${k}">${l}</button>`).join("")}</div>
   <div class="fp-body">${body}</div>`;
-  frnFill(el);
+  frnFill(el); if (typeof stHlFill === "function") stHlFill();
   if (sub === "geral" && window.ATV) ATV.mount($("#atv-fr"), uid, { mini: true, gs: () => gs });
   if (sub === "acervo") { const box = $("#acv-box"), go = () => window.ACV && ACV.mount(box, uid, false); if (window.ACV) go(); else loadJs("acervo.js").then(go, () => { }) }
 }
