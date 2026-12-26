@@ -60,7 +60,7 @@
     S.synced = true;
   }
   function push() {
-    if (!user || !sb) return; clearTimeout(S.syncT);
+    if (!user || !sb) return; if (ehConv()) { const st = $("#ss-sync"); if (st) st.textContent = "💾 Salvo neste aparelho"; return } clearTimeout(S.syncT);
     S.syncT = setTimeout(async () => {
       const st = $("#ss-sync"); if (st) st.textContent = "☁️ Salvando…";
       const blob = new Blob([JSON.stringify({ decks: S.decks.filter(d => !d.del || Date.now() - d.at < 30 * 864e5) })], { type: "application/json" });

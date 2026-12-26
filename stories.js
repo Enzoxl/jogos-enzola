@@ -3,6 +3,8 @@
    Cada texto ou figurinha é uma "camada" { t, px, py, s, r, … }: px e py são o centro em % do quadro 9:16, s o tamanho,
    r o giro. Tipos: tx texto, at menção, poll enquete, ask pergunta, post publicação do feed.
    Tudo é medido em relação ao quadro, então o editor e a tela de ver mostram a mesma coisa em qualquer aparelho. */
+/* quanto tempo o story fica na tela, em segundos: o que a pessoa escolheu; senão 15 com música e 5,5 sem */
+const stDur = s => s.dur ? Math.min(60, Math.max(3, +s.dur)) : s.music ? 15 : ST_MS / 1000;
 const ST_RX = ["😂", "😮", "😍", "🔥", "👏", "😢"], ST_AR = 9 / 16, ST_MS = 5500, ST_MAX = 10;
 const ST_COR = [["#FFFFFF", 0], ["#111827", 1], ["#FFD23F", 0], ["#FF5D5D", 0], ["#FF8A3D", 0], ["#3DDC84", 0], ["#4DA3FF", 0], ["#B98CFF", 0]];   // [cor, escura?]
 const ST_FONT = ["Normal", "Título", "Clássica", "Máquina"];
@@ -17,16 +19,37 @@ const stNm = id => id === user.id ? "você" : pName(hmWho(id));
 const stBt = (a, i, t, x = "", c = "iconbtn") => `<button class="${c}" data-st="${a}" aria-label="${t}" title="${t}"${x}>${i}</button>`;
 
 /* ---------- carregar ---------- */
-const stQuery = () => sb.from("stories").select("*").or(`expires_at.gt.${new Date().toISOString()},user_id.eq.${user.id}`).order("created_at", { ascending: true });
+const stQuery = () => sb.from("stories").select("*").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: true });
 const stSeen = () => { const s = hmSeen(); hm.visto.forEach(x => s.add(x)); return s };
 async function stSet(all) {
   const now = Date.now(), vence = x => new Date(x.expires_at).getTime() <= now;
   hm.stories = all.filter(x => !vence(x) && !hateCheck((x.caption || "") + " " + stLay(x).map(l => l.x || l.q || "").join(" ")));
-  const old = all.filter(x => x.user_id === user.id && vence(x) && !x.highlight);   // limpa os seus vencidos (os que estão num destaque ficam)
-  if (old.length) sb.from("stories").delete().in("id", old.map(o => o.id)).select("id").then(async r => { const ok = new Set((r.data || []).map(x => x.id)); for (const o of old) if (ok.has(o.id)) for (const u of [o.image, o.video]) if (u) await hmRemoveFile(u) }, () => { });
+  stLimpa();
   const ids = hm.stories.filter(x => x.user_id !== user.id).map(x => x.id);
   if (ids.length) try { const r = await sb.from("story_views").select("story_id").eq("user_id", user.id).in("story_id", ids); (r.data || []).forEach(x => hm.visto.add(x.story_id)) } catch (e) { }   // visto em outro aparelho
   if (hm.cap === null) stCap();
+}
+/* arquivo: o story vencido fica guardado para o dono por 90 dias (ou some logo, se a pessoa desligar). Quem está num destaque não é apagado */
+const ST_ARQ = 90, stArqOn = () => setting("starq", true) !== false;
+async function stLimpa(ja) {
+  if (!user || !loaded || !ja && hm.limpou === user.id) return; hm.limpou = user.id;
+  const ate = stArqOn() ? Date.now() - ST_ARQ * 864e5 : Date.now(), r = await sb.from("stories").select("id,image,video").eq("user_id", user.id).is("highlight", null).lt("expires_at", new Date(ate).toISOString()).limit(200);
+  const old = r.data || []; if (r.error || !old.length) return;
+  const x = await sb.from("stories").delete().in("id", old.map(o => o.id)).select("id"), ok = new Set((x.data || []).map(y => y.id)); for (const o of old) if (ok.has(o.id)) for (const u of [o.image, o.video]) if (u) await hmRemoveFile(u);
+}
+async function stArquivoVer() {
+  if (!hm.sv && !hm.ed) hmOvl().innerHTML = ""; const b = stSheet(`<h4>Arquivo de stories</h4><p class="muted">Carregando…</p>${stFecha()}`, "Arquivo de stories");
+  const r = await sb.from("stories").select("*").eq("user_id", user.id).lt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(300); if (!b.isConnected) return;
+  const L = hm.arq = r.data || [], dia = s => new Date(s.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "");
+  b.firstChild.innerHTML = `<h4>Arquivo de stories</h4><p class="muted">${r.error ? "Não foi possível abrir agora. Confira a internet." : "Só você vê. Depois de 24 h, os stories ficam aqui por 90 dias. Os que estão em destaques não somem."}</p>
+    ${L.length ? `<div class="st-pk">${L.map((s, i) => `<button data-st="arqver:${i}" aria-label="Story de ${dia(s)}${s.highlight ? ", em destaque" : ""}">${stThumb(s)}<em>${dia(s)}${s.highlight ? " ★" : ""}</em></button>`).join("")}</div>` : r.error ? "" : `<p>Nada guardado ainda.</p>`}
+    <button class="sv-mi" role="switch" aria-checked="${stArqOn()}" data-st="arqon"><span>Guardar meus stories no arquivo</span><i class="st-ck">${ic("check")}</i></button>${stFecha()}`;
+}
+/* do mais antigo para o mais novo, começando no que a pessoa tocou */
+function stArqVer(i) { const L = [...(hm.arq || [])].reverse(), s = (hm.arq || [])[i]; if (s) stAbre({ uid: user.id, list: L, i: L.indexOf(s), order: null, hl: "", title: "Arquivo", arq: true }) }
+async function stArqLiga() {
+  const on = !stArqOn(); if (!on) { const b = document.querySelector('[data-st="arqon"]'); if (!b.dataset.ok) { b.dataset.ok = 1; b.querySelector("span").textContent = "Desligar apaga o que já está no arquivo. Toque de novo para confirmar"; return } }
+  if (!(await saveProfile({ settings: { ...((profile && profile.settings) || {}), starq: on } }))) return; toast(on ? "Seus stories vão ficar no arquivo." : "Arquivo desligado."); if (!on) await stLimpa(true); stArquivoVer();
 }
 /* o SQL novo já foi rodado? */
 async function stCap() { try { const r = await sb.from("stories").select("layers,audience,highlight").limit(1); hm.cap = !r.error; if (r.error && !/column|schema cache/i.test(r.error.message || "")) hm.cap = null } catch (e) { hm.cap = null } return hm.cap }
@@ -80,7 +103,7 @@ function stSheet(html, nome) {
   stSheetX(true); const b = document.createElement("div"); b.className = "hm-fwd"; b.innerHTML = `<div class="hm-fwdc" role="dialog" aria-modal="true" aria-label="${esc(nome)}">${html}</div>`;
   hmOvl().append(b); stPause("janela", true); const f = b.querySelector("input,textarea,button"); if (f && !/^(INPUT|TEXTAREA)$/.test(f.tagName)) f.focus({ preventScroll: true }); else if (f) f.focus(); return b;
 }
-function stSheetX(troca) { const b = document.querySelector(".hm-fwd"); if (!b) return false; b.remove(); if (hm.sc) { hm.sc.mopen = false; mdMusicStop() } if (!troca) { if (!hm.sv && !hm.ed) hmCloseOvl(); else stPause("janela", false) } return true }
+function stSheetX(troca) { const b = document.querySelector(".hm-fwd"); if (!b) return false; b.remove(); if (hm.sc) { hm.sc.mopen = false; mdMusicStop(); if (!troca && typeof stEdUI === "function") stEdUI() } if (!troca) { if (!hm.sv && !hm.ed) hmCloseOvl(); else stPause("janela", false) } return true }
 const stFecha = t => `<button class="btn ghost" data-st="x">${t || "Fechar"}</button>`;
 
 /* ---------- ver ---------- */
@@ -94,7 +117,7 @@ function stAbre(v) { if (hm.sv) stSolta(hm.sv); hm.sv = { ps: new Set(), ...v };
 function stSolta(v) { if (v.an) { v.an.onfinish = null; v.an.cancel(); v.an = null } clearTimeout(v.lt); if (typeof mdMusicStop === "function") mdMusicStop() }
 const stAt = () => hm.sv && hm.sv.list[hm.sv.i];
 function hmShowStory() {
-  const v = hm.sv, s = stAt(); if (!v) return; if (!s) return hmStoryNextUser(); stSolta(v); stSheetX(true); v.ps.delete("janela"); v.ps.delete("dedo"); v.ps.delete("texto"); v.pronto = false;
+  const v = hm.sv, s = stAt(); if (!v) return; if (!s) return hmStoryNextUser(); stSolta(v); stSheetX(true); v.ps.delete("janela"); v.ps.delete("dedo"); v.ps.delete("texto"); v.ps.delete("tecla"); v.pronto = false;
   const eu = s.user_id === user.id, w = hmWho(s.user_id), L = stLay(s), temTx = L.some(l => l.t === "tx" || l.t === "at"), midia = s.image || s.video, via = s.via && s.via !== s.user_id ? s.via : "";
   const tg = (s.tags || []).filter(t => t !== s.user_id && !L.some(l => l.t === "at" && l.id === t)), sub = [via ? `Repostado de ${esc(pName(hmWho(via)))}` : "", tg.length ? `com ${tg.map(t => esc(stNm(t))).join(", ")}` : "", s.music && s.music.title ? `🎵 ${esc(s.music.title)}` : ""].filter(Boolean).join(" · ");
   const cap = s.caption && !temTx ? s.caption : "", t = cap.length > 200 ? 5 : cap.length > 110 ? 6 : 7.4;
@@ -102,7 +125,7 @@ function hmShowStory() {
       <button class="hm-prevz" data-hm="sprev" aria-label="Anterior" tabindex="-1"></button><button class="hm-nextz" data-hm="snext" aria-label="Próximo" tabindex="-1"></button>
       <div class="sv-ly">${L.map((l, i) => stLayer(l, i, s)).join("")}</div><i class="sv-load" hidden></i>
       <div class="sv-top"><div class="hm-bars">${v.list.map((_, j) => `<i class="${j < v.i ? "done" : ""}"><b></b></i>`).join("")}</div>
-        <div class="hm-svh">${hmAv(s.user_id, "sm")}<div class="sv-n"><b>${esc(v.hl ? v.title : pName(w))}</b><span>${rel(s.created_at)}${s.audience === "close" ? ` <em class="sv-pt">${ic("star")}Melhores amigos</em>` : ""}</span>${sub ? `<span class="sv-sub">${sub}</span>` : ""}</div>${stBt("mais", "⋯", "Mais opções")}<button class="iconbtn" data-hm="close" aria-label="Fechar">${ic("x")}</button></div></div></div>
+        <div class="hm-svh">${hmAv(s.user_id, "sm")}<div class="sv-n"><b>${esc(v.hl || v.arq ? v.title : pName(w))}</b><span>${rel(s.created_at)}${s.audience === "close" ? ` <em class="sv-pt">${ic("star")}Melhores amigos</em>` : ""}</span>${sub ? `<span class="sv-sub">${sub}</span>` : ""}</div>${stBt("pausa", ic("pause"), "Pausar", ` aria-pressed="false"`)}${stBt("mais", "⋯", "Mais opções")}<button class="iconbtn" data-hm="close" aria-label="Fechar">${ic("x")}</button></div></div></div>
       ${v.order && v.order.length > 1 || v.list.length > 1 ? `<button class="sv-ar a" data-hm="sprev" aria-label="Story anterior">${ic("back")}</button><button class="sv-ar b" data-hm="snext" aria-label="Próximo story">${ic("back")}</button>` : ""}</div>
     <div class="sv-ft">${cap && midia ? `<p class="sv-leg">${esc(cap)}</p>` : ""}${stFoot(s, eu)}</div></div>`;
   if (!eu || !v.hl) { hmMarkSeen(s.id); hm.visto.add(s.id) }
@@ -121,11 +144,11 @@ function stMidia(v, s) {
   const fr = $("#sv-fr"), img = fr.querySelector(".sv-bg img"), vid = fr.querySelector("video"), ld = fr.querySelector(".sv-load"), aqui = () => hm.sv === v && stAt() === s && fr.isConnected;
   const vai = ms => { if (!aqui() || v.pronto) return; v.pronto = true; clearTimeout(v.lt); ld.hidden = true; if (s.music) mdMusicPlay(s.music, vid ? .45 : .85); const b = fr.querySelectorAll(".hm-bars i b")[v.i]; v.an = b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: ms, fill: "forwards" }); v.an.onfinish = () => { if (aqui()) hmStoryNext() }; if (v.ps.size) { v.an.pause(); if (typeof mdStoryPause === "function") mdStoryPause(true) } };
   const erro = () => { if (!aqui()) return; ld.hidden = true; fr.querySelector(".sv-bg").innerHTML = `<p class="sv-err">${vid ? "O vídeo" : "A foto"} não carregou. Confira a internet.<button class="btn sm" data-st="denovo">Tentar de novo</button></p>`; vai(8000) };
-  if (!img && !vid) return vai(Math.max(ST_MS, Math.min(12000, (s.caption || "").length * 60)));
+  if (!img && !vid) return vai(s.dur || s.music ? stDur(s) * 1000 : Math.max(ST_MS, Math.min(12000, (s.caption || "").length * 60)));
   v.lt = setTimeout(() => { if (aqui()) ld.hidden = false }, 300);
-  if (img) { img.onload = () => vai(ST_MS); img.onerror = erro; img.src = s.image; return }
+  if (img) { img.onload = () => vai(stDur(s) * 1000); img.onerror = erro; img.src = s.image; return }
   vid.onloadeddata = () => {
-    if (!aqui()) return; vai(Math.min(30, isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 15) * 1000); if (v.ps.size) return;
+    if (!aqui()) return; vai(Math.min(60, isFinite(vid.duration) && vid.duration > 0 ? vid.duration : 15) * 1000); if (v.ps.size) return;
     vid.play().catch(() => { if (!aqui()) return; vid.muted = true; vid.play().catch(() => { }); if (!fr.querySelector(".md-unmute")) { const u = document.createElement("button"); u.className = "md-unmute"; u.textContent = "🔇 Toque para ouvir"; u.onclick = () => { vid.muted = false; vid.play().catch(() => { }); u.remove() }; fr.append(u) } });
   };
   vid.onwaiting = () => { if (aqui() && v.an) { ld.hidden = false; v.an.pause() } }; vid.onplaying = () => { if (aqui()) { ld.hidden = true; if (v.an && !v.ps.size) v.an.play() } };
@@ -138,6 +161,8 @@ function stPause(m, on) {
   const v = hm.sv; if (!v) return; const era = v.ps.size > 0; on ? v.ps.add(m) : v.ps.delete(m); const ja = v.ps.size > 0; if (era === ja) return;
   const e = $(".hm-sv"); if (e) e.classList.toggle("paused", ja); if (v.an) ja ? v.an.pause() : v.an.play(); if (v.pronto && typeof mdStoryPause === "function") mdStoryPause(ja);
 }
+/* botão de pausar (e a tecla espaço): vale até a pessoa continuar ou trocar de story */
+function stPausaBt() { const v = hm.sv; if (!v) return; const on = !v.ps.has("tecla"); stPause("tecla", on); const b = $('.hm-svh [data-st="pausa"]'); if (b) { b.innerHTML = ic(on ? "play" : "pause"); b.setAttribute("aria-pressed", on); b.title = on ? "Continuar" : "Pausar"; b.setAttribute("aria-label", b.title) } }
 const hmStoryPause = on => stPause("fora", on);   // usado pela janela de denúncia
 function hmStoryNext() { const v = hm.sv; if (!v) return; if (v.i + 1 < v.list.length) { v.i++; hmShowStory() } else hmStoryNextUser() }
 function hmStoryNextUser(auto = true) {
@@ -211,7 +236,7 @@ async function stVoto(s, opt) {
 const hmReposted = s => hm.stories.some(x => x.user_id === user.id && x.via === s.user_id && x.caption === s.caption && x.image === s.image && x.video === (s.video || null));
 async function hmRepost() {
   const s = stAt(); if (!s || !(s.tags || []).includes(user.id) || hmReposted(s)) return; const b = $(".hm-rp"); if (b) { b.disabled = true; b.textContent = "Repostando…" }
-  const { data, error } = await sb.from("stories").insert({ image: s.image, caption: s.caption, bg: s.bg, via: s.user_id, ...(s.video ? { video: s.video } : {}), ...(s.music ? { music: s.music } : {}), ...(s.layers ? { layers: s.layers } : {}) }).select().single();
+  const { data, error } = await sb.from("stories").insert({ image: s.image, caption: s.caption, bg: s.bg, via: s.user_id, ...(s.video ? { video: s.video } : {}), ...(s.music ? { music: s.music } : {}), ...(s.layers ? { layers: s.layers } : {}), ...(s.dur ? { dur: s.dur } : {}) }).select().single();
   if (error) { if (b) { b.disabled = false; b.textContent = "🔁 Repostar no meu story" } toast("Não foi possível repostar. O story original pode ter vencido."); return }
   hm.stories.push(data); toast("Repostado no seu story por 24 horas."); if (b) b.textContent = "Repostado no seu story";
 }
@@ -275,16 +300,16 @@ async function stHlFill() {
       const all = b.data || []; h = hm.hl[uid] = { at: Date.now(), l: (a.data || []).map(x => ({ ...x, s: all.filter(y => y.highlight === x.id) })).filter(x => x.s.length || eu) };
     }
     const el = document.querySelector(`[data-sthl="${uid}"]`); if (!el || (!h.l.length && !eu)) continue;
-    el.innerHTML = `<div class="hm-stories" aria-label="Destaques">${eu ? `<button class="hm-st" data-st="desnovo"><span class="hm-ring novo">${ic("plus")}</span><span class="hm-sn">Destaque</span></button>` : ""}${h.l.map(x => `<button class="hm-st dst" data-st="desver:${x.id}|${uid}"><span class="hm-ring"><span class="st-cv">${x.s[0] ? stThumb(x.s[0]) : ""}</span></span><span class="hm-sn">${esc(x.title)}</span></button>`).join("")}</div>`;
+    el.innerHTML = `<div class="hm-stories" aria-label="Destaques">${eu ? `<button class="hm-st" data-st="desnovo"><span class="hm-ring novo">${ic("plus")}</span><span class="hm-sn">Destaque</span></button>` : ""}${eu ? `<button class="hm-st" data-st="arquivo"><span class="hm-ring novo">${ic("clock")}</span><span class="hm-sn">Arquivo</span></button>` : ""}${h.l.map(x => `<button class="hm-st dst" data-st="desver:${x.id}|${uid}"><span class="hm-ring"><span class="st-cv">${x.s[0] ? stThumb(x.s[0]) : ""}</span></span><span class="hm-sn">${esc(x.title)}</span></button>`).join("")}</div>`;
   }
 }
 function stDesVer(id, uid) { const h = hm.hl[uid] && hm.hl[uid].l.find(x => x.id === id); if (!h) return; if (!h.s.length) return stDesEdita(id); stAbre({ uid, list: h.s, i: 0, order: null, hl: id, title: h.title }) }
-/* criar ou editar: nome e quais stories entram (os do ar agora e os que já estão no destaque) */
+/* criar ou editar: nome e quais stories entram (os do ar, os do arquivo e os que já estão no destaque) */
 async function stDesEdita(id, pre) {
   delete hm.hl[user.id]; const [a, b] = await Promise.all([sb.from("story_highlights").select("*").eq("user_id", user.id).order("created_at"), sb.from("stories").select("*").eq("user_id", user.id).order("created_at", { ascending: false })]);
-  if (a.error || b.error) { toast("Não foi possível abrir os destaques agora."); return } const h = id && (a.data || []).find(x => x.id === id), L = (b.data || []).filter(s => new Date(s.expires_at) > Date.now() && !s.highlight || (h && s.highlight === h.id));
+  if (a.error || b.error) { toast("Não foi possível abrir os destaques agora."); return } const h = id && (a.data || []).find(x => x.id === id), L = (b.data || []).filter(s => !s.highlight || (h && s.highlight === h.id)).slice(0, 80);
   if (!hm.sv && !hm.ed) hmOvl().innerHTML = "";
-  if (!L.length) { stSheet(`<h4>Destaques</h4><p>Destaque guarda no seu perfil um story que está no ar. Publique um story e volte aqui para escolher.</p><div class="sv-ac">${stFecha()}<button class="btn" data-hm="newstory">Criar story</button></div>`, "Destaques"); return }
+  if (!L.length) { stSheet(`<h4>Destaques</h4><p>Destaque mantém um story no seu perfil. Publique um story e volte aqui para escolher.</p><div class="sv-ac">${stFecha()}<button class="btn" data-hm="newstory">Criar story</button></div>`, "Destaques"); return }
   stSheet(`<h4>${h ? "Editar destaque" : "Novo destaque"}</h4><input type="text" id="st-dn" maxlength="24" placeholder="Nome (ex.: X4)" aria-label="Nome do destaque" value="${h ? esc(h.title) : ""}"><div class="st-pk">${L.map(s => { const on = h ? s.highlight === h.id : s.id === pre; return `<button data-st="desmarca" data-id="${s.id}" aria-pressed="${on}" aria-label="Story de ${rel(s.created_at)}">${stThumb(s)}<i>${ic("check")}</i></button>` }).join("")}</div>
     <div class="sv-ac">${h ? `<button class="btn danger" data-st="desapaga:${h.id}">Apagar</button>` : stFecha("Cancelar")}<button class="btn" data-st="dessalva:${h ? h.id : ""}">Salvar</button></div>`, "Destaque");
 }
@@ -293,7 +318,7 @@ async function stDesSalva(id, b) {
   b.disabled = true; const { error } = await sb.rpc("destaque_salvar", { p_id: id || null, p_title: t, p_stories: ids }); if (error) { b.disabled = false; toast(/limite/.test(error.message || "") ? "Você já tem 20 destaques." : "Não foi possível salvar o destaque."); return }
   toast("Destaque salvo no seu perfil."); stDesFim();
 }
-async function stDesFim() { delete hm.hl[user.id]; if (hm.sv && !hm.sv.hl) { const r = await stQuery(); if (!r.error) { const m = new Map((r.data || []).map(x => [x.id, x])); hm.stories.forEach(x => { if (m.has(x.id)) x.highlight = m.get(x.id).highlight }) } stSheetX() } else hmCloseOvl(); stHlFill() }
+async function stDesFim() { delete hm.hl[user.id]; if (hm.sv && hm.sv.arq) { const r = await sb.from("stories").select("id,highlight").in("id", hm.sv.list.map(x => x.id)); (r.data || []).forEach(x => { const y = hm.sv.list.find(z => z.id === x.id); if (y) y.highlight = x.highlight }); stSheetX() } else if (hm.sv && !hm.sv.hl) { const r = await stQuery(); if (!r.error) { const m = new Map((r.data || []).map(x => [x.id, x])); hm.stories.forEach(x => { if (m.has(x.id)) x.highlight = m.get(x.id).highlight }) } stSheetX() } else hmCloseOvl(); stHlFill() }
 async function stDesUm(s) {   // pelo menu do story: escolher um destaque que já existe ou criar
   const r = await sb.from("story_highlights").select("*").eq("user_id", user.id).order("created_at"); if (r.error) { toast("Não foi possível abrir os destaques agora."); return } if (!(r.data || []).length) return stDesEdita(null, s.id);
   stSheet(`<h4>Adicionar ao destaque</h4><div class="mg-inv">${r.data.map(x => `<button class="mg-inv-r" data-st="despoe:${x.id}"><span>${esc(x.title)}</span></button>`).join("")}<button class="mg-inv-r" data-st="desnovo:${s.id}">${ic("plus")}<span>Novo destaque</span></button></div>${stFecha("Cancelar")}`, "Adicionar ao destaque");

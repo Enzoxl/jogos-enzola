@@ -87,6 +87,7 @@
   <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
   <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5z"/><path d="M14 3v5h5"/><path d="M9 17v-4h1.5a1.3 1.3 0 0 1 0 2.6H9M14 13v4"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5 9 12l10 7V5zM5 5v14"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7V5zM19 5v14"/></symbol>
@@ -139,6 +140,7 @@
         <button type="submit" class="btn" id="a-login">Entrar</button>
         <button type="button" class="btn ghost" id="a-signup">Criar conta</button>
       </div>
+      <button type="button" class="btn ghost" id="a-guest" hidden><svg class="ic"><use href="#i-user"/></svg>Entrar como convidado</button>
       <button type="button" class="link forgot" id="a-forgot">Esqueci minha senha</button>
       <p class="fine">Cada conta tem a sua própria biblioteca. Só aparece para outras pessoas se você deixar o perfil público.</p>
       <button type="button" class="install-link" data-act="install" hidden><svg class="ic"><use href="#i-phone"/></svg>Instalar o app Jogos Enzola</button>
@@ -174,6 +176,7 @@
         <div class="clk" id="clk" hidden><button class="clk-t" id="clk-time" aria-label="Abrir calendário" title="Calendário, feriados e agenda"><b id="clk-h">--:--</b><span id="clk-d"></span><i class="clk-b" id="clk-b" hidden title="Aniversário hoje">🎂</i></button><button class="clk-w" id="clk-wx" aria-label="Previsão do tempo" title="Previsão do tempo"><span id="clk-ic">🌡️</span><span id="clk-tp">--°</span></button></div>
         <button class="iconbtn light tb-shop" id="shop-btn" aria-label="Loja" title="Loja: skins, avatares e banners"><img src="loja/coin.webp" alt="" width="20" height="20"><span>Loja</span></button>
         <button class="search-pill" id="search-btn" aria-label="Pesquisar" title="Pesquisar minigames, ferramentas, amigos e partes do site (atalho: /)"><svg class="ic"><use href="#i-search"/></svg><span class="sp-t">Pesquisar</span><kbd>/</kbd></button>
+        <button class="iconbtn light" id="msgs" aria-label="Conversas" title="Conversas" aria-expanded="false" hidden><svg class="ic"><use href="#i-message"/></svg><i class="nb" id="ms-badge" hidden></i></button>
         <button class="iconbtn light" id="bell" aria-label="Notificações" title="Notificações" aria-expanded="false"><svg class="ic"><use href="#i-bell"/></svg><i class="nb" id="nt-badge" hidden></i></button>
         <button class="who-btn" id="who-btn" aria-label="Abrir menu da conta" aria-haspopup="menu" aria-expanded="false"><span id="who-av" class="av xs"></span><span id="who-name" class="who-n"></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
       </div>
@@ -182,10 +185,12 @@
         <button role="menuitem" data-go="config"><svg class="ic"><use href="#i-gear"/></svg>Configurações</button>
         <button role="menuitem" id="theme-btn"><svg class="ic"><use href="#i-sun"/></svg><span>Tema escuro</span></button>
         <button role="menuitem" data-act="install" hidden><svg class="ic"><use href="#i-phone"/></svg>Instalar o app</button>
+        <button role="menuitem" data-cv-conta hidden><svg class="ic"><use href="#i-key"/></svg>Criar conta</button>
         <hr>
         <button role="menuitem" id="logout"><svg class="ic"><use href="#i-logout"/></svg>Sair</button>
       </div>
       <div class="npanel" id="npanel" hidden></div>
+      <div class="npanel" id="mpanel" hidden></div>
     </div>
   </header>
 
@@ -337,6 +342,7 @@
 <script defer src="arfull.js"></script>
 <script defer src="show.js"></script>
 <script defer src="extras.js"></script>
+<script defer src="convidado.js"></script>
 <script defer src="ia.js"></script>
 <script defer src="termo.js"></script>
 <script defer src="hub.js"></script>

@@ -47,9 +47,9 @@ function renderConfig() {
   const keep = ["pw-cur", "pw-new", "pw-new2"].map(id => [id, $("#" + id) ? $("#" + id).value : ""]), act = document.activeElement && document.activeElement.id;
   el.innerHTML = `<div class="sec-head"><div><h2 class="h">Configurações</h2><p class="muted">Conta, aparência, privacidade e dados.</p></div></div>
   <div class="cfg">
-    <nav class="cfg-nav" aria-label="Seções das configurações">${[["conta", "user", "Conta e segurança"], ["convite", "userplus", "Convidar amigos"], ["aparencia", "sun", "Aparência"], ["privacidade", "shield", "Privacidade"], ["notificacoes", "bell", "Notificações"], ["precos", "tag", "Preços e lojas"], ["dados", "file", "Seus dados"], ["app", "phone", "App"]].map(([id, i, l]) => `<a href="#config" data-cfg-jump="${id}">${ic(i)}${l}</a>`).join("")}</nav>
+    <nav class="cfg-nav" aria-label="Seções das configurações">${[["conta", "user", ehConv() ? "Conta" : "Conta e segurança"], ...(ehConv() ? [] : [["convite", "userplus", "Convidar amigos"]]), ["aparencia", "sun", "Aparência"], ["privacidade", "shield", "Privacidade"], ["notificacoes", "bell", "Notificações"], ["precos", "tag", "Preços e lojas"], ["dados", "file", "Seus dados"], ["app", "phone", "App"]].map(([id, i, l]) => `<a href="#config" data-cfg-jump="${id}">${ic(i)}${l}</a>`).join("")}</nav>
     <div class="cfg-body">
-    <section class="panel cfg-sec" id="cfg-conta"><h3>${ic("user")}Conta e segurança</h3>
+    ${ehConv() ? cvConfig() : `<section class="panel cfg-sec" id="cfg-conta"><h3>${ic("user")}Conta e segurança</h3>
       ${row("Seu usuário", "Seus amigos podem te achar pelo usuário ou pelo ID.", `<span class="idtag big">@${esc(uname())}${p.tag ? " #" + esc(p.tag) : ""}</span>${p.tag ? `<button class="btn ghost sm" data-act="copy-id">Copiar</button>` : ""}`)}
       <form class="cfg-pw" id="pw-form" autocomplete="on"><b>Alterar senha</b>
         <input type="text" autocomplete="username" value="${esc(uname())}" hidden>
@@ -65,7 +65,7 @@ function renderConfig() {
       <p class="hint" style="margin:0 0 10px">Mande este link para quem você quer por aqui. Quando a pessoa criar a conta (ou entrar), ela já envia um pedido de amizade para você.</p>
       <span class="bar" style="margin:0"><input type="text" readonly value="${esc(inviteUrl(uname()))}" class="grow" id="inv-link" aria-label="Link de convite"><button class="btn sm" data-cfg-act="inv-copy">${ic("file")}Copiar link</button></span>
       <div class="inv-acts"><button class="btn ghost sm" data-cfg-act="inv-share">${ic("share")}Compartilhar</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("🦛🎮 Bora jogar comigo no Jogos Enzola! Tem minigames, palpites de futebol e F1, filmes e séries, grupos com a galera e um monte de ferramentas. Entra pelo meu convite que a gente já vira amigo:" + " " + inviteUrl(uname()))}">WhatsApp</a></div>
-    </section>
+    </section>`}
     <section class="panel cfg-sec" id="cfg-aparencia"><h3>${ic("sun")}Aparência</h3>
       ${row("Tema", "“Automático” segue o tema do seu celular ou computador.", `<div class="seg sm" role="radiogroup">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]].map(([v, l]) => `<button role="radio" aria-checked="${t === v}" data-cfg-theme="${v}">${l}</button>`).join("")}</div>`)}
       ${row("Música de fundo", "Tocando baixinho, em ordem aleatória. Ligada, aparece um botão discreto no canto da tela com anterior, pausa e próxima.", `<input type="range" id="music-vol" min="5" max="80" step="5" value="${Math.round(musicVol() * 100)}" aria-label="Volume da música"${musicOn() ? "" : " disabled"}>` + sw(`data-cfg-local="pref-music" data-default="1"`, musicOn(), "Música de fundo"))}
@@ -75,7 +75,7 @@ function renderConfig() {
       ${row("Confete ao zerar um jogo", "", sw(`data-cfg="confetti"`, setting("confetti", true), "Confete ao zerar um jogo"))}
     </section>
     <section class="panel cfg-sec" id="cfg-privacidade"><h3>${ic("shield")}Privacidade</h3>
-      ${caps.pub ? row("Perfil público", `Qualquer pessoa com o link vê seu perfil, favoritos, tier list e zerados. Lista de desejos e observações nunca aparecem.${p.is_public ? `<br><button class="link" data-act="share-profile">Copiar link do perfil</button>` : ""}`, sw(`data-cfg-pub`, !!p.is_public, "Perfil público")) : ""}
+      ${caps.pub && !ehConv() ? row("Perfil público", `Qualquer pessoa com o link vê seu perfil, favoritos, tier list e zerados. Lista de desejos e observações nunca aparecem.${p.is_public ? `<br><button class="link" data-act="share-profile">Copiar link do perfil</button>` : ""}`, sw(`data-cfg-pub`, !!p.is_public, "Perfil público")) : ""}
       ${v3 ? row("Receber cutucadas", "Amigos podem te cutucar (no máximo uma vez por minuto).", sw(`data-cfg="allow_poke"`, setting("allow_poke", true), "Receber cutucadas")) +
         row("Receber sugestões de jogos", "", sw(`data-cfg="allow_suggest"`, setting("allow_suggest", true), "Receber sugestões")) +
         row("Avisar quando alguém entrar numa call", "Quando alguém dos seus grupos entra numa call, você recebe um aviso.", sw(`data-cfg="allow_call"`, setting("allow_call", true), "Avisos de call")) +
@@ -128,59 +128,86 @@ async function changePassword() {
 
 /* ---------- código de recuperação ---------- */
 const RC_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-function genCode() { const a = new Uint32Array(16); crypto.getRandomValues(a); return [...a].map(x => RC_ALPHA[x % 32]).join("") }
+function genCode(n = 8) { const a = new Uint32Array(n); crypto.getRandomValues(a); return [...a].map(x => RC_ALPHA[x % 32]).join("") }
 const fmtCode = c => c.match(/.{4}/g).join("-");
 async function sha256hex(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("") }
-async function offerRecoveryCode(isNew) {
-  if (!caps.v3) { if (!isNew) toast("Rode a migracao.sql para usar o código de recuperação."); return }
+/* o código curto (8) só é gerado se a função "enzola" publicada já souber ler; senão, continua o de 16 */
+let rcN = 0;
+async function rcTam() { if (!rcN) try { const r = await api("ping"); rcN = r && r.rec === 8 ? 8 : 16 } catch (e) { return 16 } return rcN }
+/* campo de senha com o botão de mostrar */
+const senhaCampo = (id, ph = "") => `<span class="inp">${ic("lock")}<input type="password" id="${id}" autocomplete="new-password" maxlength="72" placeholder="${ph}"><button type="button" class="link pw-ver" data-ver="${id}" aria-pressed="false">Mostrar</button></span>`;
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ver]"); if (!b) return; const i = $("#" + b.dataset.ver), v = i.type === "password"; i.type = v ? "text" : "password"; b.textContent = v ? "Ocultar" : "Mostrar"; b.setAttribute("aria-pressed", v); i.focus() });
+/* modo: true = conta nova, "troca" = acabou de usar o código, false = pediu em Configurações */
+async function offerRecoveryCode(modo) {
+  if (ehConv()) return;
+  if (!caps.v3) { if (!modo) toast("Rode a migracao.sql para usar o código de recuperação."); return }
   if (!(window.crypto && crypto.subtle)) { toast("Abra o site com https para gerar o código."); return }
-  const code = genCode();
+  const code = genCode(await rcTam());
   const { error } = await sb.rpc("set_recovery_hash", { h: await sha256hex(`${user.id}:${code}`) });
-  if (error) { if (!isNew) toast("Não foi possível gerar o código agora."); return }
-  cfgRecovery = true;
-  const txt = `Jogos Enzola — código de recuperação\nUsuário: ${uname()}\nCódigo: ${fmtCode(code)}\n\nGuarde em um lugar seguro. Use em "Esqueci minha senha". Cada código funciona uma vez.`;
-  modal2(`<h2>${isNew ? "Conta criada! Guarde seu código" : "Seu novo código de recuperação"}</h2>
-    <p class="sub">Se você esquecer a senha, é com este código que você entra de novo. Ele aparece só agora.</p>
+  if (error) { if (modo !== true) toast("Não foi possível gerar o código agora."); return }
+  cfgRecovery = true; document.querySelectorAll(".rc-lembra").forEach(x => x.remove());
+  modal2(`<h2>${modo === true ? "Conta criada! Guarde seu código" : modo ? "Senha trocada! Guarde o novo código" : "Seu novo código de recuperação"}</h2>
+    <p class="sub">Se esquecer a senha, é com ele que você entra de novo. Ele aparece só agora.${modo === true ? "" : " O anterior não vale mais."}</p>
     <div class="rcode" aria-label="Código de recuperação">${fmtCode(code)}</div>
-    <div class="rc-acts"><button class="btn ghost sm" data-rc="copy">${ic("file")}Copiar</button><button class="btn ghost sm" data-rc="save">${ic("download")}Salvar arquivo</button></div>
-    <p class="hint">Dica: tire um print ou guarde no seu gerenciador de senhas. ${isNew ? "" : "O código anterior deixou de funcionar."}</p>
-    <label class="tg" style="margin-top:12px"><input type="checkbox" id="rc-ok">Guardei meu código</label>
+    <div class="rc-acts"><button class="btn sm" data-rc="img">${ic("download")}Salvar imagem</button><button class="btn ghost sm" data-rc="copy">${ic("file")}Copiar</button></div>
+    <label class="tg" style="margin-top:16px"><input type="checkbox" id="rc-ok">Guardei meu código</label>
     <div class="acts"><button class="btn" id="rc-done" disabled>Concluir</button></div>`);
-  modal2.txt = txt; modal2.code = fmtCode(code);
+  modal2.code = fmtCode(code);
   if (tab === "config") renderConfig();
 }
-function openForgot() {
-  const u = $("#a-email").value.trim();
-  modalShell(`<h2>Recuperar acesso</h2>
-    ${FN() ? `<p class="sub">Use o código de recuperação que você guardou ao criar a conta (ou que gerou em Configurações).</p>
-    <form class="f" id="fg-form">
-      <label>Usuário<span class="inp">${ic("user")}<input type="text" id="fg-user" value="${esc(u)}" autocomplete="username" autocapitalize="none" spellcheck="false"></span></label>
-      <label>Código de recuperação<span class="inp">${ic("key")}<input type="text" id="fg-code" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="19"></span></label>
-      <div class="f2"><label>Nova senha<span class="inp">${ic("lock")}<input type="password" id="fg-pass" autocomplete="new-password"></span></label>
-        <label>Repita a nova senha<span class="inp">${ic("lock")}<input type="password" id="fg-pass2" autocomplete="new-password"></span></label></div>
-      <div class="auth-msg" id="fg-msg" role="status" aria-live="polite"></div>
-      <div class="acts" style="margin-top:4px"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn" id="fg-go">Trocar senha e entrar</button></div>
-    </form>` : `<p class="sub">A recuperação automática ainda não foi ativada neste site.</p>`}
-    <div class="fg-help">${ic("insta")}<p><b>Não tem o código?</b> Mande uma mensagem para <a href="https://www.instagram.com/movimento.enzola/" target="_blank" rel="noopener">@movimento.enzola</a> no Instagram com o seu usuário. O administrador redefine sua senha pelo painel do Supabase.</p></div>`);
-  setTimeout(() => { const i = $(u ? "#fg-code" : "#fg-user"); if (i) i.focus() }, 50);
+async function rcImagem() {
+  const c = document.createElement("canvas"), x = c.getContext("2d"), f = getComputedStyle(document.body).fontFamily; c.width = 1080; c.height = 720;
+  x.fillStyle = "#15101f"; x.fillRect(0, 0, 1080, 720); x.strokeStyle = "#8b5cf6"; x.lineWidth = 4; x.setLineDash([18, 12]); x.strokeRect(90, 270, 900, 190);
+  x.textAlign = "center"; x.fillStyle = "#fff"; x.font = `700 52px ${f}`; x.fillText("Jogos Enzola", 540, 120); x.fillStyle = "#c9c2d9"; x.font = `500 34px ${f}`; x.fillText("Código de recuperação de @" + uname(), 540, 190, 960);
+  x.fillStyle = "#fff"; x.font = `700 ${modal2.code.length > 10 ? 72 : 104}px ${f}`; x.fillText(modal2.code, 540, modal2.code.length > 10 ? 390 : 402, 860);
+  x.fillStyle = "#c9c2d9"; x.font = `500 30px ${f}`; x.fillText("Use em “Esqueci minha senha”. Vale uma vez.", 540, 550); x.fillText("Não mostre para ninguém.", 540, 600);
+  const b = await new Promise(r => c.toBlob(r, "image/png")); shareOrDownload(b, "codigo-jogos-enzola.png", "Código de recuperação");
+}
+/* lembrete no Início para quem ainda não tem código; "Agora não" some por 14 dias */
+async function rcConfere() {
+  if (!user || ehConv() || !caps.v3 || cfgRecovery !== null || !FN()) return; const id = user.id; cfgRecovery = "…";
+  const r = await sb.rpc("has_recovery"); if (!user || user.id !== id) return; cfgRecovery = r.error ? "?" : !!r.data; if (cfgRecovery === false && tab === "inicio") renderHome(); if (tab === "config") renderConfig();
+}
+function rcLembra() {
+  if (cfgRecovery !== false || ehConv() || Date.now() - (lsGet("rc-depois:" + user.id) || 0) < 14 * 864e5) return "";
+  return `<div class="np-push rc-lembra">${ic("key")}<span><b>Guarde um código para não perder a conta</b>Sem ele, se esquecer a senha, só o administrador consegue ajudar.</span><div class="np-push-a"><button class="btn sm" data-rc="gera">Gerar código</button><button class="link" data-rc="depois">Agora não</button></div></div>`;
+}
+
+/* ---------- esqueci minha senha: usuário → código → nova senha ---------- */
+const fg = { p: 1, u: "", c: "", busy: false };
+function openForgot() { fg.p = 1; fg.u = $("#a-email").value.trim().toLowerCase().replace(/^@/, ""); fg.c = ""; fgTela() }
+function fgTela() {
+  if (!FN()) { modalShell(`<h2>Recuperar acesso</h2><p class="sub">A recuperação automática ainda não foi ativada neste site.</p>`); return }
+  const P = [null,
+    ["Qual é o seu usuário?", `<label>Usuário<span class="inp">${ic("user")}<input type="text" id="fg-user" value="${esc(fg.u)}" autocomplete="username" autocapitalize="none" spellcheck="false"></span></label>`, "Continuar"],
+    ["Digite o seu código", `<label>Código de recuperação<span class="inp">${ic("key")}<input type="text" id="fg-code" value="${esc(fg.c)}" placeholder="XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="19"></span></label>`, "Continuar"],
+    ["Crie uma nova senha", `<input type="text" autocomplete="username" value="${esc(fg.u)}" hidden><label>Nova senha${senhaCampo("fg-pass", "mínimo de 6 caracteres")}</label>`, "Trocar senha e entrar"]][fg.p];
+  modalShell(`<p class="muted fg-n">Recuperar senha, passo ${fg.p} de 3</p><h2>${P[0]}</h2><form class="f" id="fg-form">${P[1]}<div class="auth-msg" id="fg-msg" role="status" aria-live="polite"></div>
+    <div class="acts" style="margin-top:4px">${fg.p > 1 ? `<button type="button" class="btn ghost" data-fg="volta">Voltar</button>` : `<button type="button" class="btn ghost" data-close>Cancelar</button>`}<button class="btn" id="fg-go">${P[2]}</button></div></form>
+    ${fg.p === 2 ? `<div class="fg-help">${ic("message")}<p><b>Não tem o código?</b> Peça ao administrador um código temporário, que vale 30 minutos: <a href="https://www.instagram.com/movimento.enzola/" target="_blank" rel="noopener">@movimento.enzola</a> no Instagram.</p></div>` : ""}`);
+  setTimeout(() => { const i = $("#fg-user,#fg-code,#fg-pass"); if (i) i.focus() }, 50);
 }
 async function doForgot() {
-  const u = $("#fg-user").value.trim().toLowerCase().replace(/^@/, ""), code = $("#fg-code").value, p1 = $("#fg-pass").value, p2 = $("#fg-pass2").value, m = $("#fg-msg");
-  if (!/^[a-z0-9._-]{3,30}$/.test(u)) return m.textContent = "Confira o usuário.";
-  if (code.replace(/[^A-Za-z0-9]/g, "").length !== 16) return m.textContent = "O código tem 16 letras e números (ex.: ABCD-2345-EFGH-6789).";
-  if (p1.length < 6) return m.textContent = "A nova senha precisa ter pelo menos 6 caracteres.";
-  if (p1 !== p2) return m.textContent = "As duas senhas não são iguais.";
-  const b = $("#fg-go"); b.disabled = true; m.className = "auth-msg"; m.textContent = "Verificando…";
+  const m = $("#fg-msg"), b = $("#fg-go"); if (fg.busy || !m) return; const diz = t => { if (m.isConnected) { m.className = "auth-msg"; m.textContent = t } };
+  if (fg.p === 1) { fg.u = $("#fg-user").value.trim().toLowerCase().replace(/^@/, ""); if (!/^[a-z0-9._-]{3,30}$/.test(fg.u)) return diz("Confira o usuário.") }
+  if (fg.p === 2) { fg.c = $("#fg-code").value; if (![8, 16].includes(fg.c.replace(/[^A-Za-z0-9]/g, "").length)) return diz("Confira o código: são 8 letras e números (os antigos têm 16).") }
+  const p = fg.p === 3 ? $("#fg-pass").value : ""; if (fg.p === 3 && p.length < 6) return diz("A senha precisa ter pelo menos 6 caracteres.");
+  fg.busy = true; b.disabled = true; diz("Verificando…");
   try {
-    if (await pwLeaked(p1)) { m.textContent = PW_LEAK_MSG; return }
-    const r = await api("recuperar", { username: u, code, password: p1 });
+    if (fg.p === 1) { const t = await sb.rpc("username_taken", { uname: fg.u }); if (!t.error && t.data === false) return diz("Não encontramos esse usuário."); fg.p = 2; if (m.isConnected) fgTela(); return }
+    if (fg.p === 2) {
+      try { await api("recuperar", { username: fg.u, code: fg.c, conferir: true }) } catch (e) { if (!/senha precisa/i.test(e.message)) throw e }   // função antiga não confere antes: segue e confere no fim
+      fg.p = 3; if (m.isConnected) fgTela(); return;
+    }
+    if (await pwLeaked(p)) return diz(PW_LEAK_MSG);
+    const r = await api("recuperar", { username: fg.u, code: fg.c, password: p });
     if (!r || !r.ok) throw new Error("Usuário ou código inválido.");
-    m.className = "auth-msg ok"; m.textContent = "Senha trocada! Entrando…";
-    const s = await sb.auth.signInWithPassword({ email: r.email, password: p1 });
-    if (s.error) { m.textContent = "Senha trocada. Entre com a nova senha."; return }
-    closeModal(); afterRecovery = true;
-  } catch (e) { m.className = "auth-msg"; m.textContent = /tentativas/.test(e.message) ? e.message : /inválid/.test(e.message) ? "Usuário ou código inválido." : "Não foi possível trocar a senha agora. Tente de novo." }
-  finally { b.disabled = false }
+    m.className = "auth-msg ok"; m.textContent = "Senha trocada! Entrando…"; afterRecovery = true;
+    const s = await sb.auth.signInWithPassword({ email: r.email, password: p });
+    if (s.error) { afterRecovery = false; return diz("Senha trocada. Entre com a nova senha.") }
+    closeModal();
+  } catch (e) { diz(/tentativas/.test(e.message) ? e.message : /inválid/.test(e.message) ? "Código inválido ou vencido. Confira e tente de novo." : "Não foi possível continuar agora. Tente de novo.") }
+  finally { fg.busy = false; if (b.isConnected) b.disabled = false }
 }
 let afterRecovery = false;
 document.addEventListener("submit", e => { if (e.target.id === "fg-form") { e.preventDefault(); doForgot() } if (e.target.id === "pw-form") { e.preventDefault(); changePassword() } });
@@ -398,8 +425,9 @@ document.addEventListener("click", async e => {
   if (c("[data-close2]")) { closeModal2(); return }
   if (b = c("[data-inst]")) { $$("[data-inst]").forEach(x => x.setAttribute("aria-checked", x === b)); $$("[data-inst-panel]").forEach(p => p.hidden = p.dataset.instPanel !== b.dataset.inst); return }
   if (c("[data-ib='close']")) { $("#install-bar").hidden = true; lsSet("install-dismissed", true); return }
-  if (b = c("[data-rc]")) { if (b.dataset.rc === "copy") copyText(modal2.code, "Código copiado."); else { const bl = new Blob([modal2.txt], { type: "text/plain;charset=utf-8" }); shareOrDownload(bl, "codigo-recuperacao-jogos-enzola.txt", "Código de recuperação") } return }
-  if (c("#rc-done")) { closeModal2(); if (afterRecovery) afterRecovery = false; return }
+  if (b = c("[data-fg=volta]")) { if (!fg.busy) { fg.p--; fgTela() } return }
+  if (b = c("[data-rc]")) { const a = b.dataset.rc; if (a === "copy") copyText(modal2.code, "Código copiado."); else if (a === "img") rcImagem(); else if (a === "gera") offerRecoveryCode(false); else if (a === "depois") { lsSet("rc-depois:" + user.id, Date.now()); document.querySelectorAll(".rc-lembra").forEach(x => x.remove()) } return }
+  if (c("#rc-done")) { closeModal2(); return }
   if (b = c("[data-cfg-act=inv-copy]")) { copyText(inviteUrl(uname()), "Link de convite copiado."); return }
   if (b = c("[data-cfg-act=inv-share]")) { const url = inviteUrl(uname()), text = "🦛🎮 Bora jogar comigo no Jogos Enzola! Tem minigames, palpites de futebol e F1, filmes e séries, grupos com a galera e um monte de ferramentas. Entra pelo meu convite que a gente já vira amigo:";
     if (navigator.share) { try { await navigator.share({ title: "Jogos Enzola", text, url }) } catch (er) { if (er.name !== "AbortError") copyText(url, "Link de convite copiado.") } } else copyText(url, "Link de convite copiado."); return }
@@ -470,7 +498,7 @@ const inviteUrl = u => location.origin + location.pathname + "?convite=" + encod
   } catch (er) { }
 })();
 async function applyInvite() {
-  const u = lsGet("invite"); if (!u || !user) return;
+  const u = lsGet("invite"); if (!u || !user || ehConv()) return;
   try { localStorage.removeItem("invite") } catch (er) { }
   if (u === uname()) return;
   let state = "none";
@@ -854,6 +882,7 @@ musicUI(); if (!savedCall) musicPlay();
 
 
 /* ---------- painel do administrador (oculto: toque no nome "Enzola" nos créditos) ---------- */
+const admConv = u => /^convidado-/.test(u.username || "");
 const admFmt = d => d ? new Date(d).toLocaleDateString("pt-BR") : "—";
 async function openAdmin() {
   if (!user || !FN()) return;
@@ -871,18 +900,27 @@ async function admLoad() {
 function admRender() {
   const l = $("#adm-list"); if (!l) return;
   const q = (($("#adm-q") || {}).value || "").trim().toLowerCase();
-  const us = admUsers.filter(u => !q || (u.username || "").includes(q) || (u.nickname || "").toLowerCase().includes(q));
+  const us = admUsers.filter(u => !q || (u.username || "").includes(q) || (u.nickname || "").toLowerCase().includes(q)).filter(u => q || !admConv(u)), nc = q ? 0 : admUsers.filter(admConv).length;
   l.innerHTML = us.length ? us.map(u => `<div class="adm-row${u.banned ? " banned" : ""}">
     <div class="adm-i"><b>@${esc(u.username)}${u.tag ? " #" + esc(u.tag) : ""}</b>${u.admin ? ` <span class="chipinfo">admin</span>` : ""}${u.banned ? ` <span class="chipinfo bad">banido</span>` : ""}
       <small class="muted">Criada em ${admFmt(u.created)} · último acesso ${admFmt(u.last)}${u.reason ? " · " + esc(u.reason) : ""}</small></div>
     ${u.admin || u.user_id === user.id ? "" : u.banned
       ? `<button class="btn ghost sm" data-adm="unban" data-id="${u.user_id}">Desbanir</button>`
-      : `<button class="btn danger sm" data-adm="ban" data-id="${u.user_id}">Banir</button>`}</div>`).join("") : `<p class="muted">Nenhuma conta encontrada.</p>`;
+      : `<span class="adm-b">${admConv(u) ? "" : `<button class="btn ghost sm" data-adm="cod" data-id="${u.user_id}" title="Gera um código de 30 minutos para a pessoa trocar a senha">Nova senha</button>`}<button class="btn danger sm" data-adm="ban" data-id="${u.user_id}">Banir</button></span>`}</div>`).join("") + (nc ? `<p class="muted">Mais ${nc} convidado${nc === 1 ? "" : "s"}. Busque por “convidado” para ver.</p>` : "") : `<p class="muted">Nenhuma conta encontrada.</p>`;
 }
 document.addEventListener("click", async e => {
   if (e.target.closest("#adm-key")) { openAdmin(); return }
   const b = e.target.closest("[data-adm]"); if (!b) return;
   const id = b.dataset.id, u = admUsers.find(x => x.user_id === id); if (!u) return;
+  if (b.dataset.adm === "cod") {
+    b.disabled = true;
+    try {
+      const r = await api("admin_codigo", { user_id: id }), code = fmtCode(r.code), txt = `Seu código para trocar a senha do Jogos Enzola: ${code}\n\nAbra ${location.origin + location.pathname}, toque em "Esqueci minha senha" e use o usuário ${r.username}. Vale por 30 minutos.`;
+      modal2(`<h2>Código para @${esc(r.username)}</h2><p class="sub">Vale por 30 minutos e uma vez só. Confirme que é mesmo a pessoa antes de enviar.</p><div class="rcode">${code}</div>
+        <div class="acts"><button class="btn ghost" data-close2>Fechar</button><button class="btn ghost" data-rc="copy">Copiar</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">Enviar no WhatsApp</a></div>`); modal2.code = txt;
+    } catch (er) { toast(/desconhecida/.test(er.message) ? "Atualize a função enzola no Supabase para usar esta opção." : er.message || "Não deu certo.") }
+    b.disabled = false; return;
+  }
   if (b.dataset.adm === "ban" && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Confirmar banimento"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Banir" } }, 4000); return }
   b.disabled = true;
   try { await api(b.dataset.adm === "ban" ? "admin_ban" : "admin_unban", { user_id: id }); toast(b.dataset.adm === "ban" ? `@${u.username} foi banido.` : `@${u.username} foi liberado.`); await admLoad() }

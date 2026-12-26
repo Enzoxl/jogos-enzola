@@ -67,6 +67,7 @@ const caps = { games: true, pub: true, v3: true };
 
 function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3800) }
 // Nome de usuário: vem do cadastro (contas novas) ou, nas contas antigas, da parte antes do @ do e-mail interno.
+const ehConv = () => !!(user && user.is_anonymous && !user.email);   // convidado: entrou sem senha e ainda não criou usuário (ver convidado.js)
 const uname = () => { if (!user) return ""; const md = user.user_metadata || {}; if (md.username) return md.username; if (profile && profile.username) return profile.username; return (user.email || "").split("@")[0] };
 const siteUrl = () => location.origin + location.pathname;
 const nick = () => (profile && profile.nickname) || uname();
@@ -134,7 +135,7 @@ async function checkSchema() {
   // só conta como "falta no banco" quando o banco responde que a coluna/tabela não existe; internet ruim não é isso
   const falta = r => !!(r.error && (/^(42703|42P01|PGRST20[0-9])$/.test(r.error.code || "") || /does not exist|schema cache/i.test(r.error.message || "")));
   caps.games = !falta(a); caps.pub = !falta(b); caps.v3 = !falta(c);
-  $("#bell").hidden = !caps.v3;
+  $("#bell").hidden = $("#msgs").hidden = !caps.v3;
   const m = $("#mig"); if (m.dataset.off) return; m.hidden = caps.games && caps.pub && caps.v3;
   if (!m.hidden) m.innerHTML = `${ic("shield")}<span><b>Falta um passo no banco.</b> Rode o arquivo <code>migracao.sql</code> no SQL Editor do Supabase para ativar ID de usuário, mensagens, notificações, preços salvos e perfil público. Até lá, o resto funciona normalmente.</span>`;
 }
@@ -168,10 +169,20 @@ async function loadAll2() {
   sb.from("bans").select("user_id").eq("user_id", user.id).maybeSingle().then(async r => { if (r.data) { await sb.auth.signOut(); toast("Esta conta foi suspensa."); showAuth(true, "Esta conta foi suspensa pelo administrador.") } });
   games = g.data; profile = p.data || null; settingsBase = clone(profile && profile.settings); loaded = true; applyLocalPrefs(); render();
   if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() });
-  if (!profile || profile.username !== uname() || (caps.v3 && !profile.tag)) await saveProfile({});
+  if (!profile || profile.username !== uname() || (caps.v3 && !profile.tag)) await saveProfile(!profile && ehConv() ? { nickname: String((user.user_metadata || {}).nickname || "Convidado").slice(0, 24) } : {});
   if (tab === "desejos") refreshPrices(false);
   if (typeof tourMaybe === "function") setTimeout(tourMaybe, 900);
 }
+/* o banco recusou algo por ser convidado: explica e oferece criar a conta (só se foi um toque da pessoa, não um salvamento automático) */
+async function sbFetch(u, o) {
+  const r = await fetch(u, o);
+  if (r.status >= 400 && ehConv()) r.clone().text().then(t => {
+    if (!/convidado_bloqueado/.test(t) && !(/\/storage\/v1\/object/.test(String(u && u.url || u)) && /row-level|security/i.test(t))) return;
+    if (Date.now() - cvToque < 5000 && Date.now() - cv.at > 5000) cvPede("Isso é só para quem tem conta.");
+  }).catch(() => { });
+  return r;
+}
+let cvToque = 0; document.addEventListener("pointerdown", () => { cvToque = Date.now() }, true);
 async function save(id, patch, quiet) {
   const g = gameById(id); if (!g) return;
   const now = new Date().toISOString();
@@ -382,13 +393,13 @@ function renderProfile() {
       <button class="btn ghost sm" data-act="edit-profile" aria-label="Editar perfil">${ic("pencil")}<span>Editar</span></button></div></div>
   <div class="phead pf-clean">
     <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-    <div class="pid"><h1>${esc(nick())}</h1><div class="un">@${esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div></div>
+    <div class="pid"><h1>${esc(nick())}</h1><div class="un">${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div></div>
   </div>
-  <div class="pf-meta">
-    ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
+  ${ehConv() ? cvFaixa() : ""}<div class="pf-meta">
+    ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ehConv() ? "" : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
     <div class="pf-line"><button class="pst bd" data-go="amigos"><b data-frn="${user.id}">${fr && fr.loaded ? frAccepted().length : "·"}</b> <span data-frw>${fr && fr.loaded && frAccepted().length === 1 ? "amigo" : "amigos"}</span></button>${stat("🎮", games.length, games.length === 1 ? "jogo" : "jogos")}${stat("🏆", fin, fin === 1 ? "zerado" : "zerados")}${avg !== "—" ? stat("⭐", avg, "de média") : ""}${hrs ? stat("⏱️", Math.round(hrs).toLocaleString("pt-BR"), "horas") : ""}${p.birthday && typeof agBdayTxt === "function" ? `<button class="pst bd" data-ag-open="cal">🎂 ${agBdayTxt(p.birthday)}</button>` : ""}</div>
   </div>
-  ${typeof stHl === "function" ? stHl(user.id) : ""}
+  ${typeof stHl === "function" && !ehConv() ? stHl(user.id) : ""}
   <div class="pf-tabs" role="tablist">${[["acervo", "🗂️ Acervo"], ["jogos", "🎮 Jogos"], ["atividade", "🕒 Atividade"]].map(([k, l]) => `<button role="tab" aria-selected="${ptab === k}" data-pf-tab="${k}">${l}</button>`).join("")}</div>
   <div class="pf-body">${body}</div>`;
   if (typeof frnFill === "function") frnFill(el); if (typeof stHlFill === "function") stHlFill();
@@ -966,7 +977,7 @@ async function showPublic(u) {
 /* ---------- login ---------- */
 function hideSplash() { const s = $("#splash"); if (s && !s.hidden) { s.classList.add("out"); setTimeout(() => s.hidden = true, 350) } }
 function showAuth(show, msg) {
-  $("#pub").hidden = true; $("#auth").hidden = !show; $("#app").hidden = show; hideSplash();
+  $("#pub").hidden = true; $("#auth").hidden = !show; $("#app").hidden = show; hideSplash(); if (show && typeof cvTem === "function") cvTem();
   if (msg !== undefined) { const m = $("#auth-msg"); m.textContent = msg; m.className = "auth-msg" }
   updateInstallUI();
 }
@@ -1003,7 +1014,7 @@ function setAuthMode(mode) {
   $("#auth-sub").textContent = s ? "Escolha um usuário e uma senha. Leva menos de um minuto." : "Entre com seu usuário e senha.";
   $("#a-login").textContent = s ? "Criar conta" : "Entrar";
   $("#a-signup").textContent = s ? "Já tenho conta" : "Criar conta";
-  $("#f-pass2").hidden = !s; $("#a-forgot").hidden = s;
+  $("#f-pass2").hidden = !s; $("#a-forgot").hidden = s; if (typeof cvBotao === "function") cvBotao();
   $("#a-pass").autocomplete = s ? "new-password" : "current-password";
   $("#a-pass2").value = ""; $("#auth-msg").textContent = ""; $("#auth-msg").className = "auth-msg";
   const av = $("#a-avail"); av.hidden = true; av.textContent = "";
@@ -1060,9 +1071,12 @@ async function onSession(session, ev) {
   user = session ? session.user : null; sessionKnown = true;
   if (!user) { games = []; profile = null; settingsBase = null; loaded = false; if (typeof walletReset === "function") walletReset(); if (typeof lg !== "undefined") lg = null; socialReset(); route(); return }
   if (was === user.id) return;
+  if (typeof cfgRecovery !== "undefined") cfgRecovery = null; if (typeof mp !== "undefined") { mp.last = null; mp.gl = {}; mp.n++ } if (typeof cvMenu === "function") cvMenu();
   loaded = false; route(); await loadAll(); socialStart();
   if (typeof lbAdMaybe === "function") setTimeout(lbAdMaybe, 700);   // anúncio do LABUM Awards logo depois de entrar
   if (newSignup) { newSignup = false; setTimeout(() => offerRecoveryCode(true), 600) }
+  else if (afterRecovery) { afterRecovery = false; setTimeout(() => offerRecoveryCode("troca"), 600) }   // o código usado não vale mais: já entrega outro
+  else if (typeof rcConfere === "function") setTimeout(rcConfere, 2500);
   maybeShowInstallBar();
 }
 
@@ -1142,7 +1156,7 @@ function render() {
 }
 function closeMenus() {
   $("#menu").hidden = true; $("#who-btn").setAttribute("aria-expanded", "false");
-  $("#npanel").hidden = true; $("#bell").setAttribute("aria-expanded", "false");
+  $("#npanel").hidden = true; $("#bell").setAttribute("aria-expanded", "false"); $("#mpanel").hidden = true; $("#msgs").setAttribute("aria-expanded", "false");
 }
 
 /* ---------- eventos ---------- */
@@ -1151,6 +1165,7 @@ document.addEventListener("click", async e => {
   if (b = c("[data-reload-all]")) { b.disabled = true; loadTry = 0; await reloadAll(); if (b.isConnected) b.disabled = false; return }
   if (!c("#menu") && !c("#who-btn") && !$("#menu").hidden) { $("#menu").hidden = true; $("#who-btn").setAttribute("aria-expanded", "false") }
   if (!c("#npanel") && !c("#bell") && !$("#npanel").hidden) { $("#npanel").hidden = true; $("#bell").setAttribute("aria-expanded", "false") }
+  if (!c("#mpanel") && !c("#msgs") && !$("#mpanel").hidden) { $("#mpanel").hidden = true; $("#msgs").setAttribute("aria-expanded", "false") }
   if (b = c("nav.tabs button")) {
     // "Jogos" volta para a última seção usada (Catálogo, Galeria, Tier List…); tocar de novo leva ao Catálogo
     if (b.hasAttribute("data-jogos")) { const last = lsGet("jogos-sub"); location.hash = CAT_SUBS.includes(tab) ? "catalogo" : (CAT_SUBS.includes(last) ? last : "catalogo"); return }
@@ -1293,7 +1308,7 @@ function boot() {
   if (!window.supabase || !CFG.SUPABASE_URL || CFG.SUPABASE_URL.includes("COLE_AQUI")) {
     sessionKnown = true; showAuth(true, "Configure o endereço e a chave do Supabase no arquivo config.js."); return;
   }
-  sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+  sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { global: { fetch: sbFetch } });
   sb.auth.onAuthStateChange((ev, session) => { setTimeout(() => { if (ev === "PASSWORD_RECOVERY") toast("Defina sua nova senha em Configurações."); onSession(session, ev) }, 0) });
   sb.auth.getSession().then(({ data }) => { if (!data.session && !sessionKnown) onSession(null) });
   route();

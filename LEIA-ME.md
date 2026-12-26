@@ -29,6 +29,11 @@
    os arquivos. Sem ele o chat funciona como antes: só ficam escondidos responder, editar, reagir, foto, menção e convite.
 9. **Stories (figurinhas, melhores amigos, destaques e prazo garantido):** SQL Editor > cole o `stories.sql` > Run, antes de publicar os
    arquivos. Sem ele dá para postar foto, vídeo, texto e música; ficam escondidos enquete, pergunta, menção, melhores amigos e destaques.
+10. **Convidados, senha, stories e grupos (fixar, silenciar, foto e áudio na conversa)**, nesta ordem:
+    a) SQL Editor > cole o `contas.sql` > Run (depois do `stories.sql` e do `grupos-chat.sql`);
+    b) Authentication > Sign In / Providers > ligue **Allow anonymous sign-ins** (é o que cria a sessão do convidado);
+    c) Edge Functions > **enzola** > Code > cole `supabase/functions/enzola/index.ts` > Deploy;
+    d) suba os arquivos. O botão "Entrar como convidado" só aparece com (a) e (b) feitos. Para desligar, desfaça só o (b).
 
 O que mudou (resumo):
 - **Menu de cima:** Início · Jogos · Minigames · Grupos. "Jogos" junta Catálogo, Galeria, Tier List, Lista de desejos,
@@ -89,6 +94,9 @@ Segredos opcionais (Edge Functions > Secrets): `ITAD_KEY` (preços em reais), `Y
 - Entrar e criar conta usam **usuário e senha**.
 - Em Configurações > Conta e segurança cada um gera um **código de recuperação**. Com ele, "Esqueci minha senha"
   troca a senha sem e-mail (a função confere o código; 5 tentativas erradas bloqueiam por 15 minutos).
+- O código novo tem 8 caracteres (os antigos, de 16, continuam valendo). Cada um vale uma vez; ao usar, o site já entrega outro.
+- Quem perdeu o código: painel do administrador > **Nova senha** gera um código de 30 minutos para enviar no WhatsApp.
+- **Convidado**: joga, usa as ferramentas do aparelho, entra em grupos por convite e nas calls. Não publica, não escreve no chat, não faz Pix/trocas e não envia arquivos (regra no banco, `contas.sql`). Sem uso por 30 dias, é apagado.
 
 ## 5. Notificações no celular — o que cada um precisa fazer
 - **Android e computador**: Configurações > Notificações > "Notificações no celular" (ou o convite no sininho) > permitir.

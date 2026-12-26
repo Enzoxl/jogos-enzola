@@ -49,7 +49,7 @@ async function loadFriends() {
 }
 function updateBadge() {
   const b = $("#fr-badge"); if (!b) return;
-  const n = user ? frIn().length + Object.values(fr.unread).reduce((a, x) => a + x, 0) + (typeof slGunTotal === "function" ? slGunTotal() : 0) : 0;
+  mpBadge(); const n = user ? frIn().length + Object.values(fr.unread).reduce((a, x) => a + x, 0) + (typeof slGunTotal === "function" ? slGunTotal() : 0) : 0;
   const r = typeof sl !== "undefined" && sl.open && !sl.ordering ? document.querySelector("#salas .sl-rail") : null; if (r && typeof slRailHTML === "function") slHTML(r, slRailHTML());
   b.hidden = !n; b.textContent = n > 9 ? "9+" : n;
 }
@@ -72,6 +72,10 @@ function renderFriends() {
       return person(f, st, false);
     }).join("")}</div>`;
   } else if (fr.fmsg) found = `<div class="muted" style="margin:10px 6px 4px">${esc(fr.fmsg)}</div>`;
+  if (ehConv()) {
+    el.innerHTML = `<div class="sec-head"><div><h2 class="h">Grupos</h2><p class="muted">Como convidado, você entra nas calls e lê o chat dos grupos.</p></div></div>${cvLinkHTML()}
+      ${fr.groups.length ? `<div class="gwrap">${grpSorted().map(g => { const n = fr.members.filter(m => m.group_id === g.id).length; return `<button class="gcard" data-sl="srv:${g.id}"><div class="gn">${gPic(g, "sm")}${esc(g.name)}</div><span class="muted">${n} membro${n === 1 ? "" : "s"}</span></button>` }).join("")}</div>` : ""}${cvFaixa()}`; return;
+  }
   const section = (title, n, body) => `<div class="blk"><div class="blk-h"><h3>${title}${n != null ? ` <span class="muted">· ${n}</span>` : ""}</h3></div>${body}</div>`;
   const incHTML = inc.length ? section(ic("userplus") + "Pedidos recebidos", inc.length, `<div class="flist">${inc.map(f => person(pOf(f.requester), `<button class="btn sm" data-fr="accept" data-id="${f.id}">${ic("check")}Aceitar</button><button class="btn ghost sm" data-fr="remove" data-id="${f.id}">Recusar</button>`)).join("")}</div>`) : "";
   const outHTML = out.length ? section(ic("clock") + "Pedidos enviados", out.length, `<div class="flist">${out.map(f => person(pOf(f.addressee), `<button class="btn ghost sm" data-fr="remove" data-id="${f.id}">Cancelar</button>`)).join("")}</div>`) : "";
@@ -106,7 +110,7 @@ async function frSearch() {
 }
 async function frDo(q, ok) {
   const { error } = await q;
-  if (error) { toast("Não foi possível concluir. Tente de novo."); return false }
+  if (error) { if (!ehConv()) toast(/convidado_bloqueado/.test(error.message || "") ? "Essa pessoa está como convidada. Ela precisa criar uma conta antes." : "Não foi possível concluir. Tente de novo."); return false }
   if (ok) toast(ok); await loadFriends(); return true;
 }
 
@@ -161,8 +165,8 @@ async function openChat(uid) {
   chat = { uid, msgs: null };
   modalShell(`<div class="chat-h"><a class="fhead" href="#amigo/${uid}" data-close><span class="av xs">${avatar(p.avatar)}</span><b>${esc(pName(p))}</b></a><span class="grow"></span><button class="iconbtn" data-ligar="${uid}" aria-label="Ligar" title="Ligar">${ic("phone")}</button><button class="iconbtn" data-ligar="${uid}:v" aria-label="Chamada de vídeo" title="Chamada de vídeo">📹</button></div>
     <div class="chat-list" id="chat-list"><div class="sk" style="height:40px;width:60%;border-radius:14px"></div><div class="sk" style="height:40px;width:50%;border-radius:14px;margin-left:auto"></div></div>
-    <form class="chat-form" id="chat-form"><textarea id="chat-in" rows="1" maxlength="1000" placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`, false);
-  $(".modal").classList.add("chat");
+    <form class="chat-form" id="chat-form"><div id="chat-md" class="chat-md"></div><button type="button" class="iconbtn" data-cm="foto" title="Enviar foto" aria-label="Enviar foto" hidden>${ic("image")}</button><button type="button" class="iconbtn" data-cm="audio" title="Gravar áudio" aria-label="Gravar áudio" hidden>${ic("mic")}</button><input type="file" id="chat-file" accept="image/*" hidden><textarea id="chat-in" rows="1" maxlength="1000" placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`, false);
+  $(".modal").classList.add("chat"); chatCap();
   const [a, b] = await Promise.all([
     sb.from("messages").select("*").eq("sender", user.id).eq("recipient", uid).order("created_at", { ascending: false }).limit(100),
     sb.from("messages").select("*").eq("sender", uid).eq("recipient", user.id).order("created_at", { ascending: false }).limit(100),
@@ -185,19 +189,47 @@ function renderChat() {
     const day = new Date(m.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
     const sep = day !== lastDay ? `<p class="chat-day">${day}</p>` : ""; lastDay = day;
     const rich = typeof msgRich === "function" ? msgRich(m.body, m.sender === user.id) : null;
-    return `${sep}<div class="msg ${m.sender === user.id ? "me" : ""}${rich ? " rich" : ""}">${rich || `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>`}<time>${new Date(m.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time></div>`;
+    return `${sep}<div class="msg ${m.sender === user.id ? "me" : ""}${rich ? " rich" : ""}">${m.image && chatUrl(m.image) ? `<button class="msg-im" data-cm="ver" data-u="${esc(m.image)}" aria-label="Abrir foto"><img src="${esc(m.image)}" alt="Foto" loading="lazy"></button>` : ""}${m.audio && chatUrl(m.audio) ? `<audio src="${esc(m.audio)}" controls preload="metadata"></audio>` : ""}${rich || (m.body ? `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>` : "")}<time>${new Date(m.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time></div>`;
   }).join("") : `<p class="chat-empty">Comece a conversa. Que tal comentar o jogo que ${esc(pName(pOf(chat.uid)))} está jogando?</p>`;
   box.scrollTop = box.scrollHeight;
 }
 async function sendChat() {
-  const inp = $("#chat-in"), body = inp.value.trim(); if (!body || !chat) return;
-  inp.value = ""; inp.style.height = "";
-  const tmp = { id: "tmp" + Date.now(), sender: user.id, recipient: chat.uid, body, created_at: new Date().toISOString() };
-  chat.msgs.push(tmp); renderChat();
-  const { data, error } = await sb.from("messages").insert({ recipient: chat.uid, body }).select().single();
-  if (error) { chat.msgs = chat.msgs.filter(m => m !== tmp); renderChat(); inp.value = body; toast("Não foi possível enviar. Essa pessoa pode ter desativado as mensagens."); return }
-  Object.assign(tmp, data);
+  const inp = $("#chat-in"), c = chat, body = inp.value.trim(), md = c && c.md; if (!c || !c.msgs || (!body && !md) || c.indo) return;
+  inp.value = ""; inp.style.height = ""; c.md = null; chatMd();
+  const tmp = { id: "tmp" + Date.now(), sender: user.id, recipient: c.uid, body, created_at: new Date().toISOString() }; let up = null, erro = null, data = null;
+  if (md) { c.indo = 1; chatMd() } else { c.msgs.push(tmp); renderChat() }
+  try {
+    if (md) up = await hmUpload(md.kind === "image" ? await hmResize(md.blob, 1600) : md.blob);
+    const r = await sb.from("messages").insert({ recipient: c.uid, body, ...(up ? { [md.kind]: up } : {}) }).select().single(); erro = r.error; data = r.data;
+  } catch (e) { erro = e }
+  c.indo = 0;
+  if (erro) {
+    if (up) hmRemoveFile(up); c.msgs = c.msgs.filter(m => m !== tmp); c.md = md || null; if (chat === c) { renderChat(); chatMd(); const i = $("#chat-in"); if (i && !i.value) i.value = body }
+    toast(erro.message === HM_COTA ? HM_COTA : md ? "Não foi possível enviar o arquivo. Tente de novo." : "Não foi possível enviar. Essa pessoa pode ter desativado as mensagens."); return;
+  }
+  if (md) { URL.revokeObjectURL(md.url); c.msgs.push(data) } else Object.assign(tmp, data);
+  if (mp.last) mp.last[c.uid] = data; if (chat === c) { chatMd(); if (md) renderChat() }
 }
+/* foto e áudio: só aparecem se o contas.sql já foi rodado */
+const chatUrl = u => /^https:\/\/[a-z0-9.-]+\/storage\/v1\/object\/public\/social\/[\w-]+\/[\w.-]+$/i.test(u || "");
+let chatOk = null;
+async function chatCap() {
+  if (chatOk === null) try { const r = await sb.from("messages").select("image,audio").limit(1); chatOk = !r.error ? true : /column|schema cache/i.test(r.error.message || "") ? false : null } catch (e) { }
+  document.querySelectorAll('#chat-form [data-cm="foto"],#chat-form [data-cm="audio"]').forEach(b => b.hidden = !chatOk);
+}
+function chatMd() {
+  const b = $("#chat-md"); if (!b || !chat) return; const m = chat.md;
+  b.innerHTML = chat.indo ? `<span class="muted">Enviando…</span>` : m ? `${m.kind === "image" ? `<img src="${m.url}" alt="Foto escolhida">` : `<audio src="${m.url}" controls></audio>`}<button type="button" class="iconbtn" data-cm="tira" aria-label="Tirar o anexo">${ic("x")}</button>` : "";
+}
+function chatPoe(kind, blob) { if (!chat || chat.indo) return; if (chat.md) URL.revokeObjectURL(chat.md.url); chat.md = { kind, blob, url: URL.createObjectURL(blob) }; chatMd(); const i = $("#chat-in"); if (i) i.focus() }
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-cm]"); if (!b) return; const a = b.dataset.cm;
+  if (a === "foto") $("#chat-file").click(); else if (a === "tira") { if (chat && chat.md) { URL.revokeObjectURL(chat.md.url); chat.md = null; chatMd() } }
+  else if (a === "audio") { const c = chat, r = await mdMic(); if (r && chat === c) chatPoe("audio", r.blob) }
+  else if (a === "ver" && chatUrl(b.dataset.u)) modal2(`<button class="iconbtn mclose" data-close2 aria-label="Fechar">${ic("x")}</button><img class="sl-zoom" src="${esc(b.dataset.u)}" alt="Foto">`);
+});
+document.addEventListener("change", e => { if (e.target.id !== "chat-file") return; const f = e.target.files[0]; e.target.value = ""; if (!f) return; if (!/^image\//.test(f.type)) { toast("Escolha uma imagem."); return } chatPoe("image", f) });
+document.addEventListener("paste", e => { if (e.target.id !== "chat-in" || !chatOk || !e.clipboardData) return; const f = [...e.clipboardData.files].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); chatPoe("image", f) } });
 document.addEventListener("submit", e => { if (e.target.id === "chat-form") { e.preventDefault(); sendChat() } });
 document.addEventListener("keydown", e => { if (e.target.id === "chat-in" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat() } });
 document.addEventListener("input", e => { if (e.target.id === "chat-in") { e.target.style.height = "auto"; e.target.style.height = Math.min(120, e.target.scrollHeight) + "px" } });
@@ -247,7 +279,7 @@ async function loadNotifs() {
 function updateBell() {
   const b = $("#nt-badge"); if (!b) return;
   const n = fr.notifs.filter(x => !x.read_at).length; b.hidden = !n; b.textContent = n > 9 ? "9+" : n;
-  $("#bell").hidden = !caps.v3 && !!user;
+  $("#bell").hidden = $("#msgs").hidden = !caps.v3 && !!user;
   if (!$("#npanel").hidden) renderNotifs();
 }
 function renderNotifs() {
@@ -289,7 +321,7 @@ async function onMessage(m) {
     const nn = fr.notifs.find(n => n.kind === "message" && n.actor === m.sender && !n.read_at); if (nn) { nn.read_at = new Date().toISOString(); updateBell() }
     return;
   }
-  fr.unread[m.sender] = (fr.unread[m.sender] || 0) + 1; updateBadge();
+  if (mp.last) mp.last[m.sender] = m; fr.unread[m.sender] = (fr.unread[m.sender] || 0) + 1; updateBadge();
   if (frHere()) renderFriends(); if (tab === "amigo") renderFriendPage();
 }
 function subscribeRT() {
@@ -471,13 +503,15 @@ function openGroup(gid, sec) {
   const B = (a, t, x = "", c = "ghost sm") => `<button class="btn ${c}" data-fr="${a}" data-gid="${gid}"${x}>${t}</button>`;
   const membros = () => { const cargo = m => m.user_id === g.owner ? "Dono" : m.is_mod ? "Moderador" : "", peso = m => m.user_id === g.owner ? 0 : m.is_mod ? 1 : 2;
     return `<div class="g-mem">${[...ms].sort((a, b) => peso(a) - peso(b)).map(m => { const me = m.user_id === user.id, p = me ? { ...(profile || {}), username: uname(), user_id: user.id } : pOf(m.user_id), id = ` data-id="${m.user_id}"`, amigo = !me && isFriend(m.user_id);
-      return `<div class="g-mr">${amigo ? `<a class="g-mp" href="#amigo/${m.user_id}">` : `<div class="g-mp">`}<span class="av sm">${avatar(p.avatar)}</span><span><b>${esc(pName(p))}${me ? " (você)" : ""}</b><small>${cargo(m) || "@" + esc(p.username || "")}</small></span>${amigo ? "</a>" : "</div>"}
-        ${own && !me ? `<details class="fp-more" name="g-mr"><summary class="iconbtn" aria-label="Opções de ${esc(pName(p))}">⋯</summary><div class="fp-menu">${B("gmod", m.is_mod ? "Tirar moderador" : "Tornar moderador", id + ` data-on="${m.is_mod ? 0 : 1}"`)}${B("gown", "Passar a liderança", id)}${B("gkick", "Remover do grupo", id, "ghost sm danger-text")}</div></details>` : ""}</div>` }).join("")}</div>` };
+      return `<div class="g-mr">${amigo ? `<a class="g-mp" href="#amigo/${m.user_id}">` : `<div class="g-mp">`}<span class="av sm">${avatar(p.avatar)}</span><span><b>${esc(pName(p))}${me ? " (você)" : ""}</b><small>${cargo(m) || (cvEh(p) ? "Convidado" : "@" + esc(p.username || ""))}</small></span>${amigo ? "</a>" : "</div>"}
+        ${own && !me ? `<details class="fp-more" name="g-mr"><summary class="iconbtn" aria-label="Opções de ${esc(pName(p))}">⋯</summary><div class="fp-menu">${B("gmod", m.is_mod ? "Tirar moderador" : "Tornar moderador", id + ` data-on="${m.is_mod ? 0 : 1}"`)}${cvEh(p) ? "" : B("gown", "Passar a liderança", id)}${B("gkick", "Remover do grupo", id, "ghost sm danger-text")}</div></details>` : ""}</div>` }).join("")}</div>` };
   const convite = () => { const addable = own ? frAccepted().map(f => pOf(other(f))).filter(p => !ms.some(m => m.user_id === p.user_id)) : [];
-    return `<h3>Link de convite</h3><div id="g-cv"></div>${own ? `<h3>Adicionar um amigo</h3>${addable.length ? `<div class="bar"><select class="grow" id="g-add" aria-label="Amigo"><option value="">Escolha um amigo…</option>${addable.map(p => `<option value="${p.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>`).join("")}</select>${B("gadd", "Adicionar", "", "")}</div>` : `<p class="muted">Todos os seus amigos já estão no grupo.</p>`}` : ""}` };
-  const grupo = () => `${own ? `<h3>Nome</h3><div class="bar"><input type="text" class="grow" id="g-nm" maxlength="40" value="${esc(g.name)}" aria-label="Nome do grupo">${B("gren", "Salvar", "", "")}</div>
+    return `<h3>Link de convite</h3><div id="g-cv"></div>${own && "guests" in g ? `<button class="g-sw" role="switch" aria-checked="${g.guests !== false}" data-fr="gconv" data-gid="${gid}"><span><b>Aceitar convidados</b><small>Quem não tem conta entra pelo link com um apelido. Desligar não tira quem já está.</small></span><i class="st-ck">${ic("check")}</i></button>` : ""}${own ? `<h3>Adicionar um amigo</h3>${addable.length ? `<div class="bar"><select class="grow" id="g-add" aria-label="Amigo"><option value="">Escolha um amigo…</option>${addable.map(p => `<option value="${p.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>`).join("")}</select>${B("gadd", "Adicionar", "", "")}</div>` : `<p class="muted">Todos os seus amigos já estão no grupo.</p>`}` : ""}` };
+  const mudo = () => { if (typeof slMudo !== "function") return ""; const m = slMudo(gid), H = [[1, "1 hora"], [8, "8 horas"], [24, "1 dia"], [-1, "Sempre"]];
+    return `<h3>Silenciar</h3>${m ? `<div class="bar"><span class="grow">Silenciado ${slMudoTxt(gid)}.</span>${B("gmudo", "Ligar os avisos", ' data-h="0"')}</div>` : `<p class="muted">Sem avisos de call, de menção e sem contador deste grupo.</p><div class="bar">${H.map(([h, t]) => B("gmudo", t, ` data-h="${h}"`)).join("")}</div>`}` };
+  const grupo = () => `${mudo()}${own ? `<h3>Nome</h3><div class="bar"><input type="text" class="grow" id="g-nm" maxlength="40" value="${esc(g.name)}" aria-label="Nome do grupo">${B("gren", "Salvar", "", "")}</div>
       <h3>Foto</h3><div class="bar">${B("gpic", ic("camera") + (g.photo ? "Trocar foto" : "Colocar foto"))}${g.photo ? B("gpicx", "Remover") : ""}</div>` : `<p class="muted">Só o dono muda o nome e a foto do grupo.</p>`}
-      <h3>Sair</h3>${own ? `${ms.length > 1 ? `<p class="muted">Para sair, escolha quem vai liderar no seu lugar.</p><div class="bar"><select class="grow" id="g-newowner" aria-label="Quem vai liderar o grupo"><option value="">Escolha uma pessoa…</option>${ms.filter(m => m.user_id !== user.id).map(m => { const p = pOf(m.user_id); return `<option value="${m.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>` }).join("")}</select>${B("gownleave", "Sair do grupo")}</div>` : ""}<p class="muted">Excluir apaga o grupo e todas as mensagens para todos.</p>${B("gdel", ic("trash") + "Excluir grupo", "", "danger")}` : B("gleave", "Sair do grupo", "", "danger")}`;
+      <h3>Sair</h3>${own ? `${ms.some(m => m.user_id !== user.id && !cvEh(pOf(m.user_id))) ? `<p class="muted">Para sair, escolha quem vai liderar no seu lugar.</p><div class="bar"><select class="grow" id="g-newowner" aria-label="Quem vai liderar o grupo"><option value="">Escolha uma pessoa…</option>${ms.filter(m => m.user_id !== user.id && !cvEh(pOf(m.user_id))).map(m => { const p = pOf(m.user_id); return `<option value="${m.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>` }).join("")}</select>${B("gownleave", "Sair do grupo")}</div>` : ""}<p class="muted">Excluir apaga o grupo e todas as mensagens para todos.</p>${B("gdel", ic("trash") + "Excluir grupo", "", "danger")}` : B("gleave", "Sair do grupo", "", "danger")}`;
   const html = `<div class="ghead">${gPic(g, "lg")}<div><h2>${esc(g.name)}</h2><p class="sub">${ms.length} membro${ms.length === 1 ? "" : "s"}</p></div></div>
   <div class="subtabs g-secs" role="tablist">${secs.map(([k, t]) => `<button role="tab" aria-selected="${k === sec}" data-fr="gsec" data-gid="${gid}" data-id="${k}">${t}</button>`).join("")}</div>
   <div class="g-sec">${sec === "membros" ? membros() : sec === "convite" ? convite() : sec === "metas" ? groupLingoHTML(gid) : grupo()}</div>`, at = document.querySelector(`#modal .modal[data-g="${gid}"]`);
@@ -527,6 +561,11 @@ document.addEventListener("click", async e => {
   if (a === "newgroup") return openNewGroup();
   if (a === "group") return openGroup(id);
   if (a === "gsec") { openGroup(gid, id); const f = document.querySelector(`#modal [data-fr="gsec"][data-id="${id}"]`); if (f) f.focus(); return }
+  if (a === "gmudo") { b.disabled = true; await slMudar(gid, +b.dataset.h); openGroup(gid); return }
+  if (a === "gconv") {
+    const g = fr.groups.find(x => x.id === gid); if (!g || b.disabled) return; b.disabled = true; const on = g.guests === false, { error } = await sb.from("groups").update({ guests: on }).eq("id", gid);
+    if (error) toast("Não foi possível mudar agora."); else { g.guests = on; toast(on ? "O grupo aceita convidados." : "Só entra quem tem conta.") } openGroup(gid); return
+  }
   if (a === "gren") {
     const g = fr.groups.find(x => x.id === gid), name = $("#g-nm").value.trim(); if (!name) { toast("O grupo precisa de um nome."); return } if (!g || name === g.name) return; b.disabled = true;
     const { data, error } = await sb.from("groups").update({ name }).eq("id", gid).select("id"); b.disabled = false;
@@ -575,6 +614,43 @@ function pushPromo() {
   return `<div class="np-push">${ic("phone")}<span><b>Receber no celular</b>${ios ? "No iPhone, instale o app na tela de início para receber cutucadas e mensagens." : "Cutucadas, mensagens e sugestões chegam como notificação, mesmo com o site fechado."}</span>
     <div class="np-push-a">${ios ? `<button class="btn sm" data-act="install">Instalar app</button>` : `<button class="btn sm" data-nt="push-on">Ativar</button>`}<button class="link" data-nt="push-no">Agora não</button></div></div>`;
 }
+
+/* ---------- conversas: o balão do topo ---------- */
+/* conversas privadas e grupos juntos, da mais recente para a mais antiga; depois, grupos sem mensagem e amigos com quem ainda não se conversou */
+const mp = { last: null, gl: {}, n: 0 };
+function mpBadge() {
+  const b = $("#ms-badge"); if (!b) return; const n = user ? Object.values(fr.unread).reduce((a, x) => a + x, 0) + (typeof slGunTotal === "function" ? slGunTotal() : 0) : 0;
+  b.hidden = !n; b.textContent = n > 9 ? "9+" : n; $("#msgs").setAttribute("aria-label", n ? `Conversas, ${n} ${n === 1 ? "nova" : "novas"}` : "Conversas"); if (!$("#mpanel").hidden) mpRender();
+}
+const mpTxt = m => (typeof msgPlain === "function" ? msgPlain(m.body) : m.body || "").replace(/\s+/g, " ").slice(0, 80) || (m.image ? "Foto" : m.audio ? "Áudio" : "Anexo");
+function mpRender() {
+  const el = $("#mpanel"); if (!el) return; const L = mp.last || {}, ids = frAccepted().map(other), N = (n, q) => n ? `<i class="nb${q ? " q" : ""}">${n > 9 ? "9+" : n}</i>` : "";
+  const um = (att, foto, nome, txt, t, n, q) => `<button class="cvs-r${n && !q ? " new" : ""}" ${att}>${foto}<span class="cvs-t"><b>${esc(nome)}</b>${txt ? `<small data-emo>${esc(txt)}</small>` : ""}</span><span class="cvs-d">${t ? `<time>${rel(t)}</time>` : ""}<span>${q ? `<i class="cvs-q" title="Silenciado" aria-label="Silenciado">${ic("mute")}</i>` : ""}${N(n, q)}</span></span></button>`;
+  const pes = id => { const m = L[id], p = pOf(id); return um(`data-cvs="p" data-id="${id}"`, `<span class="av xs">${avatar(p.avatar)}</span>`, pName(p), m ? (m.sender === user.id ? "Você: " : "") + mpTxt(m) : "", m && m.created_at, fr.unread[id] || 0) };
+  const gru = g => { const m = mp.gl[g.id], q = typeof slMudo === "function" && !!slMudo(g.id); return um(`data-cvs="g" data-id="${g.id}"`, gPic(g, "sm"), g.name, m ? `${m.user_id === user.id ? "Você" : pName(pOf(m.user_id))}: ${typeof slBody === "function" && m.body ? mpTxt({ ...m, body: slBody(m.body) }) : mpTxt(m)}` : "", m && m.created_at, typeof slGun === "function" ? slGun(g.id) : 0, q) };
+  const rec = [...ids.filter(id => L[id] || fr.unread[id]).map(id => [L[id] ? L[id].created_at : new Date().toISOString(), pes, id]), ...fr.groups.filter(g => mp.gl[g.id]).map(g => [mp.gl[g.id].created_at, gru, g])].sort((a, b) => new Date(b[0]) - new Date(a[0]));
+  const sem = ids.filter(id => !L[id] && !fr.unread[id]).sort((a, b) => pName(pOf(a)).localeCompare(pName(pOf(b)), "pt-BR")), gs = (typeof grpSorted === "function" ? grpSorted() : fr.groups).filter(g => !mp.gl[g.id]), sec = (t, h) => h ? `<h4>${t}</h4>${h}` : "";
+  const sk = `<div class="sk" style="height:52px;border-radius:12px;margin:8px"></div>`, h = !fr.loaded || !mp.last && (ids.length || fr.groups.length) ? sk + sk : sec("Recentes", rec.map(([, f, x]) => f(x)).join("")) + sec("Grupos", gs.map(gru).join("")) + sec("Amigos", sem.map(pes).join(""));
+  const cheio = `<div class="np-h"><b>Conversas</b></div><div class="np-list cvs-l">${h || `<div class="empty" style="padding:28px 16px"><b>Nenhuma conversa ainda</b>${ehConv() ? "Entre em um grupo por convite para ver o chat dele aqui." : "Adicione amigos ou crie um grupo para conversar."}<br><button class="btn sm" data-cvs="ir" style="margin-top:10px">Abrir Grupos</button></div>`}</div>`;
+  if (el.__h === cheio) return; const l = el.querySelector(".cvs-l"), y = l ? l.scrollTop : 0; el.innerHTML = el.__h = cheio; el.querySelector(".cvs-l").scrollTop = y;
+}
+async function mpLoad() {
+  const id = user.id, k = ++mp.n, G = fr.groups.map(g => g.id), [r, ...gs] = await Promise.all([sb.from("messages").select("*").or(`sender.eq.${id},recipient.eq.${id}`).order("created_at", { ascending: false }).limit(300),
+    ...G.map(g => sb.from("group_messages").select("*").eq("group_id", g).order("created_at", { ascending: false }).limit(1).then(x => x, () => ({ error: 1 })))]);
+  if (!user || user.id !== id || k !== mp.n) return; const L = {}; for (const m of r.data || []) { const o = m.sender === id ? m.recipient : m.sender; if (!L[o]) L[o] = m } mp.last = r.error ? mp.last || {} : L;
+  gs.forEach((x, i) => { if (x.error) return; if ((x.data || [])[0]) mp.gl[G[i]] = x.data[0]; else delete mp.gl[G[i]] }); if (!$("#mpanel").hidden) mpRender();
+}
+const mpGrupoMsg = m => { mp.gl[m.group_id] = m; if (!$("#mpanel").hidden) mpRender() };
+async function mpAbreGrupo(gid) {
+  if (tab !== "salas" || !sl.open) { location.hash = "#salas"; for (let i = 0; i < 40 && !(tab === "salas" && sl.open); i++) await new Promise(r => setTimeout(r, 25)) }
+  if (!sl.cd[gid]) await slLoadChans(gid); const t = (sl.cd[gid] || {}).text || [], c = t.find(x => slGunCh(gid, x.id)) || t[0]; slIr(gid, c ? c.id : "geral");   // cai no canal com mensagem nova, senão no primeiro
+}
+document.addEventListener("click", e => {
+  const c = s => e.target.closest && e.target.closest(s); let b;
+  if (c("#msgs")) { const p = $("#mpanel"), abre = p.hidden; closeMenus(); if (abre && user) { p.hidden = false; $("#msgs").setAttribute("aria-expanded", "true"); mpRender(); mpLoad() } return }
+  if (c("#bell")) { $("#mpanel").hidden = true; $("#msgs").setAttribute("aria-expanded", "false"); return }
+  if (b = c("[data-cvs]")) { const a = b.dataset.cvs, id = b.dataset.id; closeMenus(); if (a === "p") openChat(id); else if (a === "g") mpAbreGrupo(id); else { sl.home = true; location.hash = "#salas" } }
+});
 
 /* aviso de Pix que desce do topo, no estilo de app de banco */
 function pixPop(n) {

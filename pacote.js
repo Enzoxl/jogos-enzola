@@ -2,24 +2,25 @@
    Cada ferramenta fica num arquivo pk-*.js que só é baixado quando a pessoa abre (o site continua leve).
    Este arquivo tem a tela inicial do pacote, a abertura das ferramentas e funções comuns (baixar arquivo, salvar no Drive,
    carregar bibliotecas de fora). Rotas: #pacote e #pacote/<ferramenta>. */
+/* em ordem alfabética: ferramenta nova entra no lugar certo sozinha */
 const PK_TOOLS = [
-  { id: "plano", e: "🗓️", n: "Planejamento", d: "Rotina do dia com lembretes, treino, dieta e água, tarefas com ✅, hábitos, previsão de gastos, cofrinhos e metas do ano.", c1: "#14b8a6", c2: "#6366f1" },
-  { id: "bank", e: "🏦", n: "Enzola Bank", d: "Seu saldo, extrato, EnzolaCripto, Pix de moedas e o seu cartão.", c1: "#7c3aed", c2: "#1e1b4b" },
-  { id: "estudo", e: "📚", n: "Matérias pra Estudo", d: "Aulas do Enzola por nível e matéria, com resumo e quiz que dá moedas.", c1: "#0ea5e9", c2: "#4338ca" },
-  { id: "drive", e: "🗂️", n: "Enzola Drive", d: "Suas pastas e arquivos guardados na nuvem, em qualquer aparelho.", c1: "#3b82f6", c2: "#1e3a8a" },
-  { id: "docs", e: "📝", n: "Enzola Docs", d: "Bloco de anotações com cara de Word: formatação, imagens, tabelas e exportar.", c1: "#2563eb", c2: "#0ea5e9" },
-  { id: "slides", e: "📊", n: "Enzola Slides", d: "Apresentações com cara de PowerPoint: modelos, temas, modo apresentação e baixar em .pptx ou PDF.", c1: "#f97316", c2: "#db2777" },
-  { id: "qr", e: "🔳", n: "Leitor de QR code", d: "Leia QR codes pela câmera ou por foto (links, Wi-Fi, Pix, contatos) e crie os seus.", c1: "#111827", c2: "#4f46e5" },
-  { id: "pedia", e: "🔎", n: "Enzolapédia", d: "Pesquise qualquer coisa: sites, vídeos, imagens, notícias e receitas.", c1: "#f59e0b", c2: "#ea580c" },
-  { id: "conv", e: "📄", n: "Conversor de arquivos", d: "PDF, Word e imagens: juntar, dividir, girar, comprimir e converter.", c1: "#ef4444", c2: "#991b1b" },
-  { id: "editor", e: "🎬", n: "Estúdio de foto e vídeo", d: "Filtros, cortes, textos, figurinhas e cortar vídeos.", c1: "#a855f7", c2: "#6d28d9" },
-  { id: "pc", e: "🖥️", n: "Montador de PC", d: "Monte seu PC peça por peça: preço, compatibilidade, FPS nos jogos e montagem passo a passo.", c1: "#06b6d4", c2: "#1e3a8a" },
-  { id: "tierlist", e: "🥇", n: "Criador de Tier List", d: "Tier list de qualquer coisa, com modelos prontos, fotos, temas e imagem para postar.", c1: "#f43f5e", c2: "#f59e0b" },
-  { id: "testes", e: "🧪", n: "Testes", d: "Quizzes de personalidade (qual personagem do Enzola, de videogame, qual figura histórica, que gamer você é…) e avaliações de triagem.", c1: "#0ea5e9", c2: "#a855f7" },
-  { id: "camp", e: "🏆", n: "Criador de Campeonato", d: "De qualquer jogo: pontuação do seu jeito, mata-mata, grupos ou pontos corridos, com moderadores, leitura de prints e desempenho de cada jogador.", c1: "#eab308", c2: "#15803d" },
-  { id: "sorteio", e: "🎲", n: "Sorteador", d: "Sorteie nomes, números, times, dado e moeda.", c1: "#10b981", c2: "#047857" },
   { id: "calc", e: "🧮", n: "Calculadora", d: "Normal, científica, financeira (juros, financiamento, parcelado), conversor e porcentagens.", c1: "#64748b", c2: "#334155" },
-];
+  { id: "conv", e: "📄", n: "Conversor de arquivos", d: "PDF, Word e imagens: juntar, dividir, girar, comprimir e converter.", c1: "#ef4444", c2: "#991b1b" },
+  { id: "camp", e: "🏆", n: "Criador de Campeonato", d: "De qualquer jogo: pontuação do seu jeito, mata-mata, grupos ou pontos corridos, com moderadores, leitura de prints e desempenho de cada jogador.", c1: "#eab308", c2: "#15803d" },
+  { id: "tierlist", e: "🥇", n: "Criador de Tier List", d: "Tier list de qualquer coisa, com modelos prontos, fotos, temas e imagem para postar.", c1: "#f43f5e", c2: "#f59e0b" },
+  { id: "bank", e: "🏦", n: "Enzola Bank", d: "Seu saldo, extrato, EnzolaCripto, Pix de moedas e o seu cartão.", c1: "#7c3aed", c2: "#1e1b4b" },
+  { id: "docs", e: "📝", n: "Enzola Docs", d: "Bloco de anotações com cara de Word: formatação, imagens, tabelas e exportar.", c1: "#2563eb", c2: "#0ea5e9" },
+  { id: "drive", e: "🗂️", n: "Enzola Drive", d: "Suas pastas e arquivos guardados na nuvem, em qualquer aparelho.", c1: "#3b82f6", c2: "#1e3a8a" },
+  { id: "slides", e: "📊", n: "Enzola Slides", d: "Apresentações com cara de PowerPoint: modelos, temas, modo apresentação e baixar em .pptx ou PDF.", c1: "#f97316", c2: "#db2777" },
+  { id: "pedia", e: "🔎", n: "Enzolapédia", d: "Pesquise qualquer coisa: sites, vídeos, imagens, notícias e receitas.", c1: "#f59e0b", c2: "#ea580c" },
+  { id: "editor", e: "🎬", n: "Estúdio de foto e vídeo", d: "Filtros, cortes, textos, figurinhas e cortar vídeos.", c1: "#a855f7", c2: "#6d28d9" },
+  { id: "qr", e: "🔳", n: "Leitor de QR code", d: "Leia QR codes pela câmera ou por foto (links, Wi-Fi, Pix, contatos) e crie os seus.", c1: "#111827", c2: "#4f46e5" },
+  { id: "estudo", e: "📚", n: "Matérias pra Estudo", d: "Aulas do Enzola por nível e matéria, com resumo e quiz que dá moedas.", c1: "#0ea5e9", c2: "#4338ca" },
+  { id: "pc", e: "🖥️", n: "Montador de PC", d: "Monte seu PC peça por peça: preço, compatibilidade, FPS nos jogos e montagem passo a passo.", c1: "#06b6d4", c2: "#1e3a8a" },
+  { id: "plano", e: "🗓️", n: "Planejamento", d: "Rotina do dia com lembretes, treino, dieta e água, tarefas com ✅, hábitos, previsão de gastos, cofrinhos e metas do ano.", c1: "#14b8a6", c2: "#6366f1" },
+  { id: "sorteio", e: "🎲", n: "Sorteador", d: "Sorteie nomes, números, times, dado e moeda.", c1: "#10b981", c2: "#047857" },
+  { id: "testes", e: "🧪", n: "Testes", d: "Quizzes de personalidade (qual personagem do Enzola, de videogame, qual figura histórica, que gamer você é…) e avaliações de triagem.", c1: "#0ea5e9", c2: "#a855f7" },
+].sort((a, b) => a.n.localeCompare(b.n, "pt-BR"));
 const PK = {};                       // cada pk-*.js registra aqui: PK.calc = { mount(el, arg), stop() }
 const pk = { cur: null, loaded: {}, libs: {} };
 const pkTool = id => PK_TOOLS.find(t => t.id === id);

@@ -116,6 +116,7 @@ function agWxHTML() {
   const hrs = w.hourly.time.slice(i0, i0 + 24).map((x, k) => { const j = i0 + k; return `<div class="wx-h${j === nowI ? " now" : ""}"><span>${j === nowI ? "agora" : x.slice(11, 13) + "h"}</span><i>${WMO(w.hourly.weather_code[j])[0]}</i><b>${Math.round(w.hourly.temperature_2m[j])}°</b><small>${w.hourly.precipitation_probability[j] != null ? w.hourly.precipitation_probability[j] + "%" : ""}</small></div>` }).join("");
   const days = d.time.map((x, k) => { const dt = new Date(x + "T12:00:00"); const nm = k === 0 ? "Hoje" : k === 1 ? "Amanhã" : AG_DIAS[dt.getDay()].split("-")[0].replace(/^./, s => s.toUpperCase()); return `<button class="wx-d${k === di ? " on" : ""}" data-ag="wx-day" data-i="${k}"><span class="wd">${nm}<small>${dt.getDate()}/${p2(dt.getMonth() + 1)}</small></span><i title="${WMO(d.weather_code[k])[1]}">${WMO(d.weather_code[k])[0]}</i><span class="wr">${d.precipitation_probability_max[k] != null ? "💧" + d.precipitation_probability_max[k] + "%" : ""}</span><span class="wt"><b>${Math.round(d.temperature_2m_max[k])}°</b> <em>${Math.round(d.temperature_2m_min[k])}°</em></span></button>` }).join("");
   el.innerHTML = `<div class="wx-now"><div class="wx-big">${(c.is_day === 0 && c.weather_code <= 1) ? "🌙" : e}</div><div><div class="wx-t">${Math.round(c.temperature_2m)}°C</div><div class="wx-s">${t} · sensação ${Math.round(c.apparent_temperature)}°</div><div class="wx-s">💧 ${c.relative_humidity_2m}% · 💨 ${Math.round(c.wind_speed_10m)} km/h${d.sunrise ? ` · 🌅 ${d.sunrise[0].slice(11, 16)} · 🌇 ${d.sunset[0].slice(11, 16)}` : ""}</div></div></div>
+  <div class="wx-sh"><button class="btn sm" data-ag="wx-story">${ic("plus")}Postar nos stories</button><button class="btn ghost sm" data-ag="wx-feed">${ic("share")}Publicar no feed</button></div>
   <div class="wx-hl">Hora a hora · ${di === 0 ? "hoje" : di === 1 ? "amanhã" : AG_DIAS[new Date(d.time[di] + "T12:00:00").getDay()]}</div><div class="wx-hrs" id="wx-hrs">${hrs}</div><div class="wx-days">${days}</div>
   <div class="wx-foot"><span class="wx-pin" title="Cidade fixa: continua escolhida mesmo depois de atualizar o site">📌 ${esc(loc.name || "")}</span><span class="muted">Dados: Open-Meteo</span></div>`;
   const hb = $("#wx-hrs"), cur0 = hb && hb.querySelector(".now"); if (hb) hb.scrollLeft = cur0 ? Math.max(0, cur0.offsetLeft - 60) : 0;
@@ -134,9 +135,33 @@ function agOpenWeather() {
     } catch { res.innerHTML = `<div class="muted">Não consegui buscar agora.</div>` }
   });
 }
+/* imagem da previsão (cidade e dia escolhidos), para o feed (quadrada) ou para os stories (em pé) */
+function wxCartao(alto) {
+  const w = AG.wx, d = w.daily, c = w.current, k = Math.min(AG.wxDay || 0, d.time.length - 1), hoje = k === 0, noite = hoje && c.is_day === 0, cod = hoje ? c.weather_code : d.weather_code[k];
+  const cv = document.createElement("canvas"), x = cv.getContext("2d"), W = cv.width = 1080, H = cv.height = alto ? 1920 : 1080, y0 = alto ? 330 : 0, est = getComputedStyle(document.documentElement), ft = (p, t, h) => `${p} ${t}px ${est.getPropertyValue(h ? "--f-head" : "--f-body").trim() || "sans-serif"}`;
+  const cor = cod >= 95 ? ["#1b1836", "#463f73"] : cod >= 71 && cod <= 77 || cod === 85 || cod === 86 ? ["#2f5673", "#5f8fb0"] : cod >= 51 ? ["#17324f", "#3f6788"] : noite ? ["#0b1030", "#3a2f7d"] : cod >= 3 ? ["#374357", "#66758c"] : ["#1458c8", "#3b93e6"];
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, cor[0]); g.addColorStop(1, cor[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const tx = (s, px, py, f, a = 1, al = "left", max = 920) => { x.font = f; x.fillStyle = `rgba(255,255,255,${a})`; x.textAlign = al; x.fillText(s, px, py, max) }, r = n => Math.round(n) + "°", emo = (e, px, py, t) => { x.font = `${t}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.textAlign = "center"; x.fillStyle = "#fff"; x.fillText(e, px, py) };
+  const n = agLoc().name || "", nome = n === "Minha localização" ? "Previsão do tempo" : n.split(",")[0], uf = n === "Minha localização" ? "" : n.split(",").slice(1).join(",").trim(), dt = new Date(d.time[k] + "T12:00:00"), [e, t] = WMO(cod);
+  let tam = 84; do { x.font = ft(700, tam, 1); tam -= 4 } while (x.measureText(nome).width > 920 && tam > 44); tx(nome, 80, y0 + 150, ft(700, tam + 4, 1));
+  tx(`${uf ? uf + ", " : ""}${hoje ? "hoje" : k === 1 ? "amanhã" : AG_DIAS[dt.getDay()]}, ${dt.getDate()} de ${AG_MESES[dt.getMonth()]}`, 80, y0 + 212, ft(500, 38), .85);
+  emo(noite && cod <= 1 ? "🌙" : e, 840, y0 + 500, 240); tx(hoje ? r(c.temperature_2m) : r(d.temperature_2m_max[k]), 72, y0 + 480, ft(700, 230, 1), 1, "left", 600); tx(t, 80, y0 + 566, ft(600, 50), 1, "left", 600);
+  const ch = d.precipitation_probability_max[k]; tx([hoje ? `Máxima ${r(d.temperature_2m_max[k])}` : "", `Mínima ${r(d.temperature_2m_min[k])}`, ch != null ? `Chuva ${ch}%` : ""].filter(Boolean).join("     "), 80, y0 + 650, ft(500, 38), .9);
+  const pr = d.time.map((_, i) => i).filter(i => i > k).slice(0, 5), ini = pr.length === 5 ? pr : d.time.map((_, i) => i).filter(i => i !== k).slice(-5); x.fillStyle = "rgba(255,255,255,.14)"; x.beginPath(); x.roundRect ? x.roundRect(60, y0 + 710, 960, 260, 32) : x.rect(60, y0 + 710, 960, 260); x.fill();
+  ini.forEach((i, j) => { const px = 156 + j * 192, q = new Date(d.time[i] + "T12:00:00"); tx(i === 0 ? "Hoje" : AG_DIAS[q.getDay()].slice(0, 3).replace(/^./, s => s.toUpperCase()), px, y0 + 768, ft(600, 34), .9, "center", 170); emo(WMO(d.weather_code[i])[0], px, y0 + 856, 66); tx(`${r(d.temperature_2m_max[i])} / ${r(d.temperature_2m_min[i])}`, px, y0 + 930, ft(600, 34), 1, "center", 176) });
+  tx("Jogos Enzola", 80, y0 + 1034, ft(700, 30, 1), .85); tx("Dados: Open-Meteo", 1000, y0 + 1034, ft(500, 26), .75, "right"); return cv;
+}
+async function wxPosta(story, b) {
+  if (!AG.wx || b.disabled) return; if (Date.now() - AG.wxAt > 3 * 36e5) { toast("Atualize a previsão antes de publicar."); return } b.disabled = true;
+  try {
+    if (document.fonts && document.fonts.load) await Promise.all(["--f-head", "--f-body"].map(v => document.fonts.load(`700 40px ${getComputedStyle(document.documentElement).getPropertyValue(v)}`))).catch(() => { });
+    const f = await new Promise(ok => wxCartao(story).toBlob(ok, "image/jpeg", .92)); if (!f) throw 0; closeModal();
+    if (story) stNovo([f]); else hmComFoto(f);
+  } catch (e) { toast("Não consegui montar a imagem agora.") } finally { b.disabled = false }
+}
 async function agSetLoc(loc) {
   loc = { ...loc, at: Date.now() };
-  agLS("wx-loc", JSON.stringify(loc)); AG.wx = null;
+  agLS("wx-loc", JSON.stringify(loc)); AG.wx = null; AG.wxDay = 0;
   saveProfile({ settings: { ...((profile && profile.settings) || {}), wx: loc } }).then(ok => { if (ok === false) toast("A cidade ficou salva neste aparelho. Não consegui guardar na sua conta agora.") });
   toast(`📌 Previsão fixada em ${loc.name}.`);
   await agWeather(true); agWxHTML(); const r = $("#wx-res"); if (r) r.innerHTML = "";
@@ -224,6 +249,7 @@ document.addEventListener("click", e => {
   else if (v === "del") { const l = [...(agAgenda()[AG.cal.sel] || [])]; l.splice(+a.dataset.i, 1); agSaveAgenda({ ...agAgenda(), [AG.cal.sel]: l }).then(agCalHTML) }
   else if (v === "bd-save") { const d = +$("#bd-d").value, m = +$("#bd-m").value; if (!d || !m) { toast("Escolha o dia e o mês."); return } if (d > new Date(2024, m, 0).getDate()) { toast("Esse dia não existe nesse mês."); return } agBdaySave(`${p2(m)}-${p2(d)}`) }
   else if (v === "bd-del") agBdaySave(null);
+  else if (v === "wx-story" || v === "wx-feed") wxPosta(v === "wx-story", a);
   else if (v === "wx-day") { AG.wxDay = +a.dataset.i; agWxHTML() }
   else if (v === "wx-reload") { agWeather(true).then(agWxHTML) }
   else if (v === "wx-pick") { const x = (window.__wxres || [])[+a.dataset.i]; if (x) agSetLoc({ name: `${x.name}${x.admin1 ? ", " + x.admin1 : ""}`, lat: +x.latitude, lon: +x.longitude }) }

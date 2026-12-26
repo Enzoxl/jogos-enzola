@@ -50,7 +50,7 @@ async function hmUpload(blob) {
   if (error) { if (/row-level security|violates|policy|unauthorized/i.test(error.message || "")) throw new Error(HM_COTA); throw error }
   return sb.storage.from("social").getPublicUrl(path).data.publicUrl;
 }
-const HM_COTA = "Você chegou no limite de 100 MB de fotos, vídeos e áudios no feed. Apague publicações antigas com vídeo para liberar espaço (veja em Configurações › Seus dados).";
+const HM_COTA = "Você chegou no limite de 100 MB de fotos, vídeos e áudios no feed. Apague publicações com vídeo ou stories do arquivo para liberar espaço (veja em Configurações › Seus dados).";
 const hmPath = url => { const i = String(url || "").indexOf("/social/"); return i < 0 ? null : decodeURIComponent(url.slice(i + 8).split("?")[0]) };
 /* Apaga o arquivo só quando mais nada usa ele (um story repostado usa a mesma foto do original).
    Se ainda estiver em uso ou a internet falhar, fica numa fila neste aparelho e tenta de novo na próxima vez que o feed abrir. */
@@ -222,11 +222,12 @@ async function auPost() {
 function renderHome() {
   const el = $("#inicio"); if (!el || !user) return;
   if (!hm.loaded) { el.innerHTML = hmPromo() + hmIntro() + hippoLoad("Carregando o feed…"); hmLoad(); return }
+  if (ehConv()) { el.innerHTML = hmPromo() + cvHome() + hmIntro(); return }
   const kc = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-hm-form]");
   if (kc && kc.querySelector("input").value) return;      // não apaga o comentário que a pessoa está digitando
   const t0 = $("#hm-text"), txt0 = t0 && !hm.limpa ? t0.value : ""; hm.limpa = false;   // o que a pessoa já escreveu não se perde quando o feed atualiza
   const cOpen = hm.composeOpen || !!hm.imgUrl || !!hm.media || hm.tags.length > 0 || hm.tagOpen;
-  el.innerHTML = `${hmPromo()}${typeof repBanner === "function" ? repBanner() : ""}${hmIntro()}${hmStoryBar()}${typeof pushPromo === "function" ? pushPromo() : ""}${hmToday()}
+  el.innerHTML = `${hmPromo()}${typeof repBanner === "function" ? repBanner() : ""}${hmIntro()}${hmStoryBar()}${rcLembra() || (typeof pushPromo === "function" ? pushPromo() : "")}${hmToday()}
     <div class="hm-compose panel${cOpen ? "" : " compact"}"><div class="hm-cr">${hmAv(user.id, "md")}<textarea id="hm-text" rows="${cOpen ? 2 : 1}" maxlength="2000" placeholder="${cOpen ? `O que você está jogando ou pensando, ${esc(nick())}?` : "Publicar algo…"}" data-ph="O que você está jogando ou pensando, ${esc(nick())}?" aria-label="Nova publicação"></textarea></div>
       ${hm.imgUrl ? `<div class="hm-prev"><img src="${hm.imgUrl}" alt="Prévia"><button class="iconbtn" data-hm="rmimg" aria-label="Remover foto">${ic("x")}</button></div>` : ""}
       ${hm.media ? `<div class="hm-prev ${hm.media.kind}">${hm.media.kind === "video" ? `<video src="${hm.media.url}" controls playsinline preload="metadata"></video>` : `<div class="hm-aud">🎤 <audio src="${hm.media.url}" controls preload="metadata"></audio></div>`}<button class="iconbtn" data-hm="rmmedia" aria-label="Remover">${ic("x")}</button></div>` : ""}
@@ -278,6 +279,12 @@ function hmPromo() {
 }
 
 /* ---------- ações ---------- */
+/* abre o Início com uma foto já escolhida para publicar (usado pela previsão do tempo) */
+function hmComFoto(blob) {
+  if (hm.imgUrl) URL.revokeObjectURL(hm.imgUrl); hm.img = blob; hm.imgUrl = URL.createObjectURL(blob);
+  if (tab === "inicio") { hmKeepText(); renderHome(); hmRestoreText() } else location.hash = "#inicio";
+  setTimeout(() => { const c = $(".hm-compose"); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }) }, 500);
+}
 async function hmPost() {
   if (hm.busy) return; const t = ($("#hm-text") || {}).value || "";
   if (!t.trim() && !hm.img && !hm.media) { toast("Escreva algo ou escolha uma foto, vídeo ou áudio."); return }

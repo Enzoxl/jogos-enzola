@@ -7,6 +7,8 @@
 //   videos         → gameplay de youtubers brasileiros e trailer no YouTube. Precisa do segredo YOUTUBE_KEY.
 //   push_key/push  → notificações no celular (cutucadas, sugestões, mensagens). As chaves são criadas sozinhas.
 //   recuperar      → troca a senha com o código de recuperação (sem e-mail).
+//   virar_conta    → o convidado escolhe usuário e senha e mantém o progresso.
+//   admin_codigo   → o administrador gera um código de 30 minutos para quem perdeu a senha e o código.
 //   excluir_conta  → apaga a conta e todos os dados do usuário logado.
 //   foto           → foto de um item da tier list personalizada (Pixabay → guardada no bucket tier-fotos). Segredo PIXABAY_KEY.
 //   ytbusca        → busca música no YouTube para o bot de música das chamadas (segredo YOUTUBE_KEY).
@@ -283,31 +285,58 @@ async function push(b: any) {
 }
 
 // ---------------- recuperar senha com código ----------------
+// Código da própria pessoa (8 caracteres; os antigos, de 16, continuam valendo) ou o temporário que o administrador gera (30 min).
+// Com "conferir" só diz se o código está certo, para a tela seguir para a etapa da senha.
 async function recuperar(b: any) {
   const username = String(b.username || "").trim().toLowerCase().replace(/^@/, "");
   const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const password = String(b.password || "");
+  const password = String(b.password || ""), conferir = b.conferir === true;
   const bad = () => json({ error: "Usuário ou código inválido." }, 400);
-  if (!/^[a-z0-9._-]{3,30}$/.test(username) || code.length !== 16) return bad();
-  if (password.length < 6 || password.length > 72) return json({ error: "A senha precisa ter de 6 a 72 caracteres." }, 400);
+  if (!/^[a-z0-9._-]{3,30}$/.test(username) || ![8, 16].includes(code.length)) return bad();
+  if (!conferir && (password.length < 6 || password.length > 72)) return json({ error: "A senha precisa ter de 6 a 72 caracteres." }, 400);
   const prof = await rest(`profiles?username=eq.${encodeURIComponent(username)}&select=user_id`).then((r) => r.json());
   const uid = Array.isArray(prof) && prof[0]?.user_id;
   if (!uid) return bad();
   const rec = await rest(`account_recovery?user_id=eq.${uid}&select=*`).then((r) => r.json());
   const row = Array.isArray(rec) ? rec[0] : null;
-  if (!row || !row.code_hash) return bad();
+  const temp = row?.temp_hash && row.temp_until && new Date(row.temp_until) > new Date() ? row.temp_hash : null;
+  if (!row || (!row.code_hash && !temp)) return bad();
   if (row.locked_until && new Date(row.locked_until) > new Date()) return json({ error: "Muitas tentativas. Tente de novo em 15 minutos." }, 429);
-  if ((await sha256(`${uid}:${code}`)) !== row.code_hash) {
+  const h = await sha256(`${uid}:${code}`);
+  if (h !== row.code_hash && h !== temp) {
     const failed = (row.failed || 0) + 1;
     await rest(`account_recovery?user_id=eq.${uid}`, { method: "PATCH", body: JSON.stringify({ failed: failed >= 5 ? 0 : failed, locked_until: failed >= 5 ? new Date(Date.now() + 15 * 60e3).toISOString() : null }) });
-    return bad();
+    return failed >= 5 ? json({ error: "Muitas tentativas. Tente de novo em 15 minutos." }, 429) : bad();
   }
+  if (conferir) return json({ ok: true });
   const up = await authAdmin(`users/${uid}`, { method: "PUT", body: JSON.stringify({ password }) });
   if (!up.ok) return json({ error: "Não foi possível trocar a senha agora." }, 500);
   const user = await up.json();
-  // o código vale uma vez só
-  await rest(`account_recovery?user_id=eq.${uid}`, { method: "PATCH", body: JSON.stringify({ code_hash: null, failed: 0, locked_until: null, updated_at: new Date().toISOString() }) });
+  // cada código vale uma vez só; ao entrar, o site já entrega um novo. "temp_*" só existe depois do contas.sql
+  await rest(`account_recovery?user_id=eq.${uid}`, { method: "PATCH", body: JSON.stringify({ code_hash: null, failed: 0, locked_until: null, updated_at: new Date().toISOString(), ...("temp_hash" in row ? { temp_hash: null, temp_until: null } : {}) }) });
   return json({ ok: true, email: user.email });
+}
+
+// ---------------- convidado cria a conta e mantém o progresso ----------------
+async function virarConta(req: Request, b: any) {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const me = await fetch(`${SB()}/auth/v1/user`, { headers: { apikey: KEY(), Authorization: `Bearer ${token}` } });
+  if (!me.ok) return json({ error: "Entre de novo como convidado." }, 401);
+  const u = await me.json();
+  if (!u.id || !u.is_anonymous || u.email) return json({ error: "Esta conta já tem usuário e senha." }, 400);
+  const username = String(b.username || "").trim().toLowerCase(), password = String(b.password || ""), email = String(b.email || "").trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,30}$/.test(username) || username.startsWith("convidado-")) return json({ error: "Escolha outro usuário." }, 400);
+  if (password.length < 6 || password.length > 72) return json({ error: "A senha precisa ter de 6 a 72 caracteres." }, 400);
+  // o e-mail interno precisa ser o deste usuário (usuario@… ou base+usuario@…): ninguém registra o endereço de outra pessoa
+  const [local, dom, resto] = email.split("@");
+  if (!dom || resto !== undefined || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(dom) || (local !== username && !local.endsWith("+" + username))) return json({ error: "Escolha outro usuário." }, 400);
+  const t = await rest("rpc/username_taken", { method: "POST", body: JSON.stringify({ uname: username }) });
+  if (!t.ok) return json({ error: "Não foi possível criar a conta agora." }, 502);
+  if ((await t.json()) === true) return json({ error: "Esse usuário já existe. Escolha outro." }, 409);
+  const up = await authAdmin(`users/${u.id}`, { method: "PUT", body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { ...(u.user_metadata || {}), username } }) });
+  if (!up.ok) return json({ error: up.status === 422 ? "Esse usuário já existe. Escolha outro." : "Não foi possível criar a conta agora." }, up.status === 422 ? 409 : 500);
+  await rest(`profiles?user_id=eq.${u.id}`, { method: "PATCH", body: JSON.stringify({ username, searchable: true }) });
+  return json({ ok: true });
 }
 
 // ---------------- TURN para as chamadas (aba Salas) ----------------
@@ -390,6 +419,18 @@ async function admin(req: Request, b: any) {
     const r = await authAdmin(`users/${uid}`, { method: "PUT", body: JSON.stringify({ ban_duration: "none" }) });
     if (!r.ok) return json({ error: "Não foi possível liberar o login agora." }, 500);
     return json({ ok: true });
+  }
+  // ajuda para quem perdeu a senha e o código: gera um código que vale 30 minutos e uma vez só
+  if (b.action === "admin_codigo") {
+    const [adm, prof] = await Promise.all([rest(`admins?user_id=eq.${uid}&select=user_id`).then((r) => r.json()), rest(`profiles?user_id=eq.${uid}&select=username`).then((r) => r.json())]);
+    if (Array.isArray(adm) && adm[0]) return json({ error: "Não dá para gerar código de outro administrador." }, 400);
+    if (!Array.isArray(prof) || !prof[0] || String(prof[0].username).startsWith("convidado-")) return json({ error: "Convidado não tem senha para trocar." }, 400);
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", code = [...crypto.getRandomValues(new Uint32Array(8))].map((x) => A[x % 32]).join("");
+    const r = await rest("account_recovery?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ user_id: uid, temp_hash: await sha256(`${uid}:${code}`), temp_until: new Date(Date.now() + 30 * 60e3).toISOString(), failed: 0, locked_until: null }) });
+    if (!r.ok) return json({ error: "Rode o contas.sql no Supabase para usar esta opção." }, 500);
+    // a pessoa fica sabendo, para o caso de não ter sido ela que pediu
+    await rest("notifications", { method: "POST", body: JSON.stringify({ user_id: uid, kind: "aviso", payload: { title: "Pedido de nova senha", body: "O administrador gerou um código para trocar a sua senha. Se não foi você que pediu, avise.", url: "#config" } }) }).catch(() => 0);
+    return json({ ok: true, code, username: prof[0].username });
   }
   return json({ error: "ação desconhecida" }, 400);
 }
@@ -523,13 +564,14 @@ export async function handle(req: Request): Promise<Response> {
       case "push_key": return await pushKey();
       case "push": return await push(b);
       case "recuperar": return await recuperar(b);
-      case "admin_me": case "admin_list": case "admin_ban": case "admin_unban": return await admin(req, b);
+      case "virar_conta": return await virarConta(req, b);
+      case "admin_me": case "admin_list": case "admin_ban": case "admin_unban": case "admin_codigo": return await admin(req, b);
       case "excluir_conta": return await excluirConta(req);
       case "admin_is": return await adminIs(req, b);
       case "foto": return await foto(req, b);
       case "ytbusca": return await ytbusca(req, b);
       case "turn": return await turn(req);
-      case "ping": return json({ ok: true, itad: !!env("ITAD_KEY"), youtube: !!env("YOUTUBE_KEY") });
+      case "ping": return json({ ok: true, rec: 8, itad: !!env("ITAD_KEY"), youtube: !!env("YOUTUBE_KEY") });
       default: return json({ error: "ação desconhecida" }, 400);
     }
   } catch (e) {

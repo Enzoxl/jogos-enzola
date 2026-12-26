@@ -17,7 +17,7 @@ function slReadSave(m) { try { localStorage.setItem(slReadK(), JSON.stringify(m)
 /* mensagem antiga pode não ter canal: conta no primeiro canal de texto do grupo (chave "") */
 function slGunCh(gid, cid) { const o = (sl.gun || {})[gid] || {}; return (o[cid] || 0) + (cid === slFirst(gid) ? o[""] || 0 : 0) }
 function slGun(gid) { const o = (sl.gun || {})[gid] || {}; return sl.cd[gid] ? sl.cd[gid].text.reduce((a, c) => a + slGunCh(gid, c.id), 0) : Object.values(o).reduce((a, x) => a + x, 0) }
-function slGunTotal() { return Object.keys(sl.gun || {}).filter(id => fr.groups.some(g => g.id === id)).reduce((a, id) => a + slGun(id), 0) }
+function slGunTotal() { return Object.keys(sl.gun || {}).filter(id => !slMudo(id) && fr.groups.some(g => g.id === id)).reduce((a, id) => a + slGun(id), 0) }
 function slGunPaint() {
   if (typeof updateBadge === "function") updateBadge();
   if (sl.open && !sl.home) slRenderList();
@@ -49,11 +49,23 @@ function slGunSub() {
   if (sl.gunCh || !user || !sb) return;
   sl.gunCh = sb.channel("gm-all-" + user.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, p => {
     const m = p.new; if (!m || m.user_id === user.id || !fr.groups.some(g => g.id === m.group_id)) return;
+    if (typeof mpGrupoMsg === "function") mpGrupoMsg(m);
     if (slViewing(m.group_id, slMsgCh(m, m.group_id))) { slMarkRead(m.group_id, sl.ch); return }
     sl.gun = sl.gun || {}; const o = sl.gun[m.group_id] = sl.gun[m.group_id] || {}, k = m.channel_id || ""; o[k] = (o[k] || 0) + 1; slGunPaint();
   }).subscribe();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) slSeen() });
+
+/* ---------- silenciar o grupo por um tempo (vale em todos os aparelhos; o servidor também segura os avisos) ---------- */
+const slMudo = gid => { const t = (setting("gmute", {}) || {})[gid]; return !!t && new Date(t) > Date.now() ? t : "" };
+async function slMudar(gid, horas) {   // 0 = voltar ao normal, -1 = até a pessoa religar
+  const o = {}, m = setting("gmute", {}) || {}; for (const k in m) if (k !== gid && new Date(m[k]) > Date.now()) o[k] = m[k];
+  if (horas) o[gid] = horas < 0 ? "2999-01-01T00:00:00.000Z" : new Date(Date.now() + horas * 36e5).toISOString();
+  // o salvamento junta as mudanças de outros aparelhos: "voltar ao normal" grava uma data passada em vez de só tirar a chave
+  else o[gid] = "2000-01-01T00:00:00.000Z";
+  const ok = await saveProfile({ settings: { ...((profile && profile.settings) || {}), gmute: o } }); if (ok === false) return; toast(horas ? "Grupo silenciado." : "Avisos do grupo ligados."); slGunPaint(); if (typeof mpBadge === "function") mpBadge();
+}
+const slMudoTxt = gid => { const t = slMudo(gid); if (!t) return ""; const d = new Date(t); return d.getFullYear() > 2900 ? "até você religar" : `até ${d.toDateString() === new Date().toDateString() ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + ", "}${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` };
 
 /* ---------- último grupo e canal abertos (neste aparelho) ---------- */
 const slLastK = () => "sl-last:" + (user ? user.id : "");
@@ -88,7 +100,7 @@ async function slLoadMsgs(gid, cid, older) {
     const cola = page.length >= SLC_PAGE && had.some(m => ids.has(m.id)); sl.msgs[k] = cola ? [...had.filter(m => !ids.has(m.id) && m.created_at < page[0].created_at), ...page] : page;
     if (!cola) sl.more[k] = page.length >= SLC_PAGE;
   }
-  sl.loaded[k] = true;
+  sl.loaded[k] = true; if (!older) slFixLoad(gid, cid);
   await slExtras(page);
   if (k !== slCur()) return;
   const box = $("#sl-msgs"), h = box ? box.scrollHeight : 0, t = box ? box.scrollTop : 0;
@@ -127,8 +139,8 @@ function slPush(m) {
   if (k !== slCur()) return;
   slRenderMsgs(m.user_id === user.id, m.user_id !== user.id); slSeen();
 }
-function slUpd(m) { if (!m) return; for (const k in sl.msgs) { const i = sl.msgs[k].findIndex(x => x.id === m.id); if (i >= 0) { sl.msgs[k][i] = { ...sl.msgs[k][i], ...m }; if (k === slCur()) slRenderMsgs(false) } } if (sl.quo[m.id]) sl.quo[m.id] = m }
-function slGone(id) { for (const k in sl.msgs) if (sl.msgs[k].some(m => m.id === id)) { sl.msgs[k] = sl.msgs[k].filter(m => m.id !== id); if (k === slCur()) slRenderMsgs(false) } delete sl.quo[id]; delete sl.rx[id] }
+function slUpd(m) { if (!m) return; slFixMuda(m); for (const k in sl.msgs) { const i = sl.msgs[k].findIndex(x => x.id === m.id); if (i >= 0) { sl.msgs[k][i] = { ...sl.msgs[k][i], ...m }; if (k === slCur()) slRenderMsgs(false) } } if (sl.quo[m.id]) sl.quo[m.id] = m }
+function slGone(id) { for (const k in sl.fix || {}) if (sl.fix[k].some(x => x.id === id)) { sl.fix[k] = sl.fix[k].filter(x => x.id !== id); slFixPinta() } for (const k in sl.msgs) if (sl.msgs[k].some(m => m.id === id)) { sl.msgs[k] = sl.msgs[k].filter(m => m.id !== id); if (k === slCur()) slRenderMsgs(false) } delete sl.quo[id]; delete sl.rx[id] }
 
 /* ---------- mostrar ---------- */
 const slMembers = gid => fr.members.filter(m => m.group_id === gid).map(m => slP(m.user_id)).filter(p => p && p.user_id);
@@ -154,7 +166,7 @@ function slCanDel(m) { return m.user_id === user.id || (sl.chatOk && (sl.glv[m.g
 function slActs(m) {
   if (sl.rxOn === m.id) return `<div class="sl-ma" role="group" aria-label="Escolher reação" data-emo>${SL_RX.map(e => `<button data-sl="mrx:${m.id}|${e}" aria-label="Reagir ${e}">${e}</button>`).join("")}</div>`;
   const b = (a, i, t, x = "") => `<button data-sl="${a}:${m.id}" title="${t}" aria-label="${t}"${x}>${i}</button>`;
-  const l = (sl.chatOk ? b("mpick", "😀", "Reagir") + b("mrep", "↩", "Responder") + (m.user_id === user.id ? b("medit", ic("pencil"), "Editar") : "") : "") + (slCanDel(m) ? sl.delOn === m.id ? b("mdel", "Apagar?", "Confirmar: apagar mensagem", ' class="sure"') : b("mdel", ic("trash"), "Apagar") : "");
+  const l = (sl.chatOk ? b("mpick", "😀", "Reagir") + b("mrep", "↩", "Responder") + (m.user_id === user.id ? b("medit", ic("pencil"), "Editar") : "") : "") + (sl.fixOk && slSouMod(m.group_id) ? b("mfix", ic("bookmark"), m.pinned_at ? "Desafixar" : "Fixar", m.pinned_at ? ' class="on"' : "") : "") + (slCanDel(m) ? sl.delOn === m.id ? b("mdel", "Apagar?", "Confirmar: apagar mensagem", ' class="sure"') : b("mdel", ic("trash"), "Apagar") : "");
   return l ? `<div class="sl-ma">${l}</div>` : "";
 }
 function slRenderMsgs(scroll, nova) {
@@ -188,7 +200,9 @@ document.addEventListener("load", e => { const b = $("#sl-msgs"); if (b && e.tar
 /* ---------- escrever ---------- */
 function slChatHTML() {
   const n = esc(slTextName());
-  return `<div class="sl-msgs" id="sl-msgs" aria-live="polite"></div><button class="btn sm sl-down" id="sl-down" data-sl="down" hidden>Novas mensagens ↓</button>
+  const lista = `<div id="sl-pins"></div><div class="sl-msgs" id="sl-msgs" aria-live="polite"></div><button class="btn sm sl-down" id="sl-down" data-sl="down" hidden>Novas mensagens ↓</button>`;
+  if (ehConv()) return lista + `<div class="sl-form sl-conv"><span>Convidados só leem o chat.</span><button class="btn sm" data-cv-conta>Criar conta para escrever</button></div>`;
+  return `${lista}
     <form class="sl-form" id="sl-form"><div id="sl-ctx"></div><div class="sl-fr"><button type="button" class="iconbtn" id="sl-pic" data-sl="pic" title="Enviar foto" aria-label="Enviar foto"${sl.chatOk ? "" : " hidden"}>${ic("image")}</button><textarea id="sl-in" rows="1" maxlength="1000" autocomplete="off" placeholder="Mensagem em #${n}" aria-label="Mensagem em ${n}">${esc(slDraft().t)}</textarea><button class="btn" id="sl-send" aria-label="Enviar">${ic("send")}</button></div><input type="file" id="sl-file" accept="image/*" hidden></form>`;
 }
 function slGrow() { const i = $("#sl-in"); if (!i) return; i.style.height = "auto"; i.style.height = Math.min(140, i.scrollHeight + 2) + "px" }
@@ -263,7 +277,7 @@ document.addEventListener("pointerdown", e => { const b = e.target.closest("[dat
 const slMemOn = () => { try { return localStorage.getItem("sl-mem") !== "0" } catch (e) { return true } };
 function slMemHTML() {
   const g = slGroup(), call = new Set(Object.values(slRoster(sl.gid)).flat().map(m => m.uid)), L = slMembers(sl.gid).sort((a, b) => slName(a).localeCompare(slName(b), "pt-BR"));
-  const row = p => { const lv = slLvlGuess(sl.gid, p.user_id), in_ = `<span class="av xs">${avatar(p.avatar)}</span><span>${esc(slName(p))}</span>${lv ? `<small>${lv === 2 ? "dono" : "moderador"}</small>` : ""}`; return typeof isFriend === "function" && isFriend(p.user_id) ? `<a href="#amigo/${p.user_id}">${in_}</a>` : `<div>${in_}</div>` };
+  const row = p => { const lv = slLvlGuess(sl.gid, p.user_id), in_ = `<span class="av xs">${avatar(p.avatar)}</span><span>${esc(slName(p))}</span>${lv ? `<small>${lv === 2 ? "dono" : "moderador"}</small>` : cvEh(p) || p.user_id === user.id && ehConv() ? `<small>convidado</small>` : ""}`; return typeof isFriend === "function" && isFriend(p.user_id) ? `<a href="#amigo/${p.user_id}">${in_}</a>` : `<div>${in_}</div>` };
   const sec = (t, l) => l.length ? `<h3>${t} (${l.length})</h3>${l.map(row).join("")}` : "";
   return g ? sec("Em call", L.filter(p => call.has(p.user_id))) + sec(call.size ? "Fora da call" : "Membros", L.filter(p => !call.has(p.user_id))) : "";
 }
@@ -284,7 +298,11 @@ document.addEventListener("click", e => {
   else if (a === "mrep") { const d = slDraft(); if (d.edit) slCxOff(); slDraft().reply = v; sl.msgOn = null; slRenderMsgs(false); slCtx(); const f = $("#sl-in"); if (f) f.focus() }
   else if (a === "medit") { sl.msgOn = null; slRenderMsgs(false); slEdit(slFind(v)) }
   else if (a === "mdel") slDelMsg(v);
-  else if (a === "mgo") { const m = box && box.querySelector(`[data-mid="${CSS.escape(v)}"]`); if (m) { m.scrollIntoView({ block: "center" }); m.classList.remove("pisca"); void m.offsetWidth; m.classList.add("pisca") } else toast("Essa mensagem é mais antiga. Suba a conversa para encontrar.") }
+  else if (a === "mgo") { const m = box && box.querySelector(`[data-mid="${CSS.escape(v)}"]`); if (m) { m.scrollIntoView({ block: "center" }); m.classList.remove("pisca"); void m.offsetWidth; m.classList.add("pisca") } else { const q = sl.quo[v]; if (q) slIrMsg(q); else toast("Essa mensagem é mais antiga. Suba a conversa para encontrar.") } }
+  else if (a === "mfix") slFixar(v);
+  else if (a === "fixver") slFixVer();
+  else if (a === "busca") slBusca();
+  else if (a === "bir") { const m = (sl.achou || []).find(x => x.id === v); closeModal2(); if (m) slIrMsg(m) }
   else if (a === "mimg") { const m = slFind(v); if (m && slImgOk(m.image)) modal2(`<button class="iconbtn mclose" data-close2 aria-label="Fechar">${ic("x")}</button><img class="sl-zoom" src="${esc(m.image)}" alt="Foto enviada por ${esc(slName(slP(m.user_id)))}">`) }
   else if (a === "cxx") { slCxOff(); const f = $("#sl-in"); if (f) f.focus() }
   else if (a === "cximg") { const d = slDraft(); if (d.img) URL.revokeObjectURL(d.img.url); delete d.img; slCtx() }
@@ -325,7 +343,7 @@ async function slCvAbre(c) {
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-cv]"); if (!b || b.disabled) return; b.disabled = true;
   const { data, error } = await sb.rpc("convite_entrar", { p_code: b.dataset.cv });
-  if (error) { b.disabled = false; toast(/invalido/.test(error.message || "") ? "Este convite não vale mais." : "Não foi possível entrar no grupo."); return }
+  if (error) { b.disabled = false; if (/grupo_sem_convidados/.test(error.message || "")) { cvPede("Este grupo só aceita quem tem conta."); return } toast(/invalido/.test(error.message || "") ? "Este convite não vale mais." : "Não foi possível entrar no grupo."); return }
   closeModal(); await loadFriends(); sl.home = false; slGoGroup(data); if (tab === "salas" && sl.open) slOpen(); else location.hash = "#salas"; toast("Você entrou no grupo!");
 });
 /* parte do convite nas configurações do grupo (dono e moderadores) */
@@ -345,3 +363,59 @@ document.addEventListener("click", async e => {
   if (navigator.share && slMobile()) { try { await navigator.share({ title: "Convite para o grupo", url: u }) } catch (er) { } return }
   try { await navigator.clipboard.writeText(u); toast("Link copiado.") } catch (er) { i.select(); toast("Copie o link selecionado.") }
 });
+
+/* ---------- mensagens fixadas ---------- */
+const slSouMod = gid => { const g = fr.groups.find(x => x.id === gid); return !!g && (g.owner === user.id || !!(fr.members.find(m => m.group_id === gid && m.user_id === user.id) || {}).is_mod || (sl.glv[gid] || 0) >= 1) };
+async function slFixLoad(gid, cid) {
+  const r = await slMsgQuery(gid, cid).not("pinned_at", "is", null).order("pinned_at", { ascending: false }).limit(10);
+  if (r.error) { if (/column|schema cache|pinned_at/i.test(r.error.message || "")) sl.fixOk = false; return }   // contas.sql ainda não rodado: o botão não aparece
+  const novo = !sl.fixOk; sl.fixOk = true; sl.fix = sl.fix || {}; sl.fix[slK(gid, cid)] = r.data || []; slFixPinta(); if (novo && slK(gid, cid) === slCur()) slRenderMsgs(false);
+}
+function slFixMuda(m) {
+  if (!sl.fix || !m.group_id || !("pinned_at" in m)) return; const k = slK(m.group_id, slMsgCh(m, m.group_id)), l = sl.fix[k]; if (!l) return;
+  sl.fix[k] = [...(m.pinned_at ? [m] : []), ...l.filter(x => x.id !== m.id)].sort((a, b) => a.pinned_at < b.pinned_at ? 1 : -1); slFixPinta();
+}
+/* faixa no alto da conversa com a mais recente; tocar mostra todas */
+function slFixPinta() {
+  const b = $("#sl-pins"); if (!b) return; const l = (sl.fix || {})[slCur()] || [];
+  slHTML(b, l.length ? `<button class="sl-pin" data-sl="fixver" aria-label="Mensagens fixadas: ${l.length}">${ic("bookmark")}<span data-emo>${esc(slResumo(l[0]))}</span>${l.length > 1 ? `<small>${l.length} fixadas</small>` : ""}</button>` : "");
+}
+const slLinhaMsg = (m, x = "") => { const d = new Date(m.created_at), ch = ((sl.cd[m.group_id] || {}).text || []).find(c => c.id === slMsgCh(m, m.group_id)); return `<div class="sl-ac"><button data-sl="bir:${m.id}"><span class="av xs">${avatar(slP(m.user_id).avatar)}</span><span><b>${esc(slName(slP(m.user_id)))}</b> <small>${ch ? "#" + esc(ch.name) + ", " : ""}${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "2-digit" } : {}) })} ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small><em data-emo>${slMarca(m)}</em></span></button>${x}</div>` };
+/* trecho em volta do que foi buscado */
+function slMarca(m) {
+  const t = m.body ? slBody(m.body).replace(/\s+/g, " ") : "Foto", q = sl.bq || "", i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1; if (i < 0) return esc(t.slice(0, 160));
+  const a = Math.max(0, i - 40); return `${a ? "…" : ""}${esc(t.slice(a, i))}<mark>${esc(t.slice(i, i + q.length))}</mark>${esc(t.slice(i + q.length, i + q.length + 110))}`;
+}
+function slFixVer() {
+  const l = (sl.fix || {})[slCur()] || []; sl.bq = ""; sl.achou = l; if (!l.length) { closeModal2(); return } const mod = slSouMod(sl.gid);
+  modal2(`<h2>Mensagens fixadas</h2><div class="sl-acs">${l.map(m => slLinhaMsg(m, mod ? `<button class="iconbtn" data-sl="mfix:${m.id}" title="Desafixar" aria-label="Desafixar">${ic("x")}</button>` : "")).join("")}</div><div class="acts"><button class="btn ghost" data-close2>Fechar</button></div>`);
+}
+async function slFixar(id) {
+  const m = slFind(id) || (sl.achou || []).find(x => x.id === id); if (!m || sl.fixando) return; sl.fixando = 1; const on = !m.pinned_at, aberta = !!document.querySelector("#modal2 .sl-acs");
+  const { data, error } = await sb.rpc("msg_fixar", { p_id: id, p_on: on }); sl.fixando = 0;
+  if (error) { toast(/limite/.test(error.message || "") ? "Este canal já tem 10 mensagens fixadas. Tire uma antes." : "Não foi possível fixar agora."); return }
+  slUpd({ ...m, pinned_at: on ? data || new Date().toISOString() : null }); toast(on ? "Mensagem fixada." : "Mensagem desafixada."); if (aberta) slFixVer();
+}
+
+/* ---------- buscar no grupo ---------- */
+function slBusca() {
+  sl.bq = ""; modal2(`<h2>Buscar em ${esc(slGroup().name)}</h2><form id="sl-bf" class="bar"><input type="search" class="grow" id="sl-bq" maxlength="80" autocomplete="off" placeholder="Palavra ou frase" aria-label="Buscar mensagens"><button class="btn">Buscar</button></form><div class="sl-acs" id="sl-br" aria-live="polite"><p class="muted">Procura em todos os canais de texto deste grupo.</p></div><div class="acts"><button class="btn ghost" data-close2>Fechar</button></div>`);
+  const i = $("#sl-bq"); if (i) i.focus();
+}
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "sl-bf") return; e.preventDefault(); const q = $("#sl-bq").value.trim(), box = $("#sl-br"), gid = sl.gid; if (q.length < 2) { box.innerHTML = `<p class="muted">Escreva pelo menos 2 letras.</p>`; return }
+  box.innerHTML = `<p class="muted">Procurando…</p>`; const n = sl.bn = (sl.bn || 0) + 1;
+  let r; try { r = await sb.from("group_messages").select("*").eq("group_id", gid).ilike("body", "%" + q.replace(/[\\%_]/g, "\\$&") + "%").order("created_at", { ascending: false }).limit(50) } catch (er) { r = { error: er } }
+  if (n !== sl.bn || !box.isConnected) return; if (r.error) { box.innerHTML = `<p class="muted">Não foi possível buscar agora. Confira a internet.</p>`; return }
+  sl.bq = q; sl.achou = r.data || []; box.innerHTML = sl.achou.length ? sl.achou.map(m => slLinhaMsg(m)).join("") + (sl.achou.length === 50 ? `<p class="muted">Mostrando as 50 mais recentes.</p>` : "") : `<p class="muted">Nenhuma mensagem com “${esc(q)}”.</p>`;
+});
+/* vai até uma mensagem, mesmo antiga: troca de canal e traz tudo o que veio depois dela */
+async function slIrMsg(m) {
+  const gid = m.group_id, cid = slMsgCh(m, gid), k = slK(gid, cid); if (sl.gid !== gid || sl.ch !== cid) await slIr(gid, cid);
+  const vai = () => { const e = document.querySelector(`#sl-msgs [data-mid="${CSS.escape(m.id)}"]`); if (!e) return false; e.scrollIntoView({ block: "center" }); e.classList.remove("pisca"); void e.offsetWidth; e.classList.add("pisca"); return true };
+  for (let i = 0; i < 60 && sl.loaded[k] !== true; i++) await new Promise(r => setTimeout(r, 50)); if (k !== slCur() || vai()) return;
+  const [a, b] = await Promise.all([slMsgQuery(gid, cid).gte("created_at", m.created_at).order("created_at", { ascending: false }).limit(1000), slMsgQuery(gid, cid).lt("created_at", m.created_at).order("created_at", { ascending: false }).limit(20)]);
+  if (a.error || b.error || !(a.data || []).some(x => x.id === m.id)) { toast(a.error || b.error ? "Não foi possível abrir essa parte da conversa agora." : "Essa mensagem é antiga demais para abrir por aqui."); return }
+  const L = [...(b.data || []).reverse(), ...a.data.reverse()], ids = new Set(L.map(x => x.id)); sl.msgs[k] = [...L, ...(sl.msgs[k] || []).filter(x => !ids.has(x.id) && x.created_at > L.at(-1).created_at)]; sl.more[k] = (b.data || []).length >= 20;
+  await slExtras(L.slice(-100)); if (k === slCur()) { slRenderMsgs(false); vai() }
+}

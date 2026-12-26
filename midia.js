@@ -152,18 +152,33 @@ function mdMusicPaint() {
   const b = document.getElementById("hm-smus"), s = hm.sc; if (!b || !s) return;
   if (s.music) {
     const st = s.music.start || 0;
-    b.innerHTML = `<div class="md-mus"><span class="md-mi">🎵</span><div><b>${esc(s.music.title)}</b><small>Começar em: ${[0, 30, 60, 90].map(x => `<button class="md-st${st === x ? " on" : ""}" data-mst="${x}">${x ? mdFmt(x) : "início"}</button>`).join("")}</small></div><button class="iconbtn" data-mprev aria-label="Ouvir">${MD.music ? "⏸" : "▶"}</button><button class="iconbtn" data-hm="smusicx" aria-label="Tirar a música">✕</button></div>`;
+    b.innerHTML = `<div class="md-mus"><span class="md-mi">🎵</span><div><b>${esc(s.music.title)}</b><small id="md-tt"></small></div><button class="iconbtn" data-mprev aria-label="Ouvir">${MD.music ? "⏸" : "▶"}</button><button class="iconbtn" data-hm="smusicx" aria-label="Tirar a música">✕</button></div><input type="range" class="md-tr" id="md-tr" min="0" max="${st}" step="1" value="${st}" aria-label="Onde a música começa" hidden>`; mdTrecho();
   } else if (s.mopen) {
-    b.innerHTML = `<form class="md-msr" id="md-msr"><input id="md-mq" placeholder="Nome da música ou link do YouTube" autocomplete="off" maxlength="200" aria-label="Buscar música"><button type="button" class="btn sm" data-msearch>${s.msearch ? "…" : "Buscar"}</button></form><small class="muted">Mesma busca do DJ Enzola: YouTube, Audius ou prévia de 30 s.</small>`;
+    b.innerHTML = `<form class="md-msr" id="md-msr"><input id="md-mq" placeholder="Nome da música ou link do YouTube" autocomplete="off" maxlength="200" aria-label="Buscar música"><button type="button" class="btn sm" data-msearch>${s.msearch ? "…" : "Buscar"}</button></form><small class="muted">Mesma busca do DJ Enzola: YouTube, Audius ou prévia de 30 s. Com música, o story dura 15 s; mude em Duração.</small>`;
     const q = document.getElementById("md-mq"); if (q) q.focus();
   } else b.innerHTML = "";
 }
+/* trecho da música: a barra vai de 0 até o ponto em que ainda cabe o story inteiro; a prévia repete só o trecho escolhido */
+const mdDur = () => { try { const d = MD.music && MD.music.el ? MD.music.el.duration : MD.yt.getDuration(); return isFinite(d) && d > 0 ? d : 0 } catch (e) { return 0 } };
+const mdPos = () => { try { return MD.music && MD.music.el ? MD.music.el.currentTime : MD.yt.getCurrentTime() } catch (e) { return -1 } };
+function mdIr(t) { try { if (MD.music.el) MD.music.el.currentTime = t; else MD.yt.seekTo(t, true) } catch (e) { } }
+function mdTrecho() {
+  const r = document.getElementById("md-tr"), t = document.getElementById("md-tt"), s = hm.sc; if (!r || !t || !s || !s.music) return;
+  const d = mdDur() || s.mdur || 0, n = s.vid ? 15 : stDur(s), st = +r.dataset.v || s.music.start || 0; if (d) s.mdur = d;
+  const max = Math.max(0, Math.floor(d - n)); r.hidden = !max; if (max) { r.max = max; if (!r.dataset.v) r.value = st }
+  const h = max ? `Trecho: ${mdFmt(st)} a ${mdFmt(st + n)}` : d ? "Toca inteira no story" : MD.music ? "Carregando…" : "Toque em ▶ para escolher o trecho"; if (t.textContent !== h) t.textContent = h; r.setAttribute("aria-valuetext", h);
+  if (!r.dataset.v && MD.music && max) { const p = mdPos(); if (p > st + n || p >= 0 && p < st - 1.5) mdIr(st) }
+}
+setInterval(() => { if (document.getElementById("md-tr")) mdTrecho() }, 500);
+document.addEventListener("input", e => { if (e.target.id === "md-tr") { e.target.dataset.v = e.target.value; if (e.target.value === "0") e.target.dataset.v = "0.01"; mdTrecho() } });
+document.addEventListener("change", e => { if (e.target.id !== "md-tr" || !hm.sc || !hm.sc.music) return; const v = +e.target.value; delete e.target.dataset.v; hm.sc.music.start = v; if (MD.music) mdIr(v); else mdMusicPlay(hm.sc.music), mdMusicPaint(); mdTrecho() });
 function mdMusicPick() { if (!hm.sc) return; hm.sc.mopen = !hm.sc.mopen || !!hm.sc.music; if (hm.sc.music) { hm.sc.mopen = true } mdMusicPaint() }
 async function mdMusicSearch(q) {
   const s = hm.sc; if (!s || !q.trim() || s.msearch) return;
   if (typeof slBotResolve !== "function") { toast("A busca de música não carregou. Recarregue a página."); return }
   s.msearch = true; mdMusicPaint(); const inp = document.getElementById("md-mq"); if (inp) inp.value = q;
   let r = null; try { r = await slBotResolve(q.trim()) } catch (e) { }
+  if (r && r.ops) { r = await slBotEscolhe(q.trim(), r.ops); if (hm.sc !== s) return; if (!r) { s.msearch = false; mdMusicPaint(); const i = document.getElementById("md-mq"); if (i) i.value = q; return } }
   s.msearch = false;
   if (!r || r.err) { toast(r && r.err ? r.err : "Não achei essa música. Tente outro nome."); mdMusicPaint(); const i2 = document.getElementById("md-mq"); if (i2) i2.value = q; return }
   s.music = { ...(r.yt ? { yt: r.yt } : { url: r.url }), title: String(r.title || q).slice(0, 120), start: 0 }; s.mopen = false;
@@ -189,7 +204,7 @@ async function mdMusicPlay(m, vol = .8) {
     try { await slYtApi() } catch (e) { return }
     if (!MD.music || MD.music.m !== m) return;
     MD.yt = new YT.Player("md-ytp", { width: 200, height: 200, videoId: m.yt, playerVars: { autoplay: 1, controls: 0, playsinline: 1, start, loop: 1, playlist: m.yt, origin: location.origin },
-      events: { onReady: e => { try { e.target.setVolume(Math.round(vol * 100)); e.target.playVideo() } catch (er) { } } } });
+      events: { onReady: e => { try { e.target.setVolume(Math.round(vol * 100)); if (hm.sv && hm.sv.ps.size) e.target.pauseVideo(); else e.target.playVideo() } catch (er) { } } } });
   }
 }
 function mdMusicToggle() { if (MD.music) { mdMusicStop() } else if (hm.sc && hm.sc.music) mdMusicPlay(hm.sc.music); mdMusicPaint() }
@@ -197,9 +212,8 @@ document.addEventListener("submit", e => { if (e.target.id === "md-msr") { e.pre
 document.addEventListener("keydown", e => { if (e.target && e.target.id === "md-mq" && e.key === "Enter") { e.preventDefault(); e.stopPropagation(); mdMusicSearch(e.target.value || "") } }, true);
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-msearch]")) mdMusicSearch((document.getElementById("md-mq") || {}).value || "") });
 document.addEventListener("click", e => {
-  const t = e.target.closest && e.target.closest("[data-mst],[data-mprev]"); if (!t || !hm.sc || !hm.sc.music) return;
-  if (t.dataset.mst != null) { hm.sc.music.start = +t.dataset.mst; mdMusicPlay(hm.sc.music) }
-  else mdMusicToggle();
+  const t = e.target.closest && e.target.closest("[data-mprev]"); if (!t || !hm.sc || !hm.sc.music) return;
+  mdMusicToggle();
   mdMusicPaint();
 });
 

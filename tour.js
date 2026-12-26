@@ -29,7 +29,7 @@ function tourPaint() {
 function tourStart() { tour.i = 0; tourPaint() }
 /* aparece uma vez para contas novas (até 14 dias) */
 function tourMaybe() {
-  if (!user || !loaded || $("#tour-ovl")) return;
+  if (!user || !loaded || $("#tour-ovl") || ehConv()) return;
   if ((profile && (profile.settings || {}).tour) || lsGet("tour-ok:" + user.id)) return;
   const age = user.created_at ? Date.now() - new Date(user.created_at).getTime() : 0;
   if (!user.created_at || age > 14 * 864e5) { tourDone(); return }

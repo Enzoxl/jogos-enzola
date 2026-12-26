@@ -2,7 +2,7 @@
    hm.ed = { items, i, aud }: cada item é um story (várias fotos de uma vez viram vários stories).
    Item: img/vid (arquivo), url/vurl (prévia), W/H (tamanho), fit { k, x, y, m }, bg, music, layers.
    fit: k = zoom (1 = foto inteira), x e y = deslocamento em fração do quadro, m = fundo ("blur", "preto" ou número da cor). */
-const stItem = o => ({ img: null, url: "", vid: null, vurl: "", W: 0, H: 0, fit: { k: 1, x: 0, y: 0, m: "blur" }, bg: 0, music: null, layers: [], ...o });
+const stItem = o => ({ img: null, url: "", vid: null, vurl: "", W: 0, H: 0, fit: { k: 1, x: 0, y: 0, m: "blur" }, bg: 0, dur: null, music: null, layers: [], ...o });
 const stVazio = it => !it.img && !it.vid && !it.music && !it.layers.length;
 const stEl = i => document.querySelector(`#sc-fr [data-l="${i}"]`);
 
@@ -23,7 +23,7 @@ function stEd() {
 function stEdUI() {
   const e = hm.ed, it = hm.sc, T = $("#sc-top"), B = $("#sc-bot"); if (!T || !it) return; const l = it.layers[e.sel], t = (a, i, n) => `<button class="sc-t" data-st="${a}">${i}<span>${n}</span></button>`;
   T.innerHTML = l ? `${l.t === "tx" || l.t === "poll" || l.t === "ask" ? t("edita", ic("pencil"), "Editar") : ""}${t("menos", "−", "Menor")}${t("mais1", "+", "Maior")}${t("tira", ic("trash"), "Tirar")}<span class="grow"></span>${t("solta", ic("check"), "Pronto")}`
-    : `${t("fecha", ic("x"), "Fechar")}<span class="grow"></span>${t("texto", `<b class="sc-aa">Aa</b>`, "Texto")}${hm.cap === false ? "" : t("figura", "😀", "Figurinha")}${t("musica", ic("music"), "Música")}${it.img ? t("ajusta", ic("image"), "Ajustar") : it.vid ? "" : t("cor", `<i class="sc-cor" style="background:${HM_BG[it.bg]}"></i>`, "Fundo")}`;
+    : `${t("fecha", ic("x"), "Fechar")}<span class="grow"></span>${t("texto", `<b class="sc-aa">Aa</b>`, "Texto")}${hm.cap === false ? "" : t("figura", "😀", "Figurinha")}${t("musica", ic("music"), "Música")}${it.vid ? "" : t("tempo", ic("clock"), Math.round(stDur(it)) + " s")}${it.img ? t("ajusta", ic("image"), "Ajustar") : it.vid ? "" : t("cor", `<i class="sc-cor" style="background:${HM_BG[it.bg]}"></i>`, "Fundo")}`;
   B.innerHTML = `<label class="sc-t" for="st-file" tabindex="0" role="button">${ic("image")}<span>Galeria</span></label>${t("camera", ic("camera"), "Câmera")}<button class="sc-aud${e.aud === "close" ? " perto" : ""}" data-st="aud"${hm.cap === false ? " hidden" : ""}>${ic(e.aud === "close" ? "star" : "users")}<span>${e.aud === "close" ? "Melhores amigos" : "Amigos"}</span></button><button class="btn" data-hm="poststory" id="hm-sgo"${e.busy ? " disabled" : ""}>${e.busy ? esc(e.busy) : e.items.length > 1 ? `Publicar ${e.items.length}` : "Publicar"}</button>`;
   const H = $("#sc-ths"); H.hidden = e.items.length < 2; H.innerHTML = e.items.length < 2 ? "" : e.items.map((x, i) => `<div class="sc-th${i === e.i ? " on" : ""}"><button data-st="item:${i}" aria-label="Story ${i + 1}" aria-pressed="${i === e.i}">${x.url ? `<img src="${x.url}" alt="">` : x.vurl ? `<video src="${x.vurl}#t=0.1" muted preload="metadata"></video>` : `<i style="background:${HM_BG[x.bg]}"></i>`}</button><button class="sc-tx1" data-st="itemx:${i}" aria-label="Tirar story ${i + 1}">${ic("x")}</button></div>`).join("");
   const d = $("#sc-dica"); d.textContent = stVazio(it) && !e.txt ? "Toque para escrever" : ""; if (e.volta && !stVazio(it)) { e.volta = false; toast("Seu rascunho voltou. Para começar do zero, feche e escolha Descartar.") }
@@ -51,7 +51,7 @@ async function stPoe(files) {
   const ed = hm.ed; let ruim = 0, cheio = false;
   for (const f of files) {
     if (hm.ed !== ed) return; const it = hm.sc, usa = !it.img && !it.vid; if (!usa && ed.items.length >= ST_MAX) { cheio = true; break } let o;
-    if (mdIsVideo(f)) { const v = await mdPrepVideo(f, 20); if (!v) continue; o = { vid: v, vurl: URL.createObjectURL(v) } }
+    if (mdIsVideo(f)) { const v = await mdPrepVideo(f, 60); if (!v) continue; o = { vid: v, vurl: URL.createObjectURL(v) } }
     else { try { const [im, u] = await stImg(f), W = im.naturalWidth, H = im.naturalHeight; if (!W) throw 0; o = { img: f, url: u, W, H, mini: stMini(im, W, H) } } catch (e) { ruim++; continue } }
     if (hm.ed !== ed) return; if (usa) Object.assign(hm.sc, o); else { ed.items.push(stItem(o)); ed.i = ed.items.length - 1 } ed.sel = -1; stEdUI(); stPinta();
   }
@@ -126,6 +126,12 @@ function stAjusta() {
   const it = hm.sc, f = it.fit; stSheet(`<h4>Ajustar a foto</h4><label class="sc-zl"><span>Zoom</span><input type="range" id="st-zoom" min="40" max="400" value="${Math.round(f.k * 100)}"></label><div class="sv-ac"><button class="btn ghost" data-st="inteira">Foto inteira</button><button class="btn ghost" data-st="preenche">Preencher a tela</button></div>
     <span class="muted">Fundo</span><div class="hm-bgs"><button class="btn ghost sm" data-st="fundo:blur" aria-pressed="${f.m === "blur"}">Desfocado</button><button class="btn ghost sm" data-st="fundo:preto" aria-pressed="${f.m === "preto"}">Preto</button>${stCores("fundo", f.m)}</div><p class="muted">Você também pode arrastar a foto e usar dois dedos (ou a roda do mouse).</p><button class="btn" data-st="x">Pronto</button>`, "Ajustar a foto").classList.add("claro");
 }
+/* duração: de 3 a 60 segundos. Vídeo dura o tempo dele */
+function stTempo() {
+  const it = hm.sc, v = Math.round(stDur(it)), n = hm.ed.items.filter(x => !x.vid).length;
+  stSheet(`<h4>Duração</h4><label class="sc-zl"><input type="range" id="st-dur" min="3" max="60" step="1" value="${v}" aria-label="Duração em segundos"><output id="st-duo">${v} s</output></label><div class="sc-fs">${[5, 10, 15, 30, 60].map(x => `<button data-st="tempov:${x}" aria-pressed="${x === v}">${x === 60 ? "1 min" : x + " s"}</button>`).join("")}</div>${n > 1 ? `<button class="btn ghost" data-st="tempotodos">Usar nos ${n} stories</button>` : ""}<button class="btn" data-st="x">Pronto</button>`, "Duração do story");
+}
+function stTempoV(v) { hm.sc.dur = Math.min(60, Math.max(3, +v || 5)); const r = $("#st-dur"), o = $("#st-duo"); if (r) r.value = hm.sc.dur; if (o) o.textContent = hm.sc.dur + " s"; document.querySelectorAll('[data-st^="tempov"]').forEach(b => b.setAttribute("aria-pressed", b.dataset.st === "tempov:" + hm.sc.dur)); stEdUI() }
 function stMusica() { hm.sc.mopen = !hm.sc.music; stSheet(`<h4>Música</h4><div class="hm-smus" id="hm-smus"></div>${stFecha("Pronto")}`, "Música"); mdMusicPaint() }
 async function stAud() {
   const e = hm.ed, op = (k, i, t, d) => `<button class="sv-mi" role="radio" aria-checked="${e.aud === k}" data-st="audok:${k}">${ic(i)}<span>${t}<small>${d}</small></span></button>`; await stPertoLoad();
@@ -143,9 +149,10 @@ async function hmPostStory() {
     try {
       const L = it.layers.map(l => ({ ...l, px: +l.px.toFixed(1), py: +l.py.toFixed(1), s: +l.s.toFixed(2) })), at = [...new Set(L.filter(l => l.t === "at").map(l => l.id))], tags = e.aud === "close" ? at.filter(id => hm.perto.has(id)) : at;
       if (it.img) image = await hmUpload(await stArquivo(it)); if (it.vid) video = await hmUpload(it.vid);
-      const row = { image, caption: L.filter(l => l.t === "tx").map(l => l.x).join(" ").slice(0, 300), bg: it.bg, ...(video ? { video } : {}), ...(it.music ? { music: it.music } : {}), ...(tags.length ? { tags } : {}), ...(L.length ? { layers: L } : {}), ...(e.aud === "close" ? { audience: "close" } : {}) };
+      const row = { image, caption: L.filter(l => l.t === "tx").map(l => l.x).join(" ").slice(0, 300), bg: it.bg, ...(video ? { video } : {}), ...(it.music ? { music: it.music } : {}), ...(it.dur && !it.vid ? { dur: it.dur } : {}), ...(tags.length ? { tags } : {}), ...(L.length ? { layers: L } : {}), ...(e.aud === "close" ? { audience: "close" } : {}) };
       let r = await sb.from("stories").insert(row).select().single();
       // sem o SQL novo o texto ainda sai, como legenda; story restrito nunca é publicado para todos
+      if (r.error && row.dur && /'dur'|"dur"|stories\.dur|column "?dur/i.test(r.error.message || "")) { delete row.dur; r = await sb.from("stories").insert(row).select().single() }   // contas.sql ainda não rodado: sai com a duração padrão
       if (r.error && /layers|schema cache|column/i.test(r.error.message || "") && e.aud === "all" && (row.caption || image || video || row.music)) { hm.cap = false; delete row.layers; r = await sb.from("stories").insert(row).select().single() }
       if (r.error) throw r.error; hm.stories.push(r.data); ok++; e.items = e.items.filter(x => x !== it); if (tags.length) loadProfiles(tags).then(() => tags.forEach(t => hmStorySend(t, r.data, "", "t")));
     } catch (er) { [image, video].forEach(u => { if (u) hmRemoveFile(u) }); erro = er; break }
@@ -167,7 +174,7 @@ function stSair() {
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-st]"); if (!b || !user) { if (e.target.classList && e.target.classList.contains("hm-fwd")) stSheetX(); return } const [a, v] = [b.dataset.st.split(":")[0], b.dataset.st.slice(b.dataset.st.indexOf(":") + 1)], E = hm.ed, it = hm.sc;
   // tela de ver
-  if (a === "x") stSheetX(); else if (a === "mais") stMais(); else if (a === "denovo") hmShowStory(); else if (a === "msg") stMsg(v);
+  if (a === "x") stSheetX(); else if (a === "pausa") stPausaBt(); else if (a === "arquivo") stArquivoVer(); else if (a === "arqver") stArqVer(+v); else if (a === "arqon") stArqLiga(); else if (a === "mais") stMais(); else if (a === "denovo") hmShowStory(); else if (a === "msg") stMsg(v);
   else if (a === "perfil") { if (v === user.id || !isFriend(v)) return; hmCloseOvl(); location.hash = "amigo/" + v }
   else if (a === "post") { hmCloseOvl(); location.hash = "post/" + v }
   else if (a === "vota") { const s = stAt(); if (s) stVoto(s, +v) }
@@ -194,12 +201,13 @@ document.addEventListener("click", async e => {
   else if (a === "cor") stSheet(`<h4>Cor do fundo</h4><div class="hm-bgs">${stCores("corok", it.bg)}</div>${stFecha("Pronto")}`, "Cor do fundo").classList.add("claro"); else if (a === "corok") { it.bg = +v; document.querySelectorAll('[data-st^="corok"]').forEach((x, i) => { x.classList.toggle("on", i === it.bg); x.setAttribute("aria-pressed", i === it.bg) }); stEdUI(); stPinta() }
   else if (a === "ajusta") stAjusta(); else if (a === "inteira") { it.fit.x = it.fit.y = 0; stFit({ k: 1, x: 0, y: 0 }) } else if (a === "preenche") { it.fit.k = 1; stFit({ k: stBox(it).cobre, x: 0, y: 0 }) }
   else if (a === "fundo") { it.fit.m = /^\d+$/.test(v) ? +v : v; stPinta(); document.querySelectorAll('[data-st^="fundo:"]').forEach(x => { const on = x.dataset.st === "fundo:" + it.fit.m; x.setAttribute("aria-pressed", on); x.classList.toggle("on", on) }) }
+  else if (a === "tempo") stTempo(); else if (a === "tempov") stTempoV(v); else if (a === "tempotodos") { const d = Math.round(stDur(it)); E.items.forEach(x => { if (!x.vid) x.dur = d }); stSheetX(); toast(`Todos com ${d} segundos.`); stEdUI() }
   else if (a === "musica") stMusica(); else if (a === "aud") stAud(); else if (a === "audok") { E.aud = v; if (v === "close" && !hm.perto.size) stPertoUI(); else stSheetX(); stEdUI() }
-  else if (a === "camera") mdCamera({ max: 20 }).then(r => { if (r && hm.ed === E) stPoe([r.blob]) });
+  else if (a === "camera") mdCamera({ max: 60 }).then(r => { if (r && hm.ed === E) stPoe([r.blob]) });
   else if (a === "item") { E.i = +v; E.sel = -1; mdMusicStop(); stEdUI(); stPinta() } else if (a === "itemx") { const [x] = E.items.splice(+v, 1); [x.url, x.vurl].forEach(u => { if (u) URL.revokeObjectURL(u) }); E.i = Math.min(E.i > +v ? E.i - 1 : E.i, E.items.length - 1); E.sel = -1; stEdUI(); stPinta() }
   else if (a === "som") { const x = $("#sc-pic video"); x.muted = !x.muted; b.textContent = x.muted ? "🔇 Ouvir" : "🔊 Som ligado"; if (!x.muted) x.play().catch(() => { }) }
 });
-document.addEventListener("input", e => { if (e.target.id === "hm-sct" && hm.ed && hm.ed.txt) { const a = e.target; a.style.height = "auto"; a.style.height = Math.min(a.scrollHeight, innerHeight * .4) + "px" } else if (e.target.id === "st-zoom") stFit({ ...hm.sc.fit, k: +e.target.value / 100 }) });
+document.addEventListener("input", e => { if (e.target.id === "hm-sct" && hm.ed && hm.ed.txt) { const a = e.target; a.style.height = "auto"; a.style.height = Math.min(a.scrollHeight, innerHeight * .4) + "px" } else if (e.target.id === "st-dur") stTempoV(e.target.value); else if (e.target.id === "st-zoom") stFit({ ...hm.sc.fit, k: +e.target.value / 100 }) });
 document.addEventListener("change", e => { if (e.target.id !== "st-file") return; const f = [...e.target.files]; e.target.value = ""; if (f.length && hm.ed) stPoe(f) });
 document.addEventListener("paste", e => { if (!hm.ed || hm.ed.txt || !e.clipboardData) return; const f = [...e.clipboardData.files].filter(x => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); stPoe(f) } });
 /* teclado: na tela de ver, setas e espaço; no editor, mover, aumentar e tirar o item escolhido */
@@ -207,7 +215,7 @@ document.addEventListener("keydown", e => {
   if (!$("#hm-ovl") || e.defaultPrevented) return; const campo = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "");
   if (e.key === "Escape") { e.preventDefault(); if (document.getElementById("rep-ovl") || document.querySelector(".md-ov")) return; if (stSheetX()) return; if (hm.ed && hm.ed.txt) return stTxOk(); if (hm.sv && campo) { e.target.blur(); return } if (hm.ed) return hm.ed.sel >= 0 ? stSel(-1) : stSair(); return hmCloseOvl() }
   if (campo || document.querySelector(".hm-fwd")) return;
-  if (hm.sv) { if (e.key === "ArrowRight") hmStoryNext(); else if (e.key === "ArrowLeft") hmStoryPrev(); else if (e.key === " " && !(e.target.closest && e.target.closest("button"))) { e.preventDefault(); stPause("tecla", !hm.sv.ps.has("tecla")) } return }
+  if (hm.sv) { if (e.key === "ArrowRight") hmStoryNext(); else if (e.key === "ArrowLeft") hmStoryPrev(); else if (e.key === " " && !(e.target.closest && e.target.closest("button"))) { e.preventDefault(); stPausaBt() } return }
   const i = hm.ed && !hm.ed.txt ? hm.ed.sel : -1, l = i >= 0 && hm.sc.layers[i], m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!l) return;
   if (m) { e.preventDefault(); l.px = Math.min(97, Math.max(3, l.px + m[0])); l.py = Math.min(97, Math.max(3, l.py + m[1])); stMove(i) } else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); stTiraL() } else if (e.key === "+" || e.key === "=") stTam(1.1); else if (e.key === "-") stTam(1 / 1.1);
 });
