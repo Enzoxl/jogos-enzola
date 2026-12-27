@@ -1,5 +1,5 @@
 /* ===== Editar perfil: pacotes (avatar + banner) da loja, personagens e prêmios, tudo num lugar só ===== */
-const PK_TABS = [["todos", "Todos"], ["loja", "Loja"], ["chr", "Personagens"], ["premios", "Prêmios"]];
+const PK_TABS = [["todos", "Todos"], ["loja", "Loja"], ["chr", "Personagens"], ["ico", "Ícones"], ["ban", "Banners"], ["premios", "Prêmios"]];
 function packList() {
   try { lg = lg || lgLoad() } catch (e) { }
   const out = [];
@@ -11,6 +11,7 @@ function packList() {
     const has = typeof skinHas === "function" && skinHas(s.id), cat = s.kind === "chr" ? "chr" : s.group ? "premios" : "loja";
     out.push({ t: "skin", id: s.id, name: s.name, av: skinAvatarSrc(s.id), ban: `loja/b-${s.id}.webp`, cat, has, how: s.group ? s.lock : s.price ? `${s.price} Enzola Coins na loja` : "" });
   }
+  if (typeof LG_ITENS !== "undefined") for (const x of LG_ITENS) if (x.kind !== "cor") out.push({ t: "skin", id: x.id, name: x.name, so: x.kind, av: x.kind === "ico" ? `loja/a-${x.id}.webp` : "", ban: x.kind === "ban" ? `loja/b-${x.id}.webp` : "", cat: x.kind, has: skinHas(x.id), how: `${x.price} Enzola Coins na loja` });
   return out;
 }
 const packVal = p => (p.t === "reward" ? "reward:" : "skin:") + p.id;
@@ -23,12 +24,12 @@ function packsBody() {
   return `<div class="pkp-tabs" role="tablist">${PK_TABS.map(([k, n]) => `<button type="button" role="tab" class="pkp-tab${k === tab ? " on" : ""}" aria-selected="${k === tab}" data-pkp-tab="${k}">${n}<i>${nOwn(k)}</i></button>`).join("")}
       <label class="pkp-mine"><input type="checkbox" data-pkp-mine ${mine ? "checked" : ""}>Só os meus</label></div>
     <div class="pkp-grid">${l.map(p => {
-      const v = packVal(p), onA = cur.avatar === v, onB = cur.banner === v, full = onA && onB;
+      const v = packVal(p), onA = cur.avatar === v, onB = cur.banner === v, full = p.so === "ico" ? onA : p.so === "ban" ? onB : onA && onB;
       return `<div class="pkp${p.has ? "" : " locked"}${full ? " eq" : ""}">
-        <div class="pkp-ban" style="background-image:url('${esc(p.ban)}')"><img class="pkp-av" src="${esc(p.av)}" alt="" loading="lazy">${full ? `<span class="pkp-on">✓ Equipado</span>` : ""}${p.has ? "" : `<span class="pkp-lock">🔒</span>`}</div>
-        <div class="pkp-b"><b>${esc(p.name)}</b><small>${p.cat === "premios" ? "🏆 Prêmio" : p.cat === "chr" ? "🐾 Personagem" : "🛍️ Loja"}</small>
-        ${p.has ? `<button type="button" class="btn sm pkp-all" data-pkp="both:${v}"${full ? " disabled" : ""}>${full ? "Pacote em uso" : "Equipar pacote"}</button>
-          <div class="pkp-one"><button type="button" class="btn ghost sm${onA ? " on" : ""}" data-pkp="avatar:${v}">Avatar</button><button type="button" class="btn ghost sm${onB ? " on" : ""}" data-pkp="banner:${v}">Banner</button></div>`
+        <div class="pkp-ban" ${p.ban ? `style="background-image:url('${esc(p.ban)}')"` : ""}>${p.av ? `<img class="pkp-av" src="${esc(p.av)}" alt="" loading="lazy">` : ""}${full ? `<span class="pkp-on">✓ Equipado</span>` : ""}${p.has ? "" : `<span class="pkp-lock">🔒</span>`}</div>
+        <div class="pkp-b"><b>${esc(p.name)}</b><small>${p.cat === "premios" ? "🏆 Prêmio" : p.cat === "chr" ? "🐾 Personagem" : p.so === "ico" ? "Ícone" : p.so === "ban" ? "Banner" : "🛍️ Loja"}</small>
+        ${p.has ? `<button type="button" class="btn sm pkp-all" data-pkp="${p.so === "ico" ? "avatar" : p.so === "ban" ? "banner" : "both"}:${v}"${full ? " disabled" : ""}>${full ? "Em uso" : p.so ? "Usar" : "Equipar pacote"}</button>${p.so ? "" : `
+          <div class="pkp-one"><button type="button" class="btn ghost sm${onA ? " on" : ""}" data-pkp="avatar:${v}">Avatar</button><button type="button" class="btn ghost sm${onB ? " on" : ""}" data-pkp="banner:${v}">Banner</button></div>`}`
         : `<span class="pkp-how">${esc(p.how || "Bloqueado")}</span>`}</div></div>`;
     }).join("") || `<p class="muted pkp-none">Nenhum pacote aqui ainda. Ganhe moedas nos minigames e compre na loja do Enzolingo!</p>`}</div>`;
 }

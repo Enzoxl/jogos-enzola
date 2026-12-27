@@ -5,7 +5,7 @@
 (function () {
   const VW = 400, VH = 640, BH = 34;
   let T = null, stopLoop = null;
-  const hp = () => mgImg("jogos/enzola.webp");
+  const hp = () => AK.skin("jogos/enzola.webp");
   const COLS = ["#f472b6", "#fb923c", "#facc15", "#4ade80", "#22d3ee", "#60a5fa", "#a78bfa", "#f43f5e"];
   function reset() {
     T = { st: "ready", blocks: [{ x: VW / 2 - 90, w: 180, y: 0, c: "#64748b" }], cur: null, dir: 1, speed: 190, cam: 0, camT: 0, falls: [], parts: [], pops: [], score: 0, combo: 0, t: 0, hop: 0, shake: 0, newBest: false };
@@ -65,19 +65,26 @@
     const sh = T.shake > 0 ? (Math.random() - .5) * 8 * T.shake : 0;
     cx.save(); cx.translate(sh, 0);
     const Y = y => VH - 70 - (y - T.cam);   // y do mundo (para cima) -> tela
-    cx.fillStyle = "#16a34a"; cx.fillRect(0, Y(0), VW, 400); cx.fillStyle = "#22c55e"; cx.fillRect(0, Y(0), VW, 10);
-    const block = (b, a = 1) => { const y = Y(b.y + BH); cx.globalAlpha = a; cx.fillStyle = b.c; cx.fillRect(b.x, y, b.w, BH); cx.fillStyle = "rgba(255,255,255,.28)"; cx.fillRect(b.x, y, b.w, 6); cx.fillStyle = "rgba(0,0,0,.18)"; cx.fillRect(b.x, y + BH - 6, b.w, 6); cx.globalAlpha = 1 };
+    if (T.cam < 900) {   // cidade e árvores ao pé da torre
+      const p = T.cam * .35, gy = VH - 70 + p; cx.fillStyle = "rgba(255,244,190,.35)"; cx.beginPath(); cx.arc(318, gy - 380, 62, 0, 7); cx.fill(); cx.fillStyle = "#fff3b0"; cx.beginPath(); cx.arc(318, gy - 380, 38, 0, 7); cx.fill();
+      cx.fillStyle = "rgba(37,99,160,.22)"; for (let j = 0; j < 9; j++) { const hh2 = 70 + (j * 53) % 90; cx.fillRect(j * 47 - 8, gy - hh2, 40, hh2 + 200); if (j % 3 === 0) cx.fillRect(j * 47 + 10, gy - hh2 - 16, 4, 16) } cx.fillStyle = "rgba(255,255,255,.4)"; for (let j = 0; j < 9; j++) { const hh2 = 70 + (j * 53) % 90; for (let q = 0; q < hh2 / 20 - 1; q++) if ((j + q) % 3) cx.fillRect(j * 47 + (q % 2 ? 0 : 14), gy - hh2 + 10 + q * 20, 8, 9) }
+      const gy2 = Y(0); cx.fillStyle = "#4bb36b"; cx.beginPath(); cx.ellipse(60, gy2 + 26, 150, 62, 0, 0, 7); cx.ellipse(350, gy2 + 30, 160, 70, 0, 0, 7); cx.fill();
+      for (const [ax, z] of [[34, 1], [372, 1.15], [326, .75]]) { cx.fillStyle = "#7a4a25"; cx.fillRect(ax - 4 * z, gy2 - 34 * z, 8 * z, 36 * z); cx.fillStyle = "#1f8a4a"; cx.beginPath(); cx.arc(ax, gy2 - 54 * z, 24 * z, 0, 7); cx.arc(ax - 17 * z, gy2 - 40 * z, 17 * z, 0, 7); cx.arc(ax + 17 * z, gy2 - 40 * z, 17 * z, 0, 7); cx.fill(); cx.fillStyle = "rgba(255,255,255,.18)"; cx.beginPath(); cx.arc(ax - 7 * z, gy2 - 61 * z, 10 * z, 0, 7); cx.fill() }
+    }
+    cx.fillStyle = "#16a34a"; cx.fillRect(0, Y(0), VW, 400); cx.fillStyle = "#4ade80"; cx.fillRect(0, Y(0), VW, 7); cx.fillStyle = "rgba(0,0,0,.1)"; for (let j = 0; j < 14; j++) cx.fillRect((j * 71) % VW, Y(0) + 20 + (j * 17) % 46, 16, 4);
+    const block = (b, a = 1) => { const y = Y(b.y + BH); cx.globalAlpha = a; cx.fillStyle = b.c; const rr = Math.min(6, b.w / 3); cx.beginPath(); cx.roundRect ? cx.roundRect(b.x, y + .5, b.w, BH - 1, rr) : cx.rect(b.x, y, b.w, BH); cx.fill(); cx.fillStyle = "rgba(255,255,255,.38)"; cx.fillRect(b.x + rr, y + 3, Math.max(0, b.w - rr * 2), 4); cx.fillStyle = "rgba(0,0,0,.2)"; cx.fillRect(b.x + 2, y + BH - 6, Math.max(0, b.w - 4), 5);
+      const n = Math.floor((b.w - 10) / 22), m0 = b.x + (b.w - n * 22) / 2; for (let q = 0; q < n; q++) { cx.fillStyle = (q + Math.round(b.y / BH)) % 3 ? "rgba(255,247,200,.92)" : "rgba(20,30,70,.38)"; cx.fillRect(m0 + q * 22 + 5, y + 11, 12, 13); cx.fillStyle = "rgba(0,0,0,.16)"; cx.fillRect(m0 + q * 22 + 5, y + 22, 12, 2) } cx.globalAlpha = 1 };
     for (const b of T.blocks) if (Y(b.y) > -40 && Y(b.y + BH) < VH + 40) block(b);
     if (T.cur && T.st !== "over") { block(T.cur); if (T.st === "play") { cx.strokeStyle = "rgba(255,255,255,.35)"; cx.setLineDash([5, 6]); const top = T.blocks[T.blocks.length - 1]; cx.strokeRect(top.x, Y(T.cur.y + BH), top.w, BH); cx.setLineDash([]) } }
     for (const f of T.falls) { cx.save(); cx.translate(f.x + f.w / 2, Y(f.y + BH / 2)); cx.rotate(f.r); cx.fillStyle = f.c; cx.fillRect(-f.w / 2, -BH / 2, f.w, BH); cx.restore() }
     // Enzola no topo: pula a cada andar
-    const top = T.blocks[T.blocks.length - 1], img = hp(), hop = Math.sin(T.hop * Math.PI) * 26, w = 64, hh = w * 570 / 488;
-    if (img.complete && img.naturalWidth) { cx.save(); cx.translate(top.x + top.w / 2, Y(top.y + BH) - hop); const sq = T.hop > .8 ? (T.hop - .8) * 1.2 : 0; cx.scale(1 + sq, 1 - sq); if (T.st === "over") cx.rotate(.6); cx.drawImage(img, -w / 2, -hh, w, hh); cx.restore() }
+    const top = T.blocks[T.blocks.length - 1], sk = hp(), img = sk.img, hop = Math.sin(T.hop * Math.PI) * 26, w = 72;
+    if (img.complete && img.naturalWidth) { cx.save(); cx.translate(top.x + top.w / 2, Y(top.y + BH) - hop); const sq = T.hop > .8 ? (T.hop - .8) * 1.2 : 0; cx.scale(1 + sq, 1 - sq); if (T.st === "over") cx.rotate(.6); cx.fillStyle = "rgba(0,0,0,.22)"; cx.beginPath(); cx.ellipse(0, hop, 26 - hop * .3, 4, 0, 0, 7); cx.fill(); AK.por(cx, sk, 0, 0, w, s); cx.restore() }
     for (const p of T.parts) { cx.globalAlpha = Math.max(0, p.t * 1.6); cx.fillStyle = p.c; cx.fillRect(p.x, Y(p.y), 3, 3) } cx.globalAlpha = 1;
     cx.textAlign = "center"; cx.font = "800 22px system-ui,sans-serif"; cx.lineWidth = 5; cx.strokeStyle = "rgba(0,0,0,.45)";
     for (const p of T.pops) { cx.globalAlpha = Math.min(1, p.t * 1.5); cx.fillStyle = "#fde047"; cx.strokeText(p.s, p.x, Y(p.y) - 40); cx.fillText(p.s, p.x, Y(p.y) - 40) } cx.globalAlpha = 1;
     cx.restore();
-    cx.fillStyle = "rgba(255,255,255,.95)"; cx.font = "800 54px system-ui,sans-serif"; cx.textAlign = "center"; cx.lineWidth = 6; cx.strokeStyle = "rgba(0,0,0,.25)"; cx.strokeText(T.score, VW / 2, 74); cx.fillText(T.score, VW / 2, 74);
+    cx.fillStyle = "rgba(255,255,255,.95)"; cx.font = "800 54px system-ui,sans-serif"; cx.textAlign = "center"; cx.lineWidth = 6; cx.strokeStyle = "rgba(0,0,0,.25)"; if (T.st !== "ready") { cx.strokeText(T.score, VW / 2, 74); cx.fillText(T.score, VW / 2, 74) }
   }
   function ui() {
     const s = $("#tw-s"), b = $("#tw-b"); if (s) s.textContent = T.score; if (b) b.textContent = Math.max(hubBest("torre") || 0, T.score);

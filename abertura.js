@@ -86,7 +86,7 @@ function showSplash() {
     const sabe = typeof sessionKnown !== "undefined" && sessionKnown, on = sabe ? !!user : temSessao, nm = on && user && profile && !(typeof ehConv === "function" && ehConv()) ? nick() : "", k = on + nm; if (k === quem) return; quem = k;
     const tinha = w.querySelector("#w-acts").contains(document.activeElement);
     w.querySelector("#w-title").textContent = on ? (nm ? `Bem-vindo de volta, ${nm}!` : "Bem-vindo de volta!") : inv ? "Você foi convidado!" : data === "ano" ? "Feliz Ano Novo!" : "Jogos Enzola";
-    w.querySelector("#w-sub").innerHTML = on ? (data === "ano" ? "Feliz Ano Novo da turma do Enzola." : "A turma já está te esperando.") : inv ? `Crie sua conta e você e <b>@${esc(inv)}</b> já viram amigos.` : "Minigames, amigos, chamadas e ferramentas num lugar só.";
+    w.querySelector("#w-sub").innerHTML = on ? (data === "ano" ? "Feliz Ano Novo da Labum." : "A Labum já está te esperando.") : inv ? `Crie sua conta e você e <b>@${esc(inv)}</b> já viram amigos.` : "Minigames, amigos, chamadas e ferramentas num lugar só.";
     w.querySelector("#w-acts").innerHTML = on ? `<button class="btn w-go" id="w-go" data-w="">Continuar</button>` : `<button class="btn w-go" id="w-go" data-w="signup">${inv ? "Aceitar convite" : "Criar conta"}</button><button class="btn w-ja" data-w="login">Já tenho conta</button>`;
     if (tinha) w.querySelector("#w-go").focus();
   };

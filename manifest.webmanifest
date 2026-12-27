@@ -5,7 +5,7 @@
   "description": "Minigames, amigos, chamadas e ferramentas. Tudo num lugar só, do Movimento Enzola.",
   "lang": "pt-BR",
   "dir": "ltr",
-  "start_url": "./#perfil",
+  "start_url": "./#inicio",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

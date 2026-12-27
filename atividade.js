@@ -9,7 +9,7 @@
   const hub = g => { const id = g in GO ? GO[g] : g; return id ? "#minigames/" + id : "#minigames" };
   const gname = g => GN[g] || ((typeof HUB !== "undefined" && HUB.find(x => x.id === g)) || {}).name;
   const cut = (t, n = 70) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n).trimEnd() + "…" : t };
-  const skin = id => { const s = typeof LG_SKINS !== "undefined" && LG_SKINS.find(x => x.id === id); return s ? s.name : id };
+  const skin = id => { const s = typeof LG_SKINS !== "undefined" && LG_SKINS.find(x => x.id === id); return s ? s.name : typeof itemNome === "function" ? itemNome(id) : id };
   const diaL = t => new Date(t).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" });
   const q = async p => { try { const { data, error } = await p; return error || !data ? [] : data } catch (e) { return [] } };
   /* cada item: {t: data, f: filtro, i: ícone, c: cor, h: html já escapado, go: endereço} */

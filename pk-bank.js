@@ -8,7 +8,7 @@
   const RAR = { comum: "comum", raro: "raro", epico: "épico", lendario: "lendário" };
   const n0 = v => Math.round(Number(v) || 0).toLocaleString("pt-BR");
   const coin = `<img class="eb-c" src="loja/coin.webp" alt="moedas">`;
-  const skinName = id => { const s = typeof LG_SKINS !== "undefined" && LG_SKINS.find(x => x.id === id); return s ? s.name : id };
+  const skinName = id => { const s = typeof LG_SKINS !== "undefined" && LG_SKINS.find(x => x.id === id); return s ? s.name : typeof itemNome === "function" ? itemNome(id) : id };
   const W_ = () => (typeof W !== "undefined" && W.data) || {};
 
   async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data }

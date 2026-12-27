@@ -1,7 +1,7 @@
 /* Jogos Enzola — service worker: abre rápido, funciona com internet ruim e recebe notificações no celular.
    Só guarda os arquivos do próprio site; dados do Supabase e preços sempre vêm da rede. */
-const CACHE = "jogos-enzola-v125-ff-ranqueada";
-const MEDIA = "jogos-enzola-media-v1"; // imagens ficam guardadas entre as versões. Trocou uma imagem mantendo o nome? Suba este número (ou use ?v=2 no endereço).
+const CACHE = "jogos-enzola-v127-arte-camp";
+const MEDIA = "jogos-enzola-media-v2"; // imagens ficam guardadas entre as versões. Trocou uma imagem mantendo o nome? Suba este número (ou use ?v=2 no endereço).
 const SHELL = ["./", "index.html", "styles.css", "icons.js", "app.js", "jogo.js", "social.js", "lingo-banco.js","lingo-fr.js","lingo-it.js","lingo-de.js", "lingo.js", "loja.js","album.js","troca.js","cards.js","corrida.js","procure.js","quebra.js","salas.js","salas-chat.js","stories.js","stories-editor.js","tiers.js","desenho.js","agenda.js","memoria.js","flappy.js","angry.js","pet.js","quintal.js","car.js","arfull.js","ia.js","ia-enzola.webp","termo.js","loja/ff-mascara.png","pecas/cavalo.webp","pecas/padre.webp","pecas/galo.webp","pecas/gato.webp","pecas/leao.webp","pecas/cj.webp","pecas/lata.webp","pecas/picapau.webp","pecas/hamster.webp","xadrez.js","bingo.js","arcade.js","polish.js", "janelas.js","show-banco.js", "show.js","home.js", "feed.js","denuncia.js","tour.js","missoes.js","busca.js","pacotes.js","ligar.js","eventos.js","atividade.js","jogos-visual.js","midia.js", "abertura.js", "extras.js", "convidado.js", "hub.js", "arcade-base.js", "cobra.js", "online.js", "labum.js", "pc.js","pacote.js","pk-drive.js","pk-docs.js","pk-pedia.js","pk-conv.js","pk-editor.js","pk-sorteio.js","pk-pc.js","pk-tierlist.js","pk-testes.js","pk-plano.js","pk-ideologia.js","pk-plano-fit.js","acervo.js","pk-slides.js","pk-qr.js","car3d.js","esportes.js","filmes.js","pk-camp.js","pk-camp-card.js","pk-camp-wr.js","pk-camp-br.js","pk-util.js", "pk-calc.js","pc-arte.js","pc3d.js", "g2048.js", "runner.js", "torre.js", "jogos-base.js", "lavajato.js", "casa.js", "termo-mais.js", "damas.js", "stop.js", "truco.js", "naval.js", "jogos/enzola.webp", "patrocinadores/labum.png", "config.js", "logo.png", "hipopotamo.webp", "pet-diega.webp", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/favicon.png", "icons/notif.png", "icons/badge.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(f => c.add(f).catch(() => { })))).then(() => self.skipWaiting())) });
@@ -19,7 +19,7 @@ self.addEventListener("fetch", e => {
       const get = o => fetch(r, o).then(res => { if (res.ok && res.status === 200) return c.put(r, res.clone()).then(() => res, () => res); return res });
       // cópia com mais de 3 dias: mostra na hora e confere por trás se a imagem mudou (se não mudou, o servidor só responde "igual")
       if (m) { const d = Date.parse(m.headers.get("date") || ""); if (!d || Date.now() - d > 3 * 864e5) e.waitUntil(get({ cache: "no-cache" }).catch(() => { })); return m }
-      return get();
+      return get({ cache: "no-cache" });
     })).catch(() => fetch(r)));
     return;
   }

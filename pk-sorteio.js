@@ -40,7 +40,7 @@
   function onHTML() {
     if (!user) return `<div class="so-form"><p class="muted">Entre na sua conta para criar o link de inscrição.</p></div>`;
     const r = on.L && on.L.find(x => x.code === on.cur);
-    if (!r) return `<div class="so-form" id="so-on"><label class="so-ta"><span>Nome do amigo secreto</span><input id="on-name" maxlength="40" placeholder="Família, turma, trabalho…"></label>
+    if (!r) return `<div class="so-form" id="so-on"><label class="so-ta"><span>Nome do amigo secreto</span><input id="on-name" maxlength="40" placeholder="Família, Labum, trabalho…"></label>
       <div class="so-opts"><label>💰 Valor <input id="on-price" maxlength="20" placeholder="R$ 50" style="width:110px"></label><label>📅 Dia da troca <input id="on-day" maxlength="20" placeholder="24/12" style="width:110px"></label></div>
       <button class="btn so-go" data-on="new" ${on.busy ? "disabled" : ""}>Criar link de inscrição</button></div>`;
     const n = r.people.length;

@@ -26,11 +26,11 @@ function lbAdShow() {
     <button class="lbad-x" id="lbad-x" disabled aria-label="Fechar o anúncio (aguarde)"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" class="bg"/><circle cx="18" cy="18" r="15.5" class="fg" style="animation-duration:${LB_AD.secs}s"/></svg><b id="lbad-n">${LB_AD.secs}</b><i>✕</i></button>
     <div class="lbad-body">
       <div class="lbad-logo"><img src="patrocinadores/labum.png" alt="LABUM"></div>
-      <p class="lbad-pre">A premiação oficial da turma</p>
+      <p class="lbad-pre">A premiação oficial do grupo</p>
       <h2 id="lbad-t"><span>LABUM</span><b>AWARDS</b><em>2026</em></h2>
       <div class="lbad-trophy" aria-hidden="true">🏆</div>
       <div id="lbad-cd">${lbCount()}</div>
-      <ul class="lbad-list"><li>🗳️ <b>Votação dia 19/12</b> — escolha os melhores do ano</li><li>🎭 Categorias para todo mundo da turma</li><li>✨ Resultado revelado na grande noite</li></ul>
+      <ul class="lbad-list"><li>🗳️ <b>Votação dia 19/12</b> — escolha os melhores do ano</li><li>🎭 Categorias para todo mundo do grupo</li><li>✨ Resultado revelado na grande noite</li></ul>
       <a class="lbad-cta" href="${LB_AD.url}" target="_blank" rel="noopener" id="lbad-go">Votar agora <span aria-hidden="true">→</span></a>
       <small class="lbad-url">labumawards.vercel.app</small>
     </div></div>`;

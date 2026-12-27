@@ -137,7 +137,7 @@
     S_.cam.x += (tx - S_.cam.x) * .12; S_.cam.y += (ty - S_.cam.y) * .06;
     const camX = S_.cam.x, camY = S_.cam.y + (S_.sh > 0 ? (Math.random() - .5) * S_.sh * 16 : 0);
     const sk = pal[0] + pal[1]; if (!gSky || sk !== gSkyK) { gSkyK = sk; gSky = cx.createLinearGradient(0, 0, 0, H); gSky.addColorStop(0, pal[0]); gSky.addColorStop(1, pal[1]) } cx.fillStyle = gSky; cx.fillRect(0, 0, W, H);
-    cx.fillStyle = "rgba(255,246,168,.9)"; cx.beginPath(); cx.arc(W * .8, 70, 26, 0, 7); cx.fill();
+    cx.fillStyle = "rgba(255,246,168,.22)"; cx.beginPath(); cx.arc(W * .8, 70, 46, 0, 7); cx.fill(); cx.fillStyle = "rgba(255,246,168,.95)"; cx.beginPath(); cx.arc(W * .8, 70, 26, 0, 7); cx.fill();
     for (let L = 0; L < 2; L++) {
       cx.fillStyle = L ? "rgba(0,0,0,.14)" : "rgba(0,0,0,.08)"; cx.beginPath(); cx.moveTo(0, H);
       const off = camX * (L ? .35 : .15); for (let x = 0; x <= W + 20; x += 20) { const wx = x + off; cx.lineTo(x, H * .62 - L * 18 - (Math.sin(wx / 160 + L * 2) * 38 + Math.sin(wx / 71) * 14)) }
@@ -148,7 +148,10 @@
     cx.beginPath(); cx.moveTo(-10, H + 10); pts.forEach(p => cx.lineTo(p[0], p[1])); cx.lineTo(W + 10, H + 10); cx.closePath();
     cx.fillStyle = pal[3]; cx.fill();
     cx.fillStyle = gDark; cx.fill();
-    cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.strokeStyle = pal[2]; cx.lineWidth = 10; cx.lineJoin = "round"; cx.stroke();
+    cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.strokeStyle = pal[2]; cx.lineWidth = 12; cx.lineJoin = "round"; cx.stroke(); cx.save(); cx.translate(0, -4); cx.strokeStyle = "rgba(255,255,255,.28)"; cx.lineWidth = 3; cx.stroke(); cx.restore();
+    /* pedras na terra e tufos de grama, sempre nos mesmos lugares da pista */
+    cx.fillStyle = "rgba(255,255,255,.1)"; cx.beginPath(); for (let q = Math.floor(camX / 46); q * 46 < camX + W + 20; q++) { const x = q * 46 - camX, z = Math.abs(q * 7919) % 97, y = H_(q * 46) - camY + 24 + z * .9, r = 3 + z % 6; cx.moveTo(x + r * 1.5, y); cx.ellipse(x, y, r * 1.5, r, 0, 0, 7) } cx.fill();
+    cx.strokeStyle = pal[2]; cx.lineWidth = 2.5; cx.lineCap = "round"; cx.beginPath(); for (let q = Math.floor(camX / 70); q * 70 < camX + W + 20; q++) { const wx = q * 70 + Math.abs(q * 31) % 40, x = wx - camX, y = H_(wx) - camY - 3; cx.moveTo(x, y); cx.lineTo(x - 5, y - 9); cx.moveTo(x, y); cx.lineTo(x + 1, y - 12); cx.moveTo(x, y); cx.lineTo(x + 6, y - 8) } cx.stroke(); cx.lineCap = "butt";
     cx.font = "700 12px system-ui"; cx.textAlign = "center";
     for (let m = Math.ceil(camX / 4000) * 100; m * 40 < camX + W; m += 100) { const x = m * 40 - camX, y = H_(m * 40) - camY; cx.fillStyle = "#fff"; cx.fillRect(x - 1, y - 40, 3, 40); cx.fillStyle = "#f97316"; cx.fillRect(x - 22, y - 56, 44, 18); cx.fillStyle = "#fff"; cx.fillText(m + " m", x, y - 43) }
     cx.font = "22px system-ui"; cx.textBaseline = "middle";
@@ -161,7 +164,7 @@
     const c = R.car, P = S_.P;
     cx.save(); cx.translate(S_.x - camX, S_.y - camY); cx.rotate(S_.a);
     if (c.neon) { const ng = cx.createLinearGradient(0, 17 * S, 0, 36 * S); ng.addColorStop(0, c.neon); ng.addColorStop(1, "rgba(0,0,0,0)"); cx.globalAlpha = .75; cx.fillStyle = ng; cx.fillRect(-92 * S, 14 * S, 184 * S, 20 * S); cx.globalAlpha = 1 }
-    if (imgs && imgs.ok) cx.drawImage(imgs.body, -100 * S, -60 * S, 200 * S, 100 * S);
+    if (imgs && imgs.ok) cx.drawImage(mgSprite(imgs.body, 200 * S * cv.width / W), -100 * S, -60 * S, 200 * S, 100 * S);
     P.wheels.forEach((w, i) => {
       cx.fillStyle = "#0b0f14"; cx.beginPath(); cx.arc(w.lx, w.ly, P.rw + 3, Math.PI, 0); cx.fill();
       cx.save(); cx.translate(w.lx, w.ly); cx.rotate(S_.wa[i]); if (imgs && imgs.ok) cx.drawImage(imgs.wheel, -P.rw, -P.rw, P.rw * 2, P.rw * 2); cx.restore();
@@ -197,8 +200,8 @@
     if (!R) return;
     const d = Math.max(0, Math.floor(R.maxX / 40 - 1.5)), s = $("#ec-s"), b = $("#ec-b"), f = $("#ec-f"), n = $("#ec-n"), k = $("#ec-c");
     if (s) s.textContent = d + " m"; if (b) b.textContent = Math.max(best(), d) + " m"; if (k) k.textContent = R.coins;
-    if (f) { const p = Math.max(0, R.fuel / R.P.tank * 100); f.style.width = p + "%"; f.parentElement.parentElement.classList.toggle("low", p < 22) }
-    if (n) n.style.width = Math.max(0, R.nit) + "%";
+    if (f) { const p = Math.max(0, R.fuel / R.P.tank * 100); f.style.transform = `scaleX(${p / 100})`; f.parentElement.parentElement.classList.toggle("low", p < 22) }
+    if (n) n.style.transform = `scaleX(${(Math.max(0, R.nit)) / 100})`;
     const bn = document.querySelector("[data-ec-nit]"); if (bn) bn.classList.toggle("empty", R.nit <= 0);
   }
   /* mede o tempo real entre quadros; se ficar lento por ~2 s, diminui a resolução do canvas */
@@ -240,7 +243,7 @@
     reset();
     el.innerHTML = `<div class="ar-game ec">${mgHud("Enzola Car", [["Distância", "ec-s", "0 m"], ["Recorde", "ec-b", best() + " m"]], `<button class="iconbtn" data-ec="garage" aria-label="Garagem" title="Garagem">🔧</button>`)}
       <div class="ar-stage ec-stage"><canvas id="ec-cv" aria-label="Enzola Car" role="img"></canvas>
-        <div class="ec-bars"><div class="ec-bar fuel" title="Combustível"><span>⛽</span><div><i id="ec-f"></i></div></div><div class="ec-bar nit" title="Nitro"><span>🔥</span><div><i id="ec-n"></i></div></div><div class="ec-coin">🪙 <b id="ec-c">0</b></div></div>
+        <div class="ec-bars"><div class="ec-bar fuel" title="Combustível"><span>⛽</span><div><i id="ec-f"></i></div></div><div class="ec-bar nit" title="Nitro"><span>🔥</span><div><i id="ec-n"></i></div></div><div class="ec-coin"><img src="loja/coin.webp" alt="Moedas"><b id="ec-c">0</b></div></div>
         <div class="ar-ov mg-ov" id="ec-ov"></div></div>
       <div class="ec-pad"><button class="ec-b brake" data-ec-brake aria-label="Freio e ré">🛑<small>FREIO</small></button><button class="ec-b nit" data-ec-nit aria-label="Turbo">🔥<small>TURBO</small></button><button class="ec-b gas" data-ec-gas aria-label="Acelerar">⛽<small>ACELERAR</small></button></div>
       <p class="muted ec-help">Teclado: → acelera · ← freia/ré · Espaço turbo. No ar, acelerar levanta o nariz e frear abaixa.</p></div>`;

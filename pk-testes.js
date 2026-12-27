@@ -20,7 +20,7 @@
   const IMG = id => id === "classico" ? "hipopotamo.webp" : `loja/h-${id}.webp`;
   /* ---------- quizzes de diversão ---------- */
   const QZ = [
-    { id: "enzola", e: "🦛", n: "Qual personagem do Movimento Enzola você é?", d: "Descubra qual hipopótamo da turma do Enzola tem a sua cara.",
+    { id: "enzola", e: "🦛", n: "Qual personagem do Movimento Enzola você é?", d: "Descubra qual hipopótamo do Movimento Enzola tem a sua cara.",
       r: {
         classico: { n: "Enzola", img: IMG("classico"), t: "O original, o gênio contemporâneo. Tranquilo, de boa na lagoa, mas todo mundo sabe que você é a alma do grupo. Não precisa de fantasia: você já é a lenda." },
         festeiro: { n: "Festeiro", img: IMG("festeiro"), t: "Onde você chega, a festa começa. Conhece todo mundo, puxa o coro e nunca deixa o rolê morrer. O grupo sem você é só uma reunião." },
@@ -36,7 +36,7 @@
         ["Qual trilha sonora combina com você?", [["Funk ou pagode no talo", { festeiro: 2 }], ["Eletrônica no fone, de olhos fechados", { fone: 2 }], ["Trilha de filme épico", { heroi: 2, rei: 1 }], ["Qualquer uma, desde que eu possa cantar junto", { classico: 1, chef: 1 }]]],
         ["Escolha um superpoder:", [["Magia de verdade", { mago: 2 }], ["Voar e salvar as pessoas", { heroi: 2 }], ["Todo mundo obedecer você", { rei: 2 }], ["Comer de tudo sem passar mal", { chef: 2 }]]],
         ["Seu lugar favorito:", [["Um navio em mar aberto", { pirata: 2 }], ["Um castelo enorme", { rei: 2, mago: 1 }], ["Uma cozinha bem equipada", { chef: 2 }], ["Uma lagoa tranquila", { classico: 2 }]]],
-        ["Seus amigos dizem que você é…", [["O engraçado da turma", { festeiro: 2, classico: 1 }], ["O misterioso", { mago: 2 }], ["O líder", { rei: 2, heroi: 1 }], ["O que some com o fone de ouvido", { fone: 2 }]]],
+        ["Seus amigos dizem que você é…", [["O engraçado do grupo", { festeiro: 2, classico: 1 }], ["O misterioso", { mago: 2 }], ["O líder", { rei: 2, heroi: 1 }], ["O que some com o fone de ouvido", { fone: 2 }]]],
         ["Lanche perfeito:", [["Hambúrguer feito por mim", { chef: 2 }], ["Pipoca vendo filme", { classico: 2 }], ["Um banquete digno de rei", { rei: 2 }], ["Fruta exótica de uma ilha qualquer", { pirata: 2 }]]],
         ["Deu um problemão. Você…", [["Inventa uma solução criativa", { mago: 2 }], ["Parte pra cima e resolve", { heroi: 2, pirata: 1 }], ["Faz uma festa e esquece", { festeiro: 2 }], ["Coloca o fone e foca até resolver", { fone: 2 }]]],
       ] },

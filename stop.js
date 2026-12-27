@@ -74,7 +74,7 @@
   /* ---------- tela ---------- */
   function paint() {
     const root = $("#st-root"); if (!root) return;
-    if (S.view === "menu" || !S.R) { root.innerHTML = `<div class="ar-game st">${mgHud("✋ Stop (Adedanha)")}${mgLobbyHTML({ game: "stop", title: "Adedanha com a turma", text: "De 2 a 10 pessoas. Sai uma letra, todo mundo preenche as categorias e quem terminar primeiro grita STOP!", err: S.err })}</div>`; return }
+    if (S.view === "menu" || !S.R) { root.innerHTML = `<div class="ar-game st">${mgHud("✋ Stop (Adedanha)")}${mgLobbyHTML({ game: "stop", title: "Adedanha com o grupo", text: "De 2 a 10 pessoas. Sai uma letra, todo mundo preenche as categorias e quem terminar primeiro grita STOP!", err: S.err })}</div>`; return }
     const R = S.R, st = S.st, head = mgRoomBar(R, "Stop", 'data-st="leave"');
     if (!st || st.phase === "lobby") {
       root.innerHTML = `<div class="ar-game st">${head}<div class="panel dg-box"><h3>Sala ${esc(R.code)}</h3>${mgPlayersHTML(R)}

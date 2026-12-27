@@ -19,7 +19,7 @@ function applyLocalPrefs() {
   if (light) document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
   document.documentElement.classList.toggle("calm", !!lsGet("pref-calm"));
   motionRules();
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? "#EDF0F8" : "#0B1129";
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || (light ? "#EDF0F8" : "#0B1129");
   const b = $("#theme-btn"); if (b) b.innerHTML = `${ic(light ? "moon" : "sun")}<span>${light ? "Usar tema escuro" : "Usar tema claro"}</span>`;
 }
 function setTheme(t) { try { localStorage.setItem("theme", t) } catch (e) { } applyLocalPrefs(); if (tab === "config") renderConfig() }
@@ -67,6 +67,8 @@ function renderConfig() {
       <div class="inv-acts"><button class="btn ghost sm" data-cfg-act="inv-share">${ic("share")}Compartilhar</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("🦛🎮 Bora jogar comigo no Jogos Enzola! Tem minigames, palpites de futebol e F1, filmes e séries, grupos com a galera e um monte de ferramentas. Entra pelo meu convite que a gente já vira amigo:" + " " + inviteUrl(uname()))}">WhatsApp</a></div>
     </section>`}
     <section class="panel cfg-sec" id="cfg-aparencia"><h3>${ic("sun")}Aparência</h3>
+      ${typeof corEscolha === "function" ? row("Cor do site", "As cores são compradas na loja, na aba Cores do site.", `${corEscolha()}<button class="btn ghost sm" data-cor-loja>Ver cores</button>`) : ""}
+      ${row("Datas comemorativas", "Enfeites e mensagem do Enzola no Natal, na Páscoa, no São João e em outras datas.", sw("data-datas", lsGet("pref-datas") !== false, "Datas comemorativas"))}
       ${row("Tema", "“Automático” segue o tema do seu celular ou computador.", `<div class="seg sm" role="radiogroup">${[["auto", "Automático"], ["light", "Claro"], ["dark", "Escuro"]].map(([v, l]) => `<button role="radio" aria-checked="${t === v}" data-cfg-theme="${v}">${l}</button>`).join("")}</div>`)}
       ${row("Música de fundo", "Tocando baixinho, em ordem aleatória. Ligada, aparece um botão discreto no canto da tela com anterior, pausa e próxima.", `<input type="range" id="music-vol" min="5" max="80" step="5" value="${Math.round(musicVol() * 100)}" aria-label="Volume da música"${musicOn() ? "" : " disabled"}>` + sw(`data-cfg-local="pref-music" data-default="1"`, musicOn(), "Música de fundo"))}
       ${row("Playlist", "Só Silvio Santos, só Pou ou as duas misturadas.", `<select data-mpl aria-label="Playlist da música de fundo">${LISTAS.map(([k, n]) => `<option value="${k}"${k === musicList() ? " selected" : ""}>${k === "mix" ? "Misturar as duas" : n}</option>`).join("")}</select>`)}

@@ -20,13 +20,13 @@
     "PPHERIIPPL"];
   const N = 10;
   const TL = {
-    H: { e: ["🏠", "🏡", "🏠"], n: "Casa", c: "#86efac" }, A: { e: ["🏘️"], n: "Prédios residenciais", c: "#86efac" },
-    C: { e: ["🏪", "🏬", "🏦"], n: "Comércio", c: "#93c5fd" }, S: { e: ["🛍️"], n: "Shopping Enzola", c: "#93c5fd" },
-    I: { e: ["🏭"], n: "Indústria", c: "#fcd34d" }, U: { e: ["⚡"], n: "Usina de energia", c: "#fcd34d" }, W: { e: ["🚰"], n: "Estação de água", c: "#a5f3fc" },
-    P: { e: ["🌳", "🌲", "⛲"], n: "Parque", c: "#4ade80" }, L: { e: ["⛵"], n: "Lagoa", c: "#38bdf8" },
-    h: { e: ["🏥"], n: "Hospital Municipal", c: "#fecaca" }, F: { e: ["🚒"], n: "Corpo de Bombeiros", c: "#fecaca" }, D: { e: ["🚓"], n: "Delegacia", c: "#bfdbfe" },
-    E: { e: ["🏫"], n: "Escola", c: "#fde68a" }, G: { e: ["🏛️"], n: "Prefeitura", c: "#e9d5ff" }, T: { e: ["🏟️"], n: "Estádio", c: "#bbf7d0" },
-    R: { e: [""], n: "Rua", c: "#64748b" }, X: { e: ["🏚️"], n: "Ruína", c: "#a8a29e" },
+    H: { e: ["🏠", "🏡", "🏠"], s: "casa1 casa2 casa1", n: "Casa", c: "#86efac" }, A: { e: ["🏘️"], s: "predios", n: "Prédios residenciais", c: "#86efac" },
+    C: { e: ["🏪", "🏬", "🏦"], s: "loja loja2 banco", n: "Comércio", c: "#93c5fd" }, S: { e: ["🛍️"], s: "shopping", n: "Shopping Enzola", c: "#93c5fd" },
+    I: { e: ["🏭"], s: "industria", n: "Indústria", c: "#fcd34d" }, U: { e: ["⚡"], s: "usina", n: "Usina de energia", c: "#fcd34d" }, W: { e: ["🚰"], s: "agua", n: "Estação de água", c: "#a5f3fc" },
+    P: { e: ["🌳", "🌲", "⛲"], s: "arvore pinheiro fonte", n: "Parque", c: "#4ade80" }, L: { e: ["⛵"], s: "barco", n: "Lagoa", c: "#38bdf8" },
+    h: { e: ["🏥"], s: "hospital", n: "Hospital Municipal", c: "#fecaca" }, F: { e: ["🚒"], s: "bombeiro", n: "Corpo de Bombeiros", c: "#fecaca" }, D: { e: ["🚓"], s: "delegacia", n: "Delegacia", c: "#bfdbfe" },
+    E: { e: ["🏫"], s: "escola", n: "Escola", c: "#fde68a" }, G: { e: ["🏛️"], s: "prefeitura", n: "Prefeitura", c: "#e9d5ff" }, T: { e: ["🏟️"], s: "estadio", n: "Estádio", c: "#bbf7d0" },
+    R: { e: [""], n: "Rua", c: "#64748b" }, X: { e: ["🏚️"], s: "ruina", n: "Ruína", c: "#a8a29e" },
   };
   /* secretarias (orçamento de 1 a 5) */
   const DEP = { saude: ["🏥", "Saúde"], seg: ["🚓", "Segurança e Bombeiros"], limp: ["🧹", "Limpeza e Meio ambiente"], educ: ["📚", "Educação"], obra: ["🚧", "Obras, Luz, Água e Trânsito"] };
@@ -161,7 +161,7 @@
     if (t.t === "R") { const r = (a, b) => a >= 0 && b >= 0 && a < N && b < N && C.tiles[b * N + a].t === "R"; road = (r(x - 1, y) || r(x + 1, y) ? " rh" : "") + (r(x, y - 1) || r(x, y + 1) ? " rv" : ""); el.className += road }
     el.setAttribute("aria-label", d.n);
     let b = el.querySelector(".cd-b"); const e = d.e[t.v % d.e.length] || "";
-    if (e) { if (!b) { b = document.createElement("span"); b.className = "cd-b"; el.prepend(b) } b.textContent = e } else if (b) b.remove();
+    if (e) { if (!b) { b = document.createElement("span"); b.className = "cd-b"; el.prepend(b) } const f = d.s.split(" "), src = `jogos/cidade/${f[t.v % f.length]}.webp`; if (b.dataset.s !== src) { b.dataset.s = src; b.innerHTML = `<img src="${src}" alt="" draggable="false" decoding="async">` } } else if (b) b.remove();
   }
   function drawEv(i, born) {
     const el = $("#cd-t" + i); if (!el) return; let b = el.querySelector(".cd-ev"); const e = C.ev[i];

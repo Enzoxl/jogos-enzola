@@ -1,5 +1,5 @@
 /* Jogos Enzola — Casa do Enzola (Minigames): decoração em 3D isométrico, desenhada em canvas com caixas, cilindros e esferas.
-   Projetos: a turma pede um cômodo com lista, estilo e verba. Minha casa: você compra os móveis com o R$ ganho aqui e no Lava-Jato.
+   Projetos: o grupo pede um cômodo com lista, estilo e verba. Minha casa: você compra os móveis com o R$ ganho aqui e no Lava-Jato.
    Medidas em quadradinhos do piso: x cresce para a direita-baixo, y para a esquerda-baixo, z para cima. Virar = girar 90°. */
 (function () {
   const W = 720, H = 600, ENZ = "jogos/enzola.webp", CV = n => `convite/c${n}.jpg`, PAREDE = 3.5;
@@ -69,7 +69,7 @@
     flores: ["Flores", "Plantas", 1, 1, 10, "natureza festa", 5, k => [c(.5, .5, 0, .11, .26, k), ...[[.4, .45, "#F28FB1"], [.6, .5, OU], [.5, .6, "#E5484D"], [.5, .4, "#8B5CF6"]].flatMap(([x, y, z], i) => [s(x, y, .42 + i * .04, .1, z)])], { sm: 1 }],
     horta: ["Hortinha", "Plantas", 2, 1, 30, "natureza cozinha", 7, k => [b(.05, .1, 0, 1.9, .8, .34, k), b(.12, .17, .34, 1.76, .66, .03, "#5B3A29"), ...[.4, 1, 1.6].flatMap(x => [s(x, .36, .46, .15, "#5DB068"), s(x, .68, .46, .15, "#6CC077")]), s(.4, .72, .6, .06, "#E5484D"), s(1, .4, .6, .06, "#E5484D")]],
     quadroE: ["Retrato do Enzola", "Parede", 1, 1, 30, "chique conforto", 4, k => [b(.05, 0, 0, .9, .08, 1.05, k, (w, h) => { q(.08, .08, w - .16, h - .16, "#CFE3FF"); foto(ENZ, .1, .12, w - .2, h - .2) })], { pa: 1.55 }],
-    quadroT: ["Foto da turma", "Parede", 2, 1, 35, "festa conforto", 7, k => [b(.05, 0, 0, 1.9, .08, .95, k, (w, h) => { [2, 10, 17, 13].forEach((n, i) => foto(CV(n), .09 + i * (w - .18) / 4, .09, (w - .18) / 4 - .02, h - .18)) })], { pa: 1.6 }],
+    quadroT: ["Foto da Labum", "Parede", 2, 1, 35, "festa conforto", 7, k => [b(.05, 0, 0, 1.9, .08, .95, k, (w, h) => { [2, 10, 17, 13].forEach((n, i) => foto(CV(n), .09 + i * (w - .18) / 4, .09, (w - .18) / 4 - .02, h - .18)) })], { pa: 1.6 }],
     janela: ["Janela", "Parede", 2, 1, 40, "natureza conforto", 5, k => [b(.05, 0, 0, 1.9, .1, 1.35, k, (w, h) => { q(.1, .1, w - .2, h - .2, "#A9DCFF"); disco(w * .72, .42, .17, "#FFE08A"); q(.1, h * .68, w - .2, h * .32 - .1, "#7CC57F"); q(w / 2 - .04, .1, .08, h - .2, k); q(.1, h / 2 - .03, w - .2, .06, k) })], { pa: 1.35 }],
     espelho: ["Espelho", "Parede", 1, 1, 28, "banho chique treino", 4, k => [b(.1, 0, 0, .8, .08, 1.3, k, (w, h) => { q(.07, .07, w - .14, h - .14, "#D8ECF8"); g.fillStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.moveTo(.15, .7); g.lineTo(.5, .2); g.lineTo(.6, .2); g.lineTo(.15, .85); g.fill() })], { pa: 1.3 }],
     relogio: ["Relógio", "Parede", 1, 1, 16, "estudo cozinha", 2, k => [b(.15, 0, 0, .7, .08, .7, k, (w, h) => { disco(w / 2, h / 2, .28, "#fff"); g.strokeStyle = PR; g.lineWidth = .05; g.beginPath(); g.moveTo(w / 2, h / 2 - .18); g.lineTo(w / 2, h / 2); g.lineTo(w / 2 + .13, h / 2 + .06); g.stroke() })], { pa: 2.2 }],
@@ -88,7 +88,7 @@
   const ACH = { volante: "gamer", quadro: "chique festa", osso: "natureza conforto", melancia: "natureza festa", bola: "treino festa", trofeu: "chique show treino", boia: "banho natureza", bandeira: "estudo chique", microfone: "show musica", foguete: "gamer estudo" };
   Object.entries(ACH).forEach(([k, t]) => { M["a-" + k] = ["", "Achados", 1, 1, 0, t, 0, () => [b(.24, .24, 0, .52, .52, .3, "#5B3A86"), b(.2, .2, .3, .6, .6, .06, OU)], { obj: k, fx: 1, sm: 1 }] });
   const D = id => M[id], X = id => M[id][8] || {}, GRUPOS = ["Sentar", "Dormir", "Mesas", "Guardar", "Cozinha", "Banho", "Eletrônicos", "Lazer", "Plantas", "Parede", "Tapetes", "Achados"], nomeDe = id => X(id).obj ? LJ_NOMES[X(id).obj] : D(id)[0], tem = (id, t) => D(id)[5].split(" ").includes(t);
-  const LJ_NOMES = { volante: "Volante de corrida", quadro: "Quadro da turma", osso: "Osso dourado", melancia: "Puff de melancia", bola: "Bola da galera", trofeu: "Troféu do Enzola", boia: "Boia de rosquinha", bandeira: "Bandeira de Enzópolis", microfone: "Microfone de ouro", foguete: "Mini foguete" };
+  const LJ_NOMES = { volante: "Volante de corrida", quadro: "Quadro da Labum", osso: "Osso dourado", melancia: "Puff de melancia", bola: "Bola da galera", trofeu: "Troféu do Enzola", boia: "Boia de rosquinha", bandeira: "Bandeira de Enzópolis", microfone: "Microfone de ouro", foguete: "Mini foguete" };
   const PISO = [["Madeira clara", "#D9A873", "#CE9A63"], ["Madeira escura", "#8F5E3E", "#835336"], ["Xadrez", "#F1EDE4", "#C9D3E6"], ["Azulejo", "#CDEBF5", "#B9DFEC"], ["Carpete azul", "#4C6BC4", "#4664BA"], ["Carpete roxo", "#6B4BB0", "#6344A6"], ["Cimento", "#A9B2C5", "#A0A9BD"], ["Grama", "#79B864", "#6FAE5B"]], PAR = [["Creme", "#F3E3C6"], ["Azul", "#8FB2F2"], ["Verde", "#A9D3AE"], ["Rosa", "#F5BFD0"], ["Lilás", "#C3B0F0"], ["Branca", "#EEF1F8"], ["Terracota", "#D98B6A"], ["Noite", "#3A4778"]];
   const ESTILO = { conforto: "aconchegante", chique: "chique", gamer: "gamer", natureza: "natural", cozinha: "cozinha", banho: "banho", treino: "treino", estudo: "estudo", musica: "musical", show: "show", festa: "festa" };
   /* pedidos: r = [tipo (id, gr grupo, cor), valor, quantos, texto] */
@@ -213,7 +213,7 @@
     });
     const solto = () => { const d = E && E.drag; if (!d) return; E.drag = null; cv.style.cursor = ""; if (d.ruim) { d.sobre.forEach(o => { o.x += d.x0 - d.i.x; o.y += d.y0 - d.i.y }); Object.assign(d.i, { x: d.x0, y: d.y0, r: d.r0 }); JB.som("nao"); avisa("Aí já tem coisa") } else if (d.m && (d.i.x !== d.x0 || d.i.y !== d.y0 || d.i.r !== d.r0)) { d.i.pq = 1; JB.som("poe"); mudou() } };["pointerup", "pointercancel"].forEach(k => cv.addEventListener(k, solto));
   }
-  const FALAS = ["Aqui cabe um bolo.", "Gostei. Agora falta uma piscina.", "Esse canto é meu.", "Ficou melhor que a prefeitura.", "Quem mexeu na minha goiaba?", "Vou morar aqui para sempre.", "Chama a turma!"];
+  const FALAS = ["Aqui cabe um bolo.", "Gostei. Agora falta uma piscina.", "Esse canto é meu.", "Ficou melhor que a prefeitura.", "Quem mexeu na minha goiaba?", "Vou morar aqui para sempre.", "Chama a Labum!"];
   function fala() { E.ez.fala = E.its.length < 3 ? "Está meio vazio aqui, hein?" : FALAS[Math.random() * FALAS.length | 0]; E.ez.ft = 2.6; E.ez.pul = 1; JB.som("poe") }
   function passo(dt) {
     if (!E || tela !== "editor") return; E.t += dt; E.its.forEach(i => { if (i.pq > 0) i.pq = Math.max(0, i.pq - dt * 4) }); if (E.p) return; const z = E.ez; if (z.ft > 0) z.ft -= dt; if (z.pul > 0) z.pul = Math.max(0, z.pul - dt * 2.4); if (mgReduce()) return;

@@ -157,17 +157,17 @@
     else if (o.k === "fly" || o.k === "bird") {
       const y = o.y + (o.k === "fly" ? Math.sin(R.t * 6 + o.ph) * 6 : 0); cx.save(); cx.translate(o.x + o.w / 2, y); cx.fillStyle = "rgba(0,0,0,.15)"; cx.beginPath(); cx.ellipse(0, GY - y, 16, 4, 0, 0, 7); cx.fill();
       if (o.k === "bird") { const a = Math.sin(R.t * 14 + o.ph); cx.strokeStyle = "#3b1a1a"; cx.lineWidth = 2; cx.fillStyle = "#c2413b"; cx.beginPath(); cx.moveTo(18, -4); cx.lineTo(28, -9); cx.lineTo(26, 3); cx.fill(); cx.beginPath(); cx.ellipse(0, 0, 20, 11, 0, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = "#e0564e"; cx.beginPath(); cx.moveTo(-6, -2); cx.quadraticCurveTo(6, -30 * a, 20, -22 * a); cx.quadraticCurveTo(14, 2, 8, 2); cx.fill(); cx.stroke(); cx.fillStyle = "#f5b301"; cx.beginPath(); cx.moveTo(-18, -4); cx.lineTo(-32, 1); cx.lineTo(-18, 5); cx.fill(); cx.fillStyle = "#fff"; cx.beginPath(); cx.arc(-11, -4, 4, 0, 7); cx.fill(); cx.fillStyle = "#111"; cx.beginPath(); cx.arc(-12.4, -3.6, 1.9, 0, 7); cx.fill() }
-      else { const mi = mask(); for (const q of [-1, 1]) { cx.save(); cx.rotate(q * (Math.sin(R.t * 20) * .5 - .2)); cx.fillStyle = "#e2e8f0"; cx.beginPath(); cx.ellipse(q * 22, -6, 14, 6, q * .4, 0, 7); cx.fill(); cx.restore() } if (mi.complete && mi.naturalWidth) cx.drawImage(mi, -22, -18, 44, 36); else { cx.fillStyle = "#f87171"; cx.beginPath(); cx.arc(0, 0, 16, 0, 7); cx.fill() } } cx.restore();
+      else { const mi = mask(); for (const q of [-1, 1]) { cx.save(); cx.rotate(q * (Math.sin(R.t * 20) * .5 - .2)); cx.fillStyle = "#e2e8f0"; cx.beginPath(); cx.ellipse(q * 22, -6, 14, 6, q * .4, 0, 7); cx.fill(); cx.restore() } if (mi.complete && mi.naturalWidth) cx.drawImage(mgSprite(mi, 44 * cx.canvas.width / W), -22, -18, 44, 36); else { cx.fillStyle = "#f87171"; cx.beginPath(); cx.arc(0, 0, 16, 0, 7); cx.fill() } } cx.restore();
     }
   }
   function enzola(cx, y) {
-    const im = AK.skin().img, run = R.st === "run" && R.ground, bob = run ? Math.abs(Math.sin(R.t * 16)) * 5 : 0, air = Math.max(0, GY - y);
+    const sk = AK.skin(), im = sk.img, run = R.st === "run" && R.ground, bob = run ? Math.abs(Math.sin(R.t * 16)) * 5 : 0, air = Math.max(0, GY - y);
     if (!R.caiu) { cx.fillStyle = `rgba(0,0,0,${Math.max(.08, .28 - air / 600)})`; cx.beginPath(); cx.ellipse(EX, GY + 3, 30 - Math.min(14, air / 12), 6, 0, 0, 7); cx.fill() }
     cx.save(); if (R.caiu) { cx.beginPath(); cx.rect(-20, -900, W + 40, 900 + H); cx.clip() } cx.translate(EX, y - bob); const big = R.fur > 0 ? 1.16 : 1; cx.scale(big, big);
     cx.rotate(R.st === "dead" ? (R.caiu ? .3 : -Math.min(1.45, R.dead * 5)) : R.ground ? (run ? Math.sin(R.t * 16) * .05 : 0) : Math.max(-.35, Math.min(.4, R.vy / 1600)));
     const sq = R.duck ? .32 : R.sq; cx.scale(1 + sq * .55, 1 - sq); if (R.inv > 0) cx.globalAlpha = .55 + .4 * Math.sin(R.t * 32);
     const ok = im.complete && im.naturalWidth, w = 76, h = ok ? w * im.naturalHeight / im.naturalWidth : 88; if (R.flash > 0 || R.fur > 0) { cx.shadowColor = R.fur > 0 ? "#ff5a1f" : "#fff"; cx.shadowBlur = R.fur > 0 ? 26 : 18 }
-    if (ok) cx.drawImage(im, -w / 2, -h, w, h); else { cx.fillStyle = "#94a3b8"; cx.fillRect(-25, -50, 50, 50) } cx.restore();
+    if (ok) AK.por(cx, sk, 0, 0, w, 1.16 * cx.canvas.width / W); else { cx.fillStyle = "#94a3b8"; cx.fillRect(-25, -50, 50, 50) } cx.restore();
   }
   function fit() {
     const cv = $("#rn-cv"); if (!cv) return; const w = cv.parentElement.clientWidth || 360, mob = innerWidth < 700;

@@ -197,13 +197,13 @@ function abDraw(cx) {
     cx.save(); cx.translate(sx - 46, sy - 62); cx.fillStyle = "rgba(0,0,0,.35)"; cx.fillRect(0, 0, 10, 56); const hh = 56 * ten, gr = cx.createLinearGradient(0, 56, 0, 0); gr.addColorStop(0, "#4ade80"); gr.addColorStop(.6, "#facc15"); gr.addColorStop(1, "#ef4444"); cx.fillStyle = gr; cx.fillRect(0, 56 - hh, 10, hh); cx.strokeStyle = "rgba(255,255,255,.8)"; cx.lineWidth = 1.5; cx.strokeRect(0, 0, 10, 56); cx.restore();
   }
   for (const [x, y] of ab.trail.filter((_, i) => i % 4 === 0)) { cx.fillStyle = "rgba(255,255,255,.55)"; cx.beginPath(); cx.arc(x, y, 3, 0, 7); cx.fill() }
-  const bi = abImg("bird"), mi = abImg("mask");
+  const sk = AK.skin("jogos/enzola.webp"), bi = sk.img, mi = abImg("mask"), px = cx.canvas.width / W;
   for (const b of ab.bodies) {
     if (b.c) { const s = b.r * 2.3; cx.save(); cx.translate(b.x, b.y); cx.beginPath(); cx.ellipse(0, 0, b.r + 3, b.r + 1, 0, 0, 7); cx.fillStyle = "#6cc04a"; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = "#2f7a1f"; cx.stroke();
       if (mi.complete && mi.naturalWidth) cx.drawImage(mi, -s * .56, -s * .46, s * 1.12, s * .92); else { cx.fillStyle = "#e8b896"; cx.beginPath(); cx.arc(0, 0, b.r - 2, 0, 7); cx.fill() }
       if (b.hp < 14) { cx.strokeStyle = "#400"; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(-6, -12); cx.lineTo(0, -4); cx.lineTo(7, -10); cx.stroke() } cx.restore(); continue }
     const M = AB_MAT[b.k], dmg = 1 - Math.max(0, b.hp) / M.hp;
-    cx.fillStyle = M.c; cx.fillRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h); cx.strokeStyle = M.c2; cx.lineWidth = 2; cx.strokeRect(b.x - b.w / 2 + 1, b.y - b.h / 2 + 1, b.w - 2, b.h - 2);
+    cx.fillStyle = M.c; cx.beginPath(); cx.roundRect ? cx.roundRect(b.x - b.w / 2 + 1, b.y - b.h / 2 + 1, b.w - 2, b.h - 2, 4) : cx.rect(b.x - b.w / 2 + 1, b.y - b.h / 2 + 1, b.w - 2, b.h - 2); cx.fill(); cx.strokeStyle = M.c2; cx.lineWidth = 2; cx.stroke(); cx.fillStyle = "rgba(255,255,255,.28)"; cx.fillRect(b.x - b.w / 2 + 4, b.y - b.h / 2 + 3, b.w - 8, Math.min(4, b.h / 4)); cx.fillStyle = "rgba(0,0,0,.14)"; cx.fillRect(b.x - b.w / 2 + 3, b.y + b.h / 2 - 3 - Math.min(4, b.h / 4), b.w - 6, Math.min(4, b.h / 4));
     if (b.k === "wood") { cx.beginPath(); const long = b.w > b.h; for (let k = 1; k < 3; k++) { if (long) { cx.moveTo(b.x - b.w / 2 + 3, b.y - b.h / 2 + k * b.h / 3); cx.lineTo(b.x + b.w / 2 - 3, b.y - b.h / 2 + k * b.h / 3) } else { cx.moveTo(b.x - b.w / 2 + k * b.w / 3, b.y - b.h / 2 + 3); cx.lineTo(b.x - b.w / 2 + k * b.w / 3, b.y + b.h / 2 - 3) } } cx.globalAlpha = .35; cx.stroke(); cx.globalAlpha = 1 }
     if (dmg > .45) { cx.strokeStyle = "rgba(0,0,0,.5)"; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(b.x - b.w / 3, b.y - b.h / 3); cx.lineTo(b.x, b.y); cx.lineTo(b.x + b.w / 4, b.y + b.h / 3); cx.stroke() }
   }
@@ -215,13 +215,13 @@ function abDraw(cx) {
     const sp = Math.hypot(bd.vx || 0, bd.vy || 0), st = bd.fly ? Math.min(.22, sp / 3000) : 0, br = bd.fly ? 0 : Math.sin(ab.t * 3.2) * .035;
     cx.rotate(bd.fly ? Math.atan2(bd.vy, bd.vx) * .55 + Math.sin(ab.t * 9) * .05 * Math.min(1, sp / 400) : (ab.drag ? Math.atan2(-(ab.pv || { dy: 0 }).dy, -(ab.pv || { dx: 1 }).dx) * .25 : 0));
     cx.scale(1 + st - br * .5, 1 - st * .7 + br);
-    const bw = bd.r * 2.9, bh = bw * 570 / 488; cx.shadowColor = "rgba(0,0,0,.3)"; cx.shadowBlur = 6; cx.shadowOffsetY = 2;
-    if (bi.complete && bi.naturalWidth) cx.drawImage(bi, -bw / 2, -bh / 2, bw, bh); else { cx.fillStyle = "#99f"; cx.beginPath(); cx.arc(0, 0, bd.r, 0, 7); cx.fill() }
+    const bw = bd.r * 2.9, bh = bw * 1.17; cx.shadowColor = "rgba(0,0,0,.3)"; cx.shadowBlur = 6; cx.shadowOffsetY = 2;
+    if (bi.complete && bi.naturalWidth) AK.por(cx, sk, 0, bh / 2, bw, px); else { cx.fillStyle = "#99f"; cx.beginPath(); cx.arc(0, 0, bd.r, 0, 7); cx.fill() }
     cx.restore() }
   // estilingue (parte da frente) + Enzolas esperando
   cx.strokeStyle = "#7a4e22"; cx.lineWidth = 8; cx.beginPath(); cx.moveTo(sx, sy + 40); cx.lineTo(sx + 14, sy - 6); cx.stroke();
   if (pos) { cx.strokeStyle = "#3a2410"; cx.lineWidth = 5; cx.beginPath(); cx.moveTo(sx + 12, sy - 4); cx.lineTo(pos.x, pos.y); cx.stroke() }
-  for (let i = 0; i < ab.birds; i++) { if (!(bi.complete && bi.naturalWidth)) break; const hop = Math.max(0, Math.sin(ab.t * 2.4 + i * 1.7)) ** 8 * 7; cx.fillStyle = "rgba(0,0,0,.22)"; cx.beginPath(); cx.ellipse(33 + i * 30, gy + 1, 12 - hop * .6, 3, 0, 0, 7); cx.fill(); cx.drawImage(bi, 20 + i * 30, gy - 34 - hop, 26, 30) }
+  for (let i = 0; i < ab.birds; i++) { if (!(bi.complete && bi.naturalWidth)) break; const hop = Math.max(0, Math.sin(ab.t * 2.4 + i * 1.7)) ** 8 * 7; cx.fillStyle = "rgba(0,0,0,.22)"; cx.beginPath(); cx.ellipse(33 + i * 30, gy + 1, 12 - hop * .6, 3, 0, 0, 7); cx.fill(); AK.por(cx, sk, 33 + i * 30, gy - 3 - hop, 26, px) }
   for (const p of ab.parts) { cx.globalAlpha = Math.max(0, Math.min(1, p.t * 2)); cx.fillStyle = p.c; cx.fillRect(p.x, p.y, p.s, p.s) } cx.globalAlpha = 1;
   cx.textAlign = "center"; cx.font = "800 20px system-ui,sans-serif"; cx.lineJoin = "round"; cx.lineWidth = 5; cx.strokeStyle = "#123"; cx.fillStyle = "#ffd84a";
   for (const p of ab.pops) { cx.globalAlpha = Math.min(1, p.t * 2); cx.strokeText(p.txt, p.x, p.y); cx.fillText(p.txt, p.x, p.y) } cx.globalAlpha = 1;

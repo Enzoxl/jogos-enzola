@@ -1075,7 +1075,9 @@ async function onSession(session, ev) {
   if (!user) { games = []; profile = null; settingsBase = null; loaded = false; if (typeof walletReset === "function") walletReset(); if (typeof lg !== "undefined") lg = null; socialReset(); route(); return }
   if (was === user.id) return;
   if (typeof cfgRecovery !== "undefined") cfgRecovery = null; if (typeof mp !== "undefined") { mp.last = null; mp.gl = {}; mp.n++ } if (typeof cvMenu === "function") cvMenu();
-  loaded = false; route(); await loadAll(); socialStart();
+  /* primeira entrada do dia: começa pelo feed (links diretos, como post, convite, grupo e campeonato, continuam valendo) */
+  try { const k = "dia-ini:" + user.id, d = new Date().toLocaleDateString("sv-SE"), h = location.hash.slice(1); if (localStorage.getItem(k) !== d) { localStorage.setItem(k, d); if (!h || h !== "salas" && h !== "pacote" && TABS.includes(h)) history.replaceState(history.state, "", "#inicio") } } catch (e) { }
+  loaded = false; route(); await loadAll(); if (typeof corSync === "function") corSync(); socialStart();
   if (typeof lbAdMaybe === "function") setTimeout(lbAdMaybe, 700);   // anúncio do LABUM Awards logo depois de entrar
   if (newSignup) { newSignup = false; setTimeout(() => offerRecoveryCode(true), 600) }
   else if (afterRecovery) { afterRecovery = false; setTimeout(() => offerRecoveryCode("troca"), 600) }   // o código usado não vale mais: já entrega outro

@@ -1,6 +1,6 @@
 /* ===== Tour de boas-vindas (5 telas com o hipopótamo) ===== */
 const TOUR = [
-  { e: "👋", t: "Bem-vindo ao Movimento Enzola!", d: "Aqui é a casa da turma: feed, stories, jogos, grupos e muito mais. Em 5 passos você já sabe se virar.", go: "inicio", c: "#7c3aed" },
+  { e: "👋", t: "Bem-vindo ao Movimento Enzola!", d: "Aqui é a casa da Labum: feed, stories, jogos, grupos e muito mais. Em 5 passos você já sabe se virar.", go: "inicio", c: "#7c3aed" },
   { e: "🎮", t: "Seu catálogo de jogos", d: "Guarde o que você zerou, dê nota, monte tier lists e acompanhe a lista de desejos com preços.", go: "catalogo", c: "#2563eb" },
   { e: "🕹️", t: "Minigames e moedas", d: "Mais de 30 jogos para jogar sozinho ou com amigos. Ganhe moedas, complete o álbum de figurinhas e desbloqueie skins do Enzola.", go: "idiomas", c: "#db2777" },
   { e: "💬", t: "Grupos e chamadas", d: "Converse, entre em call, ouça música junto e veja quem está online. Adicione amigos pelo @usuário.", go: "salas", c: "#059669" },

@@ -71,10 +71,10 @@
   /* ---------- arte ---------- */
   function sprite() {   // cabeça e pele saem da skin equipada
     const s = AK.skin("hipopotamo.webp"), im = s.img; if (!(im.complete && im.naturalWidth)) return pele && pele.id === s.id ? pele : null; if (pele && pele.id === s.id) return pele;
-    const w = im.naturalWidth, h = im.naturalHeight, k = w / 480, chapeu = Math.max(0, h - 562 * k), hh = chapeu + 280 * k, cw = 350 * k, t = document.createElement("canvas"); t.width = 350; t.height = Math.round(hh / k); const x = t.getContext("2d");
-    x.drawImage(im, 130 * k, 0, cw, hh, 0, 0, 350, t.height); x.globalCompositeOperation = "destination-in"; const g = x.createLinearGradient(0, 0, 110, 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.75, "#000"); x.fillStyle = g; x.fillRect(0, 0, 350, t.height);
+    const w = im.naturalWidth, h = im.naturalHeight, p = AK.POS[s.id], k = p ? w * p[2] / 480 : w / 480, ox = p ? p[0] * w : 0, chapeu = p ? Math.max(0, p[1] * w) : Math.max(0, h - 562 * k), hh = chapeu + 280 * k, cw = 350 * k, t = document.createElement("canvas"); t.width = 350; t.height = Math.round(hh / k); const x = t.getContext("2d");
+    x.drawImage(im, ox + 130 * k, 0, cw, hh, 0, 0, 350, t.height); x.globalCompositeOperation = "destination-in"; const g = x.createLinearGradient(0, 0, 110, 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.75, "#000"); x.fillStyle = g; x.fillRect(0, 0, 350, t.height);
     const g2 = x.createLinearGradient(0, t.height - 65, 0, t.height); g2.addColorStop(0, "#000"); g2.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g2; x.fillRect(0, 0, 350, t.height);
-    const pt = document.createElement("canvas"); pt.width = pt.height = 220; pt.getContext("2d").drawImage(im, 150 * k, chapeu + 300 * k, 170 * k, 170 * k, 0, 0, 220, 220); // cor do corpo: média da pele da foto, um pouco mais clara para aparecer no gramado
+    const pt = document.createElement("canvas"); pt.width = pt.height = 220; pt.getContext("2d").drawImage(im, ox + 150 * k, chapeu + 300 * k, 170 * k, 170 * k, 0, 0, 220, 220); // cor do corpo: média da pele da foto, um pouco mais clara para aparecer no gramado
     let cor = [140, 134, 130]; try { const m = document.createElement("canvas"); m.width = m.height = 1; const q = m.getContext("2d"); q.drawImage(pt, 0, 0, 1, 1); const d = q.getImageData(0, 0, 1, 1).data; const f = Math.max(1, 150 / Math.max(d[0], d[1], d[2], 1)); cor = [d[0], d[1], d[2]].map(v => Math.min(235, Math.round(v * f))) } catch (e) { }
     return pele = { id: s.id, cab: t, tex: pt, topo: chapeu / k, cor: `rgb(${cor.join(",")})`, esc: `rgb(${cor.map(v => Math.round(v * .42)).join(",")})` };
   }

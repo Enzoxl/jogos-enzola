@@ -25,7 +25,7 @@ const HUB = [
   { id: "treino", cat: "palavras", e: "♾️", name: "Termo Treino", d: "Partidas sem limite, fora da palavra do dia.", c1: "#14b8a6", c2: "#115e59", tag: "Novo", src: "termo-mais.js" },
   { id: "termo-en", cat: "palavras", e: "🇺🇸", name: "Termo em Inglês", d: "Palavras de 5 letras em inglês. Treine o vocabulário!", c1: "#3b82f6", c2: "#1e3a8a", tag: "Novo", src: "termo-mais.js" },
   { id: "termo-es", cat: "palavras", e: "🇪🇸", name: "Termo em Espanhol", d: "Palavras de 5 letras em espanhol.", c1: "#ef4444", c2: "#a16207", tag: "Novo", src: "termo-mais.js" },
-  { id: "termo-turma", cat: "palavras", e: "🦛", name: "Termo da Turma", d: "Palavras do universo do Enzola, hipopótamos e jogos.", c1: "#8b5cf6", c2: "#581c87", tag: "Novo", src: "termo-mais.js" },
+  { id: "termo-turma", cat: "palavras", e: "🦛", name: "Termo Labum", d: "Palavras do universo do Enzola, hipopótamos e jogos.", c1: "#8b5cf6", c2: "#581c87", tag: "Novo", src: "termo-mais.js" },
   { id: "termo-duelo", cat: "amigos", e: "⚔️", name: "Termo Duelo", d: "Você contra um amigo, mesma palavra, ao vivo.", c1: "#e11d48", c2: "#7f1d1d", tag: "Online", src: "termo-mais.js" },
   { id: "draw", cat: "amigos", e: "🎨", name: "Desenha & Adivinha", d: "Um desenha, os outros adivinham no chat.", c1: "#f43f5e", c2: "#9f1239", tag: "Online" , src: "desenho.js" },
   { id: "bingo", cat: "amigos", e: "🎱", name: "Bingo em Grupo", d: "Cada um com sua cartela; o primeiro a completar ganha.", c1: "#a855f7", c2: "#6b21a8", tag: "Online" , src: "bingo.js" },
@@ -35,8 +35,8 @@ const HUB = [
   { id: "chess", cat: "mesa", e: "♟️", name: "Xadrez dos Personagens", d: "Contra o computador, no mesmo aparelho ou online.", c1: "#475569", c2: "#0f172a", tag: "Online" , src: "xadrez.js" },
   { id: "damas", cat: "mesa", e: "⚪", name: "Damas do Enzola", d: "Regras brasileiras. CPU, 2 jogadores ou online.", c1: "#b45309", c2: "#451a03", tag: "Online", src: "damas.js" },
   { id: "cards", cat: "mesa", e: "🎴", name: "Duelo de Cartas", d: "55 cartas: escolha o atributo certo e vença.", c1: "#7c3aed", c2: "#312e81" },
-  { id: "lavajato", cat: "arcade", e: "💦", name: "Lava-Jato do Enzola", d: "Limpe os lugares da turma no jato d'água e ache objetos escondidos.", c1: "#38bdf8", c2: "#1e3a8a", tag: "Novo", rank: 1, src: "lavajato.js" },
-  { id: "casa", cat: "arcade", e: "🛋️", name: "Casa do Enzola", d: "Decore os quartos que a turma pede e monte a casa do hipopótamo.", c1: "#fbbf24", c2: "#7c3aed", tag: "Novo", rank: 1, src: "casa.js" },
+  { id: "lavajato", cat: "arcade", e: "💦", name: "Lava-Jato do Enzola", d: "Limpe os lugares do grupo no jato d'água e ache objetos escondidos.", c1: "#38bdf8", c2: "#1e3a8a", tag: "Novo", rank: 1, src: "lavajato.js" },
+  { id: "casa", cat: "arcade", e: "🛋️", name: "Casa do Enzola", d: "Decore os quartos que o grupo pede e monte a casa do hipopótamo.", c1: "#fbbf24", c2: "#7c3aed", tag: "Novo", rank: 1, src: "casa.js" },
   { id: "flappy", cat: "arcade", e: "🐤", name: "Flappy Enzola", d: "7 mundos, poderes e canos para raspar.", c1: "#38bdf8", c2: "#0369a1", rank: 1 , src: "flappy.js" },
   { id: "angry", cat: "arcade", e: "🎯", name: "Enzola Furioso", d: "Lance o Enzola e derrube as máscaras. 20 fases.", c1: "#fb923c", c2: "#9a3412", rank: 1 , src: "angry.js" },
   { id: "car", cat: "arcade", e: "🚗", name: "Enzola Car", d: "Suba ladeiras com o seu carro personalizado sem deixar o Enzola capotar.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "car.js" },
@@ -204,7 +204,7 @@ function hubRender(el) {
       return `<div class="hub-duo">${sec(dia)}${sec(apr)}</div>` + HUB_CATS.filter(c => c !== dia && c !== apr).map(sec).join("") })()
     : `<section class="hub-sec"><div class="hub-grid">${list.map(hubCard).join("") || `<div class="hub-none">Nenhum jogo encontrado para “${esc(hub.q)}”.</div>`}</div></section>`;
   el.innerHTML = `<div class="hub">
-    <div class="hub-head"><div><h2 class="h">Minigames</h2><p class="muted">${HUB.length} jogos para jogar sozinho ou com a turma.</p></div>
+    <div class="hub-head"><div><h2 class="h">Minigames</h2><p class="muted">${HUB.length} jogos para jogar sozinho ou com o grupo.</p></div>
       <button class="hub-coins" data-hub="shop" title="Suas Enzola Coins · abrir a loja"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${coins}</b><span>Enzola Coins</span></button></div>
     ${!q && hub.cat === "todos" ? `<div class="hub-hero">
       <article class="hub-feat" data-hub="${day.id}" style="--c1:${day.c1};--c2:${day.c2}" role="button" tabindex="0" aria-label="Destaque do dia: ${esc(day.name)}">
@@ -283,6 +283,15 @@ function mgHud(title, stats, extra) {
   return `<div class="ar-hud"><button class="btn ghost sm" data-ar="back" aria-label="Voltar aos minigames">← Minigames</button><b class="cg-ttl">${title}</b>${(stats || []).map(([k, id, v]) => `<div class="ar-sc"><span>${k}</span><b id="${id}">${v}</b></div>`).join("")}${extra || ""}</div>`;
 }
 /* laço de animação com passo fixo (fluido em 60 e 120 Hz) que para sozinho quando o canvas sai da tela */
+/* imagem já reduzida para o tamanho em que aparece: desenhar a foto inteira a cada quadro pesa no celular e serrilha a borda */
+const mgSprs = new WeakMap();
+function mgSprite(im, px) {
+  if (!(im && im.complete && im.naturalWidth && px > 0)) return im; const w = Math.ceil(px / 16) * 16; if (w * 1.15 >= im.naturalWidth) return im;
+  let m = mgSprs.get(im); if (!m) mgSprs.set(im, m = {}); if (m[w]) return m[w];
+  let c = im, cw = im.naturalWidth, ch = im.naturalHeight; const h = Math.round(ch * w / cw);
+  while (cw / 2 > w) { cw = Math.round(cw / 2); ch = Math.round(ch / 2); const t = document.createElement("canvas"); t.width = cw; t.height = ch; t.getContext("2d").drawImage(c, 0, 0, cw, ch); c = t }
+  const f = document.createElement("canvas"); f.width = w; f.height = h; const x = f.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, w, h); return m[w] = f;
+}
 function mgLoop(cv, step, draw, hz = 120) {
   let raf = 0, last = 0, acc = 0, alive = true; const dt = 1 / hz;
   const f = now => {

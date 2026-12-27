@@ -167,7 +167,7 @@
     if (G.ima > 0) { cx.strokeStyle = "rgba(248,113,113,.5)"; cx.lineWidth = 2; for (let i = 0; i < 2; i++) { cx.beginPath(); cx.arc(0, 0, 34 + ((G.t * 40 + i * 22) % 44), 0, 7); cx.stroke() } }
     cx.save(); cx.rotate(G.st === "ready" ? 0 : G.rot); const k = G.wing > 0 ? Math.sin(Math.min(1, G.wing / .18) * Math.PI) * .12 : 0; cx.scale(1 - k * .6, 1 + k);
     cx.fillStyle = "#fff"; cx.strokeStyle = "#2b2160"; cx.lineWidth = 1.5; for (const q of [-1, 1]) { cx.save(); cx.translate(q * (sw / 2 - 2), 2); cx.rotate(q * (G.wing > 0 ? -.95 : -.25)); cx.beginPath(); cx.ellipse(0, -6, 6.5, 13, 0, 0, 7); cx.fill(); cx.stroke(); cx.restore() }
-    if (ok) cx.drawImage(img, -sw / 2, pe - h, sw, h); else { cx.fillStyle = "#9aa7ff"; cx.beginPath(); cx.arc(0, 0, FL.r, 0, 7); cx.fill() } cx.restore();
+    if (ok) AK.por(cx, s, 0, pe, sw, cx.canvas.width / FL.W); else { cx.fillStyle = "#9aa7ff"; cx.beginPath(); cx.arc(0, 0, FL.r, 0, 7); cx.fill() } cx.restore();
     if (G.esc) { cx.fillStyle = "rgba(125,211,252,.2)"; cx.strokeStyle = "rgba(190,235,255,.95)"; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(0, 0, 38 + Math.sin(G.t * 6) * 1.5, 0, 7); cx.fill(); cx.stroke() }
     cx.restore(); cx.globalAlpha = 1;
   }

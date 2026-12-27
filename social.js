@@ -284,13 +284,14 @@ function updateBell() {
 }
 function renderNotifs() {
   const el = $("#npanel");
-  el.innerHTML = `<div class="np-h"><b>Notificações</b>${fr.notifs.some(n => !n.read_at) ? `<button class="link" data-nt="readall">Marcar todas como lidas</button>` : ""}</div>${pushPromo()}
-    <div class="np-list">${fr.notifs.length ? fr.notifs.map(n => `<div class="nt ${n.read_at ? "" : "new"}"><span class="av xs">${n.kind === "aviso" ? `<img src="${esc((n.payload && n.payload.img) || "hipopotamo.webp")}" alt="">` : avatar(pOf(n.actor).avatar)}</span><span class="nt-ic ${n.kind}">${ic(NICON[n.kind] || "bell")}</span>
+  el.innerHTML = `<div class="np-h"><b>Notificações</b></div>${pushPromo()}
+    <div class="np-list">${fr.notifs.length ? fr.notifs.map(n => `<div class="nt ${n.read_at && !(fr.fresh && fr.fresh.has(n.id)) ? "" : "new"}"><span class="av xs">${n.kind === "aviso" ? `<img src="${esc((n.payload && n.payload.img) || "hipopotamo.webp")}" alt="">` : avatar(pOf(n.actor).avatar)}</span><span class="nt-ic ${n.kind}">${ic(NICON[n.kind] || "bell")}</span>
       <div class="nt-b"><p>${(NTXT[n.kind] || (() => ""))(n)}</p>${n.kind === "suggest" && n.payload.cover_url ? `<span class="nt-cover"><img alt="" referrerpolicy="no-referrer" loading="lazy" src="${esc(n.payload.cover_url)}"></span>` : ""}<time>${rel(n.created_at)}</time><div class="nt-a">${nActions(n)}</div></div></div>`).join("")
       : `<div class="empty" style="padding:28px 16px"><b>Nada por aqui</b>Cutucadas, sugestões e mensagens dos amigos aparecem aqui.</div>`}</div>`;
 }
+/* abriu o sininho = leu. As novas continuam destacadas (fr.fresh) até o painel fechar */
 async function markAllRead() {
-  const ids = fr.notifs.filter(n => !n.read_at).map(n => n.id); if (!ids.length) return;
+  const ids = fr.notifs.filter(n => !n.read_at).map(n => n.id); if (!ids.length) return; fr.fresh = new Set([...(fr.fresh || []), ...ids]);
   const now = new Date().toISOString(); fr.notifs.forEach(n => { if (!n.read_at) n.read_at = now });
   updateBell();
   await sb.from("notifications").update({ read_at: now }).eq("user_id", user.id).is("read_at", null);
@@ -303,7 +304,7 @@ async function sysNotify(title, body) {
 async function onNotif(n) {
   if (fr.notifs.some(x => x.id === n.id)) return;
   await loadProfiles([n.actor]);
-  fr.notifs.unshift({ ...n, payload: n.payload || {} }); updateBell();
+  fr.notifs.unshift({ ...n, payload: n.payload || {} }); updateBell(); if (!$("#npanel").hidden && !document.hidden) markAllRead();
   const who = pName(pOf(n.actor));
   const txt = { poke: `${who} cutucou você! 👉`, suggest: `${who} sugeriu ${n.payload && n.payload.name || "um jogo"} para você`, message: `Nova mensagem de ${who}`, friend_request: `${who} quer ser seu amigo`, friend_accept: `${who} aceitou seu pedido de amizade`, tag: `${who} marcou você`, like: `${who} curtiu sua publicação`, transfer: n.payload && n.payload.ev === "accept" ? `${who} aceitou sua proposta 🎉` : n.payload && n.payload.ev === "decline" ? `${who} recusou sua proposta` : n.payload && n.payload.ev === "trade" ? `${who} propôs uma troca de fotos 🔁` : `${who} enviou um presente pra você 🎁`, duel: n.payload && n.payload.ev === "accept" ? `${who} aceitou seu duelo de cartas ⚔️` : n.payload && n.payload.ev === "decline" ? `${who} recusou o duelo` : `${who} desafiou você pro Duelo de Cartas ⚔️`, comment: `${who} comentou na sua publicação` }[n.kind];
   if (n.kind === "message" && chat && chat.uid === n.actor && $("#chat-list")) return;
@@ -524,7 +525,7 @@ function openGroup(gid, sec) {
 /* ---------- eventos ---------- */
 document.addEventListener("click", async e => {
   const c = s => e.target.closest(s);
-  if (c("#bell")) { const p = $("#npanel"); p.hidden = !p.hidden; $("#bell").setAttribute("aria-expanded", String(!p.hidden)); $("#menu").hidden = true; if (!p.hidden) { renderNotifs(); if (!fr.nLoaded) loadNotifs() } return }
+  if (c("#bell")) { const p = $("#npanel"); p.hidden = !p.hidden; $("#bell").setAttribute("aria-expanded", String(!p.hidden)); $("#menu").hidden = true; fr.fresh = null; if (!p.hidden) { renderNotifs(); (fr.nLoaded ? Promise.resolve() : loadNotifs()).then(() => { if (!p.hidden) markAllRead() }) } return }
   let b;
   if (b = c("[data-nt]")) {
     const a = b.dataset.nt;
