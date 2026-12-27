@@ -47,9 +47,9 @@ const HUB = [
   { id: "cidade", cat: "arcade", e: "🏙️", name: "Prefeito de Enzópolis", d: "A cidade está pronta: cuide dela por 1 ano sem falir e com o povo feliz.", c1: "#0ea5e9", c2: "#14532d", tag: "Novo", rank: 1, src: "cidade.js" },
   { id: "snake", cat: "arcade", e: "🍉", name: "Cobra do Hipopótamo", d: "3 modos, frutas especiais e muita melancia.", c1: "#4ade80", c2: "#166534", rank: 1, src: "cobra.js" },
   { id: "memory", cat: "arcade", e: "🧠", name: "Jogo da Memória", d: "3 modos, dois baralhos e pares especiais.", c1: "#c084fc", c2: "#6d28d9", rank: 1, src: "memoria.js" },
-  { id: "find", cat: "arcade", e: "🔎", name: "Cadê o Enzola?", d: "Ache o hipopótamo escondido antes do tempo acabar.", c1: "#facc15", c2: "#854d0e" },
-  { id: "puzzle", cat: "arcade", e: "🧩", name: "Quebra-cabeça", d: "Monte as fotos do álbum em 3 tamanhos.", c1: "#2dd4bf", c2: "#134e4a" },
-  { id: "race", cat: "arcade", e: "🏁", name: "Corrida de Hipopótamos", d: "Aposte no vencedor e dobre suas moedas.", c1: "#f87171", c2: "#7f1d1d" },
+  { id: "find", cat: "arcade", e: "🔎", name: "Cadê o Enzola?", d: "30 fases para achar quem se esconde na multidão.", rank: 1, c1: "#facc15", c2: "#854d0e" },
+  { id: "puzzle", cat: "arcade", e: "🧩", name: "Quebra-cabeça", d: "Encaixe, troque ou deslize: 30 fases e todas as fotos.", rank: 1, c1: "#2dd4bf", c2: "#134e4a" },
+  { id: "race", cat: "arcade", e: "🏁", name: "Corrida de Hipopótamos", d: "Pule, use o turbo e vença as 4 copas.", rank: 1, c1: "#f87171", c2: "#7f1d1d" },
 ];
 const HUB_ARCADE = new Set(["snake", "cards", "race", "find", "puzzle", "draw", "flappy", "angry", "memory", "chess", "bingo"]);
 const hubGame = id => HUB.find(g => g.id === id);
@@ -117,9 +117,6 @@ async function hubGo(id, fromRoute) {
   else {
     mgTab = "arcade"; arSel = id; hub.cur = AR_EXT[id] ? id : null;
     if (id === "cards" && typeof cg !== "undefined") cg.view = "menu";
-    if (id === "find" && typeof fh !== "undefined") fh.view = "menu";
-    if (id === "puzzle" && typeof pz !== "undefined") { pz.view = "menu"; pz.state = "idle" }
-    if (id === "race" && typeof rc !== "undefined") { rc.view = "bet"; rc.runners = null; rc.res = null }
     if (AR_EXT[id] && AR_EXT[id].mode) AR_EXT[id].mode(id);
   }
   if (fromRoute) return;
@@ -138,7 +135,7 @@ addEventListener("hashchange", () => { if (location.hash.replace("#", "").split(
 
 /* ---------- desenho da tela ---------- */
 /* destaque do dia: só entram jogos que dão moedas; a primeira vez do dia que você ganha moedas nele rende um bônus de ouro */
-const HUB_SRC = { snake: "snake", flappy: "flappy", cards: "cards", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", lavajato: "lavajato", casa: "casa", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
+const HUB_SRC = { snake: "snake", flappy: "flappy", cards: "cards", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
 const HUB_BONUS = 40;
 const hubBonusKey = () => "hub-bonus:" + (user ? user.id : "anon"), hubDay = () => typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10);
 const hubBonusGot = () => lsGet(hubBonusKey()) === hubDay();

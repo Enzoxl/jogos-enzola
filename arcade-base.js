@@ -48,6 +48,27 @@ const AK = (function () {
         ["m5", 2, "Termine o Médio", "fim_medio", 1], ["m6", 2, "Ache 4 pares seguidos", "seq", 4], ["m7", 2, "Ache 12 pares numa partida contra o relógio", "rel", 12], ["m8", 2, "Termine o Difícil sem espiar", "sempiar", 1],
         ["m9", 3, "Termine o Extremo", "fim_extremo", 1], ["m10", 3, "Ache 6 pares seguidos", "seq", 6], ["m11", 3, "Termine o Médio em até 20 jogadas", "medio20", 1], ["m12", 3, "Ache 30 pares numa partida contra o relógio", "rel", 30]]
     },
+    puzzle: {
+      name: "Quebra-cabeça", s: "Puzzle", un: "pontos", med: [400, 900, 1600, 2400, 3300], dia: 700, tit: "Montador de Elite", fx: "moldura dourada no tabuleiro",
+      mis: [
+        ["p1", 1, "Monte 2 fotos", "mont", 2, 1], ["p2", 1, "Encaixe 5 peças seguidas sem errar", "seq", 5], ["p3", 1, "Vença a fase 5", "fase", 5], ["p4", 1, "Monte uma foto no modo Trocar", "troca", 1],
+        ["p5", 2, "Monte um Médio sem usar dica", "semdica", 1], ["p6", 2, "Vença a fase 12", "fase", 12], ["p7", 2, "Encaixe 15 peças seguidas sem errar", "seq", 15], ["p8", 2, "Resolva 3 deslizantes", "des", 3, 1],
+        ["p9", 3, "Monte um Extremo", "extremo", 1], ["p10", 3, "Vença a fase 24", "fase", 24], ["p11", 3, "Monte um Difícil com peças giradas", "giro", 1], ["p12", 3, "Ganhe 3 estrelas em 15 fases", "tri", 15]]
+    },
+    find: {
+      name: "Cadê o Enzola?", s: "Cadê?", un: "pontos", med: [600, 1500, 2800, 4500, 7000], dia: 1000, tit: "Olho de Águia", fx: "lupa dourada na busca",
+      mis: [
+        ["q1", 1, "Ache 10 personagens", "ach", 10, 1], ["q2", 1, "Ache alguém em menos de 3 segundos", "rap", 1], ["q3", 1, "Vença a fase 5", "fase", 5], ["q4", 1, "Ache 3 seguidos sem errar", "seq", 3],
+        ["q5", 2, "Vença a fase 12", "fase", 12], ["q6", 2, "Ache 8 seguidos sem errar", "seq", 8], ["q7", 2, "Ache 10 procurados do cartaz", "proc", 10, 1], ["q8", 2, "Passe da rodada 8 no Sem fim", "rod", 8],
+        ["q9", 3, "Vença a fase 24", "fase", 24], ["q10", 3, "Passe da rodada 18 no Sem fim", "rod", 18], ["q11", 3, "Vença 3 fases no escuro sem errar", "escuro", 3, 1], ["q12", 3, "Ganhe 3 estrelas em 15 fases", "tri", 15]]
+    },
+    race: {
+      name: "Corrida de Hipopótamos", s: "Corrida", un: "pontos", med: [250, 700, 1300, 2200, 3500], dia: 400, tit: "Campeão da Savana", fx: "rastro dourado na pista",
+      mis: [
+        ["c1", 1, "Termine 3 corridas", "cor", 3, 1], ["c2", 1, "Pule 10 obstáculos", "pul", 10, 1], ["c3", 1, "Suba ao pódio na prova 3", "fase", 3], ["c4", 1, "Pegue 20 melancias", "mel", 20, 1],
+        ["c5", 2, "Complete a Copa Savana", "fase", 6], ["c6", 2, "Vença uma corrida sem bater em nada", "limpa", 1], ["c7", 2, "Faça 3 largadas perfeitas", "larg", 3, 1], ["c8", 2, "Vença 4 corridas na mesma Maratona", "vit", 4],
+        ["c9", 3, "Complete a Copa Vulcão", "fase", 18], ["c10", 3, "Vença 8 corridas na mesma Maratona", "vit", 8], ["c11", 3, "Vença com 2 segundos de folga", "folga", 1], ["c12", 3, "Ganhe ouro em 15 provas", "tri", 15]]
+    },
   };
   const e = s => typeof esc === "function" ? esc(s) : s, uid = () => user ? user.id : "x", K = () => "ark:" + uid();
   const hoje = () => typeof spDay === "function" ? spDay(0) : new Date().toLocaleDateString("sv-SE"), ymd = () => hoje().replace(/-/g, "").slice(2);
@@ -111,8 +132,24 @@ const AK = (function () {
   }
   const completo = id => G[id] && gs(id).d.length >= G[id].mis.length;
   let R = null;   // partida em andamento
-  const prog = (id, m) => { const run = R && R.id === id ? R.k[m[3]] || 0 : 0, base = gs(id).c[m[0]] || 0; return m[5] ? base + run : Math.max(run, 0) };
-  function start(id) { fim(true); R = { id, k: {}, at: ativas(id), feitas: [], dia: quer === id }; pinta(); return R }
+  const prog = (id, m) => { let run = R && R.id === id ? R.k[m[3]] || 0 : 0; const base = gs(id).c[m[0]] || 0; if (m[3] === "fase") run = Math.max(run, vencidas(id)); else if (m[3] === "tri") run = Math.max(run, tres(id)); return m[5] ? base + run : Math.max(run, 0) };
+  function start(id) { fim(true); R = { id, k: {}, at: ativas(id), feitas: [], dia: quer === id }; pinta(); const r = R; if (vencidas(id)) setTimeout(() => { if (R === r && !r.fim) { checa("fase"); checa("tri") } }, 900); return R }
+  /* ---------- fases com estrelas (Quebra-cabeça, Cadê o Enzola e Corrida) ----------
+     ficam nos contadores (c.j1, c.j2…), que já juntam pelo maior valor entre os aparelhos */
+  const estrela = (id, n) => gs(id).c["j" + n] || 0, vencidas = id => { let n = 0; while (estrela(id, n + 1)) n++; return n }, tres = id => Object.entries(gs(id).c).filter(([k, v]) => /^j\d+$/.test(k) && v >= 3).length;
+  function ganhou(id, n, e) { const a = estrela(id, n); if (e > a) gs(id).c["j" + n] = e; max("fase", vencidas(id)); max("tri", tres(id)); salva(); return Math.max(0, e - a) }
+  const estSvg = (n, s = 14) => `<span class="ak-es" role="img" aria-label="${n} de 3 estrelas">${[1, 2, 3].map(i => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" class="${i <= n ? "on" : ""}" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>`).join("")}</span>`;
+  const cadeado = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+  /* mapa de fases. mundos: [[nome, cor, quantas]]; at: atributo do botão; tag(n): o que a fase tem de especial */
+  function mapa(id, mundos, at, tag) {
+    let k = 0; const ate = vencidas(id) + 1, tot = mundos.reduce((a, m) => a + m[2], 0), so = Array.from({ length: tot }, (_, i) => estrela(id, i + 1)).reduce((a, b) => a + b, 0);
+    return `<div class="ak-map"><p class="ak-mtot">${estSvg(3, 16)} <b>${so}</b> de ${tot * 3} estrelas</p>${mundos.map(([n, cor, q]) => `<section style="--mc:${cor}"><h3>${e(n)}</h3><div>${Array.from({ length: q }, () => { k++; const t = tag ? tag(k) : "", ab = k <= ate; return `<button ${at}="fase:${k}" class="${k === ate ? "vez" : ab ? "" : "fe"}"${ab ? "" : " disabled"} aria-label="Fase ${k}${ab ? "" : ", bloqueada"}${t ? ": " + e(t) : ""}"><b>${ab ? k : cadeado}</b>${ab ? estSvg(estrela(id, k), 12) : ""}<small>${e(t)}</small></button>` }).join("")}</div></section>`).join("")}</div>`;
+  }
+  /* quadro do fim de uma fase */
+  function overFase(r, o) {
+    return `<div class="ak-over${o.e ? " festa" : ""}"><h3>${o.t}</h3>${o.e ? `<div class="ak-esg">${estSvg(o.e, 40)}</div>` : ""}<p class="ak-nx">${o.sub || ""}</p>${r.vals.length ? `<ul class="ak-l">${r.vals.map(linha).join("")}</ul>` : ""}<p class="ak-co" data-ak-coins>${moedas(r)}</p>
+      <div class="cg-menu-a">${o.prox ? `<button class="btn" ${o.prox}>Próxima</button>` : ""}<button class="btn${o.prox ? " ghost" : ""}" ${o.again}>${o.e ? "Repetir" : "Tentar de novo"}</button><button class="btn ghost" ${o.mapa}>Fases</button></div></div>`;
+  }
   function checa(k) {
     for (const m of R.at) if (m[3] === k && !R.feitas.includes(m) && prog(R.id, m) >= m[4]) {
       R.feitas.push(m); const g = gs(R.id); if (!g.d.includes(m[0])) { g.d.push(m[0]); S.pay.push([R.id, m[0], COINS[m[1]]]) }
@@ -263,5 +300,5 @@ const AK = (function () {
   });
   const sair = () => { fim(true); R = null; quer = null };
   const aberto = () => !!(R && document.querySelector(`[data-ak-box="${R.id}"]`));
-  return { G, MED, start, add, max, end, over, strip, pinta, sair, aberto, rnd, snd, vib, skin, por, POS, aviso, medSvg, completo, gs, st, carrega, paga, placar, hubBox, perfil, ativas, junta, diaria, get dia() { return !!(R && R.dia) || quer != null }, medalha };
+  return { G, MED, start, add, max, end, over, strip, pinta, sair, aberto, rnd, snd, vib, skin, por, POS, aviso, medSvg, completo, gs, st, carrega, paga, placar, hubBox, perfil, ativas, junta, diaria, estrela, vencidas, ganhou, estSvg, mapa, overFase, get dia() { return !!(R && R.dia) || quer != null }, medalha };
 })();
