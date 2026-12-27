@@ -27,6 +27,27 @@ const AK = (function () {
         ["s5", 2, "Chegue ao nível 4 sem usar gelo", "nvseco", 4], ["s6", 2, "Prove gelo, pimenta e estrela na mesma partida", "tipos", 3], ["s7", 2, "Coma 5 frutas ardendo de pimenta numa partida", "ardendo", 5], ["s8", 2, "Faça 15 pontos no Labirinto", "lab", 15],
         ["s9", 3, "Fique com o corpo de 30 partes", "corpo", 30], ["s10", 3, "Atravesse pedras ou o próprio corpo 5 vezes com a estrela", "atrav", 5, 1], ["s11", 3, "Chegue ao nível 6 (60 pontos)", "nv", 6], ["s12", 3, "Faça 35 pontos no Labirinto", "lab", 35]]
     },
+    torre: {
+      name: "Torre de Hipopótamos", s: "Torre", un: "andares", med: [10, 20, 32, 48, 70], dia: 12, tit: "Mestre de Obras", fx: "andares perfeitos com contorno dourado",
+      mis: [
+        ["t1", 1, "Chegue ao andar 8", "an", 8], ["t2", 1, "Acerte 5 blocos em cheio", "cheio", 5, 1], ["t3", 1, "Acerte 2 em cheio seguidos", "seq", 2], ["t4", 1, "Empilhe 40 andares", "tot", 40, 1],
+        ["t5", 2, "Chegue às Nuvens (15 andares)", "an", 15], ["t6", 2, "Acerte 4 em cheio seguidos", "seq", 4], ["t7", 2, "Encaixe 5 blocos de gelo", "gelo", 5, 1], ["t8", 2, "Acerte em cheio 3 blocos de ouro", "ouro", 3, 1],
+        ["t9", 3, "Chegue às Estrelas (45 andares)", "an", 45], ["t10", 3, "Acerte 8 em cheio seguidos", "seq", 8], ["t11", 3, "Suba 25 andares sem gastar a rede", "semrede", 25], ["t12", 3, "Empilhe 600 andares", "tot", 600, 1]]
+    },
+    g2048: {
+      name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
+      mis: [
+        ["g1", 1, "Chegue ao Caubói (64)", "pc", 64], ["g2", 1, "Faça 60 junções", "jun", 60, 1], ["g3", 1, "Junte 2 pares numa jogada só", "par", 2], ["g4", 1, "Faça 1.000 pontos numa partida", "pts", 1000],
+        ["g5", 2, "Chegue ao Mago (256)", "pc", 256], ["g6", 2, "Junte 3 pares numa jogada só", "par", 3], ["g7", 2, "Use 3 poderes", "pod", 3, 1], ["g8", 2, "Chegue ao Cavalheiro (128) sem desfazer", "semdes", 128],
+        ["g9", 3, "Chegue ao Enzola King (1024)", "pc", 1024], ["g10", 3, "Chegue ao Super-herói (512) sem desfazer nem usar poder", "puro", 512], ["g11", 3, "Faça 3.000 junções", "jun", 3000, 1], ["g12", 3, "Chegue ao Presidente (2048)", "pc", 2048]]
+    },
+    memory: {
+      name: "Jogo da Memória", s: "Memória", un: "pontos", med: [800, 1600, 2800, 4500, 6500], dia: 1200, tit: "Memória de Hipopótamo", fx: "verso dourado nas cartas",
+      mis: [
+        ["m1", 1, "Ache 20 pares", "par", 20, 1], ["m2", 1, "Ache 2 pares seguidos", "seq", 2], ["m3", 1, "Termine o Fácil em até 14 jogadas", "facil14", 1], ["m4", 1, "Ache 3 pares dourados", "ouro", 3, 1],
+        ["m5", 2, "Termine o Médio", "fim_medio", 1], ["m6", 2, "Ache 4 pares seguidos", "seq", 4], ["m7", 2, "Ache 12 pares numa partida contra o relógio", "rel", 12], ["m8", 2, "Termine o Difícil sem espiar", "sempiar", 1],
+        ["m9", 3, "Termine o Extremo", "fim_extremo", 1], ["m10", 3, "Ache 6 pares seguidos", "seq", 6], ["m11", 3, "Termine o Médio em até 20 jogadas", "medio20", 1], ["m12", 3, "Ache 30 pares numa partida contra o relógio", "rel", 30]]
+    },
   };
   const e = s => typeof esc === "function" ? esc(s) : s, uid = () => user ? user.id : "x", K = () => "ark:" + uid();
   const hoje = () => typeof spDay === "function" ? spDay(0) : new Date().toLocaleDateString("sv-SE"), ymd = () => hoje().replace(/-/g, "").slice(2);
@@ -145,8 +166,8 @@ const AK = (function () {
   function over(r, o = {}) {
     const g = G[r.id], pr = g.med[r.m], nx = pr ? `Faltaram ${num(pr - r.pts)} para a medalha de ${MED[r.m + 1]}` : "Você já tem todas as medalhas";
     const t = r.nova ? `Medalha de ${MED[r.m]}!` : r.rec ? "Novo recorde!" : o.t || "Fim de jogo";
-    return `<div class="ak-over${r.nova || r.rec ? " festa" : ""}"><div class="ak-top">${medSvg(r.nova ? r.m : r.mp, 46)}<div><h3>${t}</h3><p><b>${num(r.pts)}</b> ${g.un}${o.sub ? ` · ${o.sub}` : ""}</p></div></div>
-      <p class="ak-nx">${r.vale ? `${r.rec && r.old ? `Recorde anterior: ${num(r.old)}. ` : !r.rec ? `Recorde: ${num(r.best)}. ` : ""}${nx}.` : "Neste modo não vale recorde nem medalha."}${r.dia ? `<br><strong>Desafio do dia:</strong> seu melhor hoje é ${num(Math.max(r.dOld || 0, r.pts))}${r.dOk ? " · +15 moedas" : ""}` : ""}</p>
+    return `<div class="ak-over${r.nova || r.rec ? " festa" : ""}"><div class="ak-top">${medSvg(r.nova ? r.m : r.mp, 46)}<div><h3>${t}</h3><p><b>${num(r.pts)}</b> ${o.un || g.un}${o.sub ? ` · ${o.sub}` : ""}</p></div></div>
+      <p class="ak-nx">${r.vale ? `${r.rec && r.old ? `Recorde anterior: ${num(r.old)}. ` : !r.rec ? `Recorde: ${num(r.best)}. ` : ""}${nx}.${o.nx ? ` ${o.nx}.` : ""}` : o.nx ? o.nx + "." : "Neste modo não vale recorde nem medalha."}${r.dia ? `<br><strong>Desafio do dia:</strong> seu melhor hoje é ${num(Math.max(r.dOld || 0, r.pts))}${r.dOk ? " · +15 moedas" : ""}` : ""}</p>
       ${r.vals.length ? `<ul class="ak-l">${r.vals.map(linha).join("")}</ul>` : ""}
       <p class="ak-co" data-ak-coins>${moedas(r)}</p>
       <div class="cg-menu-a"><button class="btn" ${o.again || ""}>Jogar de novo</button><button class="btn ghost" ${r.dia ? `data-ak="rkdia"` : `data-hub-rk="${r.id}"`}>Ranking</button></div></div>`;
@@ -214,7 +235,7 @@ const AK = (function () {
     fruta: n => nota(523 * 2 ** (ESC[Math.min(10, n || 0)] / 12), 0, .12, .05), ouro: () => [0, 4, 7, 12].forEach((s, i) => nota(659 * 2 ** (s / 12), i * .05, .14, .05)),
     raspao: () => nota(1200, 0, .1, .03, "sawtooth", 1900), poder: () => [0, 5, 12].forEach((s, i) => nota(392 * 2 ** (s / 12), i * .07, .2, .05, "square")), bate: () => { nota(170, 0, .25, .12, "square", 50); nota(90, .02, .3, .1, "sawtooth", 40) },
     quebra: () => nota(240, 0, .1, .07, "square", 80), gelo: () => nota(1500, 0, .3, .04, "sine", 700), mundo: () => [0, 7, 12].forEach((s, i) => nota(440 * 2 ** (s / 12), i * .09, .22, .04)),
-    missao: () => [0, 4, 7, 12, 16].forEach((s, i) => nota(523 * 2 ** (s / 12), i * .07, .22, .05)), vitoria: () => [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => nota(392 * 2 ** (s / 12), i * .1, .28, .05)), torre: n => nota(262 * 2 ** (ESC[(n || 0) % 11] / 12), 0, .3, .07),
+    missao: () => [0, 4, 7, 12, 16].forEach((s, i) => nota(523 * 2 ** (s / 12), i * .07, .22, .05)), vitoria: () => [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => nota(392 * 2 ** (s / 12), i * .1, .28, .05)), vira: () => nota(520, 0, .05, .025, "triangle", 720), junta: n => nota(196 * 2 ** (ESC[Math.min(10, n || 0)] / 12), 0, .16, .06), torre: n => nota(262 * 2 ** (ESC[(n || 0) % 11] / 12), 0, .3, .07),
   };
   function snd(k, n) {
     if (!som() || !SONS[k] || document.hidden) return;
