@@ -83,6 +83,7 @@ No topo há o placar de abates (azul à esquerda, vermelho à direita) com VITÓ
 - "placar": título RANQUEADAS (ou outro modo), "Wild Rift" e a duração (ex.: 12:28). Cada linha tem nick, abates / mortes / assistências e o ouro colorido. 4 valores: abates, mortes, assistências, ouro. IGNORE a pontuação solta de 3 dígitos (às vezes embaixo de MVP, SVP ou A), os números pequenos em cima dos itens e selos como +4.
 - As outras têm o título ESTATÍSTICAS e, no canto superior direito, o nome da tela: "geral" (Geral, 5 colunas), "equipe" (Equipe, 5 colunas), "causado" (Dano causado, 5 colunas), "sofrido" (Dano sofrido, 5 colunas), "ouro" (Ouro, 5 colunas), "visao" (Visão, 3 colunas).
 - "outra": qualquer outra imagem; sem linhas.
+"titulo": nas telas de Estatísticas, copie o nome escrito no canto superior direito, exatamente como aparece; no placar, null. A tela Ouro também tem 5 colunas, mas não é a Geral: olhe o título.
 "bolinha": nas telas de Estatísticas, qual das 7 bolinhas embaixo está acesa (1 a 7, da esquerda para a direita); no placar, null.
 "linhas": as 5 do lado 0, de cima para baixo, e depois as 5 do lado 1. Em cada linha:
 - "pos": 0 a 4, de cima para baixo. "nick": como aparece; se estiver cortado com reticências, copie até onde dá.
@@ -91,7 +92,7 @@ No topo há o placar de abates (azul à esquerda, vermelho à direita) com VITÓ
 - "v": os valores das colunas, da esquerda para a direita, como TEXTO, exatamente como aparecem (ex.: "7.679", "0,8", "60%", "0"). Um texto por coluna, sempre na ordem e sem pular: coluna ilegível é null. A cor não importa.
 - "pc": a porcentagem pequena ao lado do número de cada coluna, sem o % (ex.: "13"), ou null se aquela coluna não tem. Mesmo tamanho de "v".
 Devolva JSON com uma entrada por imagem, na ordem em que foram enviadas:
-{"telas":[{"tela":"placar"|"geral"|"equipe"|"causado"|"sofrido"|"ouro"|"visao"|"outra","bolinha":number|null,"resultado":"vitoria"|"derrota"|null,"abates":[number,number]|null,"duracao":"mm:ss"|null,"linhas":[{"lado":0|1,"pos":0,"nick":string,"minha":boolean,"campeao":string|null,"v":[string|null],"pc":[string|null]}]}]}`;
+{"telas":[{"tela":"placar"|"geral"|"equipe"|"causado"|"sofrido"|"ouro"|"visao"|"outra","titulo":string|null,"bolinha":number|null,"resultado":"vitoria"|"derrota"|null,"abates":[number,number]|null,"duracao":"mm:ss"|null,"linhas":[{"lado":0|1,"pos":0,"nick":string,"minha":boolean,"campeao":string|null,"v":[string|null],"pc":[string|null]}]}]}`;
 const TELAS_WR = ["placar", "geral", "equipe", "causado", "sofrido", "ouro", "visao"], COLS_WR = [4, 5, 5, 5, 5, 5, 3];
 /* texto da tela -> número. "7.679" = 7679; "0,8" = 0,8 só nas duas colunas que têm vírgula */
 export function numWR(v: unknown, decimal: boolean) {
@@ -100,11 +101,24 @@ export function numWR(v: unknown, decimal: boolean) {
   if (typeof v === "number" && !Number.isInteger(v)) s = String(Math.round(v * 1000));   // 7.679 veio como número
   s = s.replace(/[.,](?=\d{3}(\D|$))/g, ""); return /^\d{1,7}$/.test(s) ? Number(s) : null;
 }
+/* que tela é, pelo formato das colunas. É a prova mais segura: a IA pode trocar o nome, mas não o que está escrito.
+   Geral: % na 4ª coluna. Equipe: % na 1ª. Dano causado: vírgula na 2ª. Dano sofrido: vírgula na 4ª. Ouro: só números cheios, com % ao lado apenas da 1ª. */
+export function formaWR(linhas: any[]) {
+  const L = (Array.isArray(linhas) ? linhas : []).filter((x) => Array.isArray(x?.v)); if (L.length < 5) return -1;
+  const ct: Record<number, number> = {}; L.forEach((x) => { ct[x.v.length] = (ct[x.v.length] || 0) + 1 }); const n = Number(Object.keys(ct).sort((a, b) => ct[Number(b)] - ct[Number(a)])[0]), M = L.filter((x) => x.v.length === n); if (M.length < 5) return -1;
+  if (n === 4) return 0; if (n === 3) return 6; if (n !== 5) return -1;
+  const quase = (f: (x: any) => boolean) => M.filter(f).length > M.length * .6, sim = (i: number) => quase((x) => /%/.test(String(x.v[i] ?? ""))), dec = (i: number) => quase((x) => /^\d{1,2}[.,]\d$/.test(String(x.v[i] ?? "").trim())), lado = (i: number) => quase((x) => x.pc?.[i] !== null && x.pc?.[i] !== undefined && x.pc[i] !== "");
+  if (dec(1)) return 3; if (dec(3)) return 4; if (sim(0)) return 2; if (sim(3)) return 1;
+  if (lado(0) && lado(4)) return 1; if (lado(0) && lado(1)) return 4; if (!lado(0) && lado(1)) return 2;
+  const mil = (i: number) => quase((x) => /^\d{1,3}[.,]\d{3}$|^\d{3,}$/.test(String(x.v[i] ?? "").trim())); return lado(0) && !lado(1) && !lado(2) && !lado(4) && mil(0) && mil(2) ? 5 : -1;
+}
+const NOMES_WR = [["geral"], ["equipe"], ["dano causado", "causado"], ["dano sofrido", "sofrido"], ["ouro"], ["visao"]];
 export function limparWR(j: any, n: number) {
   const T = Array.isArray(j?.telas) ? j.telas : null; if (!T || T.length !== n) throw new Error("ilegivel");
   return T.map((t: any) => {
-    /* a bolinha acesa confirma o nome: 1 Geral, 2 Equipe, 3 Dano causado, 4 Dano sofrido, 5 Ouro, 6 Visão */
-    let q = TELAS_WR.indexOf(t?.tela); const bo = inteiro(t?.bolinha, 7); if (q < 0 && bo && bo <= 6) q = bo; const col = COLS_WR[q] || 0;
+    /* vale o formato das colunas; sem ele, o que mais se repete entre nome, título e bolinha acesa: 1 Geral, 2 Equipe, 3 Dano causado, 4 Dano sofrido, 5 Ouro, 6 Visão */
+    const bo = inteiro(t?.bolinha, 7), ti = txt(t?.titulo, 30).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(), forma = t?.tela === "outra" && !ti ? -1 : formaWR(t?.linhas), VT = [TELAS_WR.indexOf(t?.tela), NOMES_WR.findIndex((L) => L.includes(ti)) + 1 || -1, bo && bo <= 6 ? bo : -1].filter((x) => x >= 0);
+    const q = forma >= 0 ? forma : VT.find((x, i) => VT.indexOf(x) !== i) ?? VT[0] ?? -1, col = COLS_WR[q] || 0;
     const ab = Array.isArray(t?.abates) ? [inteiro(t.abates[0], 200), inteiro(t.abates[1], 200)] : null, m = /^(\d{1,2}):(\d{2})$/.exec(txt(t?.duracao, 6)), cont = [0, 0];
     const l = (q < 0 ? [] : Array.isArray(t.linhas) ? t.linhas : []).slice(0, 10).map((x: any) => {
       const lado = Number(x?.lado) === 1 ? 1 : 0, ordem = cont[lado]++, V = Array.isArray(x?.v) ? x.v : [], P = Array.isArray(x?.pc) ? x.pc : [];
@@ -147,9 +161,10 @@ async function duasLeituras(b: any, key: string, log: string[]) {
   if (!ok.length) throw (a as PromiseRejectedResult).reason;
   return { telas: b.images.map((_: unknown, i: number) => ok.map((x) => x.telas[i])), modelos: ok.map((x) => x.model), log };
 }
-/* Wild Rift: uma leitura por imagem. O site confere, porque o mesmo número aparece em mais de uma tela */
+/* Wild Rift: o site pede cada print duas vezes e confere, porque o mesmo número também aparece em mais de uma tela */
 async function lerWR(b: any, key: string, log: string[]) {
-  const L = [...new Set([...lista(env("GEMINI_VISION_MODEL")), "gemini-flash-latest", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"])], x = await lerFF(b, key, L, Date.now() + PRAZO, log, PROMPT_WR, limparWR);
+  /* b.vez: 0 primeira leitura, 1 segunda, 2 desempate. Cada uma começa por outro modelo, para um não repetir o erro do outro */
+  const O = [["gemini-flash-latest", "gemini-3.6-flash", "gemini-3.5-flash"], ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-flash-latest"], ["gemini-3.6-flash", "gemini-flash-latest", "gemini-3.5-flash"]], z = b.vez === 1 || b.vez === 2 ? b.vez : 0, L = [...new Set([...(z === 1 ? lista(env("GEMINI_VISION_MODEL_2")) : z ? [] : lista(env("GEMINI_VISION_MODEL"))), ...O[z], "gemini-3.5-flash-lite"])], x = await lerFF(b, key, L, Date.now() + PRAZO, log, PROMPT_WR, limparWR);
   return { wr2: x.telas, modelo: x.model, log };
 }
 async function ler(b: any, key: string) {
@@ -180,11 +195,11 @@ async function ler(b: any, key: string) {
   if (!b.images.length) return json({ error: "sem_print" }, 400);
   if ((b.mode === "ff" || b.mode === "wr") && b.images.length !== pedidas) return json({ error: "grande" }, 413);   // nenhuma imagem pode sumir: a ordem importa
   const now = Date.now(), arr = (hits.get(uid) || []).filter((t) => now - t < 60000);
-  if (arr.length >= 12) return json({ error: "calma" }, 429);
+  const wr = b.mode === "wr"; if (arr.length >= (wr ? 30 : 12)) return json({ error: "calma" }, 429);
   arr.push(now); hits.set(uid, arr); if (hits.size > 2000) hits.clear();
   const dk = uid + ":" + diaBR(), used = daily.get(dk) || 0;
   if (used >= Number(env("PRINTS_LIMITE_DIA") || 60)) return json({ error: "limite_dia" }, 429);
-  daily.set(dk, used + 1); if (daily.size > 5000) daily.clear();
+  daily.set(dk, used + (wr ? .5 : 1)); if (daily.size > 5000) daily.clear();
   const log: string[] = [];
   try { return json(b.mode === "ff" ? await duasLeituras(b, key, log) : b.mode === "wr" ? await lerWR(b, key, log) : await ler(b, key)) } catch (e) { const m = String((e as Error).message); return json({ error: ["cota", "ilegivel", "lento"].includes(m) ? m : "falha", log }, 502) }
 });

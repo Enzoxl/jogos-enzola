@@ -1668,7 +1668,7 @@
   }
 
   function abas(c) {
-    if (isWR(c)) return [["equipe", "Equipe", "tabela"], ["partidas", "Partidas", "livro"], ...(S.ro ? [] : [["lancar", "Lançar", "lapis"], ["ajustes", "Ajustes", "ajustes"]])];
+    if (isWR(c)) return [["equipe", "Tabela", "tabela"], ["partidas", "Partidas", "livro"], ...(S.ro ? [] : [["lancar", "Lançar", "lapis"], ["ajustes", "Ajustes", "ajustes"]])];
     if (S.ro) return [["tabela", "Tabela", "tabela"], ...(c.fmt === "pontos" && c.teams.length > 1 ? [["times", "Sorteio", "sorteio"]] : []), ["avisos", "Comunicados", "megafone"]];
     const tabs = c.fmt === "pontos" ? [["tabela", "Tabela", "tabela"], ["lancar", "Lançar", "lapis"]] : c.fmt === "liga" ? [["tabela", "Tabela", "tabela"], ["jogos", "Jogos", "data"]] : c.fmt === "mata" ? [["chave", "Chaveamento", "chave"]] : [["grupos", "Grupos", "tabela"], ["jogos", "Jogos", "data"], ["chave", "Mata-mata", "chave"]]; if (c.fmt === "pontos" && c.teams.length > 1) tabs.push(["times", "Sorteio", "sorteio"]); tabs.push(["avisos", "Comunicados", "megafone"], ["ajustes", "Ajustes", "ajustes"]); return tabs;
   }
