@@ -91,7 +91,7 @@ async function walletCall(fn, args, opts = {}) {
   if (w) walletApply(w);
   return data;
 }
-const walletRefresh = () => { if (typeof tab !== "undefined" && tab === "idiomas" && !$("#lg-lesson") && !$("#alb-ovl") && !$("#sh-ovl") && typeof renderLingo === "function") renderLingo(); if ($("#lgs-ovl") && typeof lgShopRender === "function") lgShopRender() };
+const walletRefresh = () => { if (typeof AK !== "undefined" && AK.aberto()) return; if (typeof tab !== "undefined" && tab === "idiomas" && !$("#lg-lesson") && !$("#alb-ovl") && !$("#sh-ovl") && typeof renderLingo === "function") renderLingo(); if ($("#lgs-ovl") && typeof lgShopRender === "function") lgShopRender() };
 /* ganhar Enzola Coins jogando (o servidor confere o limite de cada jogo) */
 function grpLog(pts) { try { if (sb && user && pts > 0) sb.rpc("group_log", { p_points: Math.min(100, Math.round(pts)) }).then(() => { if (typeof fr !== "undefined" && fr) fr.gloaded = false }, () => {}) } catch (e) {} }
 function lgAward(n, source = "lingo", opts = {}) {

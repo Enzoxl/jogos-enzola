@@ -6,7 +6,7 @@
 const PK_TOOLS = [
   { id: "calc", e: "🧮", n: "Calculadora", d: "Contas, juros e conversões", k: "Normal, científica, financeira (juros, financiamento, parcelado), conversor e porcentagens." },
   { id: "conv", e: "📄", n: "Conversor de arquivos", d: "PDF, Word e imagens", k: "PDF, Word e imagens: juntar, dividir, girar, comprimir e converter." },
-  { id: "camp", e: "🏆", n: "Criador de Campeonato", d: "Tabela, partidas e prints", k: "De qualquer jogo: pontuação do seu jeito, mata-mata, grupos ou pontos corridos, com moderadores, leitura de prints e desempenho de cada jogador." },
+  { id: "camp", e: "🏆", n: "Criador de Campeonato", d: "Tabela, partidas e prints", k: "De qualquer jogo: pontuação do seu jeito, mata-mata, grupos ou pontos corridos, com moderadores, leitura de prints e desempenho de cada jogador. Tem também o acompanhamento da ranqueada de Wild Rift, com nota por função." },
   { id: "tierlist", e: "🥇", n: "Criador de Tier List", d: "Listas para postar", k: "Tier list de qualquer coisa, com modelos prontos, fotos, temas e imagem para postar." },
   { id: "bank", e: "🏦", n: "Enzola Bank", d: "Moedas, Pix e cartão", k: "Seu saldo, extrato, EnzolaCripto, Pix de moedas e o seu cartão." },
   { id: "docs", e: "📝", n: "Enzola Docs", d: "Textos e anotações", k: "Bloco de anotações com cara de Word: formatação, imagens, tabelas e exportar." },

@@ -37,15 +37,15 @@ const HUB = [
   { id: "cards", cat: "mesa", e: "🎴", name: "Duelo de Cartas", d: "55 cartas: escolha o atributo certo e vença.", c1: "#7c3aed", c2: "#312e81" },
   { id: "lavajato", cat: "arcade", e: "💦", name: "Lava-Jato do Enzola", d: "Limpe os lugares da turma no jato d'água e ache objetos escondidos.", c1: "#38bdf8", c2: "#1e3a8a", tag: "Novo", rank: 1, src: "lavajato.js" },
   { id: "casa", cat: "arcade", e: "🛋️", name: "Casa do Enzola", d: "Decore os quartos que a turma pede e monte a casa do hipopótamo.", c1: "#fbbf24", c2: "#7c3aed", tag: "Novo", rank: 1, src: "casa.js" },
-  { id: "flappy", cat: "arcade", e: "🐤", name: "Flappy Enzola", d: "Voe entre os canos e bata seu recorde.", c1: "#38bdf8", c2: "#0369a1", rank: 1 , src: "flappy.js" },
+  { id: "flappy", cat: "arcade", e: "🐤", name: "Flappy Enzola", d: "7 mundos, poderes e canos para raspar.", c1: "#38bdf8", c2: "#0369a1", rank: 1 , src: "flappy.js" },
   { id: "angry", cat: "arcade", e: "🎯", name: "Enzola Furioso", d: "Lance o Enzola e derrube as máscaras. 20 fases.", c1: "#fb923c", c2: "#9a3412", rank: 1 , src: "angry.js" },
   { id: "car", cat: "arcade", e: "🚗", name: "Enzola Car", d: "Suba ladeiras com o seu carro personalizado sem deixar o Enzola capotar.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "car.js" },
-  { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, pule e desvie. Até onde você chega?", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
+  { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, encha a Fúria e atropele tudo.", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
   { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
   { id: "torre", cat: "arcade", e: "🗼", name: "Torre de Hipopótamos", d: "Empilhe no tempo certo e suba até as nuvens.", c1: "#a3e635", c2: "#3f6212", tag: "Novo", rank: 1, src: "torre.js" },
   { id: "eleicao", cat: "arcade", e: "🗳️", name: "Enzola Presidente", d: "Modo rápido ou completo: campanha pelo Brasil, debate, 2º turno, Congresso, crises e reeleição.", c1: "#16a34a", c2: "#1e3a8a", tag: "Novo", rank: 1, src: "eleicao.js" },
   { id: "cidade", cat: "arcade", e: "🏙️", name: "Prefeito de Enzópolis", d: "A cidade está pronta: cuide dela por 1 ano sem falir e com o povo feliz.", c1: "#0ea5e9", c2: "#14532d", tag: "Novo", rank: 1, src: "cidade.js" },
-  { id: "snake", cat: "arcade", e: "🍉", name: "Cobra do Hipopótamo", d: "Coma melancias e cresça sem bater.", c1: "#4ade80", c2: "#166534", rank: 1 },
+  { id: "snake", cat: "arcade", e: "🍉", name: "Cobra do Hipopótamo", d: "3 modos, frutas especiais e muita melancia.", c1: "#4ade80", c2: "#166534", rank: 1, src: "cobra.js" },
   { id: "memory", cat: "arcade", e: "🧠", name: "Jogo da Memória", d: "Encontre os pares de fotos do álbum.", c1: "#c084fc", c2: "#6d28d9" , src: "memoria.js" },
   { id: "find", cat: "arcade", e: "🔎", name: "Cadê o Enzola?", d: "Ache o hipopótamo escondido antes do tempo acabar.", c1: "#facc15", c2: "#854d0e" },
   { id: "puzzle", cat: "arcade", e: "🧩", name: "Quebra-cabeça", d: "Monte as fotos do álbum em 3 tamanhos.", c1: "#2dd4bf", c2: "#134e4a" },
@@ -116,7 +116,6 @@ async function hubGo(id, fromRoute) {
   else if (id === "album") mgTab = "album";
   else {
     mgTab = "arcade"; arSel = id; hub.cur = AR_EXT[id] ? id : null;
-    if (id === "snake" && typeof snNew === "function") snNew();
     if (id === "cards" && typeof cg !== "undefined") cg.view = "menu";
     if (id === "find" && typeof fh !== "undefined") fh.view = "menu";
     if (id === "puzzle" && typeof pz !== "undefined") { pz.view = "menu"; pz.state = "idle" }
@@ -139,7 +138,7 @@ addEventListener("hashchange", () => { if (location.hash.replace("#", "").split(
 
 /* ---------- desenho da tela ---------- */
 /* destaque do dia: só entram jogos que dão moedas; a primeira vez do dia que você ganha moedas nele rende um bônus de ouro */
-const HUB_SRC = { snake: "snake", cards: "cards", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", lavajato: "lavajato", casa: "casa", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
+const HUB_SRC = { snake: "snake", flappy: "flappy", cards: "cards", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", lavajato: "lavajato", casa: "casa", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
 const HUB_BONUS = 40;
 const hubBonusKey = () => "hub-bonus:" + (user ? user.id : "anon"), hubDay = () => typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10);
 const hubBonusGot = () => lsGet(hubBonusKey()) === hubDay();
@@ -148,7 +147,7 @@ function hubBonus(source) {
   const d = hubDaily(); if (!d || HUB_SRC[d.id] !== source) return;
   lsSet(hubBonusKey(), hubDay()); lgAward(HUB_BONUS, "destaque", { group: false });
   toast(`⭐ Bônus do destaque do dia: +${HUB_BONUS} Enzola Coins 🪙`);
-  try { if (typeof renderLingo === "function" && tab === "idiomas" && !$("#lg-lesson")) renderLingo() } catch (e) { }
+  try { if (typeof renderLingo === "function" && tab === "idiomas" && !$("#lg-lesson") && !AK.aberto()) renderLingo() } catch (e) { }
 }
 const hubDaily = () => { const pool = HUB.filter(g => HUB_SRC[g.id]); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
 /* capas ilustradas (pasta capas/, uma por jogo). Se faltar a imagem, fica o emoji no gradiente. */
@@ -162,7 +161,7 @@ function hubCard(g) {
   return `<article class="hub-card" data-hub="${g.id}">
     ${hubCover(g)}<button type="button" class="hub-open" aria-label="Jogar ${esc(g.name)}"></button><button class="hub-fav${hubFavs().includes(g.id) ? " on" : ""}" data-hub-fav="${g.id}" aria-pressed="${hubFavs().includes(g.id)}" aria-label="${hubFavs().includes(g.id) ? "Tirar dos favoritos" : "Favoritar"} ${esc(g.name)}" title="Favoritar">${hubFavs().includes(g.id) ? "★" : "☆"}</button>${g.tag ? `<em class="hub-tag t-${g.tag === "Online" ? "on" : g.tag === "Diário" ? "dia" : "new"}">${g.tag}</em>` : ""}
     <div class="hub-ct"><b>${esc(g.name)}</b><small>${esc(g.d)}</small>
-      <div class="hub-meta">${best != null ? `<span class="hub-best">🏆 ${best}</span>` : ""}${g.rank ? `<button class="hub-mini" data-hub-rk="${g.id}" aria-label="Ranking de ${esc(g.name)}" title="Ranking entre amigos">Ranking</button>` : ""}${HUB_ARCADE.has(g.id) || AR_HELP_X(g.id) ? `<button class="hub-mini" data-hub-how="${g.id}" aria-label="Como jogar ${esc(g.name)}">Como jogar</button>` : ""}</div></div>
+      <div class="hub-meta">${best != null ? `<span class="hub-best">${AK.G[g.id] ? AK.medSvg(AK.gs(g.id).m || AK.medalha(g.id, best), 20) : "🏆"} ${best}</span>` : ""}${g.rank ? `<button class="hub-mini" data-hub-rk="${g.id}" aria-label="Ranking de ${esc(g.name)}" title="Ranking entre amigos">Ranking</button>` : ""}${HUB_ARCADE.has(g.id) || AR_HELP_X(g.id) ? `<button class="hub-mini" data-hub-how="${g.id}" aria-label="Como jogar ${esc(g.name)}">Como jogar</button>` : ""}</div></div>
   </article>`;
 }
 /* jogos favoritos: estrela em cada card, seção "Favoritos" no topo e filtro próprio. Ficam salvos na conta (e no aparelho). */
@@ -200,7 +199,7 @@ function hubRender(el) {
   const tmDone = tm && tm.m && tm.m.word.done && tm.m.game.done;
   let lgXp = 0; try { lg = lg || lgLoad(); lgXp = lg.dayXp || 0 } catch (e) { } const lgDone = lgXp >= (typeof LG_GOAL !== "undefined" ? LG_GOAL : 30);
   const sections = hub.cat === "todos" && !q
-    ? (() => { const sec = c => { const gs = list.filter(g => g.cat === c.id); return gs.length ? `<section class="hub-sec"><div class="hub-sh"><h3>${c.icon} ${c.name}</h3><small>${c.sub}</small></div><div class="hub-row">${gs.map(hubCard).join("")}</div></section>` : "" },
+    ? (() => { const sec = c => { const gs = list.filter(g => g.cat === c.id); return gs.length ? `<section class="hub-sec"><div class="hub-sh"><h3>${c.icon} ${c.name}</h3><small>${c.sub}</small></div>${c.id === "arcade" && user ? AK.hubBox() : ""}<div class="hub-row">${gs.map(hubCard).join("")}</div></section>` : "" },
         dia = HUB_CATS.find(c => c.id === "dia"), apr = HUB_CATS.find(c => c.id === "aprender");
       return `<div class="hub-duo">${sec(dia)}${sec(apr)}</div>` + HUB_CATS.filter(c => c !== dia && c !== apr).map(sec).join("") })()
     : `<section class="hub-sec"><div class="hub-grid">${list.map(hubCard).join("") || `<div class="hub-none">Nenhum jogo encontrado para “${esc(hub.q)}”.</div>`}</div></section>`;

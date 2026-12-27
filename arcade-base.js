@@ -1,0 +1,240 @@
+/* Jogos Enzola — base do Arcade: missões, medalhas, estante de troféus, desafio do dia, sons, pausa e skin nos jogos simples.
+   Cada jogo só avisa o que aconteceu na partida (AK.add / AK.max) e mostra o quadro do fim (AK.over).
+   Progresso: aparelho + conta (tabela game_saves, jogo "arcade"). Moedas das missões: função arcade_reward (arcade.sql).
+   Sem o arcade.sql nada quebra: a missão fica cumprida e as moedas esperam na fila (S.pay). */
+const AK = (function () {
+  const MED = ["", "Bronze", "Prata", "Ouro", "Platina", "Diamante"], COINS = [0, 5, 10, 20], NIV = ["", "Fácil", "Média", "Difícil"];
+  /* missão: [id, nível, texto, contador, meta, soma?]  soma = junta entre partidas; sem soma = precisa ser na mesma partida */
+  const G = {
+    flappy: {
+      name: "Flappy Enzola", s: "Flappy", un: "pontos", med: [10, 25, 40, 60, 100], dia: 10, tit: "Ás dos Céus", fx: "rastro de estrelas no voo",
+      mis: [
+        ["f1", 1, "Pegue 5 melancias", "mel", 5, 1], ["f2", 1, "Passe 10 canos numa partida", "canos", 10], ["f3", 1, "Dê 3 raspões", "rasp", 3, 1], ["f4", 1, "Passe 5 canos seguidos sem pegar melancia", "seco", 5],
+        ["f5", 2, "Chegue à Noite (20 canos)", "canos", 20], ["f6", 2, "Pegue 10 melancias numa partida", "mel", 10], ["f7", 2, "Use 5 poderes", "pod", 5, 1], ["f8", 2, "Dê 3 raspões seguidos", "raspseq", 3],
+        ["f9", 3, "Chegue ao Espaço (30 canos)", "canos", 30], ["f10", 3, "Passe 20 canos sem usar poder", "puro", 20], ["f11", 3, "Pegue 100 melancias", "mel", 100, 1], ["f12", 3, "Chegue ao Vulcão (50 canos)", "canos", 50]]
+    },
+    runner: {
+      name: "Enzola Runner", s: "Runner", un: "pontos", med: [1000, 2500, 5000, 9000, 15000], dia: 1000, tit: "Lenda da Savana", fx: "rastro dourado na corrida",
+      mis: [
+        ["r1", 1, "Corra 500 m numa partida", "m", 500], ["r2", 1, "Pegue 40 melancias", "mel", 40, 1], ["r3", 1, "Abaixe de 10 perigos", "abaixo", 10, 1], ["r4", 1, "Use a Fúria", "furia", 1],
+        ["r5", 2, "Corra 1.000 m numa partida", "m", 1000], ["r6", 2, "Use a Fúria 2 vezes numa partida", "furia", 2], ["r7", 2, "Atropele 15 obstáculos com a Fúria", "atrop", 15, 1], ["r8", 2, "Salte 10 buracos", "buraco", 10, 1],
+        ["r9", 3, "Chegue à neve (3.000 m)", "m", 3000], ["r10", 3, "Corra 600 m sem pegar melancia", "seco", 600], ["r11", 3, "Pegue 90 melancias numa partida", "mel", 90], ["r12", 3, "Corra 20.000 m no total", "m", 20000, 1]]
+    },
+    snake: {
+      name: "Cobra do Hipopótamo", s: "Cobra", un: "pontos", med: [10, 25, 45, 70, 110], dia: 10, tit: "Rei da Melancia", fx: "corpo com brilho dourado",
+      mis: [
+        ["s1", 1, "Coma 10 frutas numa partida", "fr", 10], ["s2", 1, "Coma 3 melancias douradas", "ouro", 3, 1], ["s3", 1, "Termine uma partida Sem paredes com 8 pontos", "livre", 8], ["s4", 1, "Coma 2 frutas de gelo", "gelo", 2, 1],
+        ["s5", 2, "Chegue ao nível 4 sem usar gelo", "nvseco", 4], ["s6", 2, "Prove gelo, pimenta e estrela na mesma partida", "tipos", 3], ["s7", 2, "Coma 5 frutas ardendo de pimenta numa partida", "ardendo", 5], ["s8", 2, "Faça 15 pontos no Labirinto", "lab", 15],
+        ["s9", 3, "Fique com o corpo de 30 partes", "corpo", 30], ["s10", 3, "Atravesse pedras ou o próprio corpo 5 vezes com a estrela", "atrav", 5, 1], ["s11", 3, "Chegue ao nível 6 (60 pontos)", "nv", 6], ["s12", 3, "Faça 35 pontos no Labirinto", "lab", 35]]
+    },
+  };
+  const e = s => typeof esc === "function" ? esc(s) : s, uid = () => user ? user.id : "x", K = () => "ark:" + uid();
+  const hoje = () => typeof spDay === "function" ? spDay(0) : new Date().toLocaleDateString("sv-SE"), ymd = () => hoje().replace(/-/g, "").slice(2);
+  const num = n => Number(n || 0).toLocaleString("pt-BR");
+
+  /* ---------- progresso ---------- */
+  let S = null, dono = "", sT = 0, lido = false, lendo = null;
+  const vazio = () => ({ v: 1, g: {}, pay: [], day: {} });
+  const val = x => x && typeof x === "object" && x.g ? { ...vazio(), ...x } : vazio();
+  function st() { if (!S || dono !== K()) { S = val(lsGet(K())); dono = K(); lido = false; lendo = null } return S }
+  const gs = id => { const s = st(); const g = s.g[id] = s.g[id] || {}; g.d = g.d || []; g.c = g.c || {}; return g };
+  function junta(a, b) {   // dois aparelhos: vale o melhor de cada um
+    a = val(a); b = val(b); const o = vazio();
+    for (const id of new Set([...Object.keys(a.g), ...Object.keys(b.g)])) {
+      const x = a.g[id] || {}, y = b.g[id] || {}, c = { ...(x.c || {}) }; for (const k in y.c || {}) c[k] = Math.max(c[k] || 0, y.c[k]);
+      o.g[id] = { d: [...new Set([...(x.d || []), ...(y.d || [])])], c, m: Math.max(x.m || 0, y.m || 0), n: Math.max(x.n || 0, y.n || 0), b: Math.max(x.b || 0, y.b || 0) };
+    }
+    const vis = new Set(); o.pay = [...a.pay, ...b.pay].filter(p => { const k = p.join(":"); return vis.has(k) ? false : vis.add(k) });
+    o.day = (a.day.d || "") === (b.day.d || "") ? { d: a.day.d, b: Math.max(a.day.b || 0, b.day.b || 0), ok: !!(a.day.ok || b.day.ok) } : (a.day.d || "") > (b.day.d || "") ? a.day : b.day;
+    return o;
+  }
+  function salva() {
+    lsSet(K(), st()); clearTimeout(sT); const k = K();
+    if (user && sb && lido) sT = setTimeout(() => { if (k === K()) sb.from("game_saves").upsert({ user_id: user.id, game: "arcade", data: S, updated_at: new Date().toISOString() }).then(() => { }, () => { }) }, 1200);
+  }
+  function carrega() {
+    st(); if (lido || lendo || !user || !sb) return lendo || Promise.resolve();
+    const k = K();
+    return lendo = (async () => {
+      try {
+        const [r, sc] = await Promise.all([sb.from("game_saves").select("data").eq("user_id", user.id).eq("game", "arcade").maybeSingle(), sb.from("game_scores").select("game,score").eq("user_id", user.id)]);
+        if (k !== K()) return;
+        // recordes feitos em outro aparelho
+        if (!sc.error) for (const x of sc.data || []) if (G[x.game]) { const b = hubBest(x.game); if (b == null || x.score > b) lsSet(hubBestKey(x.game), x.score); const g = gs(x.game); g.m = Math.max(g.m || 0, medalha(x.game, x.score)) }
+        if (!r.error) { S = junta(S, r.data && r.data.data); lido = true; salva(); paga(); pinta() }
+      } catch (er) { } finally { lendo = null }
+    })();
+  }
+  /* moedas das missões: uma vez por missão, com limite por dia no servidor; o que passar do limite entra no dia seguinte */
+  let pagando = false;
+  async function paga() {
+    if (pagando || !user || !sb || !st().pay.length) return 0; pagando = true; let got = 0; const k = K();
+    try {
+      for (const p of S.pay.slice()) {
+        if (k !== K()) break;
+        if (typeof W !== "undefined" && W.missing) { got += lgAward(p[2], "arcade", { group: false }); S.pay = S.pay.filter(x => x !== p); continue }
+        const r = await walletCall("arcade_reward", { p_game: p[0], p_id: p[1], p_coins: p[2] }, { quiet: true });
+        if (!r || r.state === "limite") break;
+        got += r.got || 0; S.pay = S.pay.filter(x => x[0] !== p[0] || x[1] !== p[1]);
+      }
+    } finally { pagando = false }
+    if (got) toast(`+${got} Enzola Coins das missões 🪙`); salva(); return got;
+  }
+
+  /* ---------- medalhas e missões ---------- */
+  const medalha = (id, v) => G[id] ? G[id].med.filter(x => (v || 0) >= x).length : 0;
+  const falta = id => G[id].mis.filter(m => !gs(id).d.includes(m[0]));
+  function ativas(id) {   // uma fácil, uma média e uma difícil; acabou um nível, entra a próxima da fila
+    const f = falta(id), o = []; for (const n of [1, 2, 3]) { const m = f.find(x => x[1] === n); if (m) o.push(m) }
+    for (const m of f) if (o.length < 3 && !o.includes(m)) o.push(m); return o.sort((a, b) => a[1] - b[1]);
+  }
+  const completo = id => G[id] && gs(id).d.length >= G[id].mis.length;
+  let R = null;   // partida em andamento
+  const prog = (id, m) => { const run = R && R.id === id ? R.k[m[3]] || 0 : 0, base = gs(id).c[m[0]] || 0; return m[5] ? base + run : Math.max(run, 0) };
+  function start(id) { fim(true); R = { id, k: {}, at: ativas(id), feitas: [], dia: quer === id }; pinta(); return R }
+  function checa(k) {
+    for (const m of R.at) if (m[3] === k && !R.feitas.includes(m) && prog(R.id, m) >= m[4]) {
+      R.feitas.push(m); const g = gs(R.id); if (!g.d.includes(m[0])) { g.d.push(m[0]); S.pay.push([R.id, m[0], COINS[m[1]]]) }
+      aviso(`<span>${svgAlvo}</span><div><small>Missão cumprida</small><b>${e(m[2])}</b></div>`); snd("missao"); pinta(); salva();
+    }
+  }
+  const add = (k, n = 1) => { if (!R || R.fim) return; R.k[k] = (R.k[k] || 0) + n; checa(k) };
+  const max = (k, v) => { if (!R || R.fim || v <= (R.k[k] || 0)) return; R.k[k] = v; checa(k) };
+  function fim(saiu) {   // guarda o que soma entre partidas (vale também quando a pessoa sai no meio)
+    if (!R || R.fim) return; R.fim = true; const g = gs(R.id);
+    for (const m of R.at) if (m[5] && !R.feitas.includes(m) && R.k[m[3]]) g.c[m[0]] = (g.c[m[0]] || 0) + R.k[m[3]];
+    if (!saiu) g.n = (g.n || 0) + 1; R.k = {}; salva();
+  }
+  /* fim da partida: recorde, medalha, desafio do dia e moedas. Devolve o que o quadro final mostra. */
+  function end(id, pts, o = {}) {
+    const at = R ? R.at : [], feitas = R ? R.feitas : [], dia = R && R.dia, vals = at.map(m => [m, Math.min(m[4], prog(id, m)), feitas.includes(m)]);
+    fim(); const g = gs(id), old = hubBest(id) || 0, vale = o.rank !== false; let rec = false;
+    if (vale) rec = hubScore(id, pts) && pts > 0; else if (window.sePlay) sePlay(id);
+    const m0 = g.m || 0, m1 = vale ? Math.max(m0, medalha(id, pts)) : m0; g.m = m1;
+    const r = { id, pts, rec, old, best: Math.max(old, vale ? pts : 0), vals, m: m1, nova: m1 > m0, dia, vale, mp: medalha(id, pts), coins: 0 };
+    if (o.x && o.x > (g.b || 0)) g.b = o.x;
+    if (dia) {
+      const s = st(), d = hoje(); if (s.day.d !== d) s.day = { d }; r.dOld = s.day.b || 0; s.day.b = Math.max(r.dOld, pts);
+      if (sb && user) sb.rpc("score_submit", { p_game: `d${ymd()}-${id}`, p_score: Math.round(pts), p_low: false }).then(() => { }, () => { });
+      if (!s.day.ok && pts >= G[id].dia) { s.day.ok = true; S.pay.push(["dia", ymd(), 15]); r.dOk = true }
+    }
+    publica(id); salva(); paga(); if (rec || r.nova) snd("vitoria");
+    if (o.coins && o.src) { r.coins = -1; mgEarn(o.src, o.coins, id[0] + Date.now()).then(n => { r.coins = n || 0; if (n && o.grupo && typeof grpLog === "function") grpLog(n); const b = document.querySelector("[data-ak-coins]"); if (b) b.innerHTML = moedas(r) }, () => { }) }
+    return r;
+  }
+  function publica(id) {   // quantas missões a pessoa já fez (aparece na estante do perfil para os amigos)
+    const n = gs(id).d.length; if (n && sb && user && gs(id).p !== n) { gs(id).p = n; sb.rpc("score_submit", { p_game: "mis-" + id, p_score: n, p_low: false }).then(() => { }, () => { }) }
+  }
+
+  /* ---------- desenho das peças ---------- */
+  const COR = [["#64748b", "#334155"], ["#e0a071", "#8a4b22"], ["#e8eef7", "#8494ab"], ["#ffe08a", "#c98a0c"], ["#b8fff0", "#1f9d8b"], ["#d7e3ff", "#5b7cfa"]];
+  const medSvg = (n, s = 34) => `<svg class="ak-med" width="${s}" height="${s}" viewBox="0 0 40 40" role="img" aria-label="${n ? "Medalha de " + MED[n] : "Sem medalha"}"><path d="M12 2h7l3 12-7 3zM28 2h-7l-3 12 7 3z" fill="${n ? COR[n][1] : "#475569"}" opacity=".85"/><circle cx="20" cy="25" r="12.5" fill="${COR[n][0]}" stroke="${COR[n][1]}" stroke-width="2.4"/>${n === 5 ? `<path d="M14 23l3-4h6l3 4-6 8z" fill="#fff" stroke="${COR[5][1]}" stroke-width="1.6" stroke-linejoin="round"/>` : n ? `<path d="M20 18.4l2 4.2 4.6.6-3.4 3.1.9 4.6-4.1-2.3-4.1 2.3.9-4.6-3.4-3.1 4.6-.6z" fill="${COR[n][1]}"/>` : `<path d="M16 25h8" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>`}</svg>`;
+  const svgAlvo = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>`;
+  const svgOk = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+  const linha = ([m, v, ok]) => `<li class="n${m[1]}${ok ? " ok" : ""}"><div><span>${e(m[2])}</span><em>${ok ? svgOk : `${num(v)}/${num(m[4])}`}</em></div><i><b style="transform:scaleX(${Math.min(1, v / m[4])})"></b></i></li>`;
+  /* faixa embaixo do jogo: as 3 missões do momento e os atalhos */
+  function strip(id, extra = "") {
+    const n = gs(id).d.length, D = diaria(), eh = D === id, on = R && R.id === id && R.dia;
+    return `<section class="ak" data-ak-box="${id}" aria-label="Missões"><header><b>Missões</b><button class="link" data-ak="mis:${id}">${n}/${G[id].mis.length} · ver todas</button></header>
+      ${completo(id) ? `<p class="ak-fim">Você fechou este jogo. Título <b>${e(G[id].tit)}</b> conquistado.</p>` : `<ul class="ak-l">${ativas(id).map(m => linha([m, Math.min(m[4], prog(id, m)), false])).join("")}</ul>`}
+      <div class="ak-b"><button class="btn ${on ? "" : "ghost "}sm" data-ak="dia">${on ? "No desafio do dia" : eh ? "Desafio de hoje" : "Desafio do dia"}</button><button class="btn ghost sm" data-ar-how="${id}">Como jogar</button><button class="btn ghost sm" data-ak="som" aria-pressed="${som()}">${som() ? "Som ligado" : "Som desligado"}</button>${extra}</div></section>`;
+  }
+  function pinta() { document.querySelectorAll("[data-ak-box]").forEach(b => { const id = b.dataset.akBox, x = b.querySelector(".ak-b [data-ak-x]"); const t = document.createElement("div"); t.innerHTML = strip(id, x ? x.outerHTML : ""); b.replaceWith(t.firstElementChild) }) }
+  const moedas = r => r.coins > 0 ? `+${r.coins} Enzola Coins` : r.coins < 0 ? "&nbsp;" : "";
+  /* quadro do fim, igual em todos os jogos */
+  function over(r, o = {}) {
+    const g = G[r.id], pr = g.med[r.m], nx = pr ? `Faltaram ${num(pr - r.pts)} para a medalha de ${MED[r.m + 1]}` : "Você já tem todas as medalhas";
+    const t = r.nova ? `Medalha de ${MED[r.m]}!` : r.rec ? "Novo recorde!" : o.t || "Fim de jogo";
+    return `<div class="ak-over${r.nova || r.rec ? " festa" : ""}"><div class="ak-top">${medSvg(r.nova ? r.m : r.mp, 46)}<div><h3>${t}</h3><p><b>${num(r.pts)}</b> ${g.un}${o.sub ? ` · ${o.sub}` : ""}</p></div></div>
+      <p class="ak-nx">${r.vale ? `${r.rec && r.old ? `Recorde anterior: ${num(r.old)}. ` : !r.rec ? `Recorde: ${num(r.best)}. ` : ""}${nx}.` : "Neste modo não vale recorde nem medalha."}${r.dia ? `<br><strong>Desafio do dia:</strong> seu melhor hoje é ${num(Math.max(r.dOld || 0, r.pts))}${r.dOk ? " · +15 moedas" : ""}` : ""}</p>
+      ${r.vals.length ? `<ul class="ak-l">${r.vals.map(linha).join("")}</ul>` : ""}
+      <p class="ak-co" data-ak-coins>${moedas(r)}</p>
+      <div class="cg-menu-a"><button class="btn" ${o.again || ""}>Jogar de novo</button><button class="btn ghost" ${r.dia ? `data-ak="rkdia"` : `data-hub-rk="${r.id}"`}>Ranking</button></div></div>`;
+  }
+  function aviso(h) {
+    const s = document.querySelector("body[data-ar-game] .ar-stage"); if (!s) return; let f = s.querySelector(".ak-av"); if (!f) { f = document.createElement("div"); f.className = "ak-av"; f.setAttribute("aria-live", "polite"); s.appendChild(f) }
+    const d = document.createElement("div"); d.className = "ak-chip"; d.innerHTML = h; f.appendChild(d); setTimeout(() => d.remove(), 2600);
+  }
+
+  /* ---------- telas: missões do jogo, estante e desafio do dia ---------- */
+  function telaMis(id) {
+    const g = G[id], s = gs(id), at = ativas(id), rec = hubBest(id) || 0;
+    modalShell(`<h2>${e(g.name)}</h2><p class="sub">${s.d.length} de ${g.mis.length} missões · recorde ${num(rec)}</p>
+      <div class="ak-meds">${g.med.map((v, i) => `<div class="${(s.m || 0) > i ? "on" : ""}">${medSvg((s.m || 0) > i ? i + 1 : 0, 38)}<b>${MED[i + 1]}</b><small>${num(v)}</small></div>`).join("")}</div>
+      ${[1, 2, 3].map(n => `<h3 class="ak-h">${NIV[n]} <small>${COINS[n]} moedas cada</small></h3><ul class="ak-l">${g.mis.filter(m => m[1] === n).map(m => { const ok = s.d.includes(m[0]); return linha([m, ok ? m[4] : Math.min(m[4], prog(id, m)), ok]).replace('<li class="', `<li class="${ok || at.includes(m) ? "" : "esp "}`) }).join("")}</ul>`).join("")}
+      <p class="ak-premio${completo(id) ? " on" : ""}"><b>Prêmio final:</b> título “${e(g.tit)}” no seu perfil e ${e(g.fx)}.</p>`, true);
+  }
+  const GAMES = () => Object.keys(G);
+  const cart = (id, b, m, n) => `<button class="ak-tr${n >= G[id].mis.length ? " full" : ""}" ${user && b !== undefined ? `data-ak="mis:${id}"` : ""}>${medSvg(m, 44)}<span><b>${e(G[id].name)}</b><small>${n}/${G[id].mis.length} missões${b ? ` · ${num(b)}` : ""}</small><i><u style="transform:scaleX(${n / G[id].mis.length})"></u></i>${n >= G[id].mis.length ? `<em>${e(G[id].tit)}</em>` : ""}</span></button>`;
+  const tot = () => GAMES().reduce((a, i) => a + gs(i).d.length, 0), totM = () => GAMES().reduce((a, i) => a + G[i].mis.length, 0);
+  function estante() { modalShell(`<h2>Estante de troféus</h2><p class="sub">${tot()} de ${totM()} missões do Arcade</p><div class="ak-est">${GAMES().map(id => cart(id, hubBest(id) || 0, gs(id).m || 0, gs(id).d.length)).join("")}</div>${st().pay.length ? `<p class="muted ak-pay">${st().pay.reduce((a, p) => a + p[2], 0)} moedas de missões esperando: há um limite por dia, e elas entram sozinhas.</p>` : ""}`, true) }
+  const diaria = () => { const L = GAMES(); let h = 7; for (const c of hoje()) h = (h * 33 + c.charCodeAt(0)) >>> 0; return L[h % L.length] };
+  let quer = null;
+  /* sorteio com semente: no desafio do dia, a partida é igual para todo mundo */
+  function rnd() { if (!(R && R.dia)) return Math.random; let a = 0; for (const c of hoje() + R.id) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+  async function telaDia() {
+    const id = diaria(), d = st().day.d === hoje() ? st().day : {}, on = R && R.dia;
+    modalShell(`<h2>Desafio do dia</h2><p class="sub">${e(G[id].name)} · a mesma partida para todo mundo, só hoje</p>
+      <div class="ak-dia"><img src="capas/${id}.webp" alt=""><div><p>Seu melhor hoje: <b>${num(d.b)}</b></p><p class="muted">${d.ok ? "Prêmio de hoje garantido. Suba no ranking!" : `Faça ${num(G[id].dia)} ${G[id].un} e ganhe 15 moedas.`}</p><button class="btn" data-ak="${on ? "sairdia" : "jogardia"}">${on ? "Voltar ao jogo normal" : "Jogar o desafio"}</button></div></div>
+      <h3 class="ak-h">Ranking de hoje</h3><div class="hub-rk" id="ak-rk"><div class="muted">Carregando…</div></div>`, false);
+    const L = await placar(`d${ymd()}-${id}`, d.b), box = $("#ak-rk"); if (!box) return;
+    box.innerHTML = L.length ? L.slice(0, 20).map((x, i) => `<div class="hub-rk-r${x.eu ? " me" : ""}"><b class="hub-rk-n">${i + 1}</b><span class="av xs">${avatar(x.a)}</span><span>${e(x.n)}${x.eu ? " (você)" : ""}</span><b>${num(x.score)}</b></div>`).join("") : `<div class="hub-rk-empty">Ninguém jogou hoje ainda. Seja o primeiro!</div>`;
+  }
+  async function placar(jogo, meu) {
+    if (!sb || !user) return []; const ids = [user.id, ...(typeof frAccepted === "function" ? frAccepted().map(other) : [])]; let L = [];
+    try { const r = await sb.from("game_scores").select("*").eq("game", jogo).in("user_id", ids); if (!r.error) L = r.data || [] } catch (er) { }
+    const m = L.find(x => x.user_id === user.id); if (m) m.score = Math.max(m.score, meu || 0); else if (meu) L.push({ user_id: user.id, score: meu });
+    return L.map(x => { const eu = x.user_id === user.id, p = eu ? { nickname: nick(), avatar: profile && profile.avatar } : pOf(x.user_id) || {}; return { eu, score: x.score, a: p.avatar, n: p.nickname || p.username || "amigo" } }).sort((a, b) => b.score - a.score);
+  }
+  /* cartões na seção Arcade da tela de minigames */
+  function hubBox() {
+    const id = diaria(), d = st().day.d === hoje() ? st().day : {}; setTimeout(carrega, 400);
+    return `<div class="ak-hub"><button data-ak="estante">${medSvg(Math.max(0, ...GAMES().map(i => gs(i).m || 0)), 40)}<span><b>Estante de troféus</b><small>${tot()} de ${totM()} missões</small></span></button><button data-ak="dia">${svgAlvo}<span><b>Desafio do dia</b><small>${e(G[id].name)}${d.b ? ` · seu melhor: ${num(d.b)}` : ""}</small></span></button></div>`;
+  }
+  /* estante no perfil (o seu e o dos amigos): lê o ranking, que amigos já podem ver */
+  function perfil(id) {
+    const eu = user && id === user.id; setTimeout(async () => {
+      if (!sb) return; let L = []; try { const r = await sb.from("game_scores").select("game,score").eq("user_id", id); if (!r.error) L = r.data || [] } catch (er) { }
+      const v = g => (L.find(x => x.game === g) || {}).score || 0;
+      const J = GAMES().map(g => { const b = Math.max(v(g), eu ? hubBest(g) || 0 : 0); return [g, b, medalha(g, b), Math.min(12, Math.max(v("mis-" + g), eu ? gs(g).d.length : 0))] }).filter(x => x[2] || x[3]);
+      const box = document.querySelector(`[data-ak-perfil="${id}"]`); if (!box || !J.length) return; const T = J.filter(x => x[3] >= G[x[0]].mis.length);
+      box.innerHTML = `<div class="ak-pf"><b>Arcade</b>${J.map(x => `<span title="${e(G[x[0]].name)}: ${x[2] ? MED[x[2]] : "sem medalha"}, ${x[3]}/12 missões">${medSvg(x[2], 30)}<small>${e(G[x[0]].s)}</small></span>`).join("")}${T.map(x => `<em class="ak-tit">${e(G[x[0]].tit)}</em>`).join("")}${eu ? `<button class="link" data-ak="estante">Ver estante</button>` : ""}</div>`;
+    }, 30);
+    return `<div data-ak-perfil="${id}"></div>`;
+  }
+
+  /* ---------- sons (feitos na hora, sem arquivos) e vibração ---------- */
+  let ac = null; const som = () => lsGet("ark-som") !== false;
+  function nota(f, t, d, v = .06, tipo = "triangle", f2) {
+    const o = ac.createOscillator(), g = ac.createGain(), a = ac.currentTime + t; o.type = tipo; o.frequency.setValueAtTime(f, a); if (f2) o.frequency.exponentialRampToValueAtTime(f2, a + d);
+    g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v, a + .008); g.gain.exponentialRampToValueAtTime(.0001, a + d); o.connect(g).connect(ac.destination); o.start(a); o.stop(a + d + .02);
+  }
+  const ESC = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], SONS = {
+    asa: () => nota(320, 0, .09, .035, "sine", 520), pulo: () => nota(260, 0, .14, .05, "sine", 520), pulo2: () => nota(420, 0, .14, .05, "sine", 760), ponto: () => nota(880, 0, .07, .03),
+    fruta: n => nota(523 * 2 ** (ESC[Math.min(10, n || 0)] / 12), 0, .12, .05), ouro: () => [0, 4, 7, 12].forEach((s, i) => nota(659 * 2 ** (s / 12), i * .05, .14, .05)),
+    raspao: () => nota(1200, 0, .1, .03, "sawtooth", 1900), poder: () => [0, 5, 12].forEach((s, i) => nota(392 * 2 ** (s / 12), i * .07, .2, .05, "square")), bate: () => { nota(170, 0, .25, .12, "square", 50); nota(90, .02, .3, .1, "sawtooth", 40) },
+    quebra: () => nota(240, 0, .1, .07, "square", 80), gelo: () => nota(1500, 0, .3, .04, "sine", 700), mundo: () => [0, 7, 12].forEach((s, i) => nota(440 * 2 ** (s / 12), i * .09, .22, .04)),
+    missao: () => [0, 4, 7, 12, 16].forEach((s, i) => nota(523 * 2 ** (s / 12), i * .07, .22, .05)), vitoria: () => [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => nota(392 * 2 ** (s / 12), i * .1, .28, .05)), torre: n => nota(262 * 2 ** (ESC[(n || 0) % 11] / 12), 0, .3, .07),
+  };
+  function snd(k, n) {
+    if (!som() || !SONS[k] || document.hidden) return;
+    try { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A() } if (ac.state === "suspended") ac.resume(); SONS[k](n) } catch (er) { }
+  }
+  const vib = p => { if (som() && navigator.vibrate) try { navigator.vibrate(p) } catch (er) { } };
+
+  /* ---------- skin equipada dentro do jogo ---------- */
+  function skin(base = "jogos/enzola.webp") { try { lg = lg || lgLoad(); const s = skinOf(lg.skin); if (s.kind === "hip" && s.id !== "classico" && skinHas(s.id)) return { id: s.id, img: mgImg(s.img) } } catch (er) { } return { id: "classico", img: mgImg(base) } }
+
+  /* ---------- cliques ---------- */
+  document.addEventListener("click", async ev => {
+    const b = ev.target.closest && ev.target.closest("[data-ak]"); if (!b) return; const [a, v] = b.dataset.ak.split(":");
+    if (a === "som") { lsSet("ark-som", !som()); pinta(); if (som()) snd("ouro"); return }
+    window.dispatchEvent(new Event("ak-pausa"));
+    if (a === "mis") telaMis(v); else if (a === "estante") estante(); else if (a === "dia" || a === "rkdia") telaDia();
+    else if (a === "jogardia") { const id = diaria(); closeModal(); await hubGo(id); quer = id; if (AR_EXT[id] && hub.cur === id && $("#x-root")) AR_EXT[id].mount($("#x-root")) }
+    else if (a === "sairdia") { closeModal(); const id = R && R.id; quer = null; fim(true); R = null; if (id && $("#x-root")) AR_EXT[id].mount($("#x-root")) }
+  });
+  const sair = () => { fim(true); R = null; quer = null };
+  const aberto = () => !!(R && document.querySelector(`[data-ak-box="${R.id}"]`));
+  return { G, MED, start, add, max, end, over, strip, pinta, sair, aberto, rnd, snd, vib, skin, aviso, medSvg, completo, gs, st, carrega, paga, placar, hubBox, perfil, ativas, junta, diaria, get dia() { return !!(R && R.dia) || quer != null }, medalha };
+})();

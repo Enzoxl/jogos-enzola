@@ -431,6 +431,7 @@ function renderFriendPage() {
     </div>
   </div>
   ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
+  ${typeof AK !== "undefined" ? AK.perfil(uid) : ""}
   <div class="fp-acts">
     ${v3 ? `<button class="btn" data-fr="chat" data-id="${uid}">${ic("message")}Mensagem${unread ? ` <span class="ubadge light">${unread}</span>` : ""}</button><button class="btn ghost" data-ligar="${uid}">${ic("phone")}Ligar</button>` : ""}
     <details class="fp-more"><summary class="btn ghost">⋯ Mais</summary><div class="fp-menu">

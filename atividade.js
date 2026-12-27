@@ -20,7 +20,7 @@
   async function busca(uid, own) {
     const [fi, sc, po, ac, ti, gm, bk] = await Promise.all([
       q(sb.from("filmes").select("title,kind,status,nota,created_at,updated_at,visto_em").eq("user_id", uid).order("updated_at", { ascending: false }).limit(60)),
-      q(sb.from("game_scores").select("game,score,updated_at").eq("user_id", uid).order("updated_at", { ascending: false }).limit(40)),
+      q(sb.from("game_scores").select("game,score,updated_at").eq("user_id", uid).order("updated_at", { ascending: false }).limit(90)),
       q(sb.from("posts").select("id,body,image,video,audio,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(40)),
       q(sb.from("acervo").select("kind,title,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(40)),
       own ? q(sb.from("custom_tiers").select("title,updated_at").eq("user_id", uid).order("updated_at", { ascending: false }).limit(20)) : [],
