@@ -635,6 +635,7 @@ textarea{width:100%;resize:vertical}
 .foot-credit{flex-basis:100%;margin:6px 0 0;font-size:12px;color:var(--muted)}
 .foot-credit a{color:var(--muted);text-decoration:underline;text-underline-offset:2px}
 .foot-credit a:hover{color:var(--fg)}
+.foot-credit b{color:var(--fg);font-size:13px}.foot-credit ul{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:6px 20px}.foot-credit li{line-height:1.6}.foot-credit p{margin:0}
 
 /* tier list: botão de imagem no topo */
 #tier .sec-head .btn{white-space:nowrap}
@@ -4840,6 +4841,41 @@ img.sp-f1l,img.sp-lg{background-color:transparent!important}
 .acv-medal.big{width:96px;height:96px;font-size:48px;margin:6px auto 4px}
 .acv-conq b{font:700 17px var(--f-head)}.acv-conq small{opacity:.75}
 .acv-date{font-size:11px;font-weight:700;color:var(--k-facc15)}
+/* compra = nota fiscal */
+.acv-cimg{display:block;position:relative;overflow:hidden;border-radius:4px}.acv-cimg.none{display:grid;place-items:center;font-size:44px;padding:14px}
+.acv-compra{background:#FFFEF8;color:#2A2A2A;padding:14px 14px 22px;font-family:ui-monospace,Menlo,Consolas,monospace;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),95% 100%,90% calc(100% - 8px),85% 100%,80% calc(100% - 8px),75% 100%,70% calc(100% - 8px),65% 100%,60% calc(100% - 8px),55% 100%,50% calc(100% - 8px),45% 100%,40% calc(100% - 8px),35% 100%,30% calc(100% - 8px),25% 100%,20% calc(100% - 8px),15% 100%,10% calc(100% - 8px),5% 100%,0 calc(100% - 8px))}
+.acv-compra .acv-pin{top:4px;right:4px}.acv-compra>b{display:block;margin-top:10px;font-size:16px;line-height:1.25;overflow-wrap:anywhere}.acv-compra>small{color:#5F5F5F}
+.acv-tot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;margin-top:10px;padding-top:8px;border-top:2px dashed #BBB;font-size:12px}.acv-tot b{font-size:14px}
+/* escolaridade = lousa */
+.acv-escola{display:flex;flex-direction:column;gap:4px;padding:18px 16px;background:#1F4A3A;color:#F2F7F0;border:7px solid #8A5A2B;border-radius:6px;box-shadow:0 12px 24px -12px var(--k-preto-60)}
+.acv-escola small{color:#F6DE8D;font-size:12px}.acv-escola b{font:600 25px/1.1 "Caveat",cursive;overflow-wrap:anywhere}.acv-escola i{font-style:normal;font-size:12px;opacity:.85;margin-top:4px}
+/* certificado = papel com borda e selo */
+.acv-cert{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:20px 16px 16px;background:#FBF6E6;color:#33291A;border:2px solid #B8954F;outline:1px solid #B8954F;outline-offset:-8px;border-radius:3px}
+.acv-cert small{font-size:12px;color:#7A5A1E}.acv-cert b{font:700 18px/1.25 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}.acv-cert i{font-size:12px}.acv-cert .acv-cimg{width:100%;margin-bottom:6px}
+.acv-selo{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;margin-top:6px;background:#A61E2D;color:#FFE9A8;box-shadow:0 0 0 3px #D14A58}
+/* emprego = crachá */
+.acv-emp{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:12px 14px 16px;border-radius:16px;background:linear-gradient(#2563EB 76px,var(--surface) 76px) border-box;border:1px solid var(--line)}
+.acv-fenda{width:44px;height:8px;border-radius:9px;background:var(--bg)}.acv-c .acv-elogo{width:72px;height:72px;margin:8px 0 4px;border-radius:14px;object-fit:cover;display:grid;place-items:center;font-size:34px;background:#fff;box-shadow:0 0 0 3px var(--surface)}
+.acv-emp b{font:700 17px var(--f-head);overflow-wrap:anywhere}.acv-emp small{color:var(--muted)}.acv-emp i{font-style:normal;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:#166534;color:#fff;margin-top:4px}
+/* evento = ingresso */
+.acv-evt{border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#7C2D92,#B4235A);color:#fff}.acv-evt .acv-pin{top:4px;right:4px}.acv-evt .acv-cimg{border-radius:0}
+.acv-eb{display:flex;flex-direction:column;gap:4px;padding:14px}.acv-eb b{font:700 18px/1.2 var(--f-head);overflow-wrap:anywhere}.acv-eb span{font-size:13px}
+.acv-canhoto{display:block;padding:10px 14px;border-top:2px dashed rgba(255,255,255,.55);font-weight:700;font-size:13px}
+/* momento */
+.acv-marco{display:flex;flex-direction:column;gap:5px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.acv-me{font-size:32px;line-height:1}.acv-marco b{font:700 18px/1.2 var(--f-head);overflow-wrap:anywhere}.acv-marco small,.acv-marco>span:not(.acv-me){color:var(--muted)}
+/* linha do tempo */
+.acv-lt-top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.acv-lt{position:relative;display:grid;gap:12px;max-width:720px}.acv-lt::before{content:"";position:absolute;left:21px;top:20px;bottom:20px;width:2px;background:var(--line)}
+.acv-lt-y{position:relative;margin:10px 0 0;padding:4px 14px;width:max-content;border-radius:99px;background:var(--fg);color:var(--bg);font:700 16px var(--f-head)}
+.acv-lt-i{position:relative;display:flex;gap:12px;align-items:center;width:100%;padding:0;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.acv-lt-e{flex:0 0 44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:21px;background:var(--surface);border:2px solid var(--line)}
+.acv-lt-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.acv-lt-i:hover .acv-lt-b{border-color:var(--accent)}.acv-lt-b small,.acv-lt-b span{color:var(--muted);font-size:13px}.acv-lt-b b{overflow-wrap:anywhere}
+.acv-lt-i>img{flex:0 0 64px;width:64px;height:64px;border-radius:12px;object-fit:cover}
+.acv-pt{margin:16px 0 8px;font:700 15px var(--f-head)}
+.acv-dt{display:flex;gap:8px;border:0;padding:0;margin:0;min-width:0}.acv-dt legend{font-weight:600;font-size:13px;padding:0;margin-bottom:4px}.acv-dt>*{flex:1;min-width:0}
+.acv-form .acv-chk{display:flex;align-items:center;gap:8px}.acv-form .acv-chk input{width:20px;height:20px}
 /* vazio / escolher tipo */
 .acv-hero{padding:22px;border-radius:20px;background:linear-gradient(135deg,rgba(108,147,255,0.12),rgba(168,85,247,0.1));border:1px dashed rgba(168,85,247,0.45);text-align:center}
 .acv-hero b{font:700 20px var(--f-head)}.acv-hero p{color:var(--muted);max-width:52ch;margin:6px auto 16px}
