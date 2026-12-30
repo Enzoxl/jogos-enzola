@@ -58,11 +58,13 @@ drop function if exists public.mov_membros(uuid[]);
 create function public.mov_membros(ids uuid[]) returns table (user_id uuid, n int, cargo text) language sql stable security definer set search_path = public as $$
   select distinct on (i.uid) i.uid, i.n, i.cargo from mov_inscricoes i where i.uid = any(ids[1:200]) and not i.oculta order by i.uid, i.n $$;
 
--- página do Movimento: quantos são, quem tem cargo (só contas ligadas, com o nome do site) e a situação de quem está olhando
+-- página do Movimento: quantos são, os membros (só contas ligadas, com o nome do site; primeiro quem tem cargo) e a situação de quem está olhando
 create or replace function public.mov_pagina() returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('total', (select count(*) from mov_inscricoes),
     'eu', (select jsonb_build_object('n', i.n, 'cargo', i.cargo) from mov_inscricoes i where i.uid = auth.uid() and not i.oculta order by i.n limit 1),
-    'cargos', case when auth.uid() is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('nome', coalesce(nullif(p.nickname, ''), p.username), 'user', p.username, 'avatar', p.avatar, 'cargo', i.cargo, 'n', i.n) order by i.n), '[]') from mov_inscricoes i join profiles p on p.user_id = i.uid where i.cargo is not null and not i.oculta) end) $$;
+    'cargos', case when auth.uid() is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('nome', coalesce(nullif(p.nickname, ''), p.username), 'user', p.username, 'avatar', p.avatar, 'cargo', i.cargo, 'n', i.n) order by i.n), '[]') from mov_inscricoes i join profiles p on p.user_id = i.uid where i.cargo is not null and not i.oculta) end,
+    'membros', case when auth.uid() is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('nome', coalesce(nullif(x.nickname, ''), x.username), 'user', x.username, 'avatar', x.avatar, 'cargo', x.cargo, 'n', x.n) order by x.cargo is null, x.n), '[]')
+      from (select p.nickname, p.username, p.avatar, i.cargo, i.n from mov_inscricoes i join profiles p on p.user_id = i.uid where not i.oculta order by i.cargo is null, i.n limit 500) x) end) $$;
 
 -- Moderação do Movimento: cargo ('' tira), etiqueta (liga e desliga) e conta do site (@usuario). O que vier nulo não muda
 create or replace function public.mov_muda(p_id uuid, p_cargo text default null, p_etq boolean default null, p_user text default null) returns void language plpgsql security definer set search_path = public as $$

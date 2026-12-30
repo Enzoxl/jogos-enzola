@@ -178,10 +178,11 @@ function hmIntro() { const age = user && user.created_at ? Date.now() - new Date
 function hmTrailer() {
   return `<button class="hm-trl" data-trailer><span class="hm-trl-th"><img src="videos/trailer.jpg?v=4" alt="" loading="lazy"><i>▶</i></span><span class="hm-trl-t"><b>🎬 Trailer do Jogos Enzola</b><small>Veja tudo o que dá para fazer no site em 48 segundos</small></span></button>`;
 }
-function trailerOpen() {
+function trailerOpen() { vidOpen("trailer", "?v=4", "Trailer do Jogos Enzola") }
+function vidOpen(nome, v_, rot, alto) {
   if ($("#trl-ov")) return;
-  const o = document.createElement("div"); o.id = "trl-ov"; o.className = "trl-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Trailer do Jogos Enzola");
-  o.innerHTML = `<div class="trl-box"><video src="${window.MEDIA_HOST || ""}videos/trailer.mp4?v=4" poster="videos/trailer.jpg?v=4" controls autoplay playsinline></video><button class="trl-x" data-trl-x aria-label="Fechar">✕</button></div>`;
+  const o = document.createElement("div"); o.id = "trl-ov"; o.className = "trl-ov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", rot);
+  o.innerHTML = `<div class="trl-box${alto ? " alto" : ""}"><video src="${window.MEDIA_HOST || ""}videos/${nome}.mp4${v_}" poster="videos/${nome}.jpg${v_}" controls autoplay playsinline></video><button class="trl-x" data-trl-x aria-label="Fechar">✕</button></div>`;
   document.body.appendChild(o);
   const v = o.querySelector("video"); v.play().catch(() => { });
   const close = () => { v.pause(); o.remove(); document.removeEventListener("keydown", esc_) };
@@ -190,6 +191,8 @@ function trailerOpen() {
   o.addEventListener("click", e => { if (e.target === o || e.target.closest("[data-trl-x]")) close() });
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-trailer]")) { e.preventDefault(); trailerOpen() } });
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-movtodos]")) { movTodos = !movTodos; movPinta(); const b = $("#mvp-c .mvp-mb"); if (b) { b.focus({ preventScroll: true }); if (!movTodos) $("#mvp-c").scrollIntoView({ block: "nearest" }) } } });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-movvid]"); if (b) vidOpen("hipo-" + b.dataset.movvid, "", "Vídeo dos hipopótamos", true) });
 /* faixa "Jogue agora" no Início: o destaque do dia, os últimos jogados e alguns novos, com as capas ilustradas */
 function hmPlay() {
   if (typeof HUB === "undefined" || typeof HUB_ART === "undefined") return "";
@@ -218,7 +221,9 @@ function hmCloseOvl() {
 
 /* ---------- página do Movimento Enzola ---------- */
 const MOV_CRIA = "2023-09-13", movN4 = n => "nº " + String(n).padStart(4, "0");
-let movP = null;
+let movP = null, movTodos = false;
+const MOV_HIST = [["13 de setembro de 2023", "Enzola cria o Movimento Enzola."], ["Outubro de 2023", "Enzola recruta os primeiros membros."], ["Novembro de 2023", "Enzola cria o Instagram, que se torna o maior projeto do Movimento."], ["Dezembro de 2023", "Enzola cria o Twitter/X e o TikTok do Movimento Enzola."], ["Março de 2024", "Enzola cria os Ministérios do Movimento Enzola."], ["Maio de 2024", "Enzola cria a Enzola Esports."], ["Junho de 2024", "O Movimento Enzola chega à marca de 500 filiados."], ["Setembro de 2024", "Primeiro aniversário do Movimento."], ["Setembro de 2025", "Dois anos de Movimento."], ["Setembro de 2026", "Três anos valorizando os hipopótamos."], ["Dezembro de 2026", "Enzola cria o Jogos Enzola e amplia seu legado."]];
+const MOV_MISSAO = [["Salvar os hipopótamos", "Defender a conservação da espécie, para que esses animais majestosos continuem cumprindo o papel deles na natureza."], ["Construir um império de hipopótamos", "Um lugar onde a convivência e o respeito pela natureza são a base de uma nova sociedade."], ["Unir natureza e sociedade", "Um futuro em que hipopótamos e humanos vivem em harmonia, e os dois lados ganham."]];
 function movRosa(cv) {   // a mesma rosácea do certificado
   const x = cv.getContext("2d"), f = (R, n, k, cor) => { x.strokeStyle = cor; x.lineWidth = 1.6; for (let j = 0; j < k; j++) { x.beginPath(); for (let a = 0; a <= 360; a++) { const t = a * Math.PI / 180, r = R * (.78 + .2 * Math.cos(n * t + j * Math.PI * 2 / k)); x[a ? "lineTo" : "moveTo"](340 + r * Math.cos(t), 340 + r * Math.sin(t)) } x.closePath(); x.stroke() } };
   f(338, 14, 9, "rgba(242,193,78,.42)"); f(222, 22, 7, "rgba(207,228,218,.3)");
@@ -229,7 +234,12 @@ function renderMovimento() {
     <div class="mvp-t"><h1>Movimento Enzola</h1><p>Valorizando os hipopótamos desde 13 de setembro de 2023.</p><div id="mvp-eu"></div><div class="mvp-b"><a class="mvp-bt" id="mvp-j" href="junte-se.html">Junte-se a nós</a><a class="mvp-bt l" href="${HM_LINKS}" target="_blank" rel="noopener">Nossas redes</a></div><div id="mov-adm"></div>
       <dl class="mvp-n"><div><dt>dias de Movimento</dt><dd>${dias.toLocaleString("pt-BR")}</dd></div><div id="mvp-q" hidden><dt></dt><dd></dd></div></dl></div>
     <section class="mvp-s" id="mvp-c" hidden></section>
-    <section class="mvp-s"><h2>Por que hipopótamos?</h2><ul class="mvp-f"><li><b>Não são porcos.</b> O parente vivo mais próximo do hipopótamo é a baleia.</li><li><b>Fazem o próprio protetor solar.</b> A pele solta um líquido avermelhado que protege do sol e de infecções.</li><li><b>Quase não nadam.</b> Eles andam e dão impulso no fundo da água.</li><li><b>Precisam de cuidado.</b> A espécie é considerada vulnerável à extinção.</li></ul></section></div>`;
+    <section class="mvp-s"><div class="mvp-l"><span><img src="logo.png" alt="Logo do Movimento Enzola" width="297" height="388"></span><h2>Sobre o Movimento Enzola</h2></div>
+      <div class="mvp-tx"><p>Criado por Enzola em setembro de 2023, o Movimento nasceu da adoração pelos hipopótamos e se tornou o maior movimento do universo.</p><p>De lá para cá, chegou a 500 filiados, criou os próprios Ministérios, fundou a Enzola Esports e ganhou um site inteiro, o Jogos Enzola.</p><p>O maior projeto do Movimento foi o Instagram, o <a href="https://www.instagram.com/movimento.enzola" target="_blank" rel="noopener">@movimento.enzola</a>. Ele também chegou ao Twitter/X e ao TikTok.</p><p class="mvp-ci">“This is Enzola, Gênio Contemporâneo”</p></div>
+      <h3>Nossa missão</h3><ul class="mvp-f">${MOV_MISSAO.map(([a, b]) => `<li><b>${a}.</b> ${b}</li>`).join("")}</ul>
+      <h3>Nossa história</h3><ol class="mvp-h2">${MOV_HIST.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join("")}</ol>
+      <div class="mvp-fc"><p>A jornada continua. <span style="white-space:nowrap">Junte-se</span> ao Movimento Enzola e vamos juntos mudar o mundo!</p><a class="mvp-bt" id="mvp-j2" href="junte-se.html">Junte-se a nós</a></div></section>
+    <section class="mvp-s"><h2>Por que hipopótamos?</h2><div class="mvp-vs">${[1, 2].map(n => `<button data-movvid="${n}" aria-label="Assistir ao vídeo ${n} dos hipopótamos"><img src="videos/hipo-${n}.jpg" alt="" width="480" height="640" loading="lazy"><i>${ic("play")}</i></button>`).join("")}</div><ul class="mvp-f"><li><b>Não são porcos.</b> O parente vivo mais próximo do hipopótamo é a baleia.</li><li><b>Fazem o próprio protetor solar.</b> A pele solta um líquido avermelhado que protege do sol e de infecções.</li><li><b>Quase não nadam.</b> Eles andam e dão impulso no fundo da água.</li><li><b>Precisam de cuidado.</b> A espécie é considerada vulnerável à extinção.</li></ul></section></div>`;
   movRosa(el.querySelector("canvas")); movPagina(); movAdm();
 }
 async function movPagina() {
@@ -237,10 +247,11 @@ async function movPagina() {
 }
 function movPinta() {
   const q = $("#mvp-q"), c = $("#mvp-c"), eu = $("#mvp-eu"), p = movP; if (!q) return;
-  q.hidden = !p.total; q.querySelector("dt").textContent = p.total === 1 ? "membro registrado" : "membros registrados"; q.querySelector("dd").textContent = p.total;
+  q.hidden = !p.total; q.querySelector("dt").textContent = p.total === 1 ? "registro no site" : "registros no site"; q.querySelector("dd").textContent = p.total;
   eu.innerHTML = p.eu ? `<p class="mvp-eu">Você é <b>${esc(p.eu.cargo || "Membro oficial")}</b>, <span>registro ${movN4(p.eu.n)}</span></p>` : "";
-  let ct = null; try { ct = localStorage.getItem("movimento-cert") } catch (e) { } const j = $("#mvp-j"); if (p.eu) { j.hidden = !ct; j.textContent = "Meu certificado"; j.href = "junte-se.html#certificado" }   // o certificado fica no aparelho em que foi feito
-  c.hidden = !p.cargos.length; c.innerHTML = `<h2>Quem tem cargo</h2><ul class="mvp-g">${p.cargos.map(x => `<li><span class="av">${avatar(x.avatar)}</span><span><b>${esc(x.nome)}</b><small>@${esc(x.user)}</small></span><em>${esc(x.cargo)}</em></li>`).join("")}</ul>`;
+  let ct = null; try { ct = localStorage.getItem("movimento-cert") } catch (e) { } const j = $("#mvp-j"); $("#mvp-j2").hidden = !!p.eu; if (p.eu) { j.hidden = !ct; j.textContent = "Meu certificado"; j.href = "junte-se.html#certificado" }   // o certificado fica no aparelho em que foi feito
+const M = p.membros || p.cargos, tudo = movTodos || M.length <= 5, L = tudo ? M : M.slice(0, 5), li = x => `<li><span class="av">${avatar(x.avatar)}</span><span><b>${esc(x.nome)}</b><small>@${esc(x.user)}</small></span><em class="${x.cargo ? "" : "m"}">${esc(x.cargo || "Membro")}</em></li>`;
+  c.hidden = !M.length; c.innerHTML = M.length <= 5 ? `<h2>Membros</h2><ul class="mvp-g">${L.map(li).join("")}</ul>` : `<button class="mvp-mb" data-movtodos aria-expanded="${tudo}"><h2>Membros</h2><span>${M.length}</span>${ic("chev")}</button><ul class="mvp-g">${L.map(li).join("")}</ul><button class="mvp-vt" data-movtodos>${tudo ? "Mostrar só os 5 primeiros" : `Ver a lista completa (${M.length})`}</button>`;
 }
 /* etiqueta do Movimento no perfil ("Membro oficial" ou o cargo): quem dá é o banco, para quem preencheu o formulário (a pessoa não edita) */
 const mvN = {}, movTagIn = x => `<img src="movimento/h1.webp" alt="" width="20" height="20">${esc(x && x.cargo || "Membro oficial")} <small>${movN4(x ? x.n : 0)}</small>`;
