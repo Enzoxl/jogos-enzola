@@ -1,6 +1,13 @@
 {
   "rewrites": [
-    { "source": "/c/:nome", "destination": "/campeonato.html" }
+    {
+      "source": "/c/:nome",
+      "destination": "/campeonato.html"
+    },
+    {
+      "source": "/junte-se",
+      "destination": "/junte-se.html"
+    }
   ],
   "headers": [
     {

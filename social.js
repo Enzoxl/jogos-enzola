@@ -260,6 +260,7 @@ function nActions(n) {
   if (n.kind === "call") return `<button class="btn ghost sm" data-go="salas">${ic("headset")}Ir para a call</button>`;
   if (n.kind === "aviso" && n.payload && /^#pacote\/camp\/[a-z0-9]{6,40}(\/avisos)?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir campeonato</a>`;
   if (n.kind === "aviso" && n.payload && /^#salas\/[0-9a-f-]{36}(\/[0-9a-f-]{36})?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir conversa</a>`;
+  if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento") return `<a class="btn ghost sm" href="#movimento">Ver inscrições</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#minigames/manager") return `<a class="btn ghost sm" href="#minigames/manager">Abrir o Enzola Manager</a>`;
   if (n.kind === "message") return `<button class="btn ghost sm" data-fr="chat" data-id="${a}">${ic("message")}Responder</button>`;
   if (n.kind === "suggest") return `${gameHref(n.payload) ? `<a class="btn ghost sm" href="#${gameHref(n.payload)}">Ver jogo</a>` : ""}<button class="btn ghost sm" data-nt="addwish" data-id="${n.id}">${ic("bookmark")}Quero</button>`;
@@ -381,7 +382,7 @@ function renderFriendPage() {
   if (!fpv || !fr.loaded || !fpv.games) { el.innerHTML = hippoLoad("Nadando até o perfil do seu amigo…", "big"); return }
   const uid = fpv.uid, p = pOf(uid), gs = fpv.games, friend = isFriend(uid), rel0 = frRel(uid);
   if (!friend) {
-    el.innerHTML = `<button class="btn ghost sm" data-go="amigos">${ic("back")}Amigos</button>${bannerHTML(p, null)}</div><div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}</div></div></div>
+    el.innerHTML = `<button class="btn ghost sm" data-go="amigos">${ic("back")}Amigos</button>${bannerHTML(p, null)}</div><div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}</div>${movTag(p.user_id)}</div></div>
     <div class="panel empty" style="margin-top:24px"><b>Vocês ainda não são amigos</b>${rel0 ? "O pedido de amizade está pendente." : "Envie um pedido para ver a biblioteca e conversar."}<br>${rel0 ? "" : `<button class="btn sm" data-fr="request" data-id="${uid}">${ic("userplus")}Enviar pedido</button>`}</div>`;
     return;
   }
@@ -425,7 +426,7 @@ function renderFriendPage() {
   ${bannerHTML(p, cur)}</div>
   <div class="phead">
     <div class="av lg">${avatar(p.avatar)}</div>
-    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${(labLoad([uid]), labHTML(uid))}${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}</div>
+    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${(labLoad([uid]), labHTML(uid))}${movTag(uid)}${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}</div>
     <div class="pstats">
       <div class="pstat"><b data-frn="${uid}">·</b><span>Amigos</span></div><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin}</b><span>Zerados</span></div>
       <div class="pstat"><b>${avg}</b><span>Nota média</span></div>${hrs ? `<div class="pstat"><b>${Math.round(hrs)}</b><span>Horas</span></div>` : ""}

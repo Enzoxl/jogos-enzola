@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Junte-se ao Movimento Enzola</title>
+<meta name="description" content="Responda algumas perguntas e receba o seu certificado oficial do Movimento Enzola.">
+<meta name="theme-color" content="#0A2A22">
+<meta property="og:title" content="Junte-se ao Movimento Enzola">
+<meta property="og:description" content="Responda algumas perguntas e receba o seu certificado oficial.">
+<meta property="og:image" content="https://jogos-enzola.vercel.app/movimento/convite.jpg">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="preload" href="fontes/newsreader-800.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Newsreader;font-weight:400;src:url(fontes/newsreader-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Newsreader;font-weight:800;src:url(fontes/newsreader-800.woff2) format("woff2");font-display:swap}
+:root{--agua:#0A2A22;--fundo:#0F3A2E;--linha:#2C6552;--espuma:#EAF4EE;--limo:#A9CDBD;--sol:#F2C14E;--tinta:#10231C;--erro:#FFC2B5;--titulo:Newsreader,Georgia,serif;--texto:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;min-height:100dvh;background:var(--agua);color:var(--espuma);font:400 17px/1.5 var(--texto);display:grid;grid-template-rows:auto 1fr;overflow-x:hidden}
+button,input,textarea{font:inherit;color:inherit}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--sol);outline-offset:3px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:720px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 18px 8px}.topo a{display:inline-flex;align-items:center;min-height:44px;color:var(--limo);font-size:15px}.topo img{height:54px;width:auto;display:block}
+main{width:100%;max-width:640px;margin:0 auto;padding:10px 18px max(36px,env(safe-area-inset-bottom));display:grid;align-content:start;grid-template-columns:minmax(0,1fr)}
+h1,h2{margin:0;font-family:var(--titulo);font-weight:800;line-height:1.08;text-wrap:balance}h1{font-size:clamp(38px,11vw,60px);letter-spacing:-.02em}h2{font-size:clamp(27px,7.4vw,38px);letter-spacing:-.01em}p{margin:0}.sub{color:var(--limo)}
+.abre{display:grid;gap:18px}.abre .hipo{justify-self:center;width:min(270px,64vw);height:auto;margin:4px 0 -34px;-webkit-mask-image:linear-gradient(#000 74%,transparent 97%);mask-image:linear-gradient(#000 74%,transparent 97%)}.abre .txt{position:relative;display:grid;gap:12px}
+.lados{display:grid;gap:12px;margin-top:4px}@media(min-width:560px){.lados{grid-template-columns:1fr 1fr}}
+.lado{display:grid;gap:4px;align-content:start;padding:18px;border:2px solid var(--linha);border-radius:18px;background:var(--fundo);text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}.lado:hover{border-color:var(--sol)}.lado:active{transform:scale(.985)}.lado b{font:800 25px/1.15 var(--titulo)}.lado span{color:var(--limo);font-size:15.5px;line-height:1.4}
+.passo{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}.regua{display:flex;align-items:center;gap:12px;margin-bottom:4px}.regua progress{flex:1;height:8px;appearance:none;border:0;border-radius:9px;overflow:hidden;background:var(--fundo)}.regua progress::-webkit-progress-bar{background:var(--fundo)}.regua progress::-webkit-progress-value{background:var(--sol);border-radius:9px;transition:width .3s}.regua progress::-moz-progress-bar{background:var(--sol)}.regua span{font-size:14px;color:var(--limo);font-variant-numeric:tabular-nums}
+.ops{display:grid;gap:10px}.op{display:flex;align-items:center;gap:12px;min-height:54px;padding:12px 16px;border:2px solid var(--linha);border-radius:14px;background:var(--fundo);text-align:left;cursor:pointer;line-height:1.35}.op:hover{border-color:var(--limo)}.op::before{content:"";flex:none;width:20px;height:20px;border:2px solid var(--limo);border-radius:50%}.multi .op::before{border-radius:6px}.op[aria-checked=true]{border-color:var(--sol);background:#1B4A35}.op[aria-checked=true]::before{border-color:var(--sol);background:radial-gradient(circle,var(--sol) 0 48%,transparent 54%)}.multi .op[aria-checked=true]::before{background:var(--sol)}
+.campo{display:grid;gap:6px}.campo label{font-weight:600}.campo small{color:var(--limo);font-size:14.5px}input[type=text],textarea{width:100%;padding:14px 16px;border:2px solid var(--linha);border-radius:14px;background:var(--fundo);font-size:17px}textarea{min-height:132px;resize:vertical;display:block}input:focus,textarea:focus{outline:0;border-color:var(--sol)}::placeholder{color:#86AE9D}
+.nota{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}@media(min-width:560px){.nota{grid-template-columns:repeat(11,1fr)}}.nota button{min-height:50px;border:2px solid var(--linha);border-radius:12px;background:var(--fundo);font-weight:700;cursor:pointer}.nota button[aria-checked=true]{background:var(--sol);border-color:var(--sol);color:var(--tinta)}.pontas{display:flex;justify-content:space-between;font-size:14px;color:var(--limo)}
+.jura{display:flex;gap:14px;padding:18px;border:2px solid var(--linha);border-radius:16px;background:var(--fundo);cursor:pointer;font:400 20px/1.45 var(--titulo)}.jura input{flex:none;width:26px;height:26px;margin:3px 0 0;accent-color:var(--sol)}
+.erro{color:var(--erro);font-weight:600}.erro:empty{display:none}.anda{display:flex;gap:10px;flex-wrap:wrap}.passo .anda{flex-wrap:nowrap}.passo .bt{padding-inline:18px}.bt{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 22px;border:2px solid var(--sol);border-radius:14px;background:var(--sol);color:var(--tinta);font-weight:700;text-decoration:none;cursor:pointer;flex:1 1 auto}.bt.leve{background:transparent;color:var(--espuma);border-color:var(--linha);flex:0 1 auto}.bt:disabled{opacity:.6;cursor:default}.bt:active{transform:translateY(1px)}
+.fim{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}.fim canvas{display:block;width:100%;height:auto;border-radius:8px;box-shadow:0 18px 40px rgba(0,0,0,.45)}.link{color:var(--sol);background:none;border:0;padding:8px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;justify-self:start}.priv{font-size:14.5px;color:var(--limo)}
+.entra{animation:entra .28s ease-out}@keyframes entra{from{opacity:0;transform:translateX(14px)}}@media(prefers-reduced-motion:reduce){.entra{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<!-- Recrutamento do Movimento Enzola. As respostas vão para mov_inscricoes (movimento.sql); só o administrador lê. Para mudar as perguntas, edite MEMBRO e NOVO. -->
+<header class="topo"><a href="./">Voltar ao site</a><img src="logo.png" alt="Movimento Enzola" width="41" height="54"></header>
+<main id="m"></main>
+<script src="config.js"></script>
+<script>
+(() => {
+  const $ = q => document.querySelector(q), m = $("#m"), esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])), C = window.APP_CONFIG || {};
+  /* t: nome | uma (escolhe uma) | varias | texto | nota (0 a 10) | jura. cert: a resposta aparece no certificado */
+  const NOME = { t: "nome", p: "Como você quer ser chamado na lagoa?" }, JURA = { t: "jura", p: "Falta só o juramento" };
+  const MEMBRO = [NOME,
+    { k: "tempo", t: "uma", p: "Há quanto tempo você faz parte do Movimento?", o: ["Desde o começo, em 2023", "Mais de um ano", "Alguns meses", "Acabei de chegar"] },
+    { t: "uma", p: "Como você veio parar aqui?", o: ["Um amigo me trouxe", "Pelo Instagram", "Pelo site Jogos Enzola", "Eu já estava aqui quando tudo começou", "Sinceramente, não lembro"] },
+    { t: "varias", p: "O que você costuma fazer pelo Movimento?", s: "Pode marcar mais de uma.", o: ["Trago gente nova", "Crio posts, vídeos ou artes", "Mando meme no grupo", "Jogo e testo o site", "Dou ideias", "Observo em silêncio, só com os olhos fora d'água"] },
+    { t: "texto", p: "Qual foi o melhor momento que você já viveu no Movimento?", h: "Uma história, uma risada, um campeonato…" },
+    { t: "texto", p: "O que está faltando para o Movimento ficar melhor?", h: "Pode ser sincero. É para isso que serve." },
+    { t: "nota", p: "De 0 a 10, quanto você indicaria o Movimento para um amigo?", a: "Nem pensar", b: "Já indiquei" },
+    { k: "frase", t: "texto", p: "Você manda no Movimento por um dia. Qual é o seu primeiro decreto?", s: "Se for curto, ele aparece no seu certificado.", h: "Fica decretado que…", max: 110 }, JURA];
+  const NOVO = [NOME,
+    { t: "uma", p: "Como você descobriu o Movimento Enzola?", o: ["Um amigo me contou", "Pelo Instagram", "Pelo site Jogos Enzola", "Vi alguém falando e fiquei curioso", "O hipopótamo me encontrou primeiro"] },
+    { t: "texto", p: "Por que você quer entrar?", h: "O que te chamou a atenção?" },
+    { t: "varias", p: "O que você traz na mochila?", s: "Pode marcar mais de uma.", o: ["Edição, desenho ou vídeo", "Memes de qualidade", "Vontade de jogar", "Organização", "Ideias diferentes", "Boa companhia"] },
+    { t: "uma", p: "Alguém diz que hipopótamo é só um porco grande. O que você faz?", o: ["Explico com calma e com dados", "Mostro a foto de um hipopótamo bebê e espero", "Respiro fundo e mudo de assunto", "Convido a pessoa para o Movimento"] },
+    { t: "uma", p: "Quanto você pretende participar?", o: ["Quase todo dia", "Mais nos fins de semana", "Quando der", "Vou aparecendo e a gente vê"] },
+    { t: "texto", p: "Conte uma coisa que você faz bem e quase ninguém sabe.", h: "Vale qualquer talento, até os inúteis." },
+    { k: "frase", t: "texto", p: "Complete: o mundo precisa valorizar os hipopótamos porque…", s: "Se for curto, aparece no seu certificado.", h: "…", max: 110 }, JURA];
+
+  const K = "movimento-form", K2 = "movimento-cert"; let S = { tipo: "", i: 0, nome: "", insta: "", r: {} }, cert = null, busy = false;
+  const le = k => { try { return JSON.parse(localStorage.getItem(k) || "null") } catch (e) { return null } }, grava = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } };
+  const lista = () => S.tipo === "membro" ? MEMBRO : NOVO;
+
+  function abre() {
+    const r = le(K), c = le(K2); S.tipo = "";
+    m.innerHTML = `<section class="abre entra"><img class="hipo" src="hipopotamo.webp" alt="Um hipopótamo filhote olhando para cima, bem confiante" width="480" height="562"><div class="txt"><h1>Junte-se a nós</h1><p class="sub">O Movimento Enzola valoriza os hipopótamos desde 13 de setembro de 2023. Responda algumas perguntas e saia daqui com o seu certificado oficial.</p></div>
+      <div class="lados"><button class="lado" data-tipo="membro"><b>Já faço parte</b><span>Quero registrar minha história e receber o certificado.</span></button><button class="lado" data-tipo="novo"><b>Quero entrar</b><span>Ainda não sou do Movimento, mas a água parece boa.</span></button></div>
+      ${r && r.tipo && r.i > 0 ? `<button class="link" data-a="continua">Continuar de onde parei</button>` : ""}${c ? `<button class="link" data-a="cert">Ver o certificado de ${esc(c.nome)}</button>` : ""}</section>`;
+  }
+  function passo(foco = true) {
+    const L = lista(), q = L[S.i], v = S.r[S.i], ult = S.i === L.length - 1; let c = "";
+    if (q.t === "nome") c = `<div class="campo"><label for="nome">Seu nome</label><input type="text" id="nome" maxlength="40" autocomplete="name" value="${esc(S.nome)}"><small>É assim que ele vai sair no certificado.</small></div><div class="campo"><label for="insta">Seu Instagram (opcional)</label><input type="text" id="insta" maxlength="31" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="@seu.perfil" value="${esc(S.insta)}"></div>`;
+    else if (q.t === "uma" || q.t === "varias") c = `<div class="ops ${q.t === "varias" ? "multi" : ""}" role="${q.t === "varias" ? "group" : "radiogroup"}" aria-labelledby="q">${q.o.map((o, i) => `<button type="button" class="op" role="${q.t === "varias" ? "checkbox" : "radio"}" aria-checked="${q.t === "varias" ? (v || []).includes(o) : v === o}" data-op="${i}">${esc(o)}</button>`).join("")}</div>`;
+    else if (q.t === "texto") c = `<div class="campo"><textarea id="tx" maxlength="${q.max || 400}" aria-labelledby="q" placeholder="${esc(q.h || "")}">${esc(v || "")}</textarea></div>`;
+    else if (q.t === "nota") c = `<div class="nota" role="radiogroup" aria-labelledby="q">${[...Array(11).keys()].map(i => `<button type="button" role="radio" aria-checked="${v === i}" data-nota="${i}">${i}</button>`).join("")}</div><div class="pontas"><span>${q.a}</span><span>${q.b}</span></div>`;
+    else c = `<label class="jura"><input type="checkbox" id="jura" ${v ? "checked" : ""}><span>Prometo valorizar os hipopótamos, respeitar todo mundo do Movimento e nunca, em hipótese alguma, chamar hipopótamo de porco.</span></label><p class="priv">Suas respostas ficam guardadas e só quem administra o Movimento pode ler.</p>`;
+    m.innerHTML = `<form class="passo entra" novalidate><div class="regua"><progress max="${L.length}" value="${S.i + 1}" aria-label="Progresso"></progress><span>${S.i + 1} de ${L.length}</span></div><h2 id="q" tabindex="-1">${esc(q.p)}</h2>${q.s ? `<p class="sub">${esc(q.s)}</p>` : ""}${c}<p class="erro" role="alert"></p><div class="anda"><button type="button" class="bt leve" data-a="volta">Voltar</button><button class="bt">${ult ? "Receber certificado" : "Continuar"}</button></div></form>`;
+    scrollTo(0, 0); if (foco) $("#q").focus({ preventScroll: true });
+  }
+  function colhe() { const q = lista()[S.i]; if (q.t === "nome") { S.nome = $("#nome").value.replace(/\s+/g, " ").trim(); S.insta = $("#insta").value.trim().replace(/^@/, "") } else if (q.t === "texto") S.r[S.i] = $("#tx").value.replace(/\s+/g, " ").trim(); else if (q.t === "jura") S.r[S.i] = $("#jura").checked; grava(K, S) }
+  function falta() { const q = lista()[S.i], v = S.r[S.i]; return q.t === "nome" ? S.nome.length < 2 ? "Escreva o seu nome para continuar." : "" : q.t === "uma" ? v ? "" : "Escolha uma das opções." : q.t === "varias" ? (v || []).length ? "" : "Marque pelo menos uma." : q.t === "texto" ? (v || "").length < 3 ? "Escreva pelo menos algumas palavras." : "" : q.t === "nota" ? v == null ? "Escolha uma nota." : "" : v ? "" : "Sem juramento não tem certificado." }
+  async function envia() {
+    if (busy) return; busy = true; const b = $("form .bt:not(.leve)"), er = $(".erro"); b.disabled = true; b.textContent = "Preparando…"; er.textContent = "";
+    const L = lista(), resp = L.map((q, i) => ({ p: q.p, r: q.t === "nome" || q.t === "jura" ? "" : Array.isArray(S.r[i]) ? S.r[i].join("; ") : String(S.r[i] ?? "") })).filter(x => x.r);
+    try {
+      const r = await fetch(`${C.SUPABASE_URL}/rest/v1/rpc/mov_inscreve`, { method: "POST", headers: { apikey: C.SUPABASE_ANON_KEY, Authorization: `Bearer ${C.SUPABASE_ANON_KEY}`, "content-type": "application/json" }, body: JSON.stringify({ p_tipo: S.tipo, p_nome: S.nome, p_insta: S.insta, p_resp: resp }) }), j = await r.json().catch(() => null);
+      if (!r.ok) throw Object.assign(new Error(j && j.code === "P0001" ? j.message : ""), { srv: 1 });
+      const val = k => S.r[L.findIndex(q => q.k === k)]; cert = { id: j.id, tipo: S.tipo, n: j.n, nome: j.nome, em: j.em, tempo: val("tempo") || "", frase: val("frase") || "" }; grava(K2, cert); grava(K, null); busy = false; await fim(true);
+    } catch (e) { busy = false; if (!b.isConnected) return; b.disabled = false; b.textContent = "Tentar de novo"; er.textContent = (e.srv && e.message) || "Não consegui enviar agora. Confira a internet e tente de novo. Suas respostas estão salvas." }
+  }
+
+  /* ---------- certificado ---------- */
+  const TIT = c => c.tipo === "novo" ? "Filhote da Lagoa" : ({ "Desde o começo, em 2023": "Veterano da Lagoa", "Mais de um ano": "Guardião da Lagoa", "Alguns meses": "Hipopótamo de Respeito" }[c.tempo] || "Morador da Lagoa");
+  const TXT = (c, d) => c.tipo === "novo" ? `Em ${d}, a lagoa ficou mais cheia. A partir desta data, você faz parte oficialmente do Movimento Enzola e da missão de valorizar os hipopótamos. Que nunca faltem água fresca, boa companhia e um bom motivo para abrir o bocão.` : `Você já nadava com a gente, e agora está no papel. Em ${d}, o Movimento Enzola registra oficialmente a sua história e agradece por cada dia dedicado a valorizar os hipopótamos. A lagoa é mais funda porque você está nela.`;
+  const img = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = s });
+  function quebra(x, t, w) { const L = []; let l = ""; for (const p of t.split(" ")) { const z = l ? l + " " + p : p; if (x.measureText(z).width > w && l) { L.push(l); l = p } else l = z } if (l) L.push(l); return L }
+  function rosa(x, cx, cy, R, n, k, cor, w) { x.strokeStyle = cor; x.lineWidth = w; for (let j = 0; j < k; j++) { x.beginPath(); for (let a = 0; a <= 360; a++) { const t = a * Math.PI / 180, r = R * (.78 + .2 * Math.cos(n * t + j * Math.PI * 2 / k)); x[a ? "lineTo" : "moveTo"](cx + r * Math.cos(t), cy + r * Math.sin(t)) } x.closePath(); x.stroke() } }   // rosácea de papel-moeda
+  function pata(x, cx, cy, s, cor) { x.fillStyle = cor; const e = (a, b, w, h, r) => { x.beginPath(); x.ellipse(cx + a * s, cy + b * s, w * s, h * s, r, 0, 7); x.fill() }; e(0, 10, 25, 19, 0); e(-14, 17, 12, 11, 0); e(14, 17, 12, 11, 0); e(-29, -4, 9.5, 9, -.7); e(-11.5, -18, 10.5, 9, -.2); e(11.5, -18, 10.5, 9, .2); e(29, -4, 9.5, 9, .7) }
+  async function desenha(cv, c) {
+    const W = 1600, H = 1131, P = 560; cv.width = W; cv.height = H; const x = cv.getContext("2d"); x.imageSmoothingQuality = "high"; const F = (w, s) => `${w} ${s}px Newsreader, Georgia, serif`;
+    const [hip, logo] = await Promise.all([img("hipopotamo.webp"), img("logo.png"), document.fonts.load("800 40px Newsreader"), document.fonts.load("400 40px Newsreader")]);
+    x.fillStyle = "#F6F3E8"; x.fillRect(0, 0, W, H);
+    /* fundo de segurança bem leve no papel */
+    x.save(); x.beginPath(); x.rect(P, 0, W - P, H); x.clip(); x.strokeStyle = "rgba(15,74,56,.075)"; x.lineWidth = 1.2; for (let y = -40; y < H + 40; y += 13) { x.beginPath(); for (let i = P; i <= W; i += 10) x[i === P ? "moveTo" : "lineTo"](i, y + Math.sin(i / 74 + y / 61) * 15 + Math.sin(i / 29) * 3); x.stroke() } x.restore();
+    /* painel da lagoa */
+    x.save(); x.beginPath(); x.rect(0, 0, P, H); x.clip(); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0F4A38"); g.addColorStop(1, "#08261E"); x.fillStyle = g; x.fillRect(0, 0, P, H);
+    rosa(x, P / 2, 440, 400, 14, 9, "rgba(242,193,78,.34)", 1.3); rosa(x, P / 2, 440, 262, 22, 7, "rgba(169,205,189,.3)", 1.2); x.restore();
+    /* hipopótamo saindo da água, passando um pouco do painel */
+    const hh = 735, hw = hh * hip.width / hip.height, hx = P / 2 - hw / 2 + 6, hy = 196; x.save(); x.beginPath(); x.rect(0, 0, P + 90, 868); x.clip(); x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 34; x.shadowOffsetY = 12; x.drawImage(hip, hx, hy, hw, hh); x.restore();
+    x.save(); x.beginPath(); x.rect(0, 0, P, H); x.clip(); for (let i = 0; i < 9; i++) { const y = 806 + i * 38, on = j => y + Math.sin(j / 46 + i * 1.7) * (11 - i * .6); x.beginPath(); x.moveTo(0, H); for (let j = 0; j <= P; j += 6) x.lineTo(j, on(j)); x.lineTo(P, H); x.closePath(); x.fillStyle = i < 2 ? "rgba(10,48,37,.62)" : "#0A3025"; x.globalAlpha = i < 2 ? 1 : .55; x.fill(); x.globalAlpha = 1; x.beginPath(); for (let j = 0; j <= P; j += 6) if (i < 4) x[j ? "lineTo" : "moveTo"](j, on(j)); x.strokeStyle = `rgba(169,205,189,${.75 - i * .07})`; x.lineWidth = 2.4 - i * .15; x.stroke() }
+    x.textAlign = "center"; x.fillStyle = "#F2C14E"; x.font = F(800, 38); x.fillText(TIT(c), P / 2, 1010); x.fillStyle = "#CFE4DA"; x.font = F(400, 25); x.fillText("Registro nº " + String(c.n).padStart(4, "0"), P / 2, 1050); x.restore();
+    /* moldura */
+    x.strokeStyle = "#0F4A38"; x.lineWidth = 5; x.strokeRect(P + 34, 34, W - P - 68, H - 68); x.lineWidth = 1.5; x.strokeRect(P + 46, 46, W - P - 92, H - 92);
+    for (const [a, b] of [[P + 40, 40], [W - 40, 40], [P + 40, H - 40], [W - 40, H - 40]]) { x.fillStyle = "#F6F3E8"; x.beginPath(); x.arc(a, b, 25, 0, 7); x.fill(); rosa(x, a, b, 27, 8, 4, "#0F4A38", 1.4) }
+    /* logo em tinta verde */
+    const t = document.createElement("canvas"); t.width = logo.width; t.height = logo.height; const tx = t.getContext("2d"); tx.drawImage(logo, 0, 0); tx.globalCompositeOperation = "source-in"; tx.fillStyle = "#0F4A38"; tx.fillRect(0, 0, t.width, t.height); const M = (P + W) / 2, lw = 124; x.drawImage(t, M - lw / 2, 84, lw, lw * logo.height / logo.width);
+    x.textAlign = "center"; x.fillStyle = "#10231C"; x.font = F(800, 68); x.fillText("Seja Bem-Vindo", M, 326); x.font = F(800, 52); x.fillStyle = "#0F4A38"; x.fillText("ao Movimento Enzola", M, 386);
+    x.fillStyle = "#4C6359"; x.font = F(400, 26); x.fillText("Este certificado pertence a", M, 452);
+    let s = 80; do { x.font = F(800, s); s -= 2 } while (x.measureText(c.nome).width > 850 && s > 30); x.fillStyle = "#10231C"; x.fillText(c.nome, M, 534); const nw = Math.max(420, Math.min(880, x.measureText(c.nome).width + 90)); x.strokeStyle = "#C8952A"; x.lineWidth = 3; x.beginPath(); x.moveTo(M - nw / 2, 562); x.lineTo(M + nw / 2, 562); x.stroke();
+    const d = new Date(c.em).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" }); x.fillStyle = "#24392F"; x.font = F(400, 28); let y = 618; for (const l of quebra(x, TXT(c, d), 830)) { x.fillText(l, M, y); y += 40 }
+    if (c.frase) { let q = c.tipo === "novo" ? c.frase.replace(/^[….\s]+/, "").replace(/^porque\s+/i, "") : c.frase[0].toUpperCase() + c.frase.slice(1); x.font = F(800, 27); x.fillStyle = "#0F4A38"; const L = quebra(x, c.tipo === "novo" ? `“O mundo precisa valorizar os hipopótamos porque ${q}”` : `Primeiro decreto: “${q}”`, 800); if (L.length <= 3 && L.every(l => x.measureText(l).width < 860)) { y += 14; for (const l of L) { x.fillText(l, M, y); y += 36 } } }
+    /* assinatura e selo */
+    pata(x, P + 262, 950, 1.35, "#10231C"); x.strokeStyle = "#24392F"; x.lineWidth = 2; x.beginPath(); x.moveTo(P + 122, 1004); x.lineTo(P + 402, 1004); x.stroke(); x.fillStyle = "#10231C"; x.font = F(800, 25); x.fillText("Enzola", P + 262, 1034); x.fillStyle = "#4C6359"; x.font = F(400, 21); x.fillText("Gênio Contemporâneo", P + 262, 1061);
+    const sx = W - 230, sy = 968; x.fillStyle = "#C8952A"; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i * Math.PI / 36, r = i % 2 ? 84 : 92; x[i ? "lineTo" : "moveTo"](sx + r * Math.cos(a), sy + r * Math.sin(a)) } x.fill(); x.fillStyle = "#F2C14E"; x.beginPath(); x.arc(sx, sy, 74, 0, 7); x.fill(); rosa(x, sx, sy, 72, 18, 4, "rgba(122,82,8,.4)", 1); pata(x, sx, sy + 2, 1, "#6B4704");
+    x.fillStyle = "#6B4704"; x.font = F(800, 15); const arco = "MOVIMENTO ENZOLA · DESDE 2023 · "; [...arco].forEach((ch, i) => { const a = i / arco.length * Math.PI * 2 - Math.PI / 2; x.save(); x.translate(sx + 60 * Math.cos(a), sy + 60 * Math.sin(a)); x.rotate(a + Math.PI / 2); x.fillText(ch, 0, 5); x.restore() });
+    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", `Certificado: Seja Bem-Vindo ao Movimento Enzola, ${c.nome}. ${TXT(c, d)} Registro número ${c.n}.`);
+  }
+  async function fim(novo) {
+    m.innerHTML = `<section class="fim entra"><h2 tabindex="-1" id="q">${novo ? "Bem-vindo à lagoa, " + esc(cert.nome.split(" ")[0]) + "!" : "Seu certificado"}</h2><p class="sub">${cert.tipo === "novo" ? "Sua entrada está registrada." : "Sua história está registrada."} Baixe o certificado e mostre para todo mundo.</p><canvas id="cv"></canvas><p class="erro" role="alert"></p><div class="anda"><button class="bt" data-a="png">Baixar imagem</button><button class="bt leve" data-a="pdf">Baixar PDF</button><button class="bt leve" data-a="manda" hidden>Compartilhar</button></div><p class="priv">Tem conta no Jogos Enzola? A etiqueta de Membro Oficial entra no seu perfil quando você abrir o site neste aparelho.</p><a class="link" href="./#perfil">Ver minha etiqueta no perfil</a><a class="link" href="https://linktr.ee/movimento.enzola" target="_blank" rel="noopener">Seguir as redes do Movimento</a><button class="link" data-a="outra">Fazer outra inscrição</button></section>`;
+    scrollTo(0, 0); $("#q").focus({ preventScroll: true }); try { await desenha($("#cv"), cert) } catch (e) { $(".erro").textContent = "Não consegui desenhar o certificado. Atualize a página para tentar de novo."; return }
+    try { if (navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] })) $("[data-a=manda]").hidden = false } catch (e) { }
+  }
+  const blob = (t, q) => new Promise((ok, no) => $("#cv").toBlob(b => b ? ok(b) : no(new Error("img")), t, q)), arq = () => "certificado-movimento-enzola-" + (cert.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "membro");
+  const baixa = (b, n) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = n; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2e4) };
+  async function pdf() {   // A4 deitado com a imagem dentro
+    const j = new Uint8Array(await (await blob("image/jpeg", .93)).arrayBuffer()), e = new TextEncoder(), W = 841.89, H = 595.28, ct = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`, P = [], off = []; let n = 0; const p = u => { const b = typeof u === "string" ? e.encode(u) : u; P.push(b); n += b.length }, o = (i, t) => { off[i] = n; p(`${i} 0 obj\n${t}\nendobj\n`) };
+    p("%PDF-1.4\n"); o(1, "<</Type/Catalog/Pages 2 0 R>>"); o(2, "<</Type/Pages/Kids[3 0 R]/Count 1>>"); o(3, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`); off[4] = n; p(`4 0 obj\n<</Type/XObject/Subtype/Image/Width 1600/Height 1131/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`); p(j); p("\nendstream\nendobj\n"); o(5, `<</Length ${ct.length}>>\nstream\n${ct}\nendstream`);
+    const x = n; p(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(i => String(off[i]).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); return new Blob(P, { type: "application/pdf" });
+  }
+
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if (d.tipo) { const r = le(K); S = r && r.tipo === d.tipo ? { ...r, i: 0 } : { tipo: d.tipo, i: 0, nome: (r && r.nome) || "", insta: (r && r.insta) || "", r: {} }; return passo() }
+    if (d.op != null) { const q = lista()[S.i], o = q.o[+d.op]; if (q.t === "uma") { S.r[S.i] = o; document.querySelectorAll(".op").forEach(x => x.setAttribute("aria-checked", x === b)) } else { const v = S.r[S.i] || []; S.r[S.i] = v.includes(o) ? v.filter(z => z !== o) : [...v, o]; b.setAttribute("aria-checked", S.r[S.i].includes(o)) } $(".erro").textContent = ""; return grava(K, S) }
+    if (d.nota != null) { S.r[S.i] = +d.nota; document.querySelectorAll("[data-nota]").forEach(x => x.setAttribute("aria-checked", x === b)); $(".erro").textContent = ""; return grava(K, S) }
+    if (d.a === "volta") { if (busy) return; colhe(); if (S.i === 0) return abre(); S.i--; return passo() }
+    if (d.a === "continua") { S = le(K); return passo() } if (d.a === "cert") { cert = le(K2); return fim() } if (d.a === "outra") { S = { tipo: "", i: 0, nome: "", insta: "", r: {} }; return abre() }
+    if (d.a === "png" || d.a === "pdf" || d.a === "manda") { b.disabled = true; try { if (d.a === "png") baixa(await blob("image/png"), arq() + ".png"); else if (d.a === "pdf") baixa(await pdf(), arq() + ".pdf"); else await navigator.share({ files: [new File([await blob("image/png")], arq() + ".png", { type: "image/png" })], text: "Agora é oficial: eu faço parte do Movimento Enzola. Junte-se a nós: https://jogos-enzola.vercel.app/junte-se" }) } catch (x) { if (x.name !== "AbortError") $(".erro").textContent = "Não consegui agora. Segure o dedo na imagem para salvar." } b.disabled = false }
+  });
+  m.addEventListener("input", () => { const e = $(".erro"); if (e) e.textContent = "" });
+  m.addEventListener("submit", e => { e.preventDefault(); if (busy) return; colhe(); const f = falta(); if (f) { $(".erro").textContent = f; return } if (S.i === lista().length - 1) return envia(); S.i++; grava(K, S); passo() });
+  window.__mov = { desenha }; abre();
+})();
+</script>
+</body>
+</html>

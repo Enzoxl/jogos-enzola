@@ -171,6 +171,7 @@ async function loadAll2() {
   if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() });
   if (!profile || profile.username !== uname() || (caps.v3 && !profile.tag)) await saveProfile(!profile && ehConv() ? { nickname: String((user.user_metadata || {}).nickname || "Convidado").slice(0, 24) } : {});
   if (tab === "desejos") refreshPrices(false);
+  if (typeof movVincula === "function") movVincula();
   if (typeof tourMaybe === "function") setTimeout(tourMaybe, 900);
 }
 /* o banco recusou algo por ser convidado: explica e oferece criar a conta (só se foi um toque da pessoa, não um salvamento automático) */
@@ -394,7 +395,7 @@ function renderProfile() {
       <button class="btn ghost sm" data-act="edit-profile" aria-label="Editar perfil">${ic("pencil")}<span>Editar</span></button></div></div>
   <div class="phead pf-clean">
     <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-    <div class="pid"><h1>${esc(nick())}</h1><div class="un">${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div>${ehConv() ? "" : hm.lab[user.id] ? labHTML(user.id) : `<button class="link hm-lab0" data-act="edit-profile">Criar etiqueta</button>`}</div>
+    <div class="pid"><h1>${esc(nick())}</h1><div class="un">${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div>${ehConv() ? "" : hm.lab[user.id] ? labHTML(user.id) : `<button class="link hm-lab0" data-act="edit-profile">Criar etiqueta</button>`}${movTag(user.id)}</div>
   </div>
   ${ehConv() ? cvFaixa() : ""}<div class="pf-meta">
     ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ehConv() ? "" : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
@@ -963,7 +964,7 @@ async function showPublic(u) {
   const tiers = TIERS.map(([t, c]) => [t, c, gs.filter(g => g.tier === t).sort((a, b) => (a.tier_order || 0) - (b.tier_order || 0))]).filter(x => x[2].length);
   document.title = `${p.nickname || p.username} · Jogos Enzola`;
   el.innerHTML = `${bannerHTML(p, cur)}</div>
-  <div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(p.nickname || p.username)}</h1><div class="un">@${esc(p.username)}${p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : ""}</div><div class="pub-frn"><b data-frn="${p.user_id}">·</b> <span data-frw>amigos</span></div></div>
+  <div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(p.nickname || p.username)}</h1><div class="un">@${esc(p.username)}${p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : ""}</div>${movTag(p.user_id)}<div class="pub-frn"><b data-frn="${p.user_id}">·</b> <span data-frw>amigos</span></div></div>
     <div class="pstats"><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin.length}</b><span>Zerados</span></div><div class="pstat"><b>${avg}</b><span>Nota média</span></div></div></div>
   ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
   <div class="blk pub-acv" hidden><div class="blk-h"><h3>🗂️ Acervo</h3></div><div id="acv-pub" class="acv"></div></div>
