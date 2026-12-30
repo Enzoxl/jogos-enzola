@@ -34,6 +34,7 @@ const LG_SKINS = [
   { id: "paixao", kind: "hip", name: "Enzola Apaixonado", img: "loja/h-paixao.webp", price: 0, group: true, season: true, lock: "Evento do Dia dos Namorados (8 a 12/6)" },
   { id: "gamer", kind: "hip", name: "Enzola Gamer", img: "loja/h-gamer.webp", price: 0, group: true, season: true, lock: "Evento do Dia do Gamer (25 a 29/8)" },
   { id: "brasil", kind: "hip", name: "Enzola do Brasil", img: "loja/h-brasil.webp", price: 0, group: true, season: true, lock: "Evento da Independência (3 a 7/9)" },
+  { id: "aniversario", kind: "hip", name: "Enzola Aniversariante", img: "loja/h-aniversario.webp", price: 0, group: true, season: true, lock: "Evento do Enzola Day (10 a 14/9)" },
   { id: "c10", kind: "chr", name: "Zé goiaba", img: "convite/c10.jpg", price: 150 },
   { id: "c1", kind: "chr", name: "Cão do zap", img: "convite/c1.jpg", price: 180 },
   { id: "c11", kind: "chr", name: "Cachorro sábio", img: "convite/c11.jpg", price: 180 },

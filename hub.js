@@ -85,10 +85,11 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {};
+const hubLoaded = {}, HUB_PRE = { "manager.js": "manager-pos.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
+  if (HUB_PRE[src] && !hubReady[HUB_PRE[src]]) return hubNeed(HUB_PRE[src]).then(() => hubNeed(src));
   return hubLoaded[src] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = src + "?v=" + (window.APP_V || "1"); s.onload = () => { hubReady[src] = 1; res() }; s.onerror = () => { delete hubLoaded[src]; rej(new Error("load")) }; document.head.appendChild(s) });
 }
 

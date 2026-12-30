@@ -8,8 +8,9 @@
    • Fim de semana em dobro: primeiro sábado do mês e o domingo seguinte; o banco (w_bonus) dobra as moedas das partidas.
    As notificações de 25/12 e 1/1 saem do servidor (pg_cron → send_aviso). */
 (function () {
-  const SKIN = { noel: "Enzola Noel", reveillon: "Enzola Réveillon", folia: "Enzola Folião", coelho: "Enzola Coelho", caipira: "Enzola Caipira", crianca: "Enzola Criança", bruxo: "Enzola Bruxo", boia: "Enzola na Boia", flores: "Enzola das Flores", paixao: "Enzola Apaixonado", gamer: "Enzola Gamer", brasil: "Enzola do Brasil" };
-  const COR = { natal: ["#14532d", "#b91c1c"], reveillon: ["#0b1030", "#a16207"], carnaval: ["#4c1d95", "#db2777"], pascoa: ["#7c3aed", "#f472b6"], junina: ["#7c2d12", "#ea580c"], criancas: ["#0369a1", "#16a34a"], halloween: ["#1e1b4b", "#ea580c"], hipo: ["#075985", "#0891b2"], mulher: ["#831843", "#db2777"], namorados: ["#881337", "#e11d48"], gamer: ["#312e81", "#7c3aed"], independencia: ["#065f46", "#a16207"] };
+  const SKIN = { noel: "Enzola Noel", reveillon: "Enzola Réveillon", folia: "Enzola Folião", coelho: "Enzola Coelho", caipira: "Enzola Caipira", crianca: "Enzola Criança", bruxo: "Enzola Bruxo", boia: "Enzola na Boia", flores: "Enzola das Flores", paixao: "Enzola Apaixonado", gamer: "Enzola Gamer", brasil: "Enzola do Brasil", aniversario: "Enzola Aniversariante" };
+  const COR = { natal: ["#14532d", "#b91c1c"], reveillon: ["#0b1030", "#a16207"], carnaval: ["#4c1d95", "#db2777"], pascoa: ["#7c3aed", "#f472b6"], junina: ["#7c2d12", "#ea580c"], criancas: ["#0369a1", "#16a34a"], halloween: ["#1e1b4b", "#ea580c"], hipo: ["#075985", "#0891b2"], mulher: ["#831843", "#db2777"], namorados: ["#881337", "#e11d48"], gamer: ["#312e81", "#7c3aed"], independencia: ["#065f46", "#a16207"], enzoladay: ["#4c1d95", "#9333ea"] };
+  const deN = n => /^(Dia|Enzola)/.test(n) ? "do" : /^Indep/.test(n) ? "da" : "de";
   const SE = { list: [], prog: null, at: 0, loading: null };
   /* data de hoje no horário de Brasília (o servidor usa o mesmo fuso) */
   const today = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
@@ -46,12 +47,12 @@
     if (!e) {
       const n = next(); if (!n) return "";
       const d = daysTo(n.start_d); if (d > 10) return "";
-      return `<div class="se-mini"><span>${n.emoji}</span><span>Evento de <b>${esc(n.name)}</b> começa ${d <= 1 ? "amanhã" : `em ${d} dias`} · skin <b>${esc(SKIN[n.skin] || n.skin)}</b></span>${x ? xis("antes-" + n.id) : ""}</div>`;
+      return `<div class="se-mini"><span>${n.emoji}</span><span>Evento ${deN(n.name)} <b>${esc(n.name)}</b> começa ${d <= 1 ? "amanhã" : `em ${d} dias`} · skin <b>${esc(SKIN[n.skin] || n.skin)}</b></span>${x ? xis("antes-" + n.id) : ""}</div>`;
     }
     const p = SE.prog || { count: 0, need: e.need, has: false }, c = Math.min(p.count, p.need), done = c >= p.need, ended = today() > e.end_d;
     const left = daysTo(e.end_d), [c1, c2] = COR[e.ev] || ["#334155", "#64748b"];
     return `<div class="se-card${p.has ? " got" : ""}" style="--c1:${c1};--c2:${c2}">${x ? xis(e.id) : ""}<img class="se-skin" src="loja/h-${esc(e.skin)}.webp" alt="">
-      <div class="se-info"><small>${e.emoji} Evento de ${esc(e.name)} · ${dd(e.start_d)} a ${dd(e.end_d)}</small>
+      <div class="se-info"><small>${e.emoji} Evento ${deN(e.name)} ${esc(e.name)} · ${dd(e.start_d)} a ${dd(e.end_d)}</small>
         <b>${p.has ? `Você já tem a skin ${esc(SKIN[e.skin])}! 🎉` : `Ganhe a skin ${esc(SKIN[e.skin])}`}</b>
         ${p.has ? `<span>Equipe em Editar perfil › Pacotes.</span>` : `<span>Termine ${p.need} partidas de qualquer jogo, ganhando ou perdendo (minigames, Enzolingo, Show, cartas…) até ${dd(e.end_d)}.</span>
         <i class="se-bar"><b style="width:${c / p.need * 100}%"></b></i><span class="se-n">${c}/${p.need} partidas${ended ? " · evento encerrado, resgate até " + dd(addD(e.end_d, 2)) : left === 0 ? " · último dia!" : left === 1 ? " · termina amanhã" : ` · faltam ${left} dias`}</span>`}
@@ -105,7 +106,7 @@
     try { lg = lg || lgLoad(); lg.skins = { ...(lg.skins || {}), [e.skin]: true }; lsSet(lgKey(), lg) } catch (er) { }
     if (typeof walletRefresh === "function") walletRefresh();
     await seLoad(true);
-    modalShell(`<div class="se-win" style="--c1:${(COR[e.ev] || [])[0]};--c2:${(COR[e.ev] || [])[1]}"><img src="loja/h-${esc(e.skin)}.webp" alt="${esc(SKIN[e.skin])}"><h2>${e.emoji} Skin liberada!</h2><p>Você ganhou a skin <b>${esc(SKIN[e.skin])}</b> do evento de ${esc(e.name)}. Ela é sua para sempre.</p><div class="se-btns"><button class="btn" data-se="equip">Equipar agora</button><button class="btn ghost" data-close>Depois</button></div></div>`);
+    modalShell(`<div class="se-win" style="--c1:${(COR[e.ev] || [])[0]};--c2:${(COR[e.ev] || [])[1]}"><img src="loja/h-${esc(e.skin)}.webp" alt="${esc(SKIN[e.skin])}"><h2>${e.emoji} Skin liberada!</h2><p>Você ganhou a skin <b>${esc(SKIN[e.skin])}</b> do evento ${deN(e.name)} ${esc(e.name)}. Ela é sua para sempre.</p><div class="se-btns"><button class="btn" data-se="equip">Equipar agora</button><button class="btn ghost" data-close>Depois</button></div></div>`);
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-se]"); if (!b) return;
@@ -133,6 +134,7 @@
     { k: "pais", de: domingo(y, 8, 2), ate: domingo(y, 8, 2), antes: 0, luz: ["#60a5fa", "#ffffff", "#facc15", "#38bdf8"], fx: "balao", cor: ["#1e3a8a", "#0369a1"], img: "h-heroi", t: "Feliz Dia dos Pais!", p: "Um abraço em todos os pais, os heróis sem capa. Já falou com o seu hoje?" },
     { k: "gamer", de: D(8, 29), ate: D(8, 29), antes: 2, luz: ["#a78bfa", "#22d3ee", "#f472b6", "#4ade80"], fx: "confete", cor: ["#312e81", "#7c3aed"], img: "h-gamer", t: "🎮 Feliz Dia do Gamer!", p: "Hoje pode falar “só mais uma” sem culpa." },
     { k: "brasil", de: D(9, 7), ate: D(9, 7), antes: 2, band: 1, luz: ["#22c55e", "#facc15", "#3b82f6", "#ffffff"], fx: "confete", cor: ["#065f46", "#a16207"], img: "h-brasil", t: "Feliz 7 de Setembro!", p: "Dia da Independência do Brasil. Bom feriado para você e para a família." },
+    { k: "enzoladay", de: D(9, 13), ate: D(9, 13), antes: 3, band: 1, luz: ["#a855f7", "#facc15", "#22c55e", "#f472b6"], fx: "balao", cor: ["#4c1d95", "#9333ea"], img: "h-aniversario", t: "🎂 Feliz Enzola Day!", p: "Hoje o Movimento Enzola faz aniversário. Obrigado por fazer parte dessa história!" },
     { k: "criancas", de: D(10, 12), ate: D(10, 12), antes: 4, luz: ["#ef4444", "#facc15", "#3b82f6", "#22c55e"], fx: "balao", cor: ["#0369a1", "#16a34a"], img: "h-crianca", t: "🍭 Feliz Dia das Crianças!", p: "Para as crianças de hoje e para as que cresceram mas continuam jogando." },
     { k: "halloween", de: D(10, 31), ate: D(10, 31), antes: 4, luz: ["#f97316", "#a855f7", "#fb923c", "#4ade80"], fx: "morcego", fc: ["#4c1d95", "#1e1b4b", "#7c2d12"], cor: ["#1e1b4b", "#c2410c"], img: "h-bruxo", t: "🎃 Doces ou travessuras?", p: "Cuidado com quem aparece na sua próxima partida. Feliz Halloween!" },
     { k: "negra", de: D(11, 20), ate: D(11, 20), antes: 0, luz: ["#dc2626", "#facc15", "#16a34a", "#facc15"], fx: "", cor: ["#1c1917", "#92400e"], img: "", festa: 0, t: "Dia da Consciência Negra", p: "Dia de lembrar Zumbi e Dandara dos Palmares e de valorizar a história e a cultura do povo negro no Brasil. Respeito é todo dia." },
