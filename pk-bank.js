@@ -186,7 +186,7 @@
 
   async function mount(el, sub) { root = el; bk.confirm = null; const [t, id, v] = String(sub || "").split("/"); if (TABS.some(x => x[0] === t)) bk.tab = t; render(); refresh();
     if (t === "pix" && /^[0-9a-f-]{36}$/.test(id || "") && user) {   // veio de um QR code: já deixa a pessoa e o valor prontos (só envia depois de confirmar)
-      history.replaceState(null, "", "#pacote/bank/pix"); if (id === user.id) return toast("Este QR é o seu."); bk.modo = "mandar"; const n = parseInt(v, 10); bk.v = n > 0 && n <= 500 ? String(n) : ""; const { data } = await sb.from("profiles").select("user_id,username,nickname,avatar").eq("user_id", id).maybeSingle().then(x => x, () => ({})); if (data) { bk.pixTo = data; render() } else toast("Não achei a pessoa deste QR.");
+      history.replaceState(null, "", "#pacote/bank/pix"); if (id === user.id) return toast("Este QR é o seu."); bk.modo = "mandar"; const n = parseInt(v, 10); bk.v = n > 0 && n <= 500 ? String(n) : ""; const r = await sb.rpc("profiles_of", { ids: [id] }).then(x => x, () => ({})), data = (r.data || [])[0]; if (data) { bk.pixTo = data; render() } else toast("Não achei a pessoa deste QR.");
     } }
 
   document.addEventListener("click", async e => {
