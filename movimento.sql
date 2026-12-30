@@ -4,6 +4,7 @@ create table if not exists public.mov_inscricoes (
   respostas jsonb not null default '[]', uid uuid references auth.users(id) on delete set null, origem text, em timestamptz not null default now());
 alter table public.mov_inscricoes add column if not exists oculta boolean not null default false;
 alter table public.mov_inscricoes add column if not exists cargo text;
+alter table public.mov_inscricoes add column if not exists manual boolean not null default false;   -- registrado pelo administrador, sem formulário
 alter table public.mov_inscricoes add column if not exists disse text;   -- usuário que a pessoa disse ter, quando fez o formulário sem estar logada
 create index if not exists mov_inscricoes_em_idx on public.mov_inscricoes(em desc);
 create index if not exists mov_inscricoes_origem_idx on public.mov_inscricoes(origem, em desc);
@@ -33,7 +34,7 @@ begin
 end $$;
 
 create or replace function public.mov_lista() returns jsonb language sql stable security definer set search_path = public as $$
-  select case when public.is_site_admin() then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'n', x.n, 'tipo', x.tipo, 'nome', x.nome, 'insta', x.insta, 'user', (select p.username from profiles p where p.user_id = x.uid), 'uid', x.uid, 'cargo', x.cargo, 'disse', x.disse, 'oculta', x.oculta, 'r', x.respostas, 'em', x.em) order by x.n desc), '[]') from (select * from mov_inscricoes order by n desc limit 500) x) end $$;
+  select case when public.is_site_admin() then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'n', x.n, 'tipo', x.tipo, 'nome', x.nome, 'insta', x.insta, 'user', (select p.username from profiles p where p.user_id = x.uid), 'uid', x.uid, 'cargo', x.cargo, 'disse', x.disse, 'manual', x.manual, 'oculta', x.oculta, 'r', x.respostas, 'em', x.em) order by x.n desc), '[]') from (select * from mov_inscricoes order by n desc limit 500) x) end $$;
 create or replace function public.mov_apaga(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
 begin if not public.is_site_admin() then raise exception 'Só o administrador' using errcode = 'P0001'; end if; delete from mov_inscricoes where id = p_id; end $$;
 
@@ -46,6 +47,31 @@ begin
   select min(n) into k from mov_inscricoes where uid = u; if k is not null then return k; end if;
   update mov_inscricoes set uid = u where id = p_id and uid is null returning n into k; return k;
 end $$;
+-- o administrador registra quem já é do Movimento e não vai fazer o formulário. Conta e nome: pelo menos um dos dois
+create or replace function public.mov_registra(p_user text, p_nome text default '', p_cargo text default '', p_tempo text default '') returns int language plpgsql security definer set search_path = public as $$
+declare u uuid; us text := lower(trim(leading '@' from trim(coalesce(p_user, '')))); nm text := left(trim(regexp_replace(coalesce(p_nome, ''), '\s+', ' ', 'g')), 40); k int;
+begin
+  if not public.is_site_admin() then raise exception 'Só o administrador' using errcode = 'P0001'; end if;
+  if us <> '' then
+    select user_id, case when nm = '' then left(coalesce(nullif(nickname, ''), username), 40) else nm end into u, nm from profiles where username = us;
+    if u is null or eh_convidado(u) then raise exception 'Não achei essa conta no site.' using errcode = 'P0001'; end if;
+    if exists (select 1 from mov_inscricoes where uid = u) then raise exception 'Essa conta já está registrada no Movimento.' using errcode = 'P0001'; end if;
+  end if;
+  if length(coalesce(nm, '')) < 2 then raise exception 'Coloque o usuário ou o nome da pessoa.' using errcode = 'P0001'; end if;
+  perform pg_advisory_xact_lock(hashtext('mov_inscreve'));
+  select coalesce(max(n), 0) + 1 into k from mov_inscricoes;
+  insert into mov_inscricoes(n, tipo, nome, uid, cargo, manual, respostas) values (k, 'membro', nm, u, nullif(left(trim(regexp_replace(coalesce(p_cargo, ''), '\s+', ' ', 'g')), 30), ''), true,
+    case when trim(coalesce(p_tempo, '')) = '' then '[]'::jsonb else jsonb_build_array(jsonb_build_object('p', 'Há quanto tempo você faz parte do Movimento?', 'r', left(trim(p_tempo), 60))) end);
+  return k;
+end $$;
+revoke all on function public.mov_registra(text, text, text, text) from public, anon;
+grant execute on function public.mov_registra(text, text, text, text) to authenticated;
+-- os dados do meu certificado, para baixar em qualquer aparelho
+create or replace function public.mov_meucert() returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('n', i.n, 'nome', i.nome, 'em', i.em, 'tipo', i.tipo, 'r', i.respostas) from mov_inscricoes i where i.uid = auth.uid() order by i.n limit 1 $$;
+revoke all on function public.mov_meucert() from public, anon;
+grant execute on function public.mov_meucert() to authenticated;
+
 -- inscrição feita sem login dizendo o meu usuário: a própria conta confirma (ou recusa) quando entra no site
 create or replace function public.mov_convite() returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', i.id, 'n', i.n, 'nome', i.nome) from mov_inscricoes i join profiles p on p.user_id = auth.uid() and p.username = i.disse
@@ -102,6 +128,10 @@ grant execute on function public.adm_etiquetas(), public.adm_etiqueta(uuid, text
 
 create or replace function public.mov_t_avisa() returns trigger language plpgsql security definer set search_path = public as $$
 begin
+  if new.manual then
+    if new.uid is not null then insert into notifications(user_id, kind, payload) values (new.uid, 'aviso', jsonb_build_object('title', 'Movimento Enzola', 'body', 'Você foi registrado como membro oficial. A etiqueta já está no seu perfil, e o certificado está na página do Movimento.', 'url', '#movimento/membro')); end if;
+    return null;
+  end if;
   insert into notifications(user_id, kind, payload) select a.user_id, 'aviso', jsonb_build_object('title', 'Movimento Enzola', 'body', new.nome || case when new.tipo = 'novo' then ' quer entrar no Movimento.' else ' já é do Movimento e respondeu o formulário.' end, 'url', '#movimento') from admins a;
   return null;
 exception when others then return null; end $$;
