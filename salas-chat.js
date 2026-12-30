@@ -147,7 +147,7 @@ function slGone(id) { for (const k in sl.fix || {}) if (sl.fix[k].some(x => x.id
 const slIaOn = gid => { const g = fr.groups.find(x => x.id === gid); return !!(g && g.ia) }, slNmM = m => m && m.ia ? "Enzola" : slName(slP(m.user_id)), SL_IA_AV = `<img src="ia-enzola.webp" alt="">`;
 async function slIaResp(m) {
   const k = slCur(); sl.iaW = { ...(sl.iaW || {}), [k]: 1 }; slCtx();
-  try { const r = await IAE.pede("grupo", { grupo: m.group_id, canal: m.channel_id || "geral", id: m.id }); if (r.msg) slPush(r.msg) } catch (e) { toast(e.message) }
+  try { const r = await IAE.pede("grupo", { grupo: m.group_id, canal: m.channel_id || "geral", id: m.id, guia: window.IAG ? IAG.guia(m.body) : undefined }); if (r.msg) slPush(r.msg) } catch (e) { toast(e.message) }
   delete sl.iaW[k]; slCtx();
 }
 function slIaResumo() {

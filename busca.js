@@ -5,6 +5,7 @@ const GS_PAGES = [
   ["minigames", "🕹️", "Minigames", "jogos moedas arcade"], ["grupos", "💬", "Grupos e chamadas", "amigos chat call voz música"],
   ["ferramentas", "🧰", "Ferramentas", "drive docs editor conversor calculadora"], ["pacote/bank", "🏦", "Enzola Bank", "banco moedas saldo extrato pix cripto cartão investir"], ["pacote/estudo", "📚", "Matérias pra Estudo", "aulas escola estudar matemática português história geografia ciências inglês enem"], ["pacote/pc", "🖥️", "Montador de PC", "peças fps placa de vídeo processador computador"], ["esportes", "⚽", "Esportes", "futebol brasileirão champions f1 fórmula 1 nba palpites tabela classificação liga"],
   ["perfil", "👤", "Meu perfil", "avatar bio favoritos"], ["config", "⚙️", "Configurações", "senha tema privacidade notificações trailer tour"],
+  ["movimento", "🦛", "Movimento Enzola", "história missão curiosidades hipopótamos junte-se certificado membros"],
   ["trocas", "🔁", "Trocas do álbum", "figurinhas presente"],
 ];
 function gsSite(q, big) {

@@ -41,6 +41,8 @@
   function dobro() { const t = today(), w = new Date(t + "T12:00:00Z").getUTCDay(); if (w !== 6 && w !== 0) return ""; const sab = w === 6 ? t : addD(t, -1); return +sab.slice(8) <= 7 ? sab : "" }
   const dobroHTML = () => { const d = dobro(), id = "x2-" + d; return !d || OFF().includes(id) ? "" : `<div class="se-mini"><span>🪙</span><span><b>Fim de semana em dobro:</b> as moedas das partidas valem 2x até domingo.</span>${xis(id)}</div>` };
   const feedHTML = () => { const e = cur(), n = e ? null : next(), id = e ? e.id : n ? "antes-" + n.id : ""; return dobroHTML() + (id && OFF().includes(id) ? "" : cardHTML(true)) };
+  /* resumo dos eventos para a IA do site */
+  window.seInfo = () => { seLoad(); const f = e => e && { nome: e.name, de: dd(e.start_d), ate: dd(e.end_d), need: e.need, skin: SKIN[e.skin] || e.skin }, t = today(); return { atual: f(SE.list.find(e => t >= e.start_d && t <= e.end_d)), lista: SE.list.filter(e => e.end_d >= t).map(f), prog: SE.prog, dobro: !!dobro() } };
   window.seCard = () => { seLoad(); return cur() ? cardHTML() : "" };
   function cardHTML(x) {
     const e = cur();

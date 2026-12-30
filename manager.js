@@ -254,6 +254,18 @@
   }
   const patro = () => { const R = dado(hash(S.sem, S.tp, "pat")), b = Math.max(.05, S.fa * .16), N = ["Hipo Cola", "Banco da Lagoa", "Melancia Mobile", "Lagoa Air", "Pet Diega", "Tênis Brejo"].sort(() => R() - .5); return [{ n: N[0], r: +(b * 1.15).toFixed(2), v: 0, d: "Valor fixo por rodada" }, { n: N[1], r: +(b * .65).toFixed(2), v: +(b * 1.05).toFixed(2), d: "Fixo menor e bônus por vitória" }, { n: N[2], r: 0, v: +(b * 2.5).toFixed(2), d: "Só paga quando você vence" }] };
 
+  /* resumo da carreira para a IA do site (só quando a pessoa permite) */
+  async function resumoIA() {
+    const o = S; let x = S && S.me >= 0 ? S : null;
+    if (!x) { let d = null; try { d = JSON.parse(localStorage.getItem(K()) || "null") } catch (e) { } if (!(d && d.z) && user && sb) { const r = await sb.from("game_saves").select("data").eq("user_id", user.id).eq("game", "manager").maybeSingle(); d = r.data && r.data.data } x = d && d.z ? abreTxt(d.z) : null } if (!x || !(x.me >= 0)) return "";
+    const calV = calC; S = x; try {
+      const t = tabela(), me = t.findIndex(r => r.i === S.me), F = FORM[S.f], j = S.rd < nRod() && meuJogo(), li = p => `${p.n} (${pd(p).join("/")}, ${p.i} anos, força ${Math.round(p.f)}, energia ${Math.round(p.c)}%${p.l > 0 ? `, lesionado por ${p.l} rodadas` : ""}${p.s > 0 ? ", suspenso" : ""})`;
+      return `ENZOLA MANAGER${ON && S === o ? ` (liga ${ON.nome})` : " (carreira sozinho)"}: técnico do ${S.T[S.me].s}, ${LIGA[S.lg] ? LIGA[S.lg][0] : ""}, temporada ${S.tp}, ${S.rd} de ${nRod()} rodadas jogadas, caixa ${din(S.T[S.me].cx)}.
+TABELA: ${t.map((r, i) => [r, i]).filter(([, i]) => i < 5 || Math.abs(i - me) < 2 || i >= t.length - 2).map(([r, i]) => `${i + 1}º ${S.T[r.i].s} ${r.p} pts`).join("; ")}.
+${j ? `PRÓXIMO JOGO: ${S.T[j[0]].s} x ${S.T[j[1]].s}.\n` : ""}FORMAÇÃO ${S.f}: ${S.e.map((k, i) => { const p = jog(k); return p ? `${F[i][0]} ${p.n}${rende(p, F[i][0]) < .94 ? " (fora de posição)" : ""}` : `${F[i][0]} vazio` }).join("; ")}.
+ELENCO: ${elenco(S.me).sort((a, b) => b.f - a.f).map(li).join("; ")}.`.slice(0, 5500);
+    } finally { S = o; calC = calV }
+  }
   const G_ = { pd, rende, melhor, FORM, rodadaON, rodar, ficha, veste, hum, tecs, despe, get S() { return S }, set S(v) { S = v }, get car() { return car }, get M() { return M }, set M(v) { M = v }, novaCarreira, jogadoresDe, LIGA, CLUBE, criaPartida, auto, minuto, fechaRodada, tabela, posDe, elenco, val, preco, propoe, compra, vende, fimTemp, viraTemp, autoEscala, arrumaE, forcaT, guarda, abreTxt, meuJogo, nRod, objTxt, jog, zeroCar, set car(v) { car = v }, din, r1, media, soma };
   /* ---------- liga online ---------- */
   let ON = null, soloZ = "", ligas = [], ligErr = false, menu = false, vT = 0, pT = 0, sujo = false, fila = Promise.resolve();
@@ -487,5 +499,5 @@
     el0 = el; if (dono === K() && lido && (M || S || menu)) { pinta(); if (ON) { vigia(); olha() } if (M) return liga(); if (!window.mgPending || window.mgPending.game !== "manager") return } M = null; el.innerHTML = `<div class="hub-load"><span class="hub-spin"></span>Abrindo o vestiário…</div>`;
     try { await hubNeed("jogos-base.js"); await abre() } catch (e) { el.innerHTML = `<p class="muted">Não consegui abrir o jogo. Confira a internet e tente de novo.</p>`; return } if (!el.isConnected || el0 !== el) return; const pd = window.mgPending && window.mgPending.game === "manager" ? window.mgPending.code : ""; if (pd) { window.mgPending = null; await listaLigas(); menu = true; pinta(); return entraCod(pd) } if (!S) { menu = true; pinta(); await listaLigas(); return el0 === el && pinta() } if (!ON) { await listaLigas(); if (ligas.length) menu = true } if (el0 === el) pinta();
   }
-  AR_EXT.manager = { mount, stop() { desiste(); if (ON && sujo) acao(() => { }).catch(() => { }); clearInterval(pT); if (sT) nuvem(); el0 = null }, _t: Object.defineProperties(G_, Object.getOwnPropertyDescriptors({ assumeON, pacZ, abreZ, acao, assiste, get ON() { return ON }, set ON(v) { ON = v }, get menu() { return menu }, set menu(v) { menu = v }, pinta, comeca, ui, get aba() { return aba }, set aba(v) { aba = v }, assume, taticaBot })) };
+  AR_EXT.manager = { mount, resumoIA, stop() { desiste(); if (ON && sujo) acao(() => { }).catch(() => { }); clearInterval(pT); if (sT) nuvem(); el0 = null }, _t: Object.defineProperties(G_, Object.getOwnPropertyDescriptors({ assumeON, pacZ, abreZ, acao, assiste, get ON() { return ON }, set ON(v) { ON = v }, get menu() { return menu }, set menu(v) { menu = v }, pinta, comeca, ui, get aba() { return aba }, set aba(v) { aba = v }, assume, taticaBot })) };
 })();
