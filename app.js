@@ -68,7 +68,7 @@ const caps = { games: true, pub: true, v3: true };
 function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3800) }
 // Nome de usuário: vem do cadastro (contas novas) ou, nas contas antigas, da parte antes do @ do e-mail interno.
 const ehConv = () => !!(user && user.is_anonymous && !user.email);   // convidado: entrou sem senha e ainda não criou usuário (ver convidado.js)
-const uname = () => { if (!user) return ""; const md = user.user_metadata || {}; if (md.username) return md.username; if (profile && profile.username) return profile.username; return (user.email || "").split("@")[0] };
+const uname = () => { if (!user) return ""; if (profile && profile.user_id === user.id && profile.username && !/^convidado-/.test(profile.username)) return profile.username; const md = user.user_metadata || {}; if (md.username) return md.username; if (profile && profile.username) return profile.username; return (user.email || "").split("@")[0] };
 const siteUrl = () => location.origin + location.pathname;
 const nick = () => (profile && profile.nickname) || uname();
 const myTag = () => profile && profile.tag ? "#" + profile.tag : "";

@@ -50,7 +50,7 @@ function renderConfig() {
     <nav class="cfg-nav" aria-label="Seções das configurações">${[["conta", "user", ehConv() ? "Conta" : "Conta e segurança"], ...(ehConv() ? [] : [["convite", "userplus", "Convidar amigos"]]), ["aparencia", "sun", "Aparência"], ["privacidade", "shield", "Privacidade"], ["notificacoes", "bell", "Notificações"], ["precos", "tag", "Preços e lojas"], ["dados", "file", "Seus dados"], ["app", "phone", "App"]].map(([id, i, l]) => `<a href="#config" data-cfg-jump="${id}">${ic(i)}${l}</a>`).join("")}</nav>
     <div class="cfg-body">
     ${ehConv() ? cvConfig() : `<section class="panel cfg-sec" id="cfg-conta"><h3>${ic("user")}Conta e segurança</h3>
-      ${row("Seu usuário", "Seus amigos podem te achar pelo usuário ou pelo ID.", `<span class="idtag big">@${esc(uname())}${p.tag ? " #" + esc(p.tag) : ""}</span>${p.tag ? `<button class="btn ghost sm" data-act="copy-id">Copiar</button>` : ""}`)}
+      ${row("Seu usuário", "Seus amigos podem te achar pelo usuário ou pelo ID.", `<span class="idtag big">@${esc(uname())}${p.tag ? " #" + esc(p.tag) : ""}</span>${p.tag ? `<button class="btn ghost sm" data-act="copy-id">Copiar</button>` : ""}<button class="btn ghost sm" data-cfg-act="usuario">Trocar usuário</button>`)}
       <form class="cfg-pw" id="pw-form" autocomplete="on"><b>Alterar senha</b>
         <input type="text" autocomplete="username" value="${esc(uname())}" hidden>
         <div class="f2"><label>Senha atual<span class="inp">${ic("lock")}<input type="password" id="pw-cur" autocomplete="current-password"></span></label><span></span></div>
@@ -110,6 +110,30 @@ function renderConfig() {
   for (const [id, v] of keep) if (v && $("#" + id)) $("#" + id).value = v;
   if (act && $("#" + act) && /^pw-/.test(act)) $("#" + act).focus();
 }
+/* ---------- trocar o usuário (uma vez a cada 14 dias; quem confere é o banco: usuario.sql) ---------- */
+const US_OK = u => /^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/.test(u) && u.length >= 3 && u.length <= 30, usLe = () => $("#us-novo").value.trim().toLowerCase().replace(/^@/, "");
+let usT = 0;
+async function usAbre() {
+  modal2(`<h2>Trocar usuário</h2><div id="us-c"><p class="muted">Carregando…</p></div>`); const r = await sb.rpc("usuario_info"), c = $("#us-c"); if (!c) return;
+  if (r.error) { c.innerHTML = `<p class="sub">${/usuario_info|schema cache|does not exist/i.test(r.error.message || "") ? "A troca de usuário ainda não foi ativada no banco." : "Não consegui verificar agora. Confira a internet e tente de novo."}</p>`; return }
+  const px = r.data && r.data.proxima;
+  if (px) { c.innerHTML = `<p class="sub">Você já trocou há pouco tempo. Dá para trocar de novo em <b>${new Date(px).toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}, às ${new Date(px).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</b>.</p><div class="acts"><button class="btn" data-close2>Entendi</button></div>`; return }
+  c.innerHTML = `<p class="sub">Seu usuário atual é <b>@${esc(uname())}</b>.</p><form class="f" id="us-form" autocomplete="off"><label>Novo usuário<span class="inp">${ic("user")}<input type="text" id="us-novo" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="30" placeholder="novo_usuario"></span></label><div class="avail" id="us-av" role="status" aria-live="polite" hidden></div>
+    <p class="hint" style="margin:0">Você passa a entrar no site com o novo usuário e a mesma senha. Depois de trocar, só dá para mudar de novo em 14 dias. Seu ID, amigos, moedas e jogos continuam iguais.</p><div class="auth-msg" id="us-msg" role="alert"></div><div class="acts" style="margin-top:4px"><button type="button" class="btn ghost" data-close2>Cancelar</button><button class="btn" id="us-go" disabled>Trocar usuário</button></div></form>`;
+  $("#us-novo").focus({ preventScroll: true });
+}
+document.addEventListener("input", e => {
+  if (e.target.id !== "us-novo") return; clearTimeout(usT); const u = usLe(), av = $("#us-av"), b = $("#us-go"); b.disabled = true; $("#us-msg").textContent = ""; av.hidden = !u; if (!u) return;
+  const diz = (k, t) => { av.className = "avail " + k; av.textContent = t };
+  if (u === uname()) return diz("bad", "Esse já é o seu usuário."); if (!US_OK(u)) return diz("bad", "Use 3 a 30 letras minúsculas, números, ponto, hífen ou sublinhado."); diz("", "Verificando…");
+  usT = setTimeout(async () => { const t = await sb.rpc("username_taken", { uname: u }); if (!$("#us-novo") || usLe() !== u) return; if (t.error) { av.hidden = true; b.disabled = false; return } diz(t.data ? "bad" : "ok", t.data ? `@${u} já existe. Escolha outro.` : `@${u} está disponível.`); b.disabled = !!t.data }, 400);
+});
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "us-form") return; e.preventDefault(); const u = usLe(), b = $("#us-go"), m = $("#us-msg"); if (b.disabled || !US_OK(u)) return; b.disabled = true; b.textContent = "Trocando…"; m.textContent = "";
+  const r = await sb.rpc("trocar_usuario", { p_novo: u }).then(x => x, () => ({ error: {} }));
+  if (r.error) { if ($("#us-go")) { b.disabled = false; b.textContent = "Trocar usuário"; m.textContent = r.error.code === "P0001" ? r.error.message : "Não consegui trocar agora. Confira a internet e tente de novo." } return }
+  profile = { ...profile, username: r.data.username }; closeModal2(); render(); toast(`Pronto! Agora você é @${r.data.username}. Use esse usuário para entrar.`); sb.auth.refreshSession().catch(() => { });   // o login guardado neste aparelho passa a ter o nome novo
+});
 function pwScore(s) { let n = 0; if (s.length >= 8) n++; if (s.length >= 12) n++; if (/[a-z]/.test(s) && /[A-Z]/.test(s)) n++; if (/\d/.test(s)) n++; if (/[^A-Za-z0-9]/.test(s)) n++; return Math.min(4, n) }
 async function changePassword() {
   const cur = $("#pw-cur").value, n1 = $("#pw-new").value, n2 = $("#pw-new2").value;
@@ -430,6 +454,7 @@ document.addEventListener("click", async e => {
   if (b = c("[data-fg=volta]")) { if (!fg.busy) { fg.p--; fgTela() } return }
   if (b = c("[data-rc]")) { const a = b.dataset.rc; if (a === "copy") copyText(modal2.code, "Código copiado."); else if (a === "img") rcImagem(); else if (a === "gera") offerRecoveryCode(false); else if (a === "depois") { lsSet("rc-depois:" + user.id, Date.now()); document.querySelectorAll(".rc-lembra").forEach(x => x.remove()) } return }
   if (c("#rc-done")) { closeModal2(); return }
+  if (c("[data-cfg-act=usuario]")) { usAbre(); return }
   if (b = c("[data-cfg-act=inv-copy]")) { copyText(inviteUrl(uname()), "Link de convite copiado."); return }
   if (b = c("[data-cfg-act=inv-share]")) { const url = inviteUrl(uname()), text = "🦛🎮 Bora jogar comigo no Jogos Enzola! Tem minigames, palpites de futebol e F1, filmes e séries, grupos com a galera e um monte de ferramentas. Entra pelo meu convite que a gente já vira amigo:";
     if (navigator.share) { try { await navigator.share({ title: "Jogos Enzola", text, url }) } catch (er) { if (er.name !== "AbortError") copyText(url, "Link de convite copiado.") } } else copyText(url, "Link de convite copiado."); return }
