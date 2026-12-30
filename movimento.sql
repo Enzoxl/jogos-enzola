@@ -2,6 +2,7 @@
 create table if not exists public.mov_inscricoes (
   id uuid primary key default gen_random_uuid(), n int not null unique, tipo text not null check (tipo in ('membro', 'novo')), nome text not null, insta text not null default '',
   respostas jsonb not null default '[]', uid uuid references auth.users(id) on delete set null, origem text, em timestamptz not null default now());
+alter table public.mov_inscricoes add column if not exists oculta boolean not null default false;
 create index if not exists mov_inscricoes_em_idx on public.mov_inscricoes(em desc);
 create index if not exists mov_inscricoes_origem_idx on public.mov_inscricoes(origem, em desc);
 create index if not exists mov_inscricoes_uid_idx on public.mov_inscricoes(uid);
@@ -36,11 +37,26 @@ create or replace function public.mov_vincula(p_id uuid) returns int language pl
 declare u uuid := auth.uid(); k int;
 begin
   if u is null or eh_convidado(u) then return null; end if;
+  if exists (select 1 from mov_inscricoes where uid = u and oculta) then return null; end if;
   select min(n) into k from mov_inscricoes where uid = u; if k is not null then return k; end if;
   update mov_inscricoes set uid = u where id = p_id and uid is null returning n into k; return k;
 end $$;
 create or replace function public.mov_membros(ids uuid[]) returns table (user_id uuid, n int) language sql stable security definer set search_path = public as $$
-  select i.uid, min(i.n) from mov_inscricoes i where i.uid = any(ids[1:200]) group by i.uid $$;
+  select i.uid, min(i.n) from mov_inscricoes i where i.uid = any(ids[1:200]) and not i.oculta group by i.uid $$;
+
+-- painel de Administração: ver, tirar e devolver etiquetas. 'frase' = a que a pessoa escreve; 'membro' = Membro oficial (esconde sem apagar a inscrição)
+create or replace function public.adm_etiquetas() returns table (user_id uuid, frase text, membro int, oculta boolean) language sql stable security definer set search_path = public as $$
+  select p.user_id, p.label, m.n, coalesce(m.o, false) from profiles p left join (select i.uid, min(i.n) n, bool_or(i.oculta) o from mov_inscricoes i where i.uid is not null group by i.uid) m on m.uid = p.user_id
+  where public.is_site_admin() and (p.label is not null or m.n is not null) $$;
+create or replace function public.adm_etiqueta(p_uid uuid, p_qual text, p_on boolean default false) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_site_admin() then raise exception 'Só o administrador' using errcode = 'P0001'; end if;
+  if p_qual = 'frase' and not p_on then update profiles set label = null where user_id = p_uid;
+  elsif p_qual = 'membro' then update mov_inscricoes set oculta = not p_on where uid = p_uid;
+  else raise exception 'Opção inválida' using errcode = 'P0001'; end if;
+end $$;
+revoke all on function public.adm_etiquetas(), public.adm_etiqueta(uuid, text, boolean) from public, anon;
+grant execute on function public.adm_etiquetas(), public.adm_etiqueta(uuid, text, boolean) to authenticated;
 
 create or replace function public.mov_t_avisa() returns trigger language plpgsql security definer set search_path = public as $$
 begin

@@ -827,9 +827,15 @@ async function admIA() {
     <h3>Mensagens por dia</h3>${d.dias.map(x => `<div class="adm-il"><b>${dia(x.dia)}</b><i><u style="width:${Math.round((x.n || 0) / mx * 100)}%"></u></i><span>${x.n || 0} de ${x.pessoas || 0} pessoa${x.pessoas === 1 ? "" : "s"}${x.fotos ? `, ${x.fotos} fotos` : ""}</span></div>`).join("") || `<p class="muted">Nenhum uso ainda.</p>`}
     ${d.hoje.length ? `<h3>Quem mais usou hoje</h3><p>${d.hoje.map(x => `${esc(x.nome)} (${x.n})`).join(", ")}</p>` : ""}`;
 }
-let admUsers = [];
+let admUsers = [], admEtq = {};
+/* etiquetas no painel: a frase que a pessoa escreve e a de Membro oficial */
+async function admEtqLoad() { const r = await sb.rpc("adm_etiquetas").then(x => x, () => ({ error: 1 })); if (r.error) return; admEtq = {}; (r.data || []).forEach(x => admEtq[x.user_id] = x) }
+const admEtqHTML = id => {
+  const t = admEtq[id]; if (!t || !t.frase && !t.membro) return ""; const B = (q, on, tx) => `<button class="btn ghost sm" data-adm="etq" data-id="${id}" data-q="${q}" data-on="${on}">${tx}</button>`;
+  return `<div class="adm-etq">${t.frase ? `<div><span>Etiqueta: <b>${esc(t.frase)}</b></span>${B("frase", 0, "Tirar")}</div>` : ""}${t.membro ? `<div><span>Membro oficial nº ${String(t.membro).padStart(4, "0")}${t.oculta ? " (tirada)" : ""}</span>${t.oculta ? B("membro", 1, "Devolver") : B("membro", 0, "Tirar")}</div>` : ""}</div>`;
+};
 async function admLoad() {
-  try { const r = await api("admin_list"); admUsers = r.users || [] } catch (e) { const l = $("#adm-list"); if (l) l.innerHTML = `<p class="muted">Não foi possível carregar agora.</p>`; return }
+  try { const r = await api("admin_list"); admUsers = r.users || []; await admEtqLoad() } catch (e) { const l = $("#adm-list"); if (l) l.innerHTML = `<p class="muted">Não foi possível carregar agora.</p>`; return }
   admRender();
 }
 function admRender() {
@@ -841,12 +847,18 @@ function admRender() {
       <small class="muted">Criada em ${admFmt(u.created)} · último acesso ${admFmt(u.last)}${u.reason ? " · " + esc(u.reason) : ""}</small></div>
     ${u.admin || u.user_id === user.id ? "" : u.banned
       ? `<button class="btn ghost sm" data-adm="unban" data-id="${u.user_id}">Desbanir</button>`
-      : `<span class="adm-b">${admConv(u) ? "" : `<button class="btn ghost sm" data-adm="cod" data-id="${u.user_id}" title="Gera um código de 30 minutos para a pessoa trocar a senha">Nova senha</button>`}<button class="btn danger sm" data-adm="ban" data-id="${u.user_id}">Banir</button></span>`}</div>`).join("") + (nc ? `<p class="muted">Mais ${nc} convidado${nc === 1 ? "" : "s"}. Busque por “convidado” para ver.</p>` : "") : `<p class="muted">Nenhuma conta encontrada.</p>`;
+      : `<span class="adm-b">${admConv(u) ? "" : `<button class="btn ghost sm" data-adm="cod" data-id="${u.user_id}" title="Gera um código de 30 minutos para a pessoa trocar a senha">Nova senha</button>`}<button class="btn danger sm" data-adm="ban" data-id="${u.user_id}">Banir</button></span>`}${admEtqHTML(u.user_id)}</div>`).join("") + (nc ? `<p class="muted">Mais ${nc} convidado${nc === 1 ? "" : "s"}. Busque por “convidado” para ver.</p>` : "") : `<p class="muted">Nenhuma conta encontrada.</p>`;
 }
 document.addEventListener("click", async e => {
   if (e.target.closest("#adm-key")) { openAdmin(); return }
   const b = e.target.closest("[data-adm]"); if (!b) return;
   const id = b.dataset.id, u = admUsers.find(x => x.user_id === id); if (!u) return;
+  if (b.dataset.adm === "etq") {
+    const q = b.dataset.q, on = b.dataset.on === "1"; if (!on && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Confirmar"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Tirar" } }, 4000); return }
+    b.disabled = true; const r = await sb.rpc("adm_etiqueta", { p_uid: id, p_qual: q, p_on: on }).then(x => x, () => ({ error: 1 })); if (r.error) { b.disabled = false; toast("Não consegui mudar a etiqueta agora."); return }
+    if (q === "frase") { admEtq[id].frase = null; hm.lab[id] = ""; document.querySelectorAll(`[data-lab="${id}"]`).forEach(x => x.textContent = "") } else { admEtq[id].oculta = !on; delete mvN[id]; document.querySelectorAll(`[data-movt="${id}"]`).forEach(x => x.hidden = !on) }
+    admRender(); toast(on ? `Etiqueta devolvida para @${u.username}.` : `Etiqueta de @${u.username} tirada.`); return;
+  }
   if (b.dataset.adm === "cod") {
     b.disabled = true;
     try {
