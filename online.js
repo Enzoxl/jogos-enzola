@@ -72,7 +72,7 @@ document.addEventListener("click", e => {
   else if ((b = e.target.closest("[data-mg-invite]"))) { const [g, c, n] = b.dataset.mgInvite.split("|"); mgInvite(g, c, n) }
   else if ((b = e.target.closest("[data-mg-open]"))) { e.preventDefault(); const [g, c] = b.dataset.mgOpen.split(":"); if (typeof closeChat === "function") try { closeChat() } catch (er) { } mgOpenInvite(g, c) }
 });
-const MG_GAME_NAMES = { stop: "Stop", truco: "Truco", naval: "Batalha Naval", damas: "Damas", chess: "Xadrez", "termo-duelo": "Termo Duelo" };
+const MG_GAME_NAMES = { stop: "Stop", truco: "Truco", naval: "Batalha Naval", damas: "Damas", chess: "Xadrez", "termo-duelo": "Termo Duelo", manager: "Enzola Manager" };
 /* cartão do convite dentro do chat (social.js chama mgMsgHTML antes de mostrar o texto) */
 function mgMsgHTML(body) {
   const m = /⟦jogo:([a-z0-9-]+):([A-Z0-9]{5})⟧/.exec(body || ""); if (!m) return null;

@@ -17,6 +17,7 @@ const HUB = [
   { id: "termo", cat: "dia", e: "🟩", name: "Termo do Enzola", d: "Palavra do dia e jogo do dia. Vale ofensiva!", c1: "#16a34a", c2: "#065f46", tag: "Diário" },
   { id: "contexto", cat: "dia", e: "🧭", name: "Contexto do Enzola", d: "Chute palavras: quanto mais perto do sentido da secreta, mais quente.", c1: "#f97316", c2: "#9a3412", tag: "Novo", src: "termo-mais.js" },
   { id: "pet", cat: "aprender", e: "🐣", name: "Meu Bichinho", d: "Cuide do Enzola: comida, banho, roupas e brincadeiras.", c1: "#f59e0b", c2: "#b45309" },
+  { id: "manager", cat: "mesa", e: "⚽", name: "Enzola Manager", d: "Seja o técnico: escale, treine, compre, venda e dispute a liga sozinho ou com amigos.", c1: "#22c55e", c2: "#14532d", tag: "Novo", rank: 1, src: "manager.js" },
   { id: "arvore", cat: "aprender", e: "🌳", name: "Árvore do Enzola", d: "Plante, cuide todo dia e colha hipopótamos, picanhas, dinheiro e mais. 8 quintais!", c1: "#4ade80", c2: "#166534", tag: "Novo", rank: 1, src: "arvore.js" },
   { id: "lingo", cat: "aprender", e: "🦛", name: "Enzolingo", d: "Inglês, espanhol, francês, italiano e alemão em lições de 2 minutos.", c1: "#22c55e", c2: "#15803d" },
   { id: "show", cat: "aprender", e: "🎤", name: "Show do Enzolão", d: "Quiz de 20 perguntas valendo prêmios.", c1: "#eab308", c2: "#a16207" },
@@ -136,7 +137,7 @@ addEventListener("hashchange", () => { if (location.hash.replace("#", "").split(
 
 /* ---------- desenho da tela ---------- */
 /* destaque do dia: só entram jogos que dão moedas; a primeira vez do dia que você ganha moedas nele rende um bônus de ouro */
-const HUB_SRC = { snake: "snake", flappy: "flappy", cards: "cards", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
+const HUB_SRC = { snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
 const HUB_BONUS = 40;
 const hubBonusKey = () => "hub-bonus:" + (user ? user.id : "anon"), hubDay = () => typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10);
 const hubBonusGot = () => lsGet(hubBonusKey()) === hubDay();
@@ -149,7 +150,7 @@ function hubBonus(source) {
 }
 const hubDaily = () => { const pool = HUB.filter(g => HUB_SRC[g.id]); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
 /* capas ilustradas (pasta capas/, uma por jogo). Se faltar a imagem, fica o emoji no gradiente. */
-const HUB_ART = new Set(["arvore", "lavajato", "casa", "album", "angry", "bingo", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
+const HUB_ART = new Set(["manager", "arvore", "lavajato", "casa", "album", "angry", "bingo", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
 function hubCover(g, big) {
   if (HUB_ART.has(g.id)) return `<div class="hub-cv art" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><img src="capas/${g.id}.webp" alt="" loading="lazy" decoding="async"></div>`;
   return `<div class="hub-cv" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><i class="hub-cv-p"></i><span class="hub-cv-e${big ? " big" : ""}">${g.e}</span></div>`;
