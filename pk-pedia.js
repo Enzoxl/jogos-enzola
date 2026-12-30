@@ -72,7 +72,7 @@
     const w = $(".pd"); if (w) w.classList.toggle("has", !!pd.q);
   }
   function mount(el, sub) {
-    el.innerHTML = `<div class="pd${pd.q ? " has" : ""}"><div class="pd-cab"><img src="hipopotamo.webp" alt="" width="64" height="64"><h2>O que você quer saber?</h2></div>
+    el.innerHTML = `<div class="pd${pd.q ? " has" : ""}"><h2 class="pd-logo" aria-label="Enzolapédia"><span>E</span><span>n</span><span>z</span><span>o</span><span>l</span><span>a</span><span>pédia</span></h2>
       <form class="pd-bar" id="pd-form" role="search"><svg class="ic"><use href="#i-search"/></svg><input id="pd-q" type="search" placeholder="Pesquisar na Enzolapédia" value="${esc(pd.q)}" autocomplete="off" enterkeyhint="search" aria-label="Pesquisar"><button class="btn">Pesquisar</button></form>
       <div class="pd-abas"><div class="pk-seg pk-rol pd-tabs" id="pd-tabs"></div><button class="btn ghost sm" id="pd-sal" data-pd="salva" hidden></button></div><div id="pd-res" class="pd-res"></div></div>`;
     $("#pd-form").addEventListener("submit", e => { e.preventDefault(); search($("#pd-q").value) });
