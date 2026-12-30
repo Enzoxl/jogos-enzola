@@ -22,7 +22,7 @@ function tourPaint() {
     <h2>${esc(s.t)}</h2><p>${esc(s.d)}</p>
     <div class="tour-dots">${TOUR.map((_, j) => `<i class="${j === tour.i ? "on" : ""}"></i>`).join("")}</div>
     <div class="tour-act">${tour.i ? `<button class="btn ghost" data-tourb>Voltar</button>` : `<span></span>`}${last ? `<button class="btn" data-tourend>Bora! 🦛</button>` : `<button class="btn" data-tourn>Próximo</button>`}</div>
-    ${last ? `<button class="tour-trl" data-tourtrl>▶ Ver o trailer de 40 s</button>` : ""}
+    ${last ? `<button class="tour-trl" data-tourtrl>▶ Ver o trailer de 48 s</button>` : ""}
   </div>`;
   const nb = b.querySelector("[data-tourn],[data-tourend]"); if (nb) nb.focus({ preventScroll: true });
 }
