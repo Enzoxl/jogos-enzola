@@ -260,7 +260,7 @@ function nActions(n) {
   if (n.kind === "call") return `<button class="btn ghost sm" data-go="salas">${ic("headset")}Ir para a call</button>`;
   if (n.kind === "aviso" && n.payload && /^#pacote\/camp\/[a-z0-9]{6,40}(\/avisos)?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir campeonato</a>`;
   if (n.kind === "aviso" && n.payload && /^#salas\/[0-9a-f-]{36}(\/[0-9a-f-]{36})?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir conversa</a>`;
-  if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento") return `<a class="btn ghost sm" href="#movimento">Ver inscrições</a>`;
+  if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento") return `<a class="btn ghost sm" href="#moderacao/movimento">Ver inscrições</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#minigames/manager") return `<a class="btn ghost sm" href="#minigames/manager">Abrir o Enzola Manager</a>`;
   if (n.kind === "message") return `<button class="btn ghost sm" data-fr="chat" data-id="${a}">${ic("message")}Responder</button>`;
   if (n.kind === "suggest") return `${gameHref(n.payload) ? `<a class="btn ghost sm" href="#${gameHref(n.payload)}">Ver jogo</a>` : ""}<button class="btn ghost sm" data-nt="addwish" data-id="${n.id}">${ic("bookmark")}Quero</button>`;

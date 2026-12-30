@@ -3,6 +3,7 @@ create table if not exists public.mov_inscricoes (
   id uuid primary key default gen_random_uuid(), n int not null unique, tipo text not null check (tipo in ('membro', 'novo')), nome text not null, insta text not null default '',
   respostas jsonb not null default '[]', uid uuid references auth.users(id) on delete set null, origem text, em timestamptz not null default now());
 alter table public.mov_inscricoes add column if not exists oculta boolean not null default false;
+alter table public.mov_inscricoes add column if not exists cargo text;
 create index if not exists mov_inscricoes_em_idx on public.mov_inscricoes(em desc);
 create index if not exists mov_inscricoes_origem_idx on public.mov_inscricoes(origem, em desc);
 create index if not exists mov_inscricoes_uid_idx on public.mov_inscricoes(uid);
@@ -28,7 +29,7 @@ begin
 end $$;
 
 create or replace function public.mov_lista() returns jsonb language sql stable security definer set search_path = public as $$
-  select case when public.is_site_admin() then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'n', x.n, 'tipo', x.tipo, 'nome', x.nome, 'insta', x.insta, 'user', (select p.username from profiles p where p.user_id = x.uid), 'r', x.respostas, 'em', x.em) order by x.n desc), '[]') from (select * from mov_inscricoes order by n desc limit 500) x) end $$;
+  select case when public.is_site_admin() then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'n', x.n, 'tipo', x.tipo, 'nome', x.nome, 'insta', x.insta, 'user', (select p.username from profiles p where p.user_id = x.uid), 'uid', x.uid, 'cargo', x.cargo, 'oculta', x.oculta, 'r', x.respostas, 'em', x.em) order by x.n desc), '[]') from (select * from mov_inscricoes order by n desc limit 500) x) end $$;
 create or replace function public.mov_apaga(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
 begin if not public.is_site_admin() then raise exception 'Só o administrador' using errcode = 'P0001'; end if; delete from mov_inscricoes where id = p_id; end $$;
 
@@ -41,8 +42,35 @@ begin
   select min(n) into k from mov_inscricoes where uid = u; if k is not null then return k; end if;
   update mov_inscricoes set uid = u where id = p_id and uid is null returning n into k; return k;
 end $$;
-create or replace function public.mov_membros(ids uuid[]) returns table (user_id uuid, n int) language sql stable security definer set search_path = public as $$
-  select i.uid, min(i.n) from mov_inscricoes i where i.uid = any(ids[1:200]) and not i.oculta group by i.uid $$;
+drop function if exists public.mov_membros(uuid[]);
+create function public.mov_membros(ids uuid[]) returns table (user_id uuid, n int, cargo text) language sql stable security definer set search_path = public as $$
+  select distinct on (i.uid) i.uid, i.n, i.cargo from mov_inscricoes i where i.uid = any(ids[1:200]) and not i.oculta order by i.uid, i.n $$;
+
+-- página do Movimento: quantos são, quem tem cargo (só contas ligadas, com o nome do site) e a situação de quem está olhando
+create or replace function public.mov_pagina() returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('total', (select count(*) from mov_inscricoes),
+    'eu', (select jsonb_build_object('n', i.n, 'cargo', i.cargo) from mov_inscricoes i where i.uid = auth.uid() and not i.oculta order by i.n limit 1),
+    'cargos', case when auth.uid() is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_object('nome', coalesce(nullif(p.nickname, ''), p.username), 'user', p.username, 'avatar', p.avatar, 'cargo', i.cargo, 'n', i.n) order by i.n), '[]') from mov_inscricoes i join profiles p on p.user_id = i.uid where i.cargo is not null and not i.oculta) end) $$;
+
+-- Moderação do Movimento: cargo ('' tira), etiqueta (liga e desliga) e conta do site (@usuario). O que vier nulo não muda
+create or replace function public.mov_muda(p_id uuid, p_cargo text default null, p_etq boolean default null, p_user text default null) returns void language plpgsql security definer set search_path = public as $$
+declare u uuid; c text := nullif(left(trim(regexp_replace(coalesce(p_cargo, ''), '\s+', ' ', 'g')), 30), '');
+begin
+  if not public.is_site_admin() then raise exception 'Só o administrador' using errcode = 'P0001'; end if;
+  if not exists (select 1 from mov_inscricoes where id = p_id) then raise exception 'Esse membro não existe mais.' using errcode = 'P0001'; end if;
+  if p_cargo is not null then update mov_inscricoes set cargo = c where id = p_id; end if;
+  if p_etq is not null then update mov_inscricoes set oculta = not p_etq where id = p_id; end if;
+  if p_user is not null then
+    select user_id into u from profiles where username = lower(trim(leading '@' from trim(p_user)));
+    if u is null or eh_convidado(u) then raise exception 'Não achei essa conta no site.' using errcode = 'P0001'; end if;
+    if exists (select 1 from mov_inscricoes where uid = u and id <> p_id) then raise exception 'Essa conta já está ligada a outro membro.' using errcode = 'P0001'; end if;
+    update mov_inscricoes set uid = u where id = p_id;
+  end if;
+end $$;
+revoke all on function public.mov_muda(uuid, text, boolean, text) from public, anon;
+grant execute on function public.mov_muda(uuid, text, boolean, text) to authenticated;
+revoke all on function public.mov_pagina() from public;
+grant execute on function public.mov_pagina() to anon, authenticated;
 
 -- painel de Administração: ver, tirar e devolver etiquetas. 'frase' = a que a pessoa escreve; 'membro' = Membro oficial (esconde sem apagar a inscrição)
 create or replace function public.adm_etiquetas() returns table (user_id uuid, frase text, membro int, oculta boolean) language sql stable security definer set search_path = public as $$

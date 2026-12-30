@@ -12,7 +12,7 @@ const labCls = n => n.length > 8 ? " xl" : n.length > 5 ? " md" : n.length > 3 ?
 const TIERS = [["S", "#F28B82"], ["A", "#F6B26B"], ["B", "#F5DC78"], ["C", "#A8D5A2"], ["D", "#9CC0F5"]];
 const PLATS = ["PC", "PlayStation", "Xbox", "Switch", "Outro"];
 const PLATCOL = { "PC": "#6C93FF", "PlayStation": "#4F8BE8", "Xbox": "#4ADE9B", "Switch": "#FF7A7A", "Outro": "#A88BFA" };
-const TABS = ["inicio", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "idiomas", "config", "esportes", "filmes", "pacote"];
+const TABS = ["inicio", "moderacao", "movimento", "perfil", "catalogo", "galeria", "tier", "desejos", "amigos", "salas", "idiomas", "config", "esportes", "filmes", "pacote"];
 // aba "Jogos": Catálogo, Galeria, Tier List, Lista de desejos, Resumo e Montador de PC ficam juntos, com submenu
 const CAT_SUBS = ["catalogo", "galeria", "tier", "desejos", "esportes", "filmes"];
 // endereços amigáveis (#jogos, #minigames, #grupos) — os ids internos continuam os mesmos para não quebrar links antigos
@@ -172,6 +172,7 @@ async function loadAll2() {
   if (!profile || profile.username !== uname() || (caps.v3 && !profile.tag)) await saveProfile(!profile && ehConv() ? { nickname: String((user.user_metadata || {}).nickname || "Convidado").slice(0, 24) } : {});
   if (tab === "desejos") refreshPrices(false);
   if (typeof movVincula === "function") movVincula();
+  if (typeof hmAdmInit === "function") hmAdmInit();
   if (typeof tourMaybe === "function") setTimeout(tourMaybe, 900);
 }
 /* o banco recusou algo por ser convidado: explica e oferece criar a conta (só se foi um toque da pessoa, não um salvamento automático) */
@@ -1136,6 +1137,7 @@ function show(h) {
   for (const s of $$("main.wrap > section")) s.hidden = s.id !== tab;
   if (CAT_SUBS.includes(tab)) lsSet("jogos-sub", tab);
   if (tab === "filmes") { closeMenus(); if (typeof fmRender === "function") fmRender(routeArg); else lazyTab("filmes", ["filmes.js"], () => fmRender(routeArg)); window.scrollTo({ top: 0 }); return }
+  if (tab === "moderacao") { closeMenus(); if (typeof mzRender === "function") mzRender(routeArg); else lazyTab("moderacao", ["moderacao.js"], () => mzRender(routeArg)); window.scrollTo({ top: 0 }); return }
   if (tab === "esportes") { closeMenus(); if (typeof spRender === "function") spRender(routeArg); else lazyTab("esportes", ["esportes.js"], () => spRender(routeArg)); window.scrollTo({ top: 0 }); return }
   if (tab !== "pacote" && typeof pkStop === "function") pkStop();
   if (tab === "pacote") { closeMenus(); if (typeof pkRender === "function") pkRender(routeArg); window.scrollTo({ top: 0 }); return }
@@ -1156,7 +1158,7 @@ function render() {
   if ($("#app").hidden) return;
   $("#who-av").innerHTML = avatar(profile && profile.avatar); $("#who-name").textContent = nick();
   const w = $("#sn-wish"); if (w) { const n = loaded ? wishlist().length : 0; w.textContent = n || ""; w.hidden = !n }
-  if (tab === "idiomas") return;
+  if (tab === "idiomas" || tab === "moderacao") return;
   if (tab === "inicio") renderHome(); else if (tab === "movimento") renderMovimento(); else if (tab === "perfil") renderProfile(); else if (tab === "catalogo") renderCatalog(); else if (tab === "galeria") renderGallery();
   else if (tab === "amigos") renderFriends(); else if (tab === "tier") renderTier(); else if (tab === "desejos") renderWishlist();
   else if (tab === "config") renderConfig(); else if (tab === "jogo") renderGameIfLibraryChanged(); else if (tab === "amigo") renderFriendPage(); else renderSummary();

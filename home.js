@@ -10,8 +10,8 @@ const isHateErr = e => !!(e && /conteudo_proibido/.test(String(e.message || e.de
 let hmAdm = false, hmAdmP = null, hmAdmU = null;
 function hmAdmInit() {
   if (hmAdmP && user && hmAdmU === user.id) return hmAdmP;
-  hmAdm = false; hmAdmU = user && user.id;
-  return hmAdmP = (typeof FN === "function" && FN() && user ? api("admin_me").then(r => { hmAdm = !!(r && r.admin) }).catch(() => { }) : Promise.resolve());
+  hmAdm = false; hmAdmU = user && user.id; $("#menu-mod").hidden = true;
+  return hmAdmP = (typeof FN === "function" && FN() && user ? api("admin_me").then(r => { hmAdm = !!(r && r.admin); $("#menu-mod").hidden = !hmAdm }).catch(() => { }) : Promise.resolve());
 }
 
 /* =====================================================================
@@ -19,7 +19,6 @@ function hmAdmInit() {
    e a página do Instagram do Movimento Enzola.
    Só quem é amigo (ou você mesmo) vê posts e stories.
    ===================================================================== */
-const HM_IG = "https://www.instagram.com/movimento.enzola";
 const HM_LINKS = "https://linktr.ee/movimento.enzola";
 const HM_BG = ["linear-gradient(160deg,#6C93FF,#A88BFA)", "linear-gradient(160deg,#ff9a3c,#e8505b)", "linear-gradient(160deg,#13895D,#0b4f6c)", "linear-gradient(160deg,#f5c542,#e0742a)", "linear-gradient(160deg,#2B7DE9,#0B1129)", "linear-gradient(160deg,#c04fd8,#4b2a9c)"];
 const hm = { loaded: false, loading: false, posts: [], likes: {}, comments: {}, stories: [], open: new Set(), tags: [], tagOpen: false, busy: false, sc: null, sv: null };
@@ -202,7 +201,7 @@ function hmPlay() {
   return `<section class="hm-play" aria-label="Jogue agora"><div class="hm-play-h"><b>🎮 Jogue agora</b><a href="#minigames">Ver todos →</a></div>
     <div class="hm-play-row">${ids.slice(0, 10).map(id => { const g = hubGame(id); return `<a class="hm-pc" href="#minigames/${id}"><img src="capas/${id}.webp" alt="" loading="lazy" decoding="async">${id === day ? `<em>⭐ Destaque</em>` : ""}<span>${esc(g.name)}</span></a>` }).join("")}</div></section>`;
 }
-const HM_JUNTE = `<a class="hm-junte" href="junte-se.html">${ic("users")}Junte-se a nós</a>`;   // formulário do Movimento (junte-se.html)
+const HM_JUNTE = `<div class="hm-mvl"><a class="hm-junte q" href="#movimento">O Movimento</a><a class="hm-junte" href="junte-se.html">${ic("users")}Junte-se a nós</a></div>`;   // formulário do Movimento (junte-se.html)
 function hmPromo() {
   try { if (sessionStorage.getItem("promo-x")) return HM_JUNTE } catch (e) { }
   return `<div class="hm-promo-w sm"><button class="hm-promo-x" data-hm="promox" aria-label="Fechar o aviso do Movimento Enzola" title="Fechar">${ic("x")}</button><a class="hm-promo lt" href="${HM_LINKS}" target="_blank" rel="noopener"><span class="hm-pl"><img src="movimento/h1.webp" alt="" width="52" height="52"></span><span class="hm-pt"><b>Movimento Enzola</b><span>Todas as nossas redes num lugar só</span><span class="hm-lt-chips"><i>🔗 linktr.ee/movimento.enzola</i></span></span><span class="hm-go hm-lt-go">Abrir ${ic("external")}</span></a></div>${HM_JUNTE}`;
@@ -217,53 +216,50 @@ function hmCloseOvl() {
   const b = $("#hm-ovl"); if (b) b.remove(); document.documentElement.classList.remove("lg-open"); if (tab === "inicio" && hm.loaded) stBarPaint(); if (v && v.bgm && typeof musicPlay === "function" && !bgm.userPaused) musicPlay();
 }
 
-/* ---------- Instagram do Movimento Enzola ---------- */
-const HM_TILES = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-function renderMovimento() {
-  const el = $("#movimento"); if (!el) return;
-  el.innerHTML = `<div class="ig"><div class="ig-top"><a class="iconbtn light" href="#inicio" aria-label="Voltar">${ic("back")}</a><b>movimento.enzola</b><a class="iconbtn light" href="${HM_IG}" target="_blank" rel="noopener" aria-label="Abrir no Instagram">${ic("external")}</a></div>
-    <div class="ig-head"><img class="ig-pic" src="movimento/h1.webp" alt="Logo do Movimento Enzola" width="86" height="86"><div class="ig-info"><b>Movimento Enzola</b><span>Valorização dos hipopótamos desde 13 de setembro de 2023.<br>“This is Enzola, Gênio Contemporâneo”</span></div></div>
-    <div class="ig-btns"><a class="btn ig-go lt" href="${HM_LINKS}" target="_blank" rel="noopener">🔗 Todas as nossas redes</a><a class="btn ghost" href="${HM_IG}" target="_blank" rel="noopener">${ic("insta")}Instagram</a><a class="btn ig-junte" href="junte-se.html">Junte-se a nós</a></div><div id="mov-adm"></div>
-    <div class="ig-hl"><a href="${HM_LINKS}" target="_blank" rel="noopener"><span><img src="movimento/h1.webp" alt=""></span>Redes Sociais</a><a href="${HM_IG}" target="_blank" rel="noopener"><span><img src="movimento/h2.webp" alt=""></span>Enzola</a></div>
-    <div class="ig-tabs"><span class="on" role="img" aria-label="Publicações">${ic("grid")}</span><a href="${HM_IG}/reels/" target="_blank" rel="noopener" aria-label="Reels">${ic("play")}</a><a href="${HM_IG}/tagged/" target="_blank" rel="noopener" aria-label="Marcações">${ic("user")}</a></div>
-    <div class="ig-grid">${HM_TILES.map(n => `<button class="ig-t" data-hm="igzoom" data-n="${n}" aria-label="Publicação ${n}"><img src="movimento/p${n}.webp" alt=""></button>`).join("")}</div>
-    <p class="ig-foot muted">Mostrando algumas publicações. Para ver tudo e as novidades, abra o perfil no Instagram.</p></div>`; movAdm();
+/* ---------- página do Movimento Enzola ---------- */
+const MOV_CRIA = "2023-09-13", movN4 = n => "nº " + String(n).padStart(4, "0");
+let movP = null;
+function movRosa(cv) {   // a mesma rosácea do certificado
+  const x = cv.getContext("2d"), f = (R, n, k, cor) => { x.strokeStyle = cor; x.lineWidth = 1.6; for (let j = 0; j < k; j++) { x.beginPath(); for (let a = 0; a <= 360; a++) { const t = a * Math.PI / 180, r = R * (.78 + .2 * Math.cos(n * t + j * Math.PI * 2 / k)); x[a ? "lineTo" : "moveTo"](340 + r * Math.cos(t), 340 + r * Math.sin(t)) } x.closePath(); x.stroke() } };
+  f(338, 14, 9, "rgba(242,193,78,.42)"); f(222, 22, 7, "rgba(207,228,218,.3)");
 }
-/* etiqueta "Membro oficial" do Movimento no perfil: quem dá é o banco, para quem preencheu o formulário (a pessoa não edita) */
-const mvN = {};
+function renderMovimento() {
+  const el = $("#movimento"); if (!el) return; const dias = Math.floor((new Date(new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" })) - new Date(MOV_CRIA)) / 864e5);
+  el.innerHTML = `<div class="mvp"><header class="mvp-h"><canvas width="680" height="680" aria-hidden="true"></canvas><a class="mvp-v" href="#inicio">${ic("back")}Início</a><img src="hipopotamo.webp" alt="Enzola, o hipopótamo do Movimento, saindo da lagoa" width="480" height="562"><i class="o1"></i><i class="o2"></i><i class="o3"></i></header>
+    <div class="mvp-t"><h1>Movimento Enzola</h1><p>Valorizando os hipopótamos desde 13 de setembro de 2023.</p><div id="mvp-eu"></div><div class="mvp-b"><a class="mvp-bt" id="mvp-j" href="junte-se.html">Junte-se a nós</a><a class="mvp-bt l" href="${HM_LINKS}" target="_blank" rel="noopener">Nossas redes</a></div><div id="mov-adm"></div>
+      <dl class="mvp-n"><div><dt>dias de Movimento</dt><dd>${dias.toLocaleString("pt-BR")}</dd></div><div id="mvp-q" hidden><dt></dt><dd></dd></div></dl></div>
+    <section class="mvp-s" id="mvp-c" hidden></section>
+    <section class="mvp-s"><h2>Por que hipopótamos?</h2><ul class="mvp-f"><li><b>Não são porcos.</b> O parente vivo mais próximo do hipopótamo é a baleia.</li><li><b>Fazem o próprio protetor solar.</b> A pele solta um líquido avermelhado que protege do sol e de infecções.</li><li><b>Quase não nadam.</b> Eles andam e dão impulso no fundo da água.</li><li><b>Precisam de cuidado.</b> A espécie é considerada vulnerável à extinção.</li></ul></section></div>`;
+  movRosa(el.querySelector("canvas")); movPagina(); movAdm();
+}
+async function movPagina() {
+  if (movP) movPinta(); if (!sb) return; const r = await sb.rpc("mov_pagina").then(x => x, () => ({ error: 1 })); if (r.error || !r.data) return; movP = r.data; movPinta();
+}
+function movPinta() {
+  const q = $("#mvp-q"), c = $("#mvp-c"), eu = $("#mvp-eu"), p = movP; if (!q) return;
+  q.hidden = !p.total; q.querySelector("dt").textContent = p.total === 1 ? "membro registrado" : "membros registrados"; q.querySelector("dd").textContent = p.total;
+  eu.innerHTML = p.eu ? `<p class="mvp-eu">Você é <b>${esc(p.eu.cargo || "Membro oficial")}</b>, <span>registro ${movN4(p.eu.n)}</span></p>` : "";
+  let ct = null; try { ct = localStorage.getItem("movimento-cert") } catch (e) { } const j = $("#mvp-j"); if (p.eu) { j.hidden = !ct; j.textContent = "Meu certificado"; j.href = "junte-se.html#certificado" }   // o certificado fica no aparelho em que foi feito
+  c.hidden = !p.cargos.length; c.innerHTML = `<h2>Quem tem cargo</h2><ul class="mvp-g">${p.cargos.map(x => `<li><span class="av">${avatar(x.avatar)}</span><span><b>${esc(x.nome)}</b><small>@${esc(x.user)}</small></span><em>${esc(x.cargo)}</em></li>`).join("")}</ul>`;
+}
+/* etiqueta do Movimento no perfil ("Membro oficial" ou o cargo): quem dá é o banco, para quem preencheu o formulário (a pessoa não edita) */
+const mvN = {}, movTagIn = x => `<img src="movimento/h1.webp" alt="" width="20" height="20">${esc(x && x.cargo || "Membro oficial")} <small>${movN4(x ? x.n : 0)}</small>`;
 function movTag(id) {
-  if (!id) return ""; if (mvN[id] === undefined) movTagLoad(id);
-  return `<span class="mov-tag" data-movt="${esc(id)}" ${mvN[id] ? "" : "hidden"} title="Membro oficial do Movimento Enzola"><img src="movimento/h1.webp" alt="" width="20" height="20">Membro oficial <small>nº ${String(mvN[id] || 0).padStart(4, "0")}</small></span>`;
+  if (!id) return ""; if (mvN[id] === undefined) movTagLoad(id); const x = mvN[id];
+  return `<span class="mov-tag${x && x.cargo ? " cg" : ""}" data-movt="${esc(id)}" ${x ? "" : "hidden"} title="Movimento Enzola">${movTagIn(x)}</span>`;
 }
 async function movTagLoad(id) {
   if (!sb) return; mvN[id] = 0; const r = await sb.rpc("mov_membros", { ids: [id] }).then(x => x, () => ({ error: 1 })); if (r.error) { delete mvN[id]; return }
-  const x = (r.data || [])[0]; if (!x) return; mvN[id] = x.n; document.querySelectorAll(`[data-movt="${id}"]`).forEach(e => { e.hidden = false; e.querySelector("small").textContent = "nº " + String(x.n).padStart(4, "0") });
+  const x = (r.data || [])[0]; if (!x) return; mvN[id] = x; document.querySelectorAll(`[data-movt="${id}"]`).forEach(e => { e.hidden = false; e.classList.toggle("cg", !!x.cargo); e.innerHTML = movTagIn(x) });
 }
 /* o certificado feito neste aparelho (junte-se.html) vira a etiqueta da conta que está aberta */
 async function movVincula() {
   let c = null; try { c = JSON.parse(localStorage.getItem("movimento-cert") || "null") } catch (e) { } if (!c || !c.id || c.lig || !user || ehConv()) return;
   const r = await sb.rpc("mov_vincula", { p_id: c.id }).then(x => x, () => ({ error: 1 })); if (r.error) return; try { localStorage.setItem("movimento-cert", JSON.stringify({ ...c, lig: 1 })) } catch (e) { }
-  if (r.data) { mvN[user.id] = r.data; toast("Você ganhou a etiqueta de Membro Oficial do Movimento Enzola!"); if (tab === "perfil") renderProfile() }
+  if (r.data) { delete mvN[user.id]; toast("Você ganhou a etiqueta de Membro Oficial do Movimento Enzola!"); if (tab === "perfil") renderProfile() }
 }
-/* inscrições do formulário Junte-se a nós: só aparecem para o administrador (o banco devolve vazio para os outros) */
-let movL = null;
-async function movAdm() {
-  if (!user || !sb) return; const r = await sb.rpc("mov_lista").then(x => x, () => ({})), el = $("#mov-adm"); if (!el || r.error || !r.data) return; movL = r.data;
-  el.innerHTML = `<button class="btn ghost" data-mov="ver" style="width:100%">${ic("file")}Ver inscrições (${movL.length})</button>`;
-}
-function movVer(q = "") {
-  const L = movL.filter(x => !q || x.tipo === q), nota = movL.map(x => (x.r.find(y => /^De 0 a 10/.test(y.p)) || {}).r).filter(x => x != null).map(Number);
-  modalShell(`<div class="mov-l"><h2>Inscrições do Movimento</h2><p class="sub">Querem entrar: ${movL.filter(x => x.tipo === "novo").length}. Já fazem parte: ${movL.filter(x => x.tipo === "membro").length}${nota.length ? `. Nota média dos membros: ${(nota.reduce((a, b) => a + b, 0) / nota.length).toFixed(1).replace(".", ",")}` : ""}.</p>
-    <div class="mov-f">${[["", "Todas"], ["novo", "Querem entrar"], ["membro", "Já fazem parte"]].map(([k, t]) => `<button class="btn sm ${q === k ? "" : "ghost"}" data-mov="f" data-k="${k}">${t}</button>`).join("")}</div>
-    ${L.map(x => `<details><summary><b>${esc(x.nome)}</b><small>nº ${String(x.n).padStart(4, "0")}, ${x.tipo === "novo" ? "quer entrar" : "já faz parte"}, ${new Date(x.em).toLocaleDateString("pt-BR")}</small></summary>${x.user ? `<p>Conta no site: @${esc(x.user)}</p>` : ""}${x.insta ? `<p><a href="https://www.instagram.com/${encodeURIComponent(x.insta)}/" target="_blank" rel="noopener">@${esc(x.insta)}</a></p>` : ""}<dl>${x.r.map(y => `<dt>${esc(y.p)}</dt><dd>${esc(y.r)}</dd>`).join("")}</dl><button class="btn ghost sm" data-mov="apaga" data-id="${x.id}">Apagar inscrição</button></details>`).join("") || `<p class="muted">Nenhuma inscrição por aqui ainda.</p>`}</div>`, true);
-}
-document.addEventListener("click", async e => {
-  const b = e.target.closest && e.target.closest("[data-mov]"); if (!b || !movL) return; const a = b.dataset.mov; if (a === "ver") movVer(); else if (a === "f") movVer(b.dataset.k);
-  else if (a === "apaga") { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Toque de novo para apagar"; return } b.disabled = true; const r = await sb.rpc("mov_apaga", { p_id: b.dataset.id }); if (r.error) { b.disabled = false; return toast("Não consegui apagar agora.") } movL = movL.filter(x => x.id !== b.dataset.id); b.closest("details").remove(); toast("Inscrição apagada."); movAdm() }
-});
-function hmIgZoom(n) {
-  hmOvl().innerHTML = `<div class="hm-zoom"><button class="iconbtn hm-x" data-hm="close" aria-label="Fechar">${ic("x")}</button><img src="movimento/p${n}.webp" alt="Publicação do Movimento Enzola"><a class="btn" href="${HM_IG}" target="_blank" rel="noopener">${ic("insta")}Ver no Instagram</a></div>`;
-}
+/* atalho para a Moderação do Movimento (moderacao.js), só para o administrador */
+async function movAdm() { await hmAdmInit(); const el = $("#mov-adm"); if (el && hmAdm) el.innerHTML = `<a class="mvp-bt l" href="#moderacao/movimento">Moderação do Movimento</a>` }
 
 /* ---------- eventos ---------- */
 document.addEventListener("click", e => {
@@ -279,7 +275,6 @@ document.addEventListener("click", e => {
   else if (a === "snext") hmStoryNext(); else if (a === "sprev") hmStoryPrev(); 
   else if (a === "slike") hmStoryLike(); else if (a === "sfwd") hmStoryForward(); else if (a === "sviews") hmStoryViewers(id);
   else if (a === "srx") { stVoa(b.dataset.r); hmStoryReply("", "x:" + b.dataset.r); if (document.activeElement) document.activeElement.blur() }
-  else if (a === "igzoom") hmIgZoom(b.dataset.n);
 });
 /* resposta ao story: enquanto escreve o tempo para; enviar vai para o chat privado */
 document.addEventListener("focusin", e => { if (e.target.id === "hm-svi") { stPause("texto", true); const s = $(".hm-sv"); if (s) s.classList.add("escreve") } });

@@ -188,7 +188,7 @@ html{overflow-x:clip}.abre.entra{animation-name:surge}@keyframes surge{from{opac
   });
   m.addEventListener("input", () => { const e = $(".erro"); if (e) e.textContent = "" });
   m.addEventListener("submit", e => { e.preventDefault(); if (busy) return; colhe(); const f = falta(); if (f) { $(".erro").textContent = f; return } if (S.i === lista().length - 1) return envia(); S.i++; grava(K, S); passo() });
-  window.__mov = { desenha }; abre();
+  window.__mov = { desenha }; abre(); if (location.hash === "#certificado" && le(K2)) { cert = le(K2); fim() }
 })();
 </script>
 </body>

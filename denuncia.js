@@ -41,7 +41,7 @@ async function repLoad() {
   if (!hmAdm || !sb) return;
   const { data, error } = await sb.from("reports").select("*").eq("status", "aberto").order("created_at", { ascending: false }).limit(100);
   if (error) return; rep.list = data || [];
-  const n = $("#rep-ban-n"); if (n) n.textContent = rep.list.length; else if (rep.list.length && tab === "inicio") renderHome();
+  const n = $("#rep-ban-n"); if (n && rep.list.length) n.textContent = rep.list.length; else if (n) n.closest(".rep-ban").remove(); else if (rep.list.length && tab === "inicio") renderHome();
   if ($("#rep-ovl .rep-q")) repQueue();
 }
 function repBanner() {
@@ -75,7 +75,7 @@ async function repResolve(id, apagar) {
     // fecha todas as denúncias do mesmo conteúdo
     await sb.from("reports").update({ status: apagar ? "apagado" : "ignorado" }).eq("kind", r.kind).eq("target", r.target).eq("status", "aberto");
     rep.list = rep.list.filter(x => !(x.kind === r.kind && x.target === r.target));
-    toast(apagar ? "Conteúdo apagado." : "Denúncia ignorada."); repQueue(); if (tab === "inicio") renderHome();
+    toast(apagar ? "Conteúdo apagado." : "Denúncia ignorada."); if ($("#rep-ovl .rep-q")) repQueue(); if (typeof mzDen === "function" && tab === "moderacao") mzDen(); if (tab === "inicio") renderHome();
   } finally { rep.busy = false }
 }
 
@@ -84,7 +84,7 @@ document.addEventListener("click", e => {
   if (b.dataset.rep) { e.preventDefault(); e.stopPropagation(); repOpen(b.dataset.rep, b.dataset.id, b.dataset.p) }
   else if (b.hasAttribute("data-repx")) repClose();
   else if (b.hasAttribute("data-repsend")) repSend();
-  else if (b.hasAttribute("data-repq")) repQueue();
+  else if (b.hasAttribute("data-repq")) location.hash = "moderacao/denuncias";
   else if (b.dataset.repign) repResolve(b.dataset.repign, false);
   else if (b.dataset.repdel) repResolve(b.dataset.repdel, true);
 }, true);
