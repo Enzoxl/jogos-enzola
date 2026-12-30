@@ -48,6 +48,7 @@ function lgLoad() {
   const newer = (remote.rev || 0) !== (local.rev || 0) ? (remote.rev || 0) > (local.rev || 0) : (remote.xp || 0) > (local.xp || 0);
   const s = { ...base, ...(newer ? remote : local) }; s.skins = { ...(s.skins || {}) }; s.album = { ...(s.album || {}) }; s.cx = { ...(s.cx || {}) }; s.xf = { ...(s.xf || {}) };
   if (s.skins.oculos) { s.skins.pirata = s.skins.oculos; delete s.skins.oculos; } if (s.skin === "oculos") s.skin = "pirata";
+  if (profile && typeof skinPerfil === "function") s.skin = skinPerfil();   // quem manda na skin é a foto do perfil
   if (s.day !== lgToday()) { s.day = lgToday(); s.dayXp = 0 }
   if (typeof walletMirror === "function") walletMirror(s);   // moedas, skins, fotos e baús vêm do servidor
   // ofensiva quebra se passou mais de um dia sem treinar

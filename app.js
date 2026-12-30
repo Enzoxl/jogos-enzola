@@ -285,7 +285,7 @@ async function saveProfileNow() {
   // o que mudou enquanto salvava (feito depois de montar este envio) continua valendo por cima
   const later = profile !== next ? profile : null;
   profile = later ? { ...data, ...later, settings: merge3(next.settings, later.settings, data.settings) } : data;
-  settingsAdopt();
+  settingsAdopt(); if (typeof skinSync === "function") skinSync();
   render(); return true;
 }
 // depois de juntar com o outro aparelho: o progresso do Enzolingo na tela passa a ser o mesclado
