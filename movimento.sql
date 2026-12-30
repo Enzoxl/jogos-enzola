@@ -4,14 +4,16 @@ create table if not exists public.mov_inscricoes (
   respostas jsonb not null default '[]', uid uuid references auth.users(id) on delete set null, origem text, em timestamptz not null default now());
 alter table public.mov_inscricoes add column if not exists oculta boolean not null default false;
 alter table public.mov_inscricoes add column if not exists cargo text;
+alter table public.mov_inscricoes add column if not exists disse text;   -- usuário que a pessoa disse ter, quando fez o formulário sem estar logada
 create index if not exists mov_inscricoes_em_idx on public.mov_inscricoes(em desc);
 create index if not exists mov_inscricoes_origem_idx on public.mov_inscricoes(origem, em desc);
 create index if not exists mov_inscricoes_uid_idx on public.mov_inscricoes(uid);
 alter table public.mov_inscricoes enable row level security;
 revoke all on public.mov_inscricoes from anon, authenticated;
 
-create or replace function public.mov_inscreve(p_tipo text, p_nome text, p_insta text, p_resp jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
-declare nm text := regexp_replace(left(trim(coalesce(p_nome, '')), 40), '\s+', ' ', 'g'); ig text := lower(left(regexp_replace(coalesce(p_insta, ''), '[^A-Za-z0-9._]', '', 'g'), 30)); ip text; o text; r jsonb; k int; i public.mov_inscricoes;
+drop function if exists public.mov_inscreve(text, text, text, jsonb);
+create or replace function public.mov_inscreve(p_tipo text, p_nome text, p_insta text, p_resp jsonb, p_user text default null) returns jsonb language plpgsql security definer set search_path = public as $$
+declare nm text := regexp_replace(left(trim(coalesce(p_nome, '')), 40), '\s+', ' ', 'g'); ig text := lower(left(regexp_replace(coalesce(p_insta, ''), '[^A-Za-z0-9._]', '', 'g'), 30)); ip text; o text; r jsonb; k int; i public.mov_inscricoes; u uuid := auth.uid(); us text := nullif(lower(left(regexp_replace(coalesce(p_user, ''), '[^A-Za-z0-9._-]', '', 'g'), 30)), '');
 begin
   if p_tipo not in ('membro', 'novo') then raise exception 'Escolha uma das duas opções.' using errcode = 'P0001'; end if;
   if length(nm) < 2 then raise exception 'Escreva o seu nome.' using errcode = 'P0001'; end if;
@@ -23,13 +25,15 @@ begin
   perform pg_advisory_xact_lock(hashtext('mov_inscreve'));
   if (select count(*) from mov_inscricoes where origem = o and em > now() - interval '1 day') >= 6 then raise exception 'Muitas inscrições deste aparelho hoje. Tente amanhã.' using errcode = 'P0001'; end if;
   if (select count(*) from mov_inscricoes where em > now() - interval '1 day') >= 300 then raise exception 'A lagoa lotou por hoje. Tente amanhã.' using errcode = 'P0001'; end if;
+  -- logado: já sai ligado à conta (uma inscrição por conta; convidado não conta)
+  if u is not null and (eh_convidado(u) or exists (select 1 from mov_inscricoes where uid = u)) then u := null; end if;
   select coalesce(max(n), 0) + 1 into k from mov_inscricoes;
-  insert into mov_inscricoes(n, tipo, nome, insta, respostas, uid, origem) values (k, p_tipo, nm, ig, r, auth.uid(), o) returning * into i;
-  return jsonb_build_object('id', i.id, 'n', i.n, 'nome', i.nome, 'em', i.em);
+  insert into mov_inscricoes(n, tipo, nome, insta, respostas, uid, origem, disse) values (k, p_tipo, nm, ig, r, u, o, case when u is null then us end) returning * into i;
+  return jsonb_build_object('id', i.id, 'n', i.n, 'nome', i.nome, 'em', i.em, 'ligada', i.uid is not null);
 end $$;
 
 create or replace function public.mov_lista() returns jsonb language sql stable security definer set search_path = public as $$
-  select case when public.is_site_admin() then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'n', x.n, 'tipo', x.tipo, 'nome', x.nome, 'insta', x.insta, 'user', (select p.username from profiles p where p.user_id = x.uid), 'uid', x.uid, 'cargo', x.cargo, 'oculta', x.oculta, 'r', x.respostas, 'em', x.em) order by x.n desc), '[]') from (select * from mov_inscricoes order by n desc limit 500) x) end $$;
+  select case when public.is_site_admin() then (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'n', x.n, 'tipo', x.tipo, 'nome', x.nome, 'insta', x.insta, 'user', (select p.username from profiles p where p.user_id = x.uid), 'uid', x.uid, 'cargo', x.cargo, 'disse', x.disse, 'oculta', x.oculta, 'r', x.respostas, 'em', x.em) order by x.n desc), '[]') from (select * from mov_inscricoes order by n desc limit 500) x) end $$;
 create or replace function public.mov_apaga(p_id uuid) returns void language plpgsql security definer set search_path = public as $$
 begin if not public.is_site_admin() then raise exception 'Só o administrador' using errcode = 'P0001'; end if; delete from mov_inscricoes where id = p_id; end $$;
 
@@ -42,6 +46,14 @@ begin
   select min(n) into k from mov_inscricoes where uid = u; if k is not null then return k; end if;
   update mov_inscricoes set uid = u where id = p_id and uid is null returning n into k; return k;
 end $$;
+-- inscrição feita sem login dizendo o meu usuário: a própria conta confirma (ou recusa) quando entra no site
+create or replace function public.mov_convite() returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', i.id, 'n', i.n, 'nome', i.nome) from mov_inscricoes i join profiles p on p.user_id = auth.uid() and p.username = i.disse
+  where i.uid is null and not eh_convidado(p.user_id) and not exists (select 1 from mov_inscricoes z where z.uid = p.user_id) order by i.n desc limit 1 $$;
+create or replace function public.mov_recusa(p_id uuid) returns void language sql security definer set search_path = public as $$
+  update mov_inscricoes set disse = null where id = p_id and uid is null and disse = (select username from profiles where user_id = auth.uid()) $$;
+revoke all on function public.mov_convite(), public.mov_recusa(uuid) from public, anon;
+grant execute on function public.mov_convite(), public.mov_recusa(uuid) to authenticated;
 drop function if exists public.mov_membros(uuid[]);
 create function public.mov_membros(ids uuid[]) returns table (user_id uuid, n int, cargo text) language sql stable security definer set search_path = public as $$
   select distinct on (i.uid) i.uid, i.n, i.cargo from mov_inscricoes i where i.uid = any(ids[1:200]) and not i.oculta order by i.uid, i.n $$;
@@ -101,5 +113,5 @@ revoke all on function public.mov_vincula(uuid) from public, anon;
 grant execute on function public.mov_vincula(uuid) to authenticated;
 revoke all on function public.mov_membros(uuid[]) from public;
 grant execute on function public.mov_membros(uuid[]) to anon, authenticated;
-revoke all on function public.mov_inscreve(text, text, text, jsonb) from public;
-grant execute on function public.mov_inscreve(text, text, text, jsonb) to anon, authenticated;
+revoke all on function public.mov_inscreve(text, text, text, jsonb, text) from public;
+grant execute on function public.mov_inscreve(text, text, text, jsonb, text) to anon, authenticated;

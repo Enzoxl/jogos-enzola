@@ -858,7 +858,7 @@ function openProfileEditor() {
     <label>Etiqueta<input type="text" id="pe-lab" maxlength="60" value="${esc(hm.lab[user.id] || "")}" placeholder="Uma frase curta sobre você"><span class="hint">Aparece embaixo do seu nome nas publicações.</span></label>
     <label>Biografia<textarea id="pe-bio" rows="3" maxlength="200" placeholder="Conte um pouco sobre você como gamer">${esc(p.bio || "")}</textarea></label>
     ${caps.pub ? `<div class="pubbox"><label class="tg"><input type="checkbox" id="pe-pub"${p.is_public ? " checked" : ""}>${ic("globe")}Perfil público</label>
-      <span class="hint">Qualquer pessoa com o link vê seu perfil, favoritos, tier list e jogos zerados. A lista de desejos e as observações não aparecem.</span>
+      <span class="hint">Qualquer pessoa com o link vê seu perfil, Acervo, favoritos, tier list e jogos zerados. A lista de desejos e as observações não aparecem.</span>
       <span class="bar" style="margin:0"><input type="text" readonly value="${esc(shareUrl(uname()))}" class="grow" id="pe-link" aria-label="Link do perfil"><button class="btn ghost sm" data-act="copy-link">Copiar link</button></span></div>` : ""}
     <div><div class="fld" style="margin-bottom:6px">Jogos favoritos <span class="hint" id="pe-count"></span></div>
       <span class="inp" style="margin-bottom:8px">${ic("search")}<input type="search" id="pe-q" placeholder="Filtrar jogos"></span><div class="picker" id="pe-list"></div></div>

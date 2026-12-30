@@ -77,7 +77,7 @@ function renderConfig() {
       ${row("Confete ao zerar um jogo", "", sw(`data-cfg="confetti"`, setting("confetti", true), "Confete ao zerar um jogo"))}
     </section>
     <section class="panel cfg-sec" id="cfg-privacidade"><h3>${ic("shield")}Privacidade</h3>
-      ${caps.pub && !ehConv() ? row("Perfil público", `Qualquer pessoa com o link vê seu perfil, favoritos, tier list e zerados. Lista de desejos e observações nunca aparecem.${p.is_public ? `<br><button class="link" data-act="share-profile">Copiar link do perfil</button>` : ""}`, sw(`data-cfg-pub`, !!p.is_public, "Perfil público")) : ""}
+      ${caps.pub && !ehConv() ? row("Perfil público", `Qualquer pessoa com o link vê seu perfil, Acervo, favoritos, tier list e zerados. Lista de desejos e observações nunca aparecem.${p.is_public ? `<br><button class="link" data-act="share-profile">Copiar link do perfil</button>` : ""}`, sw(`data-cfg-pub`, !!p.is_public, "Perfil público")) : ""}
       ${v3 ? row("Receber cutucadas", "Amigos podem te cutucar (no máximo uma vez por minuto).", sw(`data-cfg="allow_poke"`, setting("allow_poke", true), "Receber cutucadas")) +
         row("Receber sugestões de jogos", "", sw(`data-cfg="allow_suggest"`, setting("allow_suggest", true), "Receber sugestões")) +
         row("Avisar quando alguém entrar numa call", "Quando alguém dos seus grupos entra numa call, você recebe um aviso.", sw(`data-cfg="allow_call"`, setting("allow_call", true), "Avisos de call")) +

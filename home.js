@@ -254,10 +254,22 @@ async function movTagLoad(id) {
 }
 /* o certificado feito neste aparelho (junte-se.html) vira a etiqueta da conta que está aberta */
 async function movVincula() {
-  let c = null; try { c = JSON.parse(localStorage.getItem("movimento-cert") || "null") } catch (e) { } if (!c || !c.id || c.lig || !user || ehConv()) return;
+  let c = null; try { c = JSON.parse(localStorage.getItem("movimento-cert") || "null") } catch (e) { } if (!user || ehConv()) return; if (!c || !c.id || c.lig) return movConvite();
   const r = await sb.rpc("mov_vincula", { p_id: c.id }).then(x => x, () => ({ error: 1 })); if (r.error) return; try { localStorage.setItem("movimento-cert", JSON.stringify({ ...c, lig: 1 })) } catch (e) { }
   if (r.data) { delete mvN[user.id]; toast("Você ganhou a etiqueta de Membro Oficial do Movimento Enzola!"); if (tab === "perfil") renderProfile() }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && user && loaded) { let c = null; try { c = JSON.parse(localStorage.getItem("movimento-cert") || "null") } catch (e) { } if (c && c.id && !c.lig) movVincula() } });
+/* formulário feito em outro navegador (Instagram, WhatsApp) dizendo o usuário: a conta confirma aqui */
+let movCv = "";
+async function movConvite() {
+  if (movCv === user.id) return; movCv = user.id; const r = await sb.rpc("mov_convite").then(x => x, () => ({})), x = r && r.data; if (!x || !x.id) return;
+  modal2(`<h2>Este registro é seu?</h2><p class="sub">Alguém fez o formulário do Movimento Enzola com o seu usuário: ${movN4(x.n)}, em nome de <b>${esc(x.nome)}</b>. Se foi você, a etiqueta de membro entra no seu perfil.</p><div class="acts"><button class="btn ghost" data-movc="nao" data-id="${x.id}">Não fui eu</button><button class="btn" data-movc="sim" data-id="${x.id}">Sim, sou eu</button></div>`);
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-movc]"); if (!b) return; b.disabled = true; const sim = b.dataset.movc === "sim", r = await sb.rpc(sim ? "mov_vincula" : "mov_recusa", { p_id: b.dataset.id }).then(x => x, () => ({ error: 1 }));
+  if (r.error) { b.disabled = false; return toast("Não consegui salvar agora. Tente de novo.") } closeModal2(); if (!sim) return toast("Certo, o registro não foi ligado à sua conta.");
+  delete mvN[user.id]; toast("Pronto! A etiqueta do Movimento está no seu perfil."); if (tab === "perfil") renderProfile();
+});
 /* atalho para a Moderação do Movimento (moderacao.js), só para o administrador */
 async function movAdm() { await hmAdmInit(); const el = $("#mov-adm"); if (el && hmAdm) el.innerHTML = `<a class="mvp-bt l" href="#moderacao/movimento">Moderação do Movimento</a>` }
 

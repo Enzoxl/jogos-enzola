@@ -114,11 +114,11 @@
   }
   function draw() {
     const el = S.el; if (!el) return;
-    if (S.err) { el.innerHTML = S.own ? `<div class="panel empty acv-empty"><b>Acervo quase pronto</b>Falta rodar o arquivo de SQL do acervo no Supabase.</div>` : ""; return }
+    if (S.err) { el.innerHTML = S.own ? `<div class="panel empty acv-empty"><b>Acervo quase pronto</b>Falta rodar o arquivo de SQL do acervo no Supabase.</div>` : `<div class="panel empty acv-empty"><b>Não consegui abrir o Acervo</b>Confira a internet e tente de novo.<br><button class="btn sm" data-acv-re style="margin-top:10px">Tentar de novo</button></div>`; return }
     if (S.f && S.f !== "linha" && !S.rows.some(r => r.kind === S.f)) S.f = "";
     const lt = S.rows.length ? linha() : []; if (S.f === "linha" && !S.own && !lt.length) S.f = "";
     const kinds = Object.keys(K).filter(k => S.rows.some(r => r.kind === k)), list = S.rows.filter(r => !S.f || r.kind === S.f);
-    if (!S.rows.length) { el.innerHTML = S.own ? `<div class="acv-hero"><b>Seu acervo</b><p>Um cantinho só seu no perfil, fora do feed: fotos, vídeos, artes, desenhos, projetos, compras, estudos, empregos, eventos e a linha do tempo da sua vida.</p><div class="acv-kinds">${[...VIDA, ...CRIA].map(kBtn).join("")}</div></div>` : `<div class="panel empty acv-empty"><b>Acervo vazio</b>Ainda não tem nada por aqui.</div>`; return }
+    if (!S.rows.length) { el.innerHTML = S.own ? `<div class="acv-hero"><b>Seu acervo</b><p>Um cantinho só seu no perfil, fora do feed: fotos, vídeos, artes, desenhos, projetos, compras, estudos, empregos, eventos e a linha do tempo da sua vida.</p><div class="acv-kinds">${[...VIDA, ...CRIA].map(kBtn).join("")}</div></div>` : `<div class="panel empty acv-empty"><b>Acervo vazio</b>${typeof pName === "function" && pOf(S.uid).username ? esc(pName(pOf(S.uid))) + " ainda não colocou nada aqui." : "Ainda não tem nada por aqui."} Quando a pessoa adicionar fotos, vídeos ou momentos, eles aparecem nesta aba.</div>`; return }
     el.innerHTML = `<div class="acv-bar"><div class="acv-fil"><button class="${S.f ? "" : "on"}" data-acv-f="">Tudo <i>${S.rows.length}</i></button>${S.own || lt.length ? `<button class="${S.f === "linha" ? "on" : ""}" data-acv-f="linha">🕰️ Linha do tempo</button>` : ""}${kinds.map(k => `<button class="${S.f === k ? "on" : ""}" data-acv-f="${k}">${K[k].e} ${K[k].p} <i>${S.rows.filter(r => r.kind === k).length}</i></button>`).join("")}</div>${S.own ? `<button class="btn sm" data-acv-add>＋ Adicionar</button>` : ""}</div>
       ${S.f === "linha" ? drawLinha(lt) : `<div class="acv-grid">${list.map(card).join("")}</div>`}`;
   }
@@ -234,6 +234,7 @@
     if ((b = t.closest("[data-acv-f]")) && S.el && S.el.contains(b)) { S.f = b.dataset.acvF; return draw() }
     if (t.closest("[data-acv-ord]") && S.el && S.el.contains(t)) { S.asc = !S.asc; return draw() }
     if ((b = t.closest("[data-acv-open]"))) { return view(b.dataset.acvOpen) }
+    if (t.closest("[data-acv-re]")) { S.at = 0; return mount(S.el, S.uid, S.own) }
     if (!S.own) return;
     if (t.closest("[data-acv-add]")) return pickKind();
     if ((b = t.closest("[data-acv-new]"))) return form(b.dataset.acvNew);
