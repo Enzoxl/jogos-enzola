@@ -308,7 +308,32 @@ function albumHTML() {
       <div class="alb-rar">${CH_ORDER.map(r => { const K = chR(r), n = chestCount(r); return `<div class="alb-rc${n ? " has" : ""}" style="--rc:${K.col}">${chestSvg("sm", r)}<b>${K.name.replace("Baú ", "")}</b><small>${n} baú${n === 1 ? "" : "s"}</small><button class="btn sm${n ? "" : " ghost"}" data-alb-open="${r}"${n ? "" : " disabled"}>Abrir</button></div>` }).join("")}</div>
       <button class="btn ghost sm alb-buy" data-lg-shop>${gbI()}Comprar baús na loja</button></div>
     ${typeof xfSectionHTML === "function" ? xfSectionHTML() : ""}
+    ${cbSecaoHTML()}
     ${albBookHTML()}`;
+}
+
+/* ---------- 3 repetidas da mesma figurinha por 1 que falta (wallet_combina, figurinhas-iguais.sql) ---------- */
+const CB_N = 3, cbSobra = id => Math.max(0, ((lg && lg.album && lg.album[id]) || 0) - 1), cbProntas = () => ALBUM.filter(p => cbSobra(p.id) >= CB_N), cbFaltam = () => ALBUM.filter(p => !((lg.album || {})[p.id] > 0));
+let cb = null;
+function cbSecaoHTML() {
+  if (!user || !cbFaltam().length || (typeof W !== "undefined" && W.missing)) return ""; const n = cbProntas().length;
+  return `<div class="alb-cx panel xf-sec"><div class="alb-free"><div><b>♻️ ${CB_N} repetidas por 1 nova</b><small class="muted">Junte ${CB_N} repetidas da mesma figurinha e escolha uma que falta no seu álbum. ${n ? `Você pode fazer isso com ${n} figurinha${n > 1 ? "s" : ""} agora.` : "A sua original continua no álbum."}</small></div><button class="btn sm${n ? "" : " ghost"}" data-cb="abre">${n ? "Trocar por uma nova" : "Ver minhas repetidas"}</button></div></div>`;
+}
+function cbTela() {
+  const foto = (p, at, txt, off) => `<button class="xf-pick" data-cb="${at}:${p.id}"${off ? " disabled" : ""}><img src="${esc(p.img)}" alt="" loading="lazy"><b>${esc(p.name)}</b><small>${txt}</small></button>`, F = id => ALBUM.find(p => p.id === id);
+  if (cb.passo === "usa") {
+    const L = ALBUM.filter(p => cbSobra(p.id)).sort((a, b) => cbSobra(b.id) - cbSobra(a.id));
+    return xfBox(`<h2>♻️ ${CB_N} repetidas por 1 nova</h2><p class="sub">Qual figurinha repetida você quer usar? A sua original fica no álbum.</p>${L.length ? `<div class="xf-grid">${L.map(p => { const s = cbSobra(p.id); return foto(p, "usa", s >= CB_N ? `${s} repetidas` : `${s} de ${CB_N} repetidas`, s < CB_N) }).join("")}</div>` : `<div class="panel empty"><b>Sem figurinhas repetidas</b>Abra baús: quando vier uma que você já tem, ela aparece aqui.</div>`}`);
+  }
+  if (cb.passo === "quer") return xfBox(`<h2>Escolha a nova</h2><p class="sub">Estas são as que faltam no seu álbum.</p><div class="xf-grid">${cbFaltam().map(p => foto(p, "quer", `#${ALBUM.indexOf(p) + 1}`)).join("")}</div><div class="acts"><button class="btn ghost sm" data-cb="passo:usa">← Voltar</button></div>`);
+  if (cb.passo === "ok") return xfBox(`<h2>Confirmar</h2><div class="cb-sum"><figure><span class="cb-pilha">${`<img src="${esc(F(cb.usa).img)}" alt="">`.repeat(CB_N)}</span><figcaption>${CB_N}× ${esc(F(cb.usa).name)}</figcaption></figure><i aria-hidden="true">→</i><figure><span class="cb-nova"><img src="${esc(F(cb.quer).img)}" alt=""></span><figcaption>${esc(F(cb.quer).name)}</figcaption></figure></div><p class="muted xf-note">Você fica com ${(lg.album[cb.usa] || 0) - CB_N} “${esc(F(cb.usa).name)}”. Não dá para desfazer.</p><div class="acts"><button class="btn ghost sm" data-cb="passo:quer">← Voltar</button><button class="btn" data-cb="faz">Trocar</button></div>`);
+  xfBox(`<div class="cb-fim"><div class="rv-card">${chestCard({ t: "photo", p: F(cb.quer), fresh: true })}</div><p><b>Figurinha nova no álbum!</b><br><span class="muted">${albumOwned()} de ${ALBUM.length}${cbFaltam().length ? "" : ". Álbum completo! 🎉"}</span></p><div class="acts">${cbProntas().length && cbFaltam().length ? `<button class="btn ghost" data-cb="abre">Trocar mais</button>` : ""}<button class="btn" data-xf="close">Fechar</button></div></div>`);
+}
+async function cbClique(b) {
+  const [a, v] = b.dataset.cb.split(":"); albumLoad();
+  if (a === "abre") cb = { passo: "usa" }; else if (a === "usa") { if ($("#alb-ovl")) albumClose(); if (!cbFaltam().length) return toast("Seu álbum já está completo!"); cb = { passo: "quer", usa: v } } else if (a === "quer") { cb.quer = v; cb.passo = "ok" } else if (a === "passo") cb.passo = v;
+  else if (a === "faz") { if (cb.busy) return; cb.busy = true; b.disabled = true; b.textContent = "Trocando…"; const d = await walletCall("wallet_combina", { p_usa: cb.usa, p_quer: cb.quer }); cb.busy = false; if (!d) { b.disabled = false; b.textContent = "Trocar"; return } rewardsCheck(); if (typeof lgBeep === "function") lgBeep("ok"); cb.passo = "fim"; walletRefresh() }
+  cbTela(); const o = $("#xf-ovl .alb-box"); if (o) o.scrollTop = 0;
 }
 
 /* ---------- livro: capa + páginas em mosaico, com virada de página ---------- */
@@ -382,12 +407,13 @@ document.addEventListener("click", e => {
   const c = s => e.target.closest(s); let b;
   if (b = c("[data-alb-go]")) { const g = b.dataset.albGo; albGo(g === "next" ? albPg + 1 : g === "prev" ? albPg - 1 : +g); return }
   if (b = c("[data-mg]")) { mgTab = b.dataset.mg; renderLingo(); return }
+  if (b = c("[data-cb]")) { if (!b.disabled) cbClique(b); return }
   if (c("[data-alb-next]")) { chestNext(); return }
   if (c("[data-alb-free]") && !c("[data-alb-free]").disabled) { chestFree(); return }
   if (c("[data-alb-open]") && !c("[data-alb-open]").disabled) { chestOpen(c("[data-alb-open]").dataset.albOpen); return }
   if (c("[data-alb-close]") || e.target.id === "alb-ovl") { albumClose(); return }
   if (b = c("[data-alb-zoom]")) { const p = ALBUM.find(x => x.id === b.dataset.albZoom); if (!p) return; const n = (lg.album || {})[p.id] || 0;
-    albumOvl().innerHTML = `<div class="alb-box zoom"><button class="iconbtn lgs-x" data-alb-close aria-label="Fechar">${ic("x")}</button><img src="${esc(p.img)}" alt="${esc(p.name)}"><p><b>${esc(p.name)}</b><span class="muted"> · ${n} cópia${n > 1 ? "s" : ""}</span></p><p class="alb-fact"><b>🦛 Curiosidade #${ALBUM.indexOf(p) + 1}</b><br>${esc(albFact(p.id))}</p></div>`; return }
+    albumOvl().innerHTML = `<div class="alb-box zoom"><button class="iconbtn lgs-x" data-alb-close aria-label="Fechar">${ic("x")}</button><img src="${esc(p.img)}" alt="${esc(p.name)}"><p><b>${esc(p.name)}</b><span class="muted"> · ${n} cópia${n > 1 ? "s" : ""}</span></p>${cbSobra(p.id) >= CB_N && cbFaltam().length ? `<p><button class="btn sm" data-cb="usa:${p.id}">♻️ Trocar ${CB_N} repetidas por uma nova</button></p>` : ""}<p class="alb-fact"><b>🦛 Curiosidade #${ALBUM.indexOf(p) + 1}</b><br>${esc(albFact(p.id))}</p></div>`; return }
   if (c("[data-lgs-buy-chest]")) { chestBuy(c("[data-lgs-buy-chest]").dataset.lgsBuyChest); return }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#alb-ovl")) albumClose() });

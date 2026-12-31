@@ -6430,3 +6430,8 @@ body[data-ar-game] .ar-game.cde{max-width:1240px;width:100%;margin:0 auto}.cde>*
 
 /* loja: a skin aparece no cenário do banner dela */
 .vt-img>img.vt-cena,.vt-pal img.vt-cena{max-width:none;width:100%;height:100%;object-fit:cover;object-position:71% 50%;filter:none}.vt-pal img.vt-cena{object-position:80% 50%}
+
+/* álbum: 3 repetidas por 1 nova */
+.cb-sum{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:14px 0}.cb-sum figure{margin:0;display:grid;gap:10px;justify-items:center;min-width:0}.cb-sum figcaption{font-size:14px;font-weight:600;line-height:1.25}.cb-sum>i{font:800 26px var(--f-head);color:var(--muted)}
+.cb-pilha,.cb-nova{position:relative;display:block;width:104px;height:92px}.cb-pilha img,.cb-nova img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:12px;border:2px solid #fff}.cb-pilha img:nth-child(1){transform:rotate(-9deg) translate(-6px,2px)}.cb-pilha img:nth-child(2){transform:rotate(6deg) translate(6px,0)}.cb-nova img{border-color:#ffb000;box-shadow:0 0 22px rgba(255,176,0,.5)}
+.cb-fim{display:grid;gap:12px;justify-items:center;text-align:center}.cb-fim p{margin:0;line-height:1.5}.cb-fim .acts{justify-content:center}

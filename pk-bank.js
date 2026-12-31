@@ -38,6 +38,7 @@
       case "xf_out": return ["🎁", "Presente / troca enviada", "Álbum"];
       case "xf_back": return ["↩️", "Proposta devolvida", "Álbum"];
       case "xf_in": case "xf_want_in": return ["📸", "Troca recebida", "Álbum"];
+      case "combina": return ["♻️", "3 repetidas por 1 nova", "Álbum"];
       case "claim": return ["🏆", "Conquista: " + skinName(r.item), "Skin de prêmio"];
       case "group": return ["👥", "Meta do grupo", "Grupos"];
       case "crypto_buy": return ["📈", "Investiu em EnzolaCripto", (Number(r.note) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 4 }) + " ENZ"];
