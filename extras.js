@@ -803,7 +803,7 @@ document.addEventListener("input", e => { if (e.target.id === "music-vol") music
 if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go) location.href = e.data.go });
 // recarregou no meio de uma chamada de voz: sem a introdução e sem música, para a chamada voltar logo e sem tropeços
 const savedCall = (() => { try { const r = JSON.parse(sessionStorage.getItem("sl-call") || "null"); return !!(r && Date.now() - r.at < 10 * 60e3) } catch (e) { return false } })();
-if (!/[?&]n=1/.test(location.search)) { if (!window.__noSplash && !savedCall && splashDeve()) showSplash() }   // quem toca numa notificação vai direto para a tela certa
+if (!/[?&]n=1/.test(location.search)) { if (!window.__noSplash && !savedCall) { const deve = splashDeve(), logado = Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); if (!(window.VIRADA && VIRADA.entra(() => { if (deve && (!logado || lsGet("invite"))) return showSplash(); if (deve) lsSet("abertura-dia", splashHoje()); musicUI(); musicPlay(); if (typeof lbAdMaybe === "function") setTimeout(lbAdMaybe, 250) })) && deve) showSplash() } }   // quem toca numa notificação vai direto para a tela certa
 else history.replaceState(null, "", location.pathname + location.hash);
 musicUI(); if (!savedCall) musicPlay();
 

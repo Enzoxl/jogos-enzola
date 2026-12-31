@@ -171,7 +171,7 @@
     const k = "hd-greet:" + h.k + h.y + ":" + (user ? user.id : "x"); if (lsGet(k)) return;
     const nome = typeof profile !== "undefined" && profile ? esc(profile.nickname || profile.username || "") : "", serio = h.festa === 0;
     setTimeout(() => {
-      if ($("#modal .ovl")) return; lsSet(k, 1);   // outra janela aberta (tour, ligação…): tenta na próxima entrada
+      if ($("#modal .ovl")) return; lsSet(k, 1); if (h.k === "ano" && window.VIRADA && VIRADA.visto()) return;   // já viu a festa da virada   // outra janela aberta (tour, ligação…): tenta na próxima entrada
       modalShell(`<div class="se-win hd-msg" style="--c1:${h.cor[0]};--c2:${h.cor[1]}">${h.img ? `<img src="loja/${h.img}.webp" alt="Enzola">` : ""}<h2>${h.t}</h2><p>${nome && !serio ? `${nome}, ` : ""}${nome && !serio ? h.p[0].toLowerCase() + h.p.slice(1) : h.p}</p><div class="se-btns"><button class="btn" data-close>${serio ? "Fechar" : "Valeu, Enzola!"}</button></div></div>`);
       if (!serio && h.fx && typeof confetti === "function" && !RM()) try { confetti() } catch (e) { }
     }, 1500);
