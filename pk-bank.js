@@ -4,7 +4,7 @@
   const bk = { tab: "inicio", sum: null, st: [], stEnd: false, filt: "todos", cr: null, pixTo: null, pixQ: "", pixFound: null, confirm: null, busy: false, v: "", msg: "", mes: "", cob: null, cof: null, modo: "mandar", un: "" };
   let root = null;
   const TABS = [["inicio", "🏦", "Início"], ["extrato", "📄", "Extrato"], ["cripto", "📈", "Cripto"], ["pix", "💸", "Pix"], ["cofre", "🐷", "Cofrinho"], ["cartao", "💳", "Cartão"]];
-  const SRC = { lingo: "Enzolingo", arcade: "Missões do Arcade", flappy: "Flappy Enzola", manager: "Enzola Manager", arvore: "Árvore do Enzola", lavajato: "Lava-Jato do Enzola", casa: "Casa do Enzola", show: "Show do Enzolão", snake: "Cobra", cards: "Duelo de Cartas", find: "Cadê o Enzola", puzzle: "Quebra-cabeça", destaque: "Destaque do dia", missao: "Missões do dia", estudo: "Matérias pra Estudo", cidade: "Prefeito de Enzópolis", damas: "Damas", eleicao: "Enzola Presidente", "eleicao-conq": "Conquistas do Presidente", silvio: "Show do Enzolão", ideia: "Sugestões", palpite: "Palpites (Esportes)", g2048: "2048", naval: "Batalha Naval", runner: "Enzola Runner", stop: "Stop", termo_mais: "Termo", torre: "Torre de Hipopótamos", truco: "Truco", chess: "Xadrez", group: "Metas de grupo", pix: "Pix recebidos", cripto: "EnzolaCripto", open: "Baús", race: "Corrida" };
+  const SRC = { lingo: "Enzolingo", arcade: "Missões do Arcade", flappy: "Flappy Enzola", manager: "Enzola Manager", arvore: "Árvore do Enzola", lavajato: "Lava-Jato do Enzola", casa: "Casa do Enzola", show: "Show do Enzolão", snake: "Cobra", cards: "Duelo de Cartas", find: "Cadê o Enzola", puzzle: "Quebra-cabeça", destaque: "Destaque do dia", missao: "Missões do dia", estudo: "Matérias pra Estudo", cidade: "Prefeito de Enzópolis", damas: "Damas", eleicao: "Enzola Presidente", "eleicao-conq": "Conquistas do Presidente", silvio: "Show do Enzolão", ideia: "Sugestões", palpite: "Palpites (Esportes)", g2048: "2048", naval: "Batalha Naval", runner: "Enzola Runner", stop: "Stop", termo_mais: "Termo", torre: "Torre de Hipopótamos", truco: "Truco", chess: "Xadrez", group: "Metas de grupo", pix: "Pix recebidos", cripto: "EnzolaCripto", open: "Baús", race: "Corrida", corrida: "Corrida de Hipopótamos", memory: "Jogo da Memória", sequencia: "Sequência de dias", semana: "Baú da semana" };
   const RAR = { comum: "comum", raro: "raro", epico: "épico", lendario: "lendário" };
   const n0 = v => Math.round(Number(v) || 0).toLocaleString("pt-BR");
   const coin = `<img class="eb-c" src="loja/coin.webp" alt="moedas">`;
@@ -28,6 +28,7 @@
     const s = r.source, k = r.kind;
     switch (k) {
       case "earn": return ["🎮", SRC[s] || s || "Jogos", "Ganhou jogando"];
+      case "bonus": return ["🔥", "Sequência de dias", `Dia ${r.item || ""} de 7`];
       case "buy_skin": return ["🛍️", "Skin " + skinName(r.item), "Compra na loja"];
       case "buy_chest": return ["🧰", "Baú " + (RAR[r.item] || r.item), "Compra na loja"];
       case "open": return ["🎁", "Abriu baú " + (RAR[r.item] || r.item || ""), r.coins ? "Moedas que vieram no baú" : "Fotos e skins"];
@@ -64,7 +65,7 @@
     return `${ab.length ? `<button class="eb-aviso" data-bk-tab="pix"><b>${ab.length === 1 ? `${esc(ab[0].n)} cobrou ${n0(ab[0].coins)} moedas` : `Você tem ${ab.length} cobranças abertas`}</b><span>Ver</span></button>` : ""}<div class="eb-atal"><button data-bk-tab="pix">💸<span>Pix</span></button><button data-bk-x="qr">🔳<span>Meu QR</span></button><button data-bk-tab="cofre">🐷<span>Guardar</span></button><button data-bk-tab="extrato">📄<span>Extrato</span></button></div><div class="eb-grid">
       <div class="eb-box in"><small>Entrou este mês</small><b>+${n0(s.month_in)}</b></div>
       <div class="eb-box out"><small>Saiu este mês</small><b>−${n0(s.month_out)}</b></div>
-      <div class="eb-box"><small>Ganho hoje</small><b>+${n0(s.today_in)}</b></div>
+      <button class="eb-box" data-mo="abre"><small>Ganho hoje · ver limites</small><b>+${n0(s.today_in)}</b></button>
       <div class="eb-box"><small>Baús guardados</small><b>${Object.values((s.wallet || {}).chests || {}).reduce((a, b) => a + (+b || 0), 0)}</b></div></div>
       <h3 class="eb-h">De onde vieram suas moedas este mês</h3>
       ${src.length ? `<div class="eb-bars">${src.map(([k, v]) => `<div class="eb-bar"><span>${esc(SRC[k] || k)}</span><i><b style="width:${Math.round(v / max * 100)}%"></b></i><em>+${n0(v)}</em></div>`).join("")}</div>` : `<p class="muted">Ainda nada este mês. Jogue um minigame ou faça as missões do dia!</p>`}

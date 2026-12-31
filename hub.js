@@ -205,7 +205,7 @@ function hubRender(el) {
     : `<section class="hub-sec"><div class="hub-grid">${list.map(hubCard).join("") || `<div class="hub-none">Nenhum jogo encontrado para “${esc(hub.q)}”.</div>`}</div></section>`;
   el.innerHTML = `<div class="hub">
     <div class="hub-head"><div><h2 class="h">Minigames</h2><p class="muted">${HUB.length} jogos para jogar sozinho ou com o grupo.</p></div>
-      <button class="hub-coins" data-hub="shop" title="Suas Enzola Coins · abrir a loja"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${coins}</b><span>Enzola Coins</span></button></div>
+      <div class="hub-cs">${typeof moChip === "function" ? moChip() : ""}<button class="hub-coins" data-hub="shop" title="Suas Enzola Coins · abrir a loja"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${preco(coins)}</b><span>Enzola Coins</span></button></div></div>
     ${!q && hub.cat === "todos" ? `<div class="hub-hero">
       <article class="hub-feat" data-hub="${day.id}" style="--c1:${day.c1};--c2:${day.c2}" role="button" tabindex="0" aria-label="Destaque do dia: ${esc(day.name)}">
         <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="hub-gold${hubBonusGot() ? " got" : ""}">${hubBonusGot() ? "✔ Bônus de hoje recebido" : "🪙 +" + HUB_BONUS + " de bônus no 1º ganho de moedas hoje"}</span><span class="btn hub-play">Jogar agora ▶</span></div>${HUB_ART.has(day.id) ? `<img class="hub-feat-img" src="capas/${day.id}.webp" alt="" aria-hidden="true">` : `<span class="hub-feat-e" aria-hidden="true">${day.e}</span>`}</article>
@@ -266,13 +266,15 @@ document.addEventListener("input", e => { if (e.target.id === "hub-q") { hub.q =
 
 /* ---------- ajudantes dos jogos novos ---------- */
 /* moedas por partida (limite por jogada e por dia no servidor: earn_rules) */
+const MG_FILA = new Set(["arvore", "lavajato", "casa"]);   // estes guardam as próprias moedas e tentam de novo sozinhos
 async function mgEarn(source, coins, ref) {
-  coins = Math.round(coins || 0); if (coins <= 0 || typeof walletCall !== "function" || !user) return 0;
+  coins = Math.round(coins || 0); if (coins <= 0 || typeof ganhaMoedas !== "function" || !user) return 0;
   try { hubBonus(source) } catch (e) { }
   // sem a carteira no servidor, as moedas ficam na conta pelo mesmo caminho das lições (lgAward)
-  if (typeof W !== "undefined" && W.missing && typeof lgAward === "function") { const n = lgAward(coins, source); if (n > 0) toast(`+${n} Enzola Coins 🪙`); return n }
-  const r = await walletCall("wallet_earn", { p_source: source, p_coins: coins, p_ref: ref || null }, { quiet: true });
-  if (!r && typeof W !== "undefined" && W.missing === false && typeof walletLoad === "function") { await walletLoad(true); if (W.missing && typeof lgAward === "function") { const n = lgAward(coins, source); if (n > 0) toast(`+${n} Enzola Coins 🪙`); return n } }
+  const antigo = () => { const n = lgAward(coins, source); if (n > 0) toast(`+${n} Enzola Coins 🪙`); return n };
+  if (typeof W !== "undefined" && W.missing) return antigo();
+  const r = await ganhaMoedas(source, coins, { ref, semFila: MG_FILA.has(source) });
+  if (!r && W.missing) return antigo();
   const got = (r && r.got) || 0; if (got > 0) toast(`+${got} Enzola Coins 🪙`); return got;
 }
 const mgImgs = {};

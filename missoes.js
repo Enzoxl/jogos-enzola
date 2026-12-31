@@ -27,7 +27,21 @@ function misState() {
   if (!s || s.day !== misDay()) { s = { day: misDay(), p: {}, got: [], all: false, seen: {} }; lsSet(k, s) }
   return s;
 }
-function misSave(s) { lsSet("mis:" + (user ? user.id : "x"), s) }
+/* o progresso do dia também fica na conta (game_saves), para continuar em outro aparelho */
+let misT = 0;
+const misNuvem = () => { clearTimeout(misT); misT = 0; if (user && sb && !W.missing) sb.from("game_saves").upsert({ user_id: user.id, game: "missoes", data: misState(), updated_at: new Date().toISOString() }).then(() => { }, () => { }) };
+function misSave(s) { lsSet("mis:" + (user ? user.id : "x"), s); clearTimeout(misT); misT = setTimeout(misNuvem, 1500) }
+addEventListener("pagehide", () => { if (misT) misNuvem() });
+async function misTraz() {
+  if (!user || !sb) return; const dono = user.id;
+  try {
+    const r = await sb.from("game_saves").select("data").eq("user_id", dono).eq("game", "missoes").maybeSingle(), n = r && !r.error && r.data && r.data.data; if (!user || user.id !== dono || !n || n.day !== misDay()) return;
+    const s = misState(), u = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+    for (const k in n.seen || {}) s.seen[k] = u(s.seen[k], n.seen[k]);
+    for (const k in n.p || {}) s.p[k] = Math.max(s.p[k] || 0, n.p[k] || 0, (s.seen[k] || []).length);
+    s.got = u(s.got, n.got); s.all = !!(s.all || n.all); lsSet("mis:" + dono, s); misPaint();
+  } catch (e) { }
+}
 function misTick(kind, key) {
   if (!user || !MIS[kind]) return; const list = misToday(); if (!list.includes(kind)) return;
   const s = misState(); if (s.got.includes(kind)) return;
@@ -35,9 +49,9 @@ function misTick(kind, key) {
   s.p[kind] = (s.p[kind] || 0) + 1;
   const m = MIS[kind];
   if (s.p[kind] >= m.n) {
-    s.got.push(kind); if (typeof lgAward === "function") lgAward(m.c, "missao", { group: false });
+    s.got.push(kind); if (typeof lgAward === "function") lgAward(m.c, "missao", { group: false, ref: s.day + kind });
     toast(`🎯 Missão cumprida: ${m.t(m.n)} · +${m.c} 🪙`);
-    if (!s.all && list.every(x => s.got.includes(x))) { s.all = true; setTimeout(() => { if (typeof lgAward === "function") lgAward(MIS_ALL, "missao", { group: false }); toast(`🏆 Todas as missões do dia! Bônus de +${MIS_ALL} 🪙`) }, 1800) }
+    if (!s.all && list.every(x => s.got.includes(x))) { s.all = true; setTimeout(() => { if (typeof lgAward === "function") lgAward(MIS_ALL, "missao", { group: false, ref: s.day + "todas" }); toast(`🏆 Todas as missões do dia! Bônus de +${MIS_ALL} 🪙`) }, 1800) }
   }
   misSave(s); misPaint();
 }

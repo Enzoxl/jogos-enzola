@@ -228,7 +228,7 @@ function renderLingo0() {
       <div class="lg-stats">
         <div class="lg-stat"><span class="lg-ico fire">🔥</span><b>${lg.streak}</b><small>${lg.streak === 1 ? "dia seguido" : "dias seguidos"}</small></div>
         <div class="lg-stat"><span class="lg-ico">⚡</span><b>${lg.xp}</b><small>XP no total</small></div>
-        <button class="lg-stat gb" data-lg-shop aria-label="Abrir a loja"><img class="gb-i big" src="loja/coin.webp" alt=""><b>${lg.goiabas || 0}</b><small>Enzola Coins</small></button>
+        <button class="lg-stat gb" data-lg-shop aria-label="Abrir a loja"><img class="gb-i big" src="loja/coin.webp" alt=""><b>${preco(lg.goiabas)}</b><small>Enzola Coins</small></button>
         <div class="lg-stat goal"><div class="lg-ring" style="--p:${pct}"><span>${lg.dayXp}/${LG_GOAL}</span></div><small>Meta de hoje</small></div>
       </div>
       <div class="lg-quick">

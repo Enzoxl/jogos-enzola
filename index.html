@@ -109,41 +109,41 @@
     <div class="auth-copy">
       <span class="logo xl" role="img" aria-label="Movimento Enzola"></span>
       <h1>Jogos Enzola</h1>
-      <p class="auth-tag">Minigames, amigos, chamadas e ferramentas. Tudo num lugar só, feito pela galera do Movimento Enzola.</p>
-      <button type="button" class="auth-trl" data-trailer><i>▶</i> Ver o trailer</button>
+      <p class="auth-tag">Jogos, amigos, chamadas e ferramentas num lugar só, feito pela galera do Movimento Enzola.</p>
+      <button type="button" class="auth-trl" data-trailer aria-label="Ver o trailer"><i>▶</i><span>Ver o trailer</span></button>
       <ul class="auth-feat">
-        <li><svg class="ic"><use href="#i-joy"/></svg><span><b>Minigames</b>: Enzola Car, Termo, Runner, cartas e muito mais</span></li>
-        <li><svg class="ic"><use href="#i-heart"/></svg><span><b>Seu bichinho</b> para cuidar, vestir e bater pênalti</span></li>
-        <li><svg class="ic"><use href="#i-headset"/></svg><span><b>Amigos e chamadas</b> com grupos, chat e o DJ Enzola</span></li>
-        <li><svg class="ic"><use href="#i-briefcase"/></svg><span><b>Ferramentas</b>: Drive, Docs, conversor de PDF e mais</span></li>
+        <li><svg class="ic"><use href="#i-joy"/></svg><span><b>Minigames</b>: Manager, Termo, Truco e mais</span></li>
+        <li><svg class="ic"><use href="#i-heart"/></svg><span><b>Seu bichinho</b> e a Casa do Enzola</span></li>
+        <li><svg class="ic"><use href="#i-headset"/></svg><span><b>Amigos</b>: chat, chamadas e stories</span></li>
+        <li><svg class="ic"><use href="#i-trophy"/></svg><span><b>Campeonatos</b> e palpites de futebol</span></li>
+        <li><svg class="ic"><use href="#i-briefcase"/></svg><span><b>Ferramentas</b>: Drive, Docs, PDF e IA</span></li>
       </ul>
     </div>
     <div class="auth-by">Movimento Enzola</div>
   </section>
 
   <section class="auth-pane">
-    <form class="auth-card" id="auth-form" autocomplete="on" novalidate>
-      <span class="logo md only-sm" role="img" aria-label="Movimento Enzola"></span>
-      <h2 id="auth-title">Bem-vindo de volta</h2>
-      <p class="muted" id="auth-sub">Entre com seu usuário e senha.</p>
-      <label class="fld">Usuário
-        <span class="inp"><svg class="ic"><use href="#i-user"/></svg><input type="text" id="a-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="seu_usuario"></span>
-        <span class="avail" id="a-avail" aria-live="polite" hidden></span>
+    <form class="auth-card" id="auth-form" aria-label="Entrar no Jogos Enzola" autocomplete="on" novalidate data-mode="login">
+      <div class="a-tabs" role="tablist" aria-label="Entrar ou criar conta"><button type="button" role="tab" data-auth-tab="login" aria-selected="true">Entrar</button><button type="button" role="tab" data-auth-tab="signup" aria-selected="false">Criar conta</button></div>
+      <div class="a-volta" id="a-volta" hidden></div>
+      <label class="fld" id="f-user">Usuário
+        <span class="inp"><svg class="ic"><use href="#i-user"/></svg><input type="text" id="a-email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="e-user a-avail" placeholder="seu usuário"></span>
+        <span class="a-err" id="e-user" role="alert" hidden></span><span class="avail" id="a-avail" aria-live="polite" hidden></span>
       </label>
       <label class="fld">Senha
-        <span class="inp"><svg class="ic"><use href="#i-shield"/></svg><input type="password" id="a-pass" autocomplete="current-password" placeholder="mínimo de 6 caracteres"></span>
+        <span class="inp"><svg class="ic"><use href="#i-lock"/></svg><input type="password" id="a-pass" autocomplete="current-password" maxlength="72" aria-describedby="e-pass" placeholder="sua senha"><button type="button" class="link pw-ver" data-ver="a-pass" aria-pressed="false">Mostrar</button></span>
+        <span class="a-err" id="e-pass" role="alert" hidden></span><span class="a-forca" id="a-forca" hidden><span class="pwmeter"><i></i></span><small aria-live="polite"></small></span>
       </label>
       <label class="fld" id="f-pass2" hidden>Repita a senha
-        <span class="inp"><svg class="ic"><use href="#i-shield"/></svg><input type="password" id="a-pass2" autocomplete="new-password" placeholder="digite a senha de novo"></span>
+        <span class="inp"><svg class="ic"><use href="#i-lock"/></svg><input type="password" id="a-pass2" autocomplete="new-password" maxlength="72" aria-describedby="e-pass2" placeholder="digite a senha de novo"><button type="button" class="link pw-ver" data-ver="a-pass2" aria-pressed="false">Mostrar</button></span>
+        <span class="a-err" id="e-pass2" role="alert" hidden></span>
       </label>
+      <p class="a-caps" id="a-caps" role="status" hidden>Caps Lock está ligado.</p>
       <div class="auth-msg" id="auth-msg" role="status" aria-live="polite"></div>
-      <div class="auth-acts">
-        <button type="submit" class="btn" id="a-login">Entrar</button>
-        <button type="button" class="btn ghost" id="a-signup">Criar conta</button>
-      </div>
-      <button type="button" class="btn ghost" id="a-guest" hidden><svg class="ic"><use href="#i-user"/></svg>Entrar como convidado</button>
+      <button type="submit" class="btn a-go" id="a-login">Entrar</button>
       <button type="button" class="link forgot" id="a-forgot">Esqueci minha senha</button>
-      <p class="fine">Cada conta tem a sua própria biblioteca. Só aparece para outras pessoas se você deixar o perfil público.</p>
+      <div class="a-conv" id="a-conv" hidden><span class="a-ou">ou</span><button type="button" class="btn ghost" id="a-guest"><svg class="ic"><use href="#i-joy"/></svg><span><b>Jogar como convidado</b><small>Sem senha, só com um apelido</small></span></button></div>
+      <p class="fine" id="a-fine" hidden>Seu perfil só aparece para outras pessoas se você deixar público.</p>
       <button type="button" class="install-link" data-act="install" hidden><svg class="ic"><use href="#i-phone"/></svg>Instalar o app Jogos Enzola</button>
     </form>
   </section>
@@ -325,6 +325,7 @@
 <script defer src="config.js"></script>
 <script defer src="icons.js"></script>
 <script defer src="app.js"></script>
+<script defer src="entrada.js"></script>
 <script defer src="jogo.js"></script>
 <script defer src="social.js"></script>
 <script defer src="home.js"></script>
@@ -360,6 +361,7 @@
 <script defer src="pacotes.js"></script>
 <script defer src="ligar.js"></script>
 <script defer src="eventos.js"></script>
+<script defer src="moedas.js"></script>
 <script defer src="atividade.js"></script>
 <script defer src="jogos-visual.js"></script>
 <script defer src="janelas.js"></script>

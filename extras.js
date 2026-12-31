@@ -522,7 +522,7 @@ const inviteUrl = u => location.origin + location.pathname + "?convite=" + encod
     if (typeof setAuthMode === "function") setAuthMode("signup");
     q.delete("convite"); const rest = q.toString();
     history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
-    const msg = document.getElementById("auth-msg");
+    const msg = document.getElementById("f-user");
     if (msg && !document.getElementById("invite-note")) {
       const n = document.createElement("div"); n.id = "invite-note"; n.className = "invite-note";
       n.innerHTML = `<img src="ia-enzola.webp" alt="" width="64" height="64"><div><small>CONVITE ESPECIAL 🎉</small><b>@${esc(u)} te chamou para o Jogos Enzola!</b><span>Crie sua conta em 10 segundos e vocês já viram amigos para jogar, conversar e entrar em chamada juntos.</span><ul><li>🎮 Minigames</li><li>⚽ Esportes</li><li>🎬 Filmes</li><li>🧰 Ferramentas</li><li>👥 Grupos</li></ul></div>`;

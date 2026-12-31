@@ -15,7 +15,7 @@ async function cvTem() {
   } catch (e) { cv.ok = null }
   cvBotao();
 }
-function cvBotao() { const b = $("#a-guest"); if (b) b.hidden = cv.ok !== true || authMode === "signup" }
+function cvBotao() { const b = $("#a-conv"); if (b) b.hidden = cv.ok !== true || authMode === "signup" }
 function cvEntrar() {
   const conv = (() => { try { return !!localStorage.getItem("sl-convite") } catch (e) { return false } })();
   modalShell(`<h2>Entrar como convidado</h2><p class="sub">${conv ? "Escolha um apelido e siga para o grupo." : "Escolha um apelido e comece a jogar. Não precisa de senha."}</p>

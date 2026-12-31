@@ -177,7 +177,7 @@ const AK = (function () {
       if (!s.day.ok && pts >= G[id].dia) { s.day.ok = true; S.pay.push(["dia", ymd(), 15]); r.dOk = true }
     }
     publica(id); salva(); paga(); if (rec || r.nova) snd("vitoria");
-    if (o.coins && o.src) { r.coins = -1; mgEarn(o.src, o.coins, id[0] + Date.now()).then(n => { r.coins = n || 0; if (n && o.grupo && typeof grpLog === "function") grpLog(n); const b = document.querySelector("[data-ak-coins]"); if (b) b.innerHTML = moedas(r) }, () => { }) }
+    if (o.coins && o.src) { r.coins = -1; mgEarn(o.src, o.coins, id[0] + Date.now()).then(n => { r.coins = n || 0; const b = document.querySelector("[data-ak-coins]"); if (b) b.innerHTML = moedas(r) }, () => { }) }
     return r;
   }
   function publica(id) {   // quantas missões a pessoa já fez (aparece na estante do perfil para os amigos)

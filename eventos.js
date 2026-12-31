@@ -148,15 +148,24 @@
   const RM = () => typeof reduceMotion === "function" ? reduceMotion() : matchMedia("(prefers-reduced-motion: reduce)").matches;
   const SOBE = { coracao: 1, balao: 1, brasa: 1 }, rnd = (a, b) => a + Math.random() * (b - a);
   function limpaData() { const d = document.getElementById("hd-deco"); if (d) d.remove(); document.querySelectorAll(".hd-lights").forEach(x => x.remove()); document.body.classList.remove("hd-luz", "hd-band") }
+  const particulas = h => { const F = h.fc || h.luz; return h.fx === "neve" ? Array.from({ length: 12 }, () => `<i class="hd-snow" style="left:${rnd(0, 100)}%;animation-duration:${rnd(8, 18)}s;animation-delay:-${rnd(0, 18)}s;--s:${rnd(.5, 1.5).toFixed(2)};--dx:${Math.round(rnd(-30, 30))}px"></i>`).join("")
+      : h.fx === "fogos" ? Array.from({ length: 6 }, (_, i) => `<i class="hd-fw" style="left:${rnd(8, 92)}%;top:${rnd(6, 36)}%;animation-delay:${(i * 1.3 + Math.random()).toFixed(2)}s;--c:hsl(${Math.round(rnd(0, 360))} 95% 62%)"></i>`).join("")
+      : Array.from({ length: h.fx === "morcego" || h.fx === "balao" ? 8 : 13 }, (_, i) => `<i class="hd-p ${h.fx}${SOBE[h.fx] ? " sobe" : ""}" style="left:${rnd(0, 98)}%;animation-duration:${rnd(11, 22)}s;animation-delay:-${rnd(0, 22)}s;--s:${rnd(.6, 1.2).toFixed(2)};--dx:${Math.round(rnd(-60, 60))}px;--r:${Math.round(h.fx === "morcego" ? rnd(-20, 20) : rnd(200, 700))}deg;--c:${F[i % F.length]}"></i>`).join("") };
   function decorate(h) {
     if (document.getElementById("hd-deco")) return; const B = document.body; B.classList.add("hd-luz"); B.classList.toggle("hd-band", !!h.band); h.luz.forEach((c, i) => B.style.setProperty("--l" + (i + 1), c));
-    const d = document.createElement("div"); d.id = "hd-deco"; d.dataset.k = h.k; d.setAttribute("aria-hidden", "true"); const F = h.fc || h.luz;
-    if (h.forte && h.fx && !RM()) d.innerHTML = h.fx === "neve" ? Array.from({ length: 12 }, () => `<i class="hd-snow" style="left:${rnd(0, 100)}%;animation-duration:${rnd(8, 18)}s;animation-delay:-${rnd(0, 18)}s;--s:${rnd(.5, 1.5).toFixed(2)};--dx:${Math.round(rnd(-30, 30))}px"></i>`).join("")
-      : h.fx === "fogos" ? Array.from({ length: 6 }, (_, i) => `<i class="hd-fw" style="left:${rnd(8, 92)}%;top:${rnd(6, 36)}%;animation-delay:${(i * 1.3 + Math.random()).toFixed(2)}s;--c:hsl(${Math.round(rnd(0, 360))} 95% 62%)"></i>`).join("")
-      : Array.from({ length: h.fx === "morcego" || h.fx === "balao" ? 8 : 13 }, (_, i) => `<i class="hd-p ${h.fx}${SOBE[h.fx] ? " sobe" : ""}" style="left:${rnd(0, 98)}%;animation-duration:${rnd(11, 22)}s;animation-delay:-${rnd(0, 22)}s;--s:${rnd(.6, 1.2).toFixed(2)};--dx:${Math.round(rnd(-60, 60))}px;--r:${Math.round(h.fx === "morcego" ? rnd(-20, 20) : rnd(200, 700))}deg;--c:${F[i % F.length]}"></i>`).join("");
+    const d = document.createElement("div"); d.id = "hd-deco"; d.dataset.k = h.k; d.setAttribute("aria-hidden", "true");
+    if (h.forte && h.fx && !RM()) d.innerHTML = particulas(h);
     document.body.appendChild(d);
     const top = document.querySelector("#app header.top") || document.querySelector("header.top:not([hidden])");
     if (top && !top.querySelector(".hd-lights")) { const l = document.createElement("div"); l.className = "hd-lights"; l.setAttribute("aria-hidden", "true"); l.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="--d:${(i % 4) * .35}s"></i>`).join(""); top.appendChild(l) }
+  }
+  /* tela de entrada: nas datas, a parte de cima ganha as cores, as partículas e o Enzola da vez */
+  function entrada() {
+    const hero = document.querySelector(".auth-hero"); if (!hero) return; hero.querySelectorAll(".a-data,.a-datafx").forEach(x => x.remove()); hero.classList.remove("a-tema");
+    const h = lsGet("pref-datas") === false ? null : dataDe(); if (!h) return;
+    hero.classList.add("a-tema"); hero.style.setProperty("--d1", h.cor[0]); hero.style.setProperty("--d2", h.cor[1]);
+    if (h.forte && h.fx && !RM()) { const f = document.createElement("div"); f.className = "a-datafx"; f.setAttribute("aria-hidden", "true"); f.innerHTML = particulas(h); hero.prepend(f) }
+    if (h.forte) { const d = document.createElement("div"); d.className = "a-data"; d.innerHTML = `${h.img ? `<img src="loja/${h.img}.webp" alt="">` : ""}<b>${h.t}</b>`; hero.querySelector(".auth-copy").append(d) }
   }
   function greet(h) {
     const k = "hd-greet:" + h.k + h.y + ":" + (user ? user.id : "x"); if (lsGet(k)) return;
@@ -168,10 +177,11 @@
     }, 1500);
   }
   function holidayCheck() { limpaData(); if (lsGet("pref-datas") === false) return; const h = dataDe(); if (!h) return; decorate(h); if (user && h.forte) greet(h) }
-  window.jeDatas = { de: dataDe, lista: DATAS, aplica: holidayCheck, mostra(t) { limpaData(); const h = dataDe(t); if (h) decorate(h); return h } };
+  window.jeDatas = { entrada, de: dataDe, lista: DATAS, aplica: holidayCheck, mostra(t) { limpaData(); const h = dataDe(t); if (h) decorate(h); return h } };
   document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-datas]")) { lsSet("pref-datas", e.target.checked); holidayCheck(); toast(e.target.checked ? "Datas comemorativas ligadas." : "Datas comemorativas desligadas neste aparelho.") } });
   document.addEventListener("click", e => { if (e.target.closest("[data-cor-loja]")) { lgsTab = "cor"; lgShopOpen() } });
   /* espera o login carregar */
   let tries = 0; const iv = setInterval(() => { tries++; if ((typeof user !== "undefined" && user && typeof profile !== "undefined" && profile) || tries > 40) { clearInterval(iv); holidayCheck() } }, 500);
+  entrada();
   window.seLoad = seLoad;
 })();
