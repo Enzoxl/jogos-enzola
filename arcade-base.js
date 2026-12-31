@@ -76,6 +76,20 @@ const AK = (function () {
         ["p5", 2, "Ganhe uma eleição", "ganhou", 1], ["p6", 2, "Aprove 5 leis no Congresso", "lei", 5, 1], ["p7", 2, "Responda a 5 crises", "crise", 5, 1], ["p8", 2, "Tire nota 9 num debate", "nota", 9],
         ["p9", 3, "Termine um mandato com 80% de aprovação", "aprov", 80], ["p10", 3, "Seja reeleito", "reel", 1], ["p11", 3, "Cumpra as 3 promessas", "prom", 3], ["p12", 3, "Vença com 60% dos votos", "voto", 60]]
     },
+    lavajato: {
+      name: "Lava-Jato do Enzola", s: "Lava-Jato", un: "pontos", med: [250, 1000, 2200, 3600, 4800], dia: 420, tit: "Mestre do Jato", fx: "",
+      mis: [
+        ["w1", 1, "Limpe 2 lugares", "lugares", 2, 1], ["w2", 1, "Deixe 15 partes limpas", "partes", 15, 1], ["w3", 1, "Ache um objeto escondido", "acha", 1, 1], ["w4", 1, "Termine um lugar no modo relaxar", "relax", 1],
+        ["w5", 2, "Ganhe 5 estrelas de tempo", "rapido", 5, 1], ["w6", 2, "Vença uma corrida", "corrida", 1], ["w7", 2, "Tire graxa de 2 lugares", "graxa", 2, 1], ["w8", 2, "Derreta o gelo de 2 lugares", "gelo", 2, 1],
+        ["w9", 3, "Raspe chiclete de 3 lugares", "chiclete", 3, 1], ["w10", 3, "Vença 5 corridas", "corrida", 5, 1], ["w11", 3, "Junte 45 estrelas", "estr", 45], ["w12", 3, "Limpe 30 lugares", "lugares", 30, 1]]
+    },
+    casa: {
+      name: "Casa do Enzola", s: "Casa", un: "pontos", med: [250, 1000, 2400, 4000, 5800], dia: 180, tit: "Decorador da Turma", fx: "",
+      mis: [
+        ["h1", 1, "Entregue um projeto", "proj", 1, 1], ["h2", 1, "Coloque 10 peças", "pecas", 10, 1], ["h3", 1, "Pinte 5 peças de outra cor", "cor", 5, 1], ["h4", 1, "Visite a casa de um amigo", "visita", 1],
+        ["h5", 2, "Entregue 3 projetos com 3 estrelas", "tres", 3, 1], ["h6", 2, "Use 8 peças do estilo pedido num projeto", "estilo", 8], ["h7", 2, "Curta 3 casas", "curtiu", 3, 1], ["h8", 2, "Guarde uma arrumação", "guardou", 1],
+        ["h9", 3, "Entregue 12 projetos", "proj", 12, 1], ["h10", 3, "Termine um projeto com metade da verba sobrando", "sobra", 50], ["h11", 3, "Tenha R$ 4.000 em móveis na sua casa", "valor", 4000], ["h12", 3, "Decore 7 cômodos da sua casa", "comodos", 7]]
+    },
     g2048: {
       name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
       mis: [

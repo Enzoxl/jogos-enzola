@@ -21,11 +21,12 @@ window.JB = window.JB || (() => {
   async function paga() { if (pagando || !user) return; pagando = true; try { const z = {}; for (const d of [...S.due]) { if (z[d.s] > 1) continue; const got = await mgEarn(d.s, d.n, d.r); if (got > 0) { S.due = S.due.filter(x => x !== d); continue } z[d.s] = (z[d.s] || 0) + 1; if (d.d !== hoje()) { d.d = hoje(); d.t = (d.t || 0) + 1; if (d.t > 30) S.due = S.due.filter(x => x !== d) } } } catch (e) { } pagando = false; salva() }
   function moedas(s, n, r) { if (S.due.some(d => d.r === r)) return; S.due.push({ s, n, r }); salva(); paga() }
   /* metas: [id, texto, alvo, valor atual, moedas]. Cumpriu, recebe sozinho */
-  function metas(src, g, L) { let novo = 0; L.forEach(([id, t, n, v, c]) => { if (v >= n && !g[id]) { g[id] = 1; novo++; moedas(src, c, "meta-" + id); setTimeout(() => toast(`Missão cumprida: ${t}`), 600 * novo) } }); if (novo) salva(); return novo }
+  function metas(src, g, L) { let novo = 0; L.forEach(([id, t, n, v, c]) => { if (v >= n && !g[id]) { g[id] = 1; novo++; moedas(src, c, "meta-" + id); setTimeout(() => toast(`Meta cumprida: ${t}`), 600 * novo) } }); if (novo) salva(); return novo }
   const metasHTML = (g, L) => `<ul class="jb-metas">${[...L].sort((a, b) => (g[a[0]] ? 1 : 0) - (g[b[0]] ? 1 : 0)).map(([id, t, n, v, c]) => `<li class="${g[id] ? "ok" : ""}"><span>${esc(t)}</span><i><b style="transform:scaleX(${Math.min(1, v / n)})"></b></i><small>${g[id] ? "Feito" : `${Math.min(n, v)} de ${n}`}</small><em><img src="loja/coin.webp" alt="" width="16" height="16">${c}</em></li>`).join("")}</ul>`;
 
   /* ---------- sons (feitos na hora, sem arquivo) ---------- */
-  const mudo = () => lsGet("jb-mudo") === true, ac = () => { try { const c = audioCtx(); if (c && c.state !== "running") c.resume().catch(() => { }); return c } catch (e) { return null } };
+  if (lsGet("jb-mudo") === true) { lsSet("ark-som", false); lsSet("jb-mudo", null) }
+  const mudo = () => lsGet("ark-som") === false, ac = () => { try { const c = audioCtx(); if (c && c.state !== "running") c.resume().catch(() => { }); return c } catch (e) { return null } };
   const nota = (f, t, d, v, tp = "sine") => { const c = ac(); if (!c || mudo()) return; const o = c.createOscillator(), g = c.createGain(), a = c.currentTime + t; o.type = tp; o.frequency.value = f; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v, a + .012); g.gain.exponentialRampToValueAtTime(.0001, a + d); o.connect(g).connect(c.destination); o.start(a); o.stop(a + d + .05) };
   const SOM = { parte: () => { nota(880, 0, .35, .1); nota(1318, .08, .45, .1) }, fim: () => [523, 659, 784, 1046].forEach((f, i) => nota(f, i * .11, .6, .1, "triangle")), acha: () => [988, 1318, 1760].forEach((f, i) => nota(f, i * .07, .4, .09)), poe: () => { nota(190, 0, .14, .16, "triangle"); nota(420, .03, .1, .06) }, gira: () => nota(520, 0, .08, .07, "triangle"), nao: () => { nota(170, 0, .16, .1, "square") }, compra: () => { nota(740, 0, .12, .08, "triangle"); nota(1108, .07, .22, .08, "triangle") } };
   const som = k => { try { SOM[k]() } catch (e) { } };
@@ -34,7 +35,7 @@ window.JB = window.JB || (() => {
       const t = c.currentTime; J.g.gain.cancelScheduledValues(t); J.g.gain.setTargetAtTime(v && !mudo() ? .075 : 0, t, .05); if (v) J.f.frequency.setTargetAtTime(v, t, .05) } catch (e) { }
   }
   const somBt = () => `<button class="iconbtn jb-som" data-jb-som aria-pressed="${!mudo()}" aria-label="${mudo() ? "Ligar" : "Desligar"} os sons do jogo">${ic(mudo() ? "mute" : "music")}</button>`;
-  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-jb-som]"); if (!b) return; lsSet("jb-mudo", !mudo()); jato(0); b.outerHTML = somBt() });
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-jb-som]"); if (!b) return; lsSet("ark-som", mudo()); jato(0); b.outerHTML = somBt(); if (window.AK || typeof AK !== "undefined") AK.pinta() });
 
   const rsHTML = () => `<span class="jb-rs" title="Dinheiro do Lava-Jato e da Casa do Enzola">R$ <b>${fmt(S.rs)}</b></span>`;
   const topo = (volta, tit, dir = "") => `<header class="jb-top"><button class="btn ghost sm" ${volta === "hub" ? 'data-ar="back"' : `data-jb="${volta}"`}>${ic("back")}<span>${volta === "hub" ? "Minigames" : "Voltar"}</span></button><h2>${tit}</h2><div>${dir}${somBt()}</div></header>`;
