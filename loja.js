@@ -24,7 +24,7 @@ const LG_SKINS = [
   { id: "saci", kind: "hip", name: "Saci", img: "loja/h-saci.webp", price: 4000 },
   { id: "farao", kind: "hip", name: "Faraó", img: "loja/h-farao.webp", price: 10000 },
   { id: "dragao", kind: "hip", name: "Enzola Dragão", img: "loja/h-dragao.webp", price: 0, group: true, lock: "Complete as 108 missões dos 9 jogos clássicos da estante de troféus do Arcade" },
-  { id: "ff", kind: "hip", name: "Enzola Free Fire", img: "loja/h-ff.webp", price: 0, group: true, lock: "Meta de grupo · 2000 pts" },
+  { id: "ff", kind: "hip", name: "Enzola Free Fire", img: "loja/h-ff.webp", price: 0, group: true, lock: "Meta de grupo · 1000 pts" },
   { id: "ave", kind: "hip", name: "Enzola Pássaro", img: "loja/h-ave.webp", price: 0, group: true, lock: "Conclua todo o Enzolingo" },
   { id: "colecionador", kind: "hip", name: "Colecionador", img: "loja/h-colecionador.webp", price: 0, group: true, lock: "Complete o álbum de hipopótamos" },
   { id: "presidente", kind: "hip", name: "Enzola Presidente", img: "loja/h-presidente.webp", price: 0, group: true, lock: "Vença o Enzola Presidente" },

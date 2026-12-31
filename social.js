@@ -467,7 +467,7 @@ function openNewGroup() {
   $("#g-name").focus();
 }
 /* ---------- ofensiva e metas do grupo (Enzolingo) ---------- */
-const GRP_TIERS = [{ pts: 100, coins: 20 }, { pts: 250, coins: 40 }, { pts: 500, coins: 80 }, { pts: 1000, coins: 150 }, { pts: 2000, coins: 300, skin: "ff" }];
+const GRP_TIERS = [{ pts: 100, coins: 20 }, { pts: 250, coins: 40 }, { pts: 500, coins: 80 }, { pts: 750, coins: 150 }, { pts: 1000, coins: 300, skin: "ff" }];
 const spDay = (off = 0) => { const d = new Date(Date.now() - off * 864e5); return d.toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" }) };
 function gStats(gid) {
   const rows = (fr.gact || []).filter(r => r.group_id === gid), byDay = {};
@@ -491,12 +491,12 @@ async function gClaim(gid, i) {
 function groupLingoHTML(gid) {
   const st = gStats(gid), done = new Set((fr.gclaims || []).filter(c => c.group_id === gid).map(c => c.tier)), max = GRP_TIERS[GRP_TIERS.length - 1].pts;
   const pct = Math.min(100, st.total / max * 100);
-  return `<div class="g-lingo"><div class="g-flame${st.todayOn ? " on" : ""}"><span class="g-fi" aria-hidden="true">🔥</span><div><b>${st.streak} dia${st.streak === 1 ? "" : "s"} de ofensiva</b><small class="muted">${st.todayOn ? "Ofensiva de hoje garantida!" : `Hoje: ${st.todayN}/2 pessoas fizeram atividade no Enzolingo`}</small></div></div>
+  return `<div class="g-lingo"><div class="g-flame${st.todayOn ? " on" : ""}"><span class="g-fi" aria-hidden="true">🔥</span><div><b>${st.streak} dia${st.streak === 1 ? "" : "s"} de ofensiva</b><small class="muted">${st.todayOn ? "Ofensiva de hoje garantida!" : `Hoje: ${st.todayN}/2 pessoas pontuaram`}</small></div></div>
     <div class="g-pts"><div class="g-ptsh"><b>${st.total} pontos do grupo</b><small class="muted">meta final: ${max}</small></div><div class="g-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(st.total, max)}"><i style="width:${pct}%"></i></div></div>
     <div class="g-tiers">${GRP_TIERS.map((t, i) => { const ok = st.total >= t.pts, got = done.has(i);
       return `<div class="g-tier${ok ? " ok" : ""}${got ? " got" : ""}"><b>${t.pts}</b><span class="g-rw">${typeof gbI === "function" ? gbI() : ""}+${t.coins}</span>${t.skin ? `<img class="g-skin" src="loja/h-ff.webp" alt="Skin Enzola Free Fire">` : ""}
       ${got ? `<small>${ic("check")}Resgatado</small>` : ok ? `<button class="btn sm" data-fr="gclaim" data-gid="${gid}" data-i="${i}">Resgatar</button>` : `<small class="muted">${t.pts - st.total} pts</small>`}</div>` }).join("")}</div>
-    <p class="muted g-how">Cada lição, desafio ou Show do Enzolão de qualquer membro soma pontos para o grupo. A chama acende quando 2 ou mais pessoas fazem atividade no mesmo dia.</p></div>`;
+    <p class="muted g-how">Tudo que qualquer membro joga soma pontos: cada moeda ganha nos minigames vale 1 ponto, e o Enzolingo e o Termo do dia também contam. Cada pessoa soma até 300 pontos por dia. A chama acende quando 2 ou mais pessoas pontuam no mesmo dia.</p></div>`;
 }
 /* foto do grupo: usada na lista de grupos, na barra das salas e aqui no modal */
 const gPic = (g, cls = "") => g && g.photo ? `<span class="gpic ${cls}" style="background-image:url('${esc(g.photo)}')"></span>` : `<span class="gpic ${cls} none">${esc([...String((g && g.name) || "?").trim()][0] || "?").toUpperCase()}</span>`;
