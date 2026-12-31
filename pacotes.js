@@ -11,7 +11,7 @@ function packList() {
     const has = typeof skinHas === "function" && skinHas(s.id), cat = s.kind === "chr" ? "chr" : s.group ? "premios" : "hip";
     out.push({ t: "skin", id: s.id, name: s.name, av: skinAvatarSrc(s.id), ban: `loja/b-${s.id}.webp`, cat, has, how: s.group ? s.lock : s.price ? `${preco(s.price)} moedas na Loja` : "" });
   }
-  if (typeof LG_ITENS !== "undefined") for (const x of LG_ITENS) if (x.kind !== "cor") out.push({ t: "skin", id: x.id, name: x.name, so: x.kind, av: x.kind === "ico" ? `loja/a-${x.id}.webp` : "", ban: x.kind === "ban" ? `loja/b-${x.id}.webp` : "", cat: x.kind, has: skinHas(x.id), how: `${preco(x.price)} moedas na Loja` });
+  if (typeof LG_ITENS !== "undefined") for (const x of LG_ITENS) if (x.kind === "ico" || x.kind === "ban") out.push({ t: "skin", id: x.id, name: x.name, so: x.kind, av: x.kind === "ico" ? `loja/a-${x.id}.webp` : "", ban: x.kind === "ban" ? `loja/b-${x.id}.webp` : "", cat: x.kind, has: skinHas(x.id), how: `${preco(x.price)} moedas na Loja` });
   return out;
 }
 const packVal = p => (p.t === "reward" ? "reward:" : "skin:") + p.id;

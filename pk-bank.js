@@ -29,7 +29,7 @@
     switch (k) {
       case "earn": return ["🎮", SRC[s] || s || "Jogos", "Ganhou jogando"];
       case "bonus": return ["🔥", "Sequência de dias", `Dia ${r.item || ""} de 7`];
-      case "buy_skin": return ["🛍️", "Skin " + skinName(r.item), "Compra na loja"];
+      case "buy_skin": return ["🛍️", skinName(r.item), "Compra na loja"];
       case "buy_chest": return ["🧰", "Baú " + (RAR[r.item] || r.item), "Compra na loja"];
       case "open": return ["🎁", "Abriu baú " + (RAR[r.item] || r.item || ""), r.coins ? "Moedas que vieram no baú" : "Fotos e skins"];
       case "free": return ["🎁", "Baú grátis do dia" + (RAR[r.item] ? ": " + RAR[r.item] : ""), "Presente diário"];

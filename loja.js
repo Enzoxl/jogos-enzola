@@ -15,6 +15,13 @@ const LG_SKINS = [
   { id: "cruzeirense", kind: "hip", name: "Enzola Cruzeirense", img: "loja/h-cruzeirense.webp", price: 4000 },
   { id: "rei", kind: "hip", name: "Enzola King", img: "loja/h-rei.webp", price: 10000 },
   { id: "dourado", kind: "hip", name: "Hipopótamo de ouro", img: "loja/h-dourado.webp", price: 10000 },
+  { id: "funkeiro", kind: "hip", name: "Funkeiro", img: "loja/h-funkeiro.webp", price: 1500 },
+  { id: "ninja", kind: "hip", name: "Ninja", img: "loja/h-ninja.webp", price: 1500 },
+  { id: "astronauta", kind: "hip", name: "Astronauta", img: "loja/h-astronauta.webp", price: 4000 },
+  { id: "cangaceiro", kind: "hip", name: "Cangaceiro", img: "loja/h-cangaceiro.webp", price: 4000 },
+  { id: "saci", kind: "hip", name: "Saci", img: "loja/h-saci.webp", price: 4000 },
+  { id: "farao", kind: "hip", name: "Faraó", img: "loja/h-farao.webp", price: 10000 },
+  { id: "dragao", kind: "hip", name: "Enzola Dragão", img: "loja/h-dragao.webp", price: 0, group: true, lock: "Complete todas as missões da estante de troféus do Arcade" },
   { id: "ff", kind: "hip", name: "Enzola Free Fire", img: "loja/h-ff.webp", price: 0, group: true, lock: "Meta de grupo · 2000 pts" },
   { id: "ave", kind: "hip", name: "Enzola Pássaro", img: "loja/h-ave.webp", price: 0, group: true, lock: "Conclua todo o Enzolingo" },
   { id: "colecionador", kind: "hip", name: "Colecionador", img: "loja/h-colecionador.webp", price: 0, group: true, lock: "Complete o álbum de hipopótamos" },
@@ -35,6 +42,8 @@ const LG_SKINS = [
   { id: "gamer", kind: "hip", name: "Enzola Gamer", img: "loja/h-gamer.webp", price: 0, group: true, season: true, lock: "Evento do Dia do Gamer (25 a 29/8)" },
   { id: "brasil", kind: "hip", name: "Enzola do Brasil", img: "loja/h-brasil.webp", price: 0, group: true, season: true, lock: "Evento da Independência (3 a 7/9)" },
   { id: "aniversario", kind: "hip", name: "Enzola Aniversariante", img: "loja/h-aniversario.webp", price: 0, group: true, season: true, lock: "Evento do Enzola Day (10 a 14/9)" },
+  { id: "caramelo", kind: "chr", name: "Caramelo", img: "loja/c-caramelo.webp", fig: "loja/p-caramelo.webp", price: 600 },
+  { id: "capivara", kind: "chr", name: "Capivara", img: "loja/c-capivara.webp", fig: "loja/p-capivara.webp", price: 600 },
   { id: "c10", kind: "chr", name: "Zé goiaba", img: "loja/c-c10.webp", fig: "loja/p-c10.webp", price: 600 },
   { id: "c1", kind: "chr", name: "Cão do zap", img: "loja/c-c1.webp", fig: "loja/p-c1.webp", price: 600 },
   { id: "c11", kind: "chr", name: "Cachorro sábio", img: "loja/c-c11.webp", fig: "loja/p-c11.webp", price: 600 },
@@ -57,14 +66,22 @@ const LG_SKINS = [
 ];
 /* itens avulsos: ícone (avatar), banner e cor do site. O preço que vale é o do banco (tabela shop_items). Não saem em baú. */
 const LG_ITENS = [
-  ...[["raio", "Raio", 300], ["fogo", "Fogo", 300], ["coracao", "Coração", 300], ["lua", "Lua", 300], ["fantasma", "Fantasma", 300], ["dado", "Dado", 300], ["goiaba", "Goiaba", 750], ["planeta", "Planeta", 750], ["foguete", "Foguete", 750], ["caveira", "Caveira", 750], ["trofeu", "Troféu", 2000], ["diamante", "Diamante", 2000]].map(([i, n, p]) => ({ id: "i-" + i, kind: "ico", name: n, price: p })),
-  ...[["mar", "Mar aberto", 750], ["floresta", "Floresta", 750], ["cidade", "Cidade à noite", 750], ["estadio", "Estádio", 750], ["lava", "Vulcão", 2000], ["retro", "Pôr do sol retrô", 2000], ["aurora", "Aurora boreal", 2000], ["galaxia", "Galáxia", 5000]].map(([i, n, p]) => ({ id: "f-" + i, kind: "ban", name: n, price: p })),
+  ...[["raio", "Raio", 300], ["fogo", "Fogo", 300], ["coracao", "Coração", 300], ["lua", "Lua", 300], ["fantasma", "Fantasma", 300], ["dado", "Dado", 300], ["goiaba", "Goiaba", 750], ["planeta", "Planeta", 750], ["foguete", "Foguete", 750], ["caveira", "Caveira", 750], ["trofeu", "Troféu", 2000], ["diamante", "Diamante", 2000], ["estrela", "Estrela", 300], ["picole", "Picolé", 300], ["abacaxi", "Abacaxi", 750], ["controle", "Controle", 750], ["polvo", "Polvo", 2000], ["coroa", "Coroa", 5000]].map(([i, n, p]) => ({ id: "i-" + i, kind: "ico", name: n, price: p })),
+  ...[["mar", "Mar aberto", 750], ["floresta", "Floresta", 750], ["cidade", "Cidade à noite", 750], ["estadio", "Estádio", 750], ["lava", "Vulcão", 2000], ["retro", "Pôr do sol retrô", 2000], ["aurora", "Aurora boreal", 2000], ["galaxia", "Galáxia", 5000], ["ceu", "Céu azul", 300], ["folhas", "Folhagem", 300], ["inverno", "Inverno", 750], ["ouro", "Chuva de ouro", 5000]].map(([i, n, p]) => ({ id: "f-" + i, kind: "ban", name: n, price: p })),
   ...[["laranja", "Laranja", 8000, "#1D1008", "#AE5509", "#EA740C"], ["verde", "Verde", 8000, "#06170C", "#108544", "#2DB664"], ["turquesa", "Turquesa", 8000, "#031718", "#0D8187", "#11AFB6"], ["roxo", "Roxo", 8000, "#170E24", "#864BD2", "#AB7DF3"], ["rosa", "Rosa", 8000, "#200B15", "#C1297E", "#E766A5"], ["vermelho", "Vermelho", 8000, "#1F0D0C", "#CD272F", "#F26761"], ["grafite", "Grafite", 10000, "#10131A", "#6B7280", "#939AA6"], ["ouro", "Ouro", 15000, "#171307", "#8D6D02", "#BE9300"]].map(([i, n, p, c0, c1, c2]) => ({ id: "t-" + i, kind: "cor", name: n, price: p, c: [c0, c1, c2] })),
+  ...[["folhas", "Folhas", 500], ["pixel", "Pixel", 500], ["gelo", "Gelo", 1200], ["estrelas", "Estrelas", 1200], ["neon", "Neon", 2500], ["fogo", "Fogo", 2500], ["ouro", "Ouro", 5000], ["coroa", "Coroa real", 5000]].map(([i, n, p]) => ({ id: "m-" + i, kind: "mol", name: n, price: p })),
+  ...[["neve", "Neve"], ["coracoes", "Corações"], ["estrelas", "Estrelas"], ["folhas", "Folhas ao vento"], ["confete", "Confete"]].map(([i, n]) => ({ id: "e-" + i, kind: "efx", name: n, price: 4000 })),
+  ...[["noite", "Noite"], ["praia", "Praia"], ["floresta", "Floresta"], ["retro", "Retrô"], ["doce", "Doce"], ["espaco", "Espaço"]].map(([i, n]) => ({ id: "w-" + i, kind: "tem", name: n, price: 2000 })),
 ];
-const itemOf = id => LG_ITENS.find(x => x.id === id) || null, itemNome = id => ((LG_SKINS.find(x => x.id === id) || itemOf(id)) || { name: id }).name;
+/* pacotes: 20% de desconto; quem já tem parte paga só o que falta. A lista que vale é a do banco (shop_packs) */
+const LG_PACOTES = [
+  { id: "p-espacial", name: "Espacial", itens: ["astronauta", "m-estrelas", "w-espaco"] }, { id: "p-sertao", name: "Sertão", itens: ["cangaceiro", "m-ouro", "t-laranja"] }, { id: "p-ninja", name: "Noite ninja", itens: ["ninja", "m-neon", "w-noite"] },
+  { id: "p-mata", name: "Mata do Saci", itens: ["saci", "m-folhas", "f-floresta", "w-floresta"] }, { id: "p-realeza", name: "Realeza", itens: ["rei", "m-coroa", "f-ouro", "i-coroa"] }, { id: "p-lagoa", name: "Lagoa", itens: ["capivara", "f-ceu", "e-folhas", "w-praia"] },
+].map(p => ({ ...p, kind: "pac", price: 1 }));
+const itemOf = id => LG_ITENS.find(x => x.id === id) || null, itemNome = id => ((LG_SKINS.find(x => x.id === id) || itemOf(id) || LG_PACOTES.find(x => x.id === id)) || { name: id }).name;
 const skinAvatarSrc = id => { const it = itemOf(id); if (it) return it.kind === "ico" ? `loja/a-${id}.webp` : null; const s = LG_SKINS.find(x => x.id === id); return s ? (s.kind === "hip" ? `loja/a-${s.id}.webp` : s.img) : null };
 /* raridade (só visual): pela forma de conseguir e pelo preço */
-const RAR_MIN = { ico: [2000, 750], ban: [2000, 750] };   // ícones e banners custam menos: a régua deles é outra
+const RAR_MIN = { ico: [2000, 750], ban: [2000, 750], mol: [2000, 750], efx: [2000, 750], tem: [2000, 750] };   // ícones e banners custam menos: a régua deles é outra
 const skinRar = s => { if (s.season) return ["ev", "Evento"]; if (s.group) return ["ex", "Exclusiva"]; const [ep, ra] = RAR_MIN[s.kind] || [4000, 1500], le = RAR_MIN[s.kind] ? 5000 : 10000; return s.price >= le ? ["le", "Lendária"] : s.price >= ep ? ["ep", "Épica"] : s.price >= ra ? ["ra", "Rara"] : s.price > 0 ? ["co", "Comum"] : ["cl", "Clássica"] };
 const preco = v => Number(v || 0).toLocaleString("pt-BR");
 const skinOf = id => LG_SKINS.find(s => s.id === id) || LG_SKINS[0];
@@ -102,7 +119,10 @@ function walletReset() { W.ok = false; W.data = null; W.loading = null; W.missin
 let corProva = "";
 function corPinta(c) { const h = document.documentElement; if (c) h.dataset.cor = c; else delete h.dataset.cor; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(h).getPropertyValue("--bg").trim() || "#0B1129" }
 const corAtual = () => { const c = (typeof profile !== "undefined" && profile && profile.settings && profile.settings.cor) || ""; return c && skinHas("t-" + c) ? c : "" };
-function corSync() { if (corProva || !W.ok || typeof profile === "undefined" || !profile) return; const c = corAtual(); try { c ? localStorage.setItem("cor", c) : localStorage.removeItem("cor") } catch (e) { } corPinta(c) }
+/* tema das conversas: comprado na loja, guardado em settings.conv; só a própria pessoa vê */
+const convAtual = () => { const c = (typeof profile !== "undefined" && profile && profile.settings && profile.settings.conv) || ""; return c && skinHas("w-" + c) ? c : "" };
+function convSync() { const c = W.ok ? convAtual() : ""; if (c) document.body.dataset.conv = c; else delete document.body.dataset.conv }
+function corSync() { convSync(); if (corProva || !W.ok || typeof profile === "undefined" || !profile) return; const c = corAtual(); try { c ? localStorage.setItem("cor", c) : localStorage.removeItem("cor") } catch (e) { } corPinta(c) }
 async function corUsa(c) {
   if (c && !skinHas("t-" + c)) return; corProva = ""; const settings = { ...((profile && profile.settings) || {}), cor: c };
   if (await saveProfile({ settings })) { corSync(); toast(c ? `Cor ${itemOf("t-" + c).name.toLowerCase()} aplicada no site.` : "Voltou para o azul original.") } if ($("#lgs-ovl")) lgShopRender(); if (typeof tab !== "undefined" && tab === "config") renderConfig();
@@ -186,13 +206,12 @@ function buyConfirm({ title, name, art, price, note }) {
 }
 /* compra de qualquer item (skin, ícone, banner ou cor): confirma, paga no servidor e pergunta se quer usar */
 async function comprar(id) {
-  const x = LG_SKINS.find(s => s.id === id) || itemOf(id); if (!x || skinHas(id) || x.group || comprar.busy) return; comprar.busy = true;
-  const skin = x.kind === "hip" || x.kind === "chr", pr = precoDe(x), art = x.kind === "cor" ? `<span class="buyc-cor" style="background:${x.c[1]}"></span>` : `<img src="${x.kind === "ban" ? `loja/b-${id}.webp` : x.fig || x.img || skinAvatarSrc(id)}" alt="">`;
+  const x = vtX(id); if (!x || vtTem(x) || x.group || comprar.busy) return; comprar.busy = true; const [, , , uso] = VT_TIPO[x.kind], skin = x.kind === "hip" || x.kind === "chr", pac = x.kind === "pac", pr = precoDe(x);
   try {
-    if (!await buyConfirm({ title: { ico: "Comprar ícone", ban: "Comprar banner", cor: "Comprar cor do site" }[x.kind] || "Comprar skin", name: x.name, art, price: pr, note: skin ? "Foto e banner do perfil. É seu para sempre." : "É seu para sempre." })) return;
-    const { data, error } = await sb.rpc(skin ? "wallet_buy_skin" : "wallet_buy_item", { p_id: id }); if (error) return toast(semRede(error) ? "Sem conexão agora. Nada foi cobrado." : walletMsg(error));
+    if (!await buyConfirm({ title: `Comprar ${VT_TIPO[x.kind][0].toLowerCase()}`, name: x.name, art: vtArte(x), price: pr, note: pac ? vtFaltam(x).map(y => y.name).join(", ") : skin ? "Foto e banner do perfil. É seu para sempre." : "É seu para sempre." })) return;
+    const { data, error } = await sb.rpc(pac ? "wallet_buy_pack" : skin ? "wallet_buy_skin" : "wallet_buy_item", { p_id: id }); if (error) return toast(semRede(error) ? "Sem conexão agora. Nada foi cobrado." : walletMsg(error));
     walletApply(data); if (typeof lgBeep === "function") lgBeep("ok"); if ($("#lgs-ovl")) lgShopRender();
-    if (await equipPerg({ novo: true, name: x.name, art, texto: { ico: "Vira a sua foto de perfil.", ban: "Vai para o topo do seu perfil.", cor: "Troca a cor do site inteiro, só para você." }[x.kind] || "Troca a foto e o banner do seu perfil." })) await vtUsar(x); else toast(`“${x.name}” é seu! Fica em Loja › Meus itens.`);
+    if (await equipPerg({ novo: true, name: x.name, art: vtArte(x), texto: pac ? "Coloca tudo do pacote de uma vez no seu perfil." : uso })) await vtUsar(x); else toast(`“${x.name}” é seu! Fica em Loja › Meus itens.`);
   } catch (e) { toast("Não deu certo agora. Tente de novo.") } finally { comprar.busy = false }
 }
 /* pergunta se quer equipar (logo depois da compra ou pelo botão Equipar). Devolve true ou false */
@@ -211,8 +230,7 @@ function equipPerg({ novo, name, art, texto }) {
   });
 }
 /* o perfil é quem manda: equipado = está na foto do perfil. O mascote dos jogos só acompanha */
-const noPerfil = id => !!profile && profile.avatar === "skin:" + id;
-const skinPerfil = () => { const m = /^skin:(.+)$/.exec((profile && profile.avatar) || ""); return m && LG_SKINS.some(s => s.id === m[1]) ? m[1] : "classico" };   // sem skin na foto, os jogos usam o Enzola normal
+const skinPerfil = () => { const m = /^skin:(.+)$/.exec(semEnf(profile && profile.avatar)); return m && LG_SKINS.some(s => s.id === m[1]) ? m[1] : "classico" };   // sem skin na foto, os jogos usam o Enzola normal
 function skinSync() { if (!profile || typeof lg === "undefined" || !lg) return; const id = skinPerfil(); if ((lg.skin || "classico") !== id) { lg.skin = id; lgSave() } }
 /* editor de perfil: skins da loja como avatar */
 function skinsHTML() {

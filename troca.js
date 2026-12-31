@@ -8,7 +8,7 @@ const xfMe = () => user && user.id;
 const xfPhoto = id => ALBUM.find(p => p.id === id);
 const xfSpare = id => Math.max(0, ((lg && lg.album && lg.album[id]) || 0) - 1);
 const xfLoja = id => LG_SKINS.find(s => s.id === id) || (typeof itemOf === "function" && itemOf(id)) || LG_SKINS[0], xfPreco = id => typeof precoDe === "function" ? precoDe(xfLoja(id)) : xfLoja(id).price;
-const xfImg = s => s.kind === "cor" ? `<span class="xf-cor" style="background:${s.c[1]}"></span>` : `<img src="${esc(s.kind === "ban" ? `loja/b-${s.id}.webp` : s.fig || s.img || skinAvatarSrc(s.id))}" alt="">`;
+const xfImg = s => ["mol", "efx", "tem"].includes(s.kind) ? `<span class="xf-arte k-${s.kind}">${vtArte(s)}</span>` : s.kind === "cor" ? `<span class="xf-cor" style="background:${s.c[1]}"></span>` : `<img src="${esc(s.kind === "ban" ? `loja/b-${s.id}.webp` : s.fig || s.img || skinAvatarSrc(s.id))}" alt="">`;
 const xfGiftSkins = () => [...LG_SKINS, ...LG_ITENS].filter(s => s.price > 0 && !s.group);
 const xfName = uid => pName(pOf(uid));
 const xfIn = () => xf.list.filter(t => t.to_user === xfMe() && t.status === "pending");

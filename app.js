@@ -39,7 +39,10 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const hrefOk = u => esc(/^(https?:\/\/|#|mailto:)/i.test(String(u || "")) ? u : "#");
 const REWARDS = { silvio: { name: "Hipopótamo apresentador", avatar: "premios/silvio-avatar.webp", banner: "premios/silvio-banner.webp" } };
 const rewardOf = v => { const m = /^reward:([a-z0-9_-]+)$/.exec(String(v || "")); return m && REWARDS[m[1]] ? REWARDS[m[1]] : null };
-const cssUrl = u => rewardOf(u) ? rewardOf(u).banner : /^skin:[a-z0-9_-]+$/.test(String(u || "")) ? "loja/b-" + String(u).slice(5) + ".webp" : /^(https?:\/\/|data:image\/|blob:)/i.test(String(u || "")) ? String(u).replace(/['"()\\\s<>]/g, c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")) : "";
+/* moldura (#m=) e efeito (#e=) viajam junto do valor da foto e do banner: "skin:rei#m=fogo". Assim aparecem em todo lugar que mostra a pessoa */
+const ENF = /#([me])=([a-z]+)$/, semEnf = v => String(v || "").replace(ENF, ""), enfDe = (v, t) => { const m = ENF.exec(v || ""); return m && m[1] === t ? m[2] : "" }, comEnf = (v, t, k) => semEnf(v) + (k ? `#${t}=${k}` : "");
+const cssUrl = u0 => { const u = semEnf(u0); return cssUrl1(u) };
+const cssUrl1 = u => rewardOf(u) ? rewardOf(u).banner : /^skin:[a-z0-9_-]+$/.test(String(u || "")) ? "loja/b-" + String(u).slice(5) + ".webp" : /^(https?:\/\/|data:image\/|blob:)/i.test(String(u || "")) ? String(u).replace(/['"()\\\s<>]/g, c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")) : "";
 const ic = (n, cls = "") => `<svg class="ic ${cls}"><use href="#i-${n}"/></svg>`;
 const sk = s => s.replace("ã", "a").replace(/ /g, "-");
 const stClass = s => "st-" + sk(s || "Não iniciado");
@@ -85,7 +88,8 @@ function cover(g) {
   const h = hue(g.name || "");
   return `<div class="cvf" style="background:linear-gradient(160deg,hsl(${h} 45% 38%),hsl(${(h + 40) % 360} 50% 20%))">${esc(g.name)}</div>`;
 }
-function avatar(a) {
+function avatar(a) { const m = enfDe(a, "m"), h = avatar1(semEnf(a)); return m ? `<span class="avm m-${m}">${h}</span>` : h }
+function avatar1(a) {
   if (/^skin:/.test(a || "") && typeof skinAvatarSrc === "function") { const s = skinAvatarSrc(String(a).slice(5)); if (s) return `<img alt="" src="${s}">` }
   if (rewardOf(a)) return `<img alt="" src="${rewardOf(a).avatar}">`;
   if (a && /^https?:/.test(a)) return `<img alt="" src="${esc(a)}">`;
@@ -94,10 +98,13 @@ function avatar(a) {
   return `<div class="av-preset" style="background:${p.bg}">${ic(p.icon)}</div>`;
 }
 function bannerHTML(p, cur, extraCls = "") {
-  if (p.banner) return `<div class="banner ${extraCls}" style="background-image:url('${cssUrl(p.banner)}')">`;
-  if (cur && cur.cover_url) return `<div class="banner auto ${extraCls}"><div class="bgauto" style="background-image:url('${cssUrl(cur.cover_url)}')"></div><span class="logo wm" aria-hidden="true"></span>`;
-  return `<div class="banner ${extraCls}"><span class="logo wm" aria-hidden="true"></span>`;
+  const ef = efeitoHTML(enfDe(p.banner, "e"));
+  if (semEnf(p.banner)) return `<div class="banner ${extraCls}" style="background-image:url('${cssUrl(p.banner)}')">${ef}`;
+  if (cur && cur.cover_url) return `<div class="banner auto ${extraCls}"><div class="bgauto" style="background-image:url('${cssUrl(cur.cover_url)}')"></div><span class="logo wm" aria-hidden="true"></span>${ef}`;
+  return `<div class="banner ${extraCls}"><span class="logo wm" aria-hidden="true"></span>${ef}`;
 }
+/* efeito do perfil: partículas leves sobre o banner. Cada pessoa pode desligar em Configurações > Aparência */
+function efeitoHTML(k) { if (!k || lsGet("pref-efeitos") === false) return ""; const n = k === "neve" ? 16 : 11, C = { confete: ["#FF5D8F", "#FFD43B", "#4CC9F0", "#5DD39E", "#B388FF"], folhas: ["#7ED957", "#FF9F1C", "#2FBF5A"], coracoes: ["#FF6B8F", "#FF9DBE", "#FF2E63"], estrelas: ["#FFE066", "#FFF6C2"] }[k] || ["#fff"]; return `<span class="efx e-${k}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 100 / n + (i * 37 % 9)).toFixed(1)}%;--c:${C[i % C.length]};--s:${(.7 + (i * 53 % 60) / 100).toFixed(2)};animation-duration:${7 + i * 29 % 7}s;animation-delay:-${(i * 1.7).toFixed(1)}s;--dx:${(i * 41 % 60) - 30}px"></i>`).join("")}</span>` }
 // tela de carregamento: o filhote nadando na nossa direção, com a linha d'água no queixo, ondas, ondulações e bolhas
 const hippoLoad = (msg = "Carregando…", cls = "") => `<div class="hload ${cls}" role="status" aria-live="polite"><div class="hl-pool" aria-hidden="true">
   <div class="hl-sky"></div><div class="hl-far"></div>
@@ -262,7 +269,8 @@ function settingsClean(st) {
   return st;
 }
 let spQ = Promise.resolve(), spPending = null;
-function saveProfile(patch) {
+function saveProfile(patch, enf) {
+  if (!enf && profile) for (const [k, t] of [["avatar", "m"], ["banner", "e"]]) if (k in patch && enfDe(profile[k], t) && !enfDe(patch[k], t)) patch = { ...patch, [k]: comEnf(patch[k], t, enfDe(profile[k], t)) };   // trocou a foto ou o banner: a moldura e o efeito continuam
   const next = { ...(profile || {}), ...patch };
   profile = next;   // atualiza na hora: mudanças seguidas não se sobrescrevem
   if (spPending) return spPending;   // já tem um salvamento na fila: ele vai levar esta mudança junto
@@ -844,7 +852,7 @@ async function doSave() {
 
 function openProfileEditor() {
   const p = profile || {};
-  pe = { avatar: p.avatar || "preset:p1", banner: p.banner || "", favorites: ((p.favorites) || []).filter(x => gameById(x)).slice(0, 5) };
+  pe = { avatar: semEnf(p.avatar) || "preset:p1", banner: semEnf(p.banner), favorites: ((p.favorites) || []).filter(x => gameById(x)).slice(0, 5) };
   modalShell(`<h2>Editar perfil</h2><p class="sub">@${esc(uname())}${p.tag ? " #" + esc(p.tag) : ""}</p>
   <div class="f">
     <div class="pe-av"><button type="button" class="av md av-edit" id="pe-av" aria-label="Escolher foto">${avatar(pe.avatar)}<span class="av-cam">${ic("camera")}</span></button>
