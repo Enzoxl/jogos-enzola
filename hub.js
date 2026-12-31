@@ -18,7 +18,7 @@ const HUB = [
   { id: "contexto", cat: "dia", e: "🧭", name: "Contexto do Enzola", d: "Chute palavras: quanto mais perto do sentido da secreta, mais quente.", c1: "#f97316", c2: "#9a3412", tag: "Novo", src: "termo-mais.js" },
   { id: "pet", cat: "aprender", e: "🐣", name: "Meu Bichinho", d: "Cuide do Enzola: comida, banho, roupas e brincadeiras.", c1: "#f59e0b", c2: "#b45309" },
   { id: "manager", cat: "mesa", e: "⚽", name: "Enzola Manager", d: "Seja o técnico: escale, treine, compre, venda e dispute a liga sozinho ou com amigos.", c1: "#22c55e", c2: "#14532d", tag: "Novo", rank: 1, src: "manager.js" },
-  { id: "arvore", cat: "aprender", e: "🌳", name: "Árvore do Enzola", d: "Plante, cuide todo dia e colha hipopótamos, picanhas, dinheiro e mais. 8 quintais!", c1: "#4ade80", c2: "#166534", tag: "Novo", rank: 1, src: "arvore.js" },
+  { id: "arvore", cat: "aprender", e: "🌳", name: "Árvore do Enzola", d: "Plante, cuide todo dia e colha hipopótamos, picanhas, MP40s e mais. 8 quintais!", c1: "#4ade80", c2: "#166534", tag: "Novo", rank: 1, src: "arvore.js" },
   { id: "lingo", cat: "aprender", e: "🦛", name: "Enzolingo", d: "Inglês, espanhol, francês, italiano e alemão em lições de 2 minutos.", c1: "#22c55e", c2: "#15803d" },
   { id: "show", cat: "aprender", e: "🎤", name: "Show do Enzolão", d: "Quiz de 20 perguntas valendo prêmios.", c1: "#eab308", c2: "#a16207" },
   { id: "album", cat: "aprender", e: "📖", name: "Álbum de Figurinhas", d: "Abra baús, complete o álbum e troque com amigos.", c1: "#ec4899", c2: "#9d174d" },
