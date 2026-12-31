@@ -48,7 +48,7 @@ const HUB = [
   { id: "boneco", cat: "arcade", e: "🥊", name: "Boneco de Pancada", d: "Soque, arremesse, congele e molhe bonecos que merecem. Alivie o estresse!", c1: "#f87171", c2: "#4c1d95", tag: "Novo", rank: 1, src: "boneco.js" },
   { id: "torre", cat: "arcade", e: "🗼", name: "Torre de Hipopótamos", d: "Empilhe no tempo certo e suba até o espaço.", c1: "#a3e635", c2: "#3f6212", tag: "Novo", rank: 1, src: "torre.js" },
   { id: "eleicao", cat: "arcade", e: "🗳️", name: "Enzola Presidente", d: "Modo rápido ou completo: campanha pelo Brasil, debate, 2º turno, Congresso, crises e reeleição.", c1: "#16a34a", c2: "#1e3a8a", tag: "Novo", rank: 1, src: "eleicao.js" },
-  { id: "cidade", cat: "arcade", e: "🏙️", name: "Prefeito de Enzópolis", d: "A cidade está pronta: cuide dela por 1 ano sem falir e com o povo feliz.", c1: "#0ea5e9", c2: "#14532d", tag: "Novo", rank: 1, src: "cidade.js" },
+  { id: "cidade", cat: "arcade", e: "🏙️", name: "Prefeito de Enzópolis", d: "Governe uma cidade em 3D: construa, resolva problemas e agrade o povo.", c1: "#0ea5e9", c2: "#14532d", tag: "Novo", rank: 1, src: "cidade.js" },
   { id: "snake", cat: "arcade", e: "🍉", name: "Cobra do Hipopótamo", d: "3 modos, frutas especiais e muita melancia.", c1: "#4ade80", c2: "#166534", rank: 1, src: "cobra.js" },
   { id: "memory", cat: "arcade", e: "🧠", name: "Jogo da Memória", d: "3 modos, dois baralhos e pares especiais.", c1: "#c084fc", c2: "#6d28d9", rank: 1, src: "memoria.js" },
   { id: "find", cat: "arcade", e: "🔎", name: "Cadê o Enzola?", d: "30 fases para achar quem se esconde na multidão.", rank: 1, c1: "#facc15", c2: "#854d0e" },
@@ -87,7 +87,7 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
@@ -140,7 +140,7 @@ addEventListener("hashchange", () => { if (location.hash.replace("#", "").split(
 
 /* ---------- desenho da tela ---------- */
 /* destaque do dia: só entram jogos que dão moedas; a primeira vez do dia que você ganha moedas nele rende um bônus de ouro */
-const HUB_SRC = { angry: "angry", car: "car", snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", boneco: "boneco", namoro: "namoro", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
+const HUB_SRC = { cidade: "cidade", eleicao: "eleicao", angry: "angry", car: "car", snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", boneco: "boneco", namoro: "namoro", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
 const HUB_BONUS = 40;
 const hubBonusKey = () => "hub-bonus:" + (user ? user.id : "anon"), hubDay = () => typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10);
 const hubBonusGot = () => lsGet(hubBonusKey()) === hubDay();

@@ -15,6 +15,11 @@
     hamster: { n: "Hamster", img: "cards/x-hamster.webp", p: "PRG — Partido da Rodinha Giratória", st: "Fofo e querido pelo povão", wk: 1.5, atk: "fofo" },
     galo: { n: "Galo de Casaco", img: "convite/c2.jpg", p: "PGC — Partido do Galo de Casaco", st: "Experiente e elegante", wk: 1.4, atk: "elegante", deb: 1.3 },
   };
+  Object.assign(ADV, ELX.ADV); const VICE = ELX.VICE, V = () => E.vice && VICE[E.vice];
+  let rnd = Math.random, ult = null, somK = "", tocou = "";
+  const toast = t => window.toast && window.toast(ELX.limpa(t)), modalShell = (h, x) => window.modalShell(ELX.de(h), x), pinta = el => { if (el) el.innerHTML = ELX.de(el.innerHTML) };
+  /* linha do tempo do mandato: [quando, texto, tipo] */
+  const quando = () => ["gov", "dec", "vot", "cri", "ano"].includes(E.f) || (E.f === "vice" && E.vk === "m") ? `${E.mand === 2 ? "2º mandato, a" : "A"}no ${E.ano}` : E.t2 ? "2º turno" : `Semana ${E.sem}`, tl = (t, c = "", q) => { (E.tl = E.tl || []).push([q || quando(), ELX.limpa(t), c]); if (E.tl.length > 40) E.tl.splice(1, 1) };
   const PARTS = ["PHE — Partido dos Hipopótamos Enzolas", "MEN — Movimento Enzola Nacional", "PAZ — Partido da Alegria e da Zoeira", "PDB — Partido do Biscoito (não é bolacha)", "PCM — Partido do Café com Moranguinho"];
   /* partido e número livres: a pessoa digita o que quiser (as sugestões só preenchem os campos) */
   function partFix() { if (E.sig == null) { const p = PARTS[E.part || 0].split(" — "); E.sig = p[0]; E.pn = p[1] } if (E.num == null || E.num === "") E.num = "77"; E.num = String(E.num) }
@@ -25,11 +30,11 @@
   const KEY = () => "eleicao:" + (user ? user.id : "x");
   const ME = "loja/a-presidente.webp";
   let E = null, root = null, busy = 0, tmr = 0;
-  const R = (a, b) => a + Math.random() * (b - a);
-  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const R = (a, b) => a + rnd() * (b - a);
+  const pick = a => a[Math.floor(rnd() * a.length)];
   const cl = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
   const f1 = v => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
-  const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a };
+  const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1));[a[i], a[j]] = [a[j], a[i]] } return a };
   const C = () => !!E && E.mode === "c";
 
   /* ---------------- modo completo: Brasil, promessas e conquistas ---------------- */
@@ -60,28 +65,28 @@
   function conq(id) {
     cqLoad(); if (!CONQ[id] || CQ.includes(id)) return; CQ.push(id); cqSave();
     const c = CONQ[id]; log(`🏅 Conquista desbloqueada: ${c[0]} ${c[1]}!`, "great");
-    try { toast(`🏅 Conquista: ${c[1]} (+${c[2]} 🪙)`) } catch (e) { }
+    try { toast(`🏅 Conquista: ${c[1]} (+${c[2]} moedas)`) } catch (e) { }
     mgEarn("eleicao-conq", c[2], "conq-" + id);   // ref única: só paga uma vez por conta
   }
 
   function fresh() {
     const mode = E && E.mode || "r", prom = E && E.prom || [];
     E = { f: "setup", mode, adv: null, part: 0, num: 77, band: "sau", sem: 1, act: 3, v: 22, o: 30, din: 60, car: 50, rep: 60, prep: 0, dirt: 0, cong: 40, log: [], deck: null, dI: 0, dS: 0, res: null, min: {}, mq: {}, ano: 1, dc: 0, aprov: 55, ar: { eco: 50, sau: 50, edu: 50, seg: 50, amb: 50 }, mdeck: null, crisis: [], scand: 0,
-      /* completo */ n: 0, rg: { N: 0, NE: 0, CO: 0, SE: 0, S: 0 }, prom: [...prom], fl: {}, flu: {}, t2: 0, t1res: null, mand: 1, jor: null, q: [], proj: 0, scn: 0, kp: 0, drU: 0, dtp: null, cru: [], advs: [] };
+      /* completo */ n: 0, rg: { N: 0, NE: 0, CO: 0, SE: 0, S: 0 }, prom: [...prom], fl: {}, flu: {}, t2: 0, t1res: null, mand: 1, jor: null, q: [], proj: 0, scn: 0, kp: 0, drU: 0, dtp: null, cru: [], advs: [], st: 0, vice: null, vk: null, tl: [], dA: null };
   }
   /* ---------------- salvar: aparelho + conta ---------------- */
   let cT = 0;
   function cloudSave(now) {
-    if (!user || !sb || !E) return; clearTimeout(cT);
+    if (!user || !sb || !E || AK.dia) return; clearTimeout(cT);
     const go = () => { if (!E) return; const d = { ...E, log: E.log.slice(-40) }; delete d._r; sb.from("game_saves").upsert({ user_id: user.id, game: "eleicao", data: d, updated_at: new Date().toISOString() }).then(() => { }, () => { }) };
     if (now) go(); else cT = setTimeout(go, 2500);
   }
-  function save() { if (!E) return; E.ts = Date.now(); try { const d = { ...E }; delete d._r; localStorage.setItem(KEY(), JSON.stringify(d)) } catch (e) { } cloudSave() }
+  function save() { if (!E || AK.dia) return; E.ts = Date.now(); try { const d = { ...E }; delete d._r; localStorage.setItem(KEY(), JSON.stringify(d)) } catch (e) { } cloudSave() }
   function load() { try { const o = JSON.parse(localStorage.getItem(KEY()) || "null"); if (o && o.f) { E = o; return true } } catch (e) { } return false }
   async function cloudLoad() {
-    if (!user || !sb) return;
+    if (!user || !sb || AK.dia) return;
     try {
-      const { data } = await sb.from("game_saves").select("game,data").eq("user_id", user.id).in("game", ["eleicao", "elei-conq"]);
+      const { data } = await sb.from("game_saves").select("game,data").eq("user_id", user.id).in("game", ["eleicao", "elei-conq"]); if (AK.dia) return;
       for (const r of data || []) {
         if (r.game === "elei-conq") { cqLoad(); const ids = (r.data && r.data.ids) || []; let ch = 0; ids.forEach(i => { if (CONQ[i] && !CQ.includes(i)) { CQ.push(i); ch = 1 } }); if (ch) try { localStorage.setItem(CQK(), JSON.stringify(CQ)) } catch (e) { } }
         else if (r.data && r.data.f && (r.data.ts || 0) > ((E && E.ts) || 0) + 1000) {
@@ -93,7 +98,7 @@
   }
   /* jogos salvos antes do modo completo existir viram "rápido" */
   function norm() {
-    if (!E.mode) E.mode = "r"; if (!E.rg) E.rg = { N: 0, NE: 0, CO: 0, SE: 0, S: 0 }; if (!E.prom) E.prom = []; if (!E.fl) E.fl = {}; if (!E.flu) E.flu = {}; if (!E.q) E.q = []; if (!E.cru) E.cru = []; if (!E.advs) E.advs = [];
+    if (!E.mode) E.mode = "r"; if (!E.tl) E.tl = []; if (E.st == null) E.st = 0; if (!E.rg) E.rg = { N: 0, NE: 0, CO: 0, SE: 0, S: 0 }; if (!E.prom) E.prom = []; if (!E.fl) E.fl = {}; if (!E.flu) E.flu = {}; if (!E.q) E.q = []; if (!E.cru) E.cru = []; if (!E.advs) E.advs = [];
     if (E.mand == null) E.mand = 1; if (E.n == null) E.n = 0; if (E.proj == null) E.proj = 0; if (E.scn == null) E.scn = 0; if (E.kp == null) E.kp = 0;
     partFix(); if (E.f === "apur" && E.end) E.f = "fim";
   }
@@ -104,18 +109,18 @@
     if (dop) { const t = Math.min(dop, E.o - 3); E.o -= t; if (dop > 0) E.v += t * .5 }
     E.v = cl(E.v, 3, 90); E.o = cl(E.o, 3, 90);
   }
-  function log(t, cls) { E.log.push([t, cls || ""]); if (E.log.length > 80) E.log.shift() }
+  function log(t, cls) { E.log.push([t, cls || ""]); if (E.log.length > 80) E.log.shift(); if (cls === "great" || (cls && somK !== "great")) somK = cls }
 
   /* ---------------- campanha ---------------- */
   const ACTS = {
-    comicio: { e: "🎤", n: "Comício", d: "Gasta R$ 10 mil", din: 10, run() { const c = pick(CITIES), g = R(1.4, 3) * (.7 + E.car / 100); vote(g); return [`🎤 Comício lotado em ${c}! A galera gritou "Enzola!". +${f1(g)}% nas pesquisas.`, "good"] } },
+    comicio: { e: "🎤", n: "Comício", d: "Gasta R$ 10 mil", din: 10, run() { const c = pick(CITIES), g = R(1.4, 3) * (.7 + E.car / 100) * (E.vice === "caramelo" ? 1.25 : 1); vote(g); return [`🎤 Comício lotado em ${c}! A galera gritou "Enzola!". +${f1(g)}% nas pesquisas.`, "good"] } },
     viagem: { e: "✈️", n: "Viajar pelo Brasil", d: "Escolha no mapa · R$ 8 mil", din: 8, c: 1 },
-    redes: { e: "📱", n: "Live nas redes", d: "Grátis, mas arriscado", run() { const r = Math.random(); if (r < .25) { vote(4.2); E.car += 4; return ["📱 Sua live viralizou! Até a sua tia compartilhou. +4,2%", "great"] } if (r < .42) { vote(-1.8); E.rep -= 5; return ["📱 Você falou uma besteira ao vivo e virou meme. -1,8%", "bad"] } const g = R(.8, 2); vote(g); return [`📱 Live tranquila, bastante gente assistindo. +${f1(g)}%`, "good"] } },
+    redes: { e: "📱", n: "Live nas redes", d: "Grátis, mas arriscado", run() { let r = rnd(); if (E.vice === "calango" && r >= .25 && r < .42) r = .9; if (r < .25) { vote(4.2); E.car += 4; return ["📱 Sua live viralizou! Até a sua tia compartilhou. +4,2%", "great"] } if (r < .42) { vote(-1.8); E.rep -= 5; return ["📱 Você falou uma besteira ao vivo e virou meme. -1,8%", "bad"] } const g = R(.8, 2); vote(g); return [`📱 Live tranquila, bastante gente assistindo. +${f1(g)}%`, "good"] } },
     feira: { e: "🍌", n: "Corpo a corpo na feira", d: "Ganha carisma", run() { const g = R(.6, 1.4); vote(g); E.car += 3; E.rep += 2; return [`🍌 Você comeu pastel e abraçou feirantes em ${pick(CITIES)}. +${f1(g)}% e mais carisma.`, "good"] } },
     tv: { e: "📺", n: "Propaganda na TV", d: "Gasta R$ 20 mil", din: 20, run() { const g = R(2.2, 3.6); vote(g); return [`📺 Sua propaganda com jingle grudento passou no horário nobre. +${f1(g)}%`, "good"] } },
-    doacao: { e: "💰", n: "Arrecadar doações", d: "Ganha dinheiro", run() { E.din += 22; if (Math.random() < .18) { E.rep -= 7; return ["💰 Arrecadou R$ 22 mil… mas um doador era meio suspeito. Reputação caiu.", "bad"] } return ["💰 Jantar de arrecadação: +R$ 22 mil para a campanha.", "good"] } },
+    doacao: { e: "💰", n: "Arrecadar doações", d: "Ganha dinheiro", run() { E.din += 22; if (rnd() < .18) { E.rep -= 7; return ["💰 Arrecadou R$ 22 mil… mas um doador era meio suspeito. Reputação caiu.", "bad"] } return ["💰 Jantar de arrecadação: +R$ 22 mil para a campanha.", "good"] } },
     alianca: { e: "🤝", n: "Fazer aliança", d: "Mais apoio, menos reputação", run() { E.din += 15; E.cong += 12; E.rep -= 5; vote(1.6); if (C()) E.fl.alianca = 1; return ["🤝 Você fechou aliança com o PCB (Partido dos Cachorros-quentes do Brasil). +1,6%, mais tempo de TV e apoio no Congresso.", "good"] } },
-    dossie: { e: "🕵️", n: "Investigar o adversário", d: "Gasta R$ 8 mil", din: 8, run() { if (!E.dirt && Math.random() < .45) { E.dirt = 1; return [`🕵️ Achou algo! ${A().n} já deu calote no açougue do bairro. Guarde isso para o debate…`, "great"] } return ["🕵️ A investigação não achou nada de interessante.", ""] } },
+    dossie: { e: "🕵️", n: "Investigar o adversário", d: "Gasta R$ 8 mil", din: 8, run() { if (!E.dirt && rnd() < .45) { E.dirt = 1; return [`🕵️ Achou algo! ${A().n} já deu calote no açougue do bairro. Guarde isso para o debate…`, "great"] } return ["🕵️ A investigação não achou nada de interessante.", ""] } },
     ataque: { e: "🗯️", n: "Propaganda contra o rival", d: "Tira votos dele, mancha você", din: 12, run() { const t = R(1.5, 3); vote(0, t); E.rep -= 4; return [`🗯️ Sua propaganda pegou no pé de ${A().n}. Ele caiu ${f1(t)}%, mas teve gente achando feio.`, ""] } },
     treino: { e: "🎓", n: "Treinar para o debate", d: "Melhora o debate", run() { E.prep++; return ["🎓 Você passou a tarde treinando respostas com sua equipe. Vai mandar bem no debate!", "good"] } },
   };
@@ -175,18 +180,19 @@
     { q: "📻 Uma rádio do interior quer uma entrevista às 5h da manhã.", o: [["Acordar cedo e ir", { v: 1.2, car: 2 }], ["Dormir mais um pouco", { v: -.6 }]] },
     { q: "🍕 Perguntaram: pizza com ou sem ketchup?", o: [["Sem ketchup, claro", { v: .8, rg: "SE" }], ["Com ketchup!", { v: 1, car: 3, rep: -2, risk: [.3, { v: -.8, t: "Os paulistanos ficaram revoltados. 🍕" }] }]] },
   ];
-  const EVA = EVS.concat(EVS2);
+  const EVA = EVS.concat(EVS2, ELX.EV), EVR = EVS.concat(ELX.EV);
   function weekEnd() {
-    const a = A(); let g = R(.9, 2.2) * a.wk * (C() ? (E.mand === 2 ? 1.25 : 1) * (E.t2 ? 1.1 : 1) : 1); g *= und() > 10 ? 1 : .4;
+    const a = A(); let g = (a.doido ? R(-1.6, 4.2) : R(.9, 2.2)) * a.wk * (a.fim && E.sem >= 5 ? a.fim : 1) * (C() ? (E.mand === 2 ? 1.25 : 1) * (E.t2 ? 1.1 : 1) : 1); g *= und() > 10 ? 1 : .4;
     E.o = cl(E.o + Math.min(g, und()), 3, 90);
-    log(`${pick(["🦁", "📣", "📢"])} ${a.n} ${pick(["fez carreata", "gravou propaganda", "visitou um mercado", "fez live", "deu entrevista"])} e subiu ${f1(g)}%.`, "opp");
+    log(`${pick(["🦁", "📣", "📢"])} ${a.n} ${pick(["fez carreata", "gravou propaganda", "visitou um mercado", "fez live", "deu entrevista"])} e ${g < 0 ? "caiu" : "subiu"} ${f1(Math.abs(g))}%.`, "opp");
+    if (E.vice === "caramelo" && E.din > 10 && rnd() < .22) { E.din -= 6; log("🐶 O Caramelo comeu R$ 6 mil da campanha. Ele não se arrepende.", "bad") }
     if (C()) {
       const r = pick(Object.keys(REG)); E.rg[r] = cl(E.rg[r] - R(.8, 2), -20, 20);
       if (!E.t2) { const dn = R(-.7, .5); E.n = cl(E.n + Math.min(dn, und()), 3, 20) }
       E.jor = jornalCamp();
     }
-    if (!E.deck || !E.deck.length) E.deck = shuf([...(C() ? EVA : EVS).keys()]);
-    E.ev = E.deck.pop(); E.f = "ev"; save(); draw();
+    if (!E.deck || !E.deck.length) E.deck = shuf([...(C() ? EVA : EVR).keys()]);
+    E.ev = E.deck.pop(); if (E.vice && E.sem === 3 && !E.t2 && E.mand === 1) { E.f = "vice"; E.vk = "c" } else E.f = "ev"; save(); draw();
   }
   function applyFx(fx) {
     const t = [];
@@ -200,8 +206,13 @@
       if (fx.fl) E.fl[fx.fl] = 1;
       if (fx.rg) { const d = fx.rgv != null ? fx.rgv : 3.5; E.rg[fx.rg] = cl(E.rg[fx.rg] + d, -20, 20); t.push(`${d > 0 ? "+" : ""}${f1(d)} no ${REG[fx.rg][0]}`) }
     }
-    let extra = ""; if (fx.risk && Math.random() < fx.risk[0]) { const r = fx.risk[1]; vote(r.v); extra = " " + r.t + ` (${f1(r.v)}%)` }
+    let extra = ""; if (fx.risk && rnd() < fx.risk[0]) { const r = fx.risk[1]; vote(r.v); extra = " " + r.t + ` (${f1(r.v)}%)` }
     return [t.join(", "), extra];
+  }
+  /* o vice entra em cena: uma vez na campanha e uma vez por mandato */
+  function vicePick(i) {
+    const o = E.f === "vice" && ELX.VEV[E.vice][E.vk].o[i]; if (!o) return; const camp = E.vk === "c", t = camp ? applyFx(o[1]) : [govFx(o[1]), ""];
+    log(`🤝 ${V().n}: ${o[0]}${t[0] ? " (" + t[0] + ")" : ""}.${t[1]}`, "good"); tl(`${V().n} aprontou: ${o[0].toLowerCase()}`, "vice"); AK.add("vice"); E.f = camp ? "ev" : "gov"; save(); draw();
   }
   /* viagem pelo mapa (modo completo) */
   function travel(uf) {
@@ -210,7 +221,7 @@
     E.din -= 8; const g = R(.8, 1.8) * (.75 + E.car / 120) * (1 + .25 * match) * (.6 + REG[r][3] / 50); vote(g);
     const rv = R(3, 5) * (1 + .3 * match); E.rg[r] = cl(E.rg[r] + rv, -20, 20);
     log(`✈️ Você foi para ${u[1]} (${REG[r][0]}). O povo de lá quer ${THEME[th]}.${match ? ` Sua proposta de ${AREAS[th][1]} fez sucesso!` : ""} +${f1(g)}% e +${f1(rv)} de apoio no ${REG[r][0]}.`, match ? "great" : "good");
-    E.act--; if (E.act <= 0) return weekEnd(); E.f = "camp"; save(); draw();
+    AK.add("acao"); E.act--; if (E.act <= 0) return weekEnd(); E.f = "camp"; save(); draw();
   }
   /* Jornal do Enzola + pesquisa Datahipo */
   function datahipo() { const e = () => R(-1.5, 1.5), v = cl(E.v + e(), 1, 95), o = cl(E.o + e(), 1, 95), n = C() && !E.t2 ? cl(E.n + e() * .5, 0, 30) : 0; return [v, o, n] }
@@ -230,19 +241,19 @@
   /* ---------------- debate ---------------- */
   const TOP = { sau: "a fila nos hospitais", edu: "as escolas sem professor", seg: "a violência nas cidades", eco: "o preço do arroz e do feijão", amb: "as queimadas nas florestas" };
   function debRounds() {
-    const a = A(), tp = Object.keys(TOP), t1 = E.band;
+    const a = A(), tp = Object.keys(TOP), t1 = E.band, G = ELX.DEB[a.atk]; if (E.dA == null) E.dA = Math.floor(rnd() * 3);
     if (!E.dtp || E.dtp === t1) E.dtp = pick(tp.filter(x => x !== t1)); const t2 = E.dtp;
     if (E.dJ == null) E.dJ = R(-1, 3.4);
     const all = [
       { who: "med", q: `Candidato Enzola, o que o senhor vai fazer sobre ${TOP[t1]}? Essa é a sua bandeira principal.`, o: [["Apresentar um plano com números e prazos", 3, "A plateia gostou do plano detalhado!"], ["Contar a história emocionante de uma família", 2.4, "Teve gente chorando na plateia."], ["Dizer que vai resolver tudo em 100 dias", .5, "Ninguém acreditou muito…"]] },
-      { who: "adv", q: { ruge: "Você nunca trabalhou na vida! Eu sou o rei da selva! ROAR!", viral: "Seus vídeos têm menos curtidas que os meus. O povo não te conhece!", provoca: "Ha-ha-ha-há-há! Você é tão chato que até o mediador dormiu!", rico: "Com o meu dinheiro eu compraria o seu partido inteiro.", fofo: "Eu só queria que todo mundo tivesse uma rodinha para correr… e você?", elegante: "Com todo respeito, seu plano é tão fraco quanto seu terno." }[a.atk], o: [["Responder com calma e mostrar seus resultados", 2.6, "Resposta firme e elegante. Ponto para o Enzola!"], ["Fazer uma piada de volta", 2, "A plateia riu… da piada certa!"], ["Perder a paciência e gritar", -2.5, "O mediador teve que pedir calma. Pegou mal."]] },
+      { who: "adv", q: G.a[E.dA], o: [["Responder com calma e mostrar seus resultados", 2.6, "Resposta firme e elegante. Ponto para o Enzola!"], ["Fazer uma piada de volta", 2, "A plateia riu… da piada certa!"], ["Perder a paciência e gritar", -2.5, "O mediador teve que pedir calma. Pegou mal."]] },
       { who: "pla", q: `Pergunta da plateia: "Candidato, e ${TOP[t2]}? Ninguém fala disso!"`, o: [["Admitir que precisa melhorar e prometer ouvir especialistas", 2.2, "Honestidade conta pontos!"], ["Inventar um número bonito na hora", .4, "Os checadores de fatos já estão de olho…"], ["Mudar de assunto para sua bandeira", -.6, "A plateia percebeu a fuga."]] },
       { who: "you", q: `Agora é a sua vez de fazer uma pergunta para ${a.n}.`, o: [["Perguntar sobre o plano de governo dele", 1.8, `${a.n} gaguejou na resposta!`], ["Perguntar algo pessoal para provocar", .2, "Pareceu meio baixo nível…"], ...(E.dirt ? [["🕵️ Revelar o calote no açougue!", 4.2, `${a.n} ficou sem palavras! O estúdio inteiro fez "UOOOU".`, "acougue"]] : []), ["Elogiar ele e pedir uma resposta sobre emprego", 1.3, "Jogada esperta e simpática."]] },
-      { who: "adv", q: `${a.n}: "Seu partido fez aliança com qualquer um só para ganhar tempo de TV!"`, o: [["Explicar as alianças com calma", 1.8, "Resposta clara, o mediador aprovou."], ["Dizer que ele fez pior", .9, "Virou bate-boca, empate técnico."], ["Ficar em silêncio", -1.5, "O silêncio pareceu concordância."]] },
+      { who: "adv", golpe: G.g[0], q: G.g[1], o: G.g[2] },
       { who: "med", q: "Considerações finais. Você tem um minuto.", o: [["Falar olhando para a câmera, com o coração", 2.8, "Encerramento emocionante!"], ["Repetir as propostas principais", 1.8, "Claro e objetivo."], ["Cantar o jingle da campanha", E.dJ, "Ninguém esperava por isso… 🎶"]] },
     ];
     if (C() && E.mand === 2) all[1].q = `${a.n}: "Você teve 4 anos e o país continua com ${TOP[t2]}! Por que o povo deveria te dar mais 4?"`;
-    return C() && E.t2 ? [all[0], all[1], all[3], all[5]] : all;
+    return C() && E.t2 ? [all[0], all[3], all[4], all[5]] : all;
   }
   /* direito de resposta (modo completo): pedido no lugar de responder um ataque */
   const DR = () => ({ who: "you", dr: 1, q: `✋ Direito de resposta concedido! Você tem 1 minuto para responder ao ataque de ${A().n}.`, o: [["Desmontar a acusação com dados e calma", 3.2, "Resposta certeira! O adversário ficou vermelho."], ["Devolver o ataque com uma piada", 2, "A plateia gargalhou."], ["Ficar nervoso(a) e gaguejar", -1.2, "Desperdiçou o direito de resposta…"]] });
@@ -254,10 +265,13 @@
     tmr = setTimeout(() => { tmr = 0; if (root && E && E.f === "debate" && !busy) debResolve(null) }, d);
   }
   function react(pts) {
-    const st = $(".el-studio"); if (!st) return;
-    const set = pts >= 1.5 ? ["👏", "🎉", "👏", "😍", "👏"] : pts >= .5 ? ["🙂", "👍", "👏"] : pts >= 0 ? ["😐", "🤷"] : ["😡", "👎", "😴", "🍅"];
-    set.forEach((e, i) => { const s = document.createElement("span"); s.className = "el-rx"; s.textContent = e; s.style.left = R(8, 88) + "%"; s.style.animationDelay = i * .12 + "s"; st.appendChild(s); setTimeout(() => s.remove(), 2400) });
+    const p = $(".el-pub"); if (!p) return; const k = pts >= 1.5 ? "vibra" : pts >= .5 ? "gosta" : pts >= 0 ? "frio" : "vaia", F = { vibra: ["Uhul!", "É isso!", "Enzola! Enzola!"], gosta: ["Boa!", "Gostei"], frio: ["Hum…", "Sei não"], vaia: ["Buuu!", "Fora!", "Ah, não!"] }[k];
+    p.className = "el-pub " + k; F.forEach((t, i) => { const e = document.createElement("em"); e.textContent = t; e.style.left = 10 + i * (78 / F.length) + rnd() * 8 + "%"; e.style.animationDelay = i * .14 + "s"; p.appendChild(e) });
+    AK.snd({ vibra: "ouro", gosta: "ponto", frio: "vira", vaia: "bate" }[k]); if (k === "vaia") AK.vib(60);
+    const me = $(".el-pod.me"); if (me && k === "vaia") { const b = document.createElement("i"); b.className = "el-tom"; me.appendChild(b) }
   }
+  /* plateia: silhuetas de bichos, cada uma com uma orelha */
+  const plateia = () => `<div class="el-pub" aria-hidden="true">${Array.from({ length: 13 }, (_, i) => `<svg viewBox="0 0 40 44" style="--i:${i % 5}"><path class="b" d="M4 30V14M36 30V14" stroke-width="5" stroke-linecap="round"/>${['<circle cx="11" cy="13" r="5"/><circle cx="29" cy="13" r="5"/>', '<path d="M9 18 8 4l10 8ZM31 18 32 4 22 12Z"/>', '<path d="M13 14Q9-2 15 2q4 4 3 12ZM27 14Q31-2 25 2q-4 4-3 12Z"/>', '<path d="M7 14Q2 26 9 26l4-12ZM33 14q5 12-2 12l-4-12Z"/>'][i % 4]}<circle cx="20" cy="21" r="12"/><path d="M4 44q0-12 16-12t16 12Z"/></svg>`).join("")}</div>`;
   const DN = () => C() && E.t2 ? 4 : 6;
 
   /* ---------------- governo ---------------- */
@@ -316,8 +330,9 @@
     { a: "amb", q: "🛢️ Acharam petróleo perto de um recife de corais.", o: [["Explorar o petróleo", { ok: { aprov: -3, eco: 9, amb: -10 }, bad: { aprov: -9, amb: -15, t: "Vazou óleo nas praias!" } }], ["Proteger o recife", { ok: { aprov: 3, amb: 6, eco: -2 } }]] },
     { a: "eco", q: "💰 O Congresso quer um fundo bilionário para campanhas.", o: [["Vetar", { ok: { aprov: 7, cong: -10 } }], ["Sancionar", { ok: { aprov: -6, cong: 10 } }]] },
   ];
-  const DECA = DECS.concat(DECS2);
-  const DECL = () => C() ? DECA : DECS;
+  const DECA = DECS.concat(DECS2, ELX.DEC), DECR = DECS.concat(ELX.DEC);
+  const DECL = () => C() ? DECA : DECR;
+  const chance = (d, fx) => cl(fx.p != null ? fx.p + (E.mq[d.a] || 0) : fx.bad ? cl(.5 + (E.mq[d.a] || 0) + (E.cong - 50) / 400, .15, .92) : 1, 0, 1), chTxt = p => p >= .99 ? "certo" : p >= .66 ? "alta" : p >= .45 ? "média" : "baixa";
   const DPY = () => C() ? 4 : 3;
   /* consequências encadeadas: uma escolha da campanha volta no mandato */
   const CH = {
@@ -343,16 +358,17 @@
     { q: "🔥 Seca histórica no Pantanal.", o: [["Bombeiros e brigadistas", { aprov: 4, amb: 5 }], ["Esperar a chuva", { aprov: -4, amb: -6 }]] },
   ];
 
+  CRI.push(...ELX.CRI);
   /* ---------------- tela ---------------- */
   function bars() {
-    if (["camp", "ev", "debate", "mapa", "nota"].includes(E.f)) {
+    if (["camp", "ev", "debate", "mapa", "nota"].includes(E.f) || (E.f === "vice" && E.vk === "c")) {
       const u = und(), n = C() ? E.n : 0;
       return `<div class="el-poll"><div class="el-pl"><span><img src="${ME}" alt="">Enzola <b>${f1(E.v)}%</b></span><span class="u">${n ? `Outros ${f1(n)}% · ` : ""}Indecisos ${f1(u)}%</span><span><b>${f1(E.o)}%</b> ${esc(A().n)}<img class="el-ai" src="${A().img}" alt=""></span></div>
         <div class="el-pb"><i class="me" style="width:${E.v}%"></i><i class="un" style="width:${u}%"></i>${n ? `<i class="nn" style="width:${n}%"></i>` : ""}<i class="op" style="width:${E.o}%"></i></div>
         <div class="el-mini"><span>💵 R$ ${Math.round(E.din)} mil</span><span>✨ Carisma ${Math.round(E.car)}</span><span>🛡️ Reputação ${Math.round(E.rep)}</span></div>
         ${C() ? `<div class="el-rgs">${Object.keys(REG).map(r => `<span title="Apoio no ${REG[r][0]}" class="${E.rg[r] > 1 ? "up" : E.rg[r] < -1 ? "dn" : ""}">${REG[r][1]} ${r} ${E.rg[r] > 0 ? "+" : ""}${Math.round(E.rg[r])}</span>`).join("")}</div>` : ""}</div>`;
     }
-    if (["gov", "dec", "ano", "vot", "cri"].includes(E.f)) {
+    if (["gov", "dec", "ano", "vot", "cri", "vice"].includes(E.f)) {
       return `<div class="el-poll"><div class="el-ap"><b>${Math.round(E.aprov)}%</b><span>aprovação do povo</span><span class="el-cg">🏛️ Congresso ${Math.round(E.cong)}%</span></div>
         <div class="el-areas">${Object.keys(AREAS).map(k => `<div><span>${AREAS[k][0]} ${AREAS[k][1]}</span><i><b style="width:${E.ar[k]}%;background:${E.ar[k] >= 60 ? "#22c55e" : E.ar[k] >= 40 ? "#f59e0b" : "#ef4444"}"></b></i></div>`).join("")}</div>
         ${C() && E.prom.length ? `<div class="el-pms">${E.prom.map(p => `<span class="${kept(p) ? "ok" : ""}" title="${kept(p) ? "Cumprindo" : `${AREAS[PROMS[p][2]][1]} precisa chegar a ${PROM_OK}`}">${PROMS[p][0]} ${esc(PROMS[p][1])} ${kept(p) ? "✅" : "⏳"}</span>`).join("")}</div>` : ""}</div>`;
@@ -363,12 +379,12 @@
     const m = C() && E.mand === 2 ? " · Reeleição" : "";
     const camp = C() && E.t2 ? `2º turno · Semana ${E.sem} de 2` : `Campanha${m} · Semana ${E.sem} de 6`;
     const gov = `${C() && E.mand === 2 ? "2º mandato" : "Mandato"} · Ano ${E.ano} de 4`;
-    return { setup: "Montando a chapa", camp, ev: camp, mapa: camp, debate: "📺 Debate do SBT" + (C() && E.t2 ? " · 2º turno" : ""), nota: "📰 Depois do debate", apur: "🗳️ Apuração", minis: "🏛️ Montando o governo", gov, dec: gov, vot: gov, cri: gov, ano: gov, fim: "Fim de jogo" }[E.f] || "";
+    return { setup: "Montando a chapa", camp, ev: camp, mapa: camp, vice: E.vk === "m" ? gov : camp, debate: "📺 Debate do SBT" + (C() && E.t2 ? " · 2º turno" : ""), nota: "📰 Depois do debate", apur: "🗳️ Apuração", minis: "🏛️ Montando o governo", gov, dec: gov, vot: gov, cri: gov, ano: gov, fim: "Fim de jogo" }[E.f] || "";
   }
   function shell(body) {
     return `<div class="ar-game el">${mgHud("Enzola Presidente", [["Recorde", "el-best", hubBest(C() ? "eleicao-c" : "eleicao") || 0]])}
-      <div class="el-card"><img class="el-me" src="${ME}" alt="Enzola"><div><b>Enzola ${E.f !== "setup" ? esc(E.num) : ""}</b><small>${E.f !== "setup" ? esc(PART()) : "Candidato(a) à Presidência"}</small><em>${phaseName()}</em></div>${E.adv && !["gov", "dec", "ano", "fim", "minis", "vot", "cri"].includes(E.f) ? `<span class="el-vs">VS</span><img class="el-adv el-ai" src="${A().img}" alt="${esc(A().n)}">` : ""}</div>
-      ${bars()}<div class="el-body">${body}</div></div>`;
+      <div class="el-card"><img class="el-me" src="${ME}" alt="Enzola">${V() && E.f !== "setup" ? `<img class="el-vi" src="${V().img}" alt="Vice: ${V().n}" title="Vice: ${V().n}">` : ""}<div><b>Enzola ${E.f !== "setup" ? esc(E.num) : ""}</b><small>${E.f !== "setup" ? esc(PART()) : "Candidato(a) à Presidência"}</small><em>${phaseName()}</em></div>${E.adv && !["gov", "dec", "ano", "fim", "minis", "vot", "cri"].includes(E.f) ? `<span class="el-vs">VS</span><img class="el-adv el-ai" src="${A().img}" alt="${esc(A().n)}">` : ""}</div>
+      ${bars()}<div class="el-body">${body}</div>${AK.strip("eleicao", `<button class="btn ghost sm" data-ak-x data-el="conq">Conquistas</button>`)}</div>`;
   }
   function feed() { return `<div class="el-feed" id="el-feed">${E.log.slice(-14).map(([t, c]) => `<p class="${c}">${t}</p>`).join("")}</div>` }
   /* mapa: "pick" escolhe destino; "apur" pinta estado por estado */
@@ -384,37 +400,43 @@
     if (!E.res || !E.res.rw) return "";
     return `<div class="el-rgres">${Object.keys(REG).map(r => `<span class="${E.res.rw[r] ? "w" : "l"}">${REG[r][1]} ${REG[r][0]} ${E.res.rw[r] ? "✅" : "❌"}</span>`).join("")}</div>`;
   }
+  const ETAPAS = ["Partido", "Adversário", "Vice", "Propostas"], podeIr = () => [true, !!E.adv, !!E.vice, !C() || E.prom.length === 3][E.st];
   function setupHTML() {
-    const cq = cqLoad().length, nProm = E.prom.length, ready = E.adv && (!C() || nProm === 3);
-    return `<div class="el-modes" role="group" aria-label="Modo de jogo">
-        <button class="el-mode" data-el-mode="r" aria-pressed="${!C()}"><span>⚡</span><b>Modo Rápido</b><small>O clássico: campanha, debate e 4 anos de governo. Uns 10 minutos.</small></button>
-        <button class="el-mode" data-el-mode="c" aria-pressed="${C()}"><span>🏛️</span><b>Modo Completo</b><small>Mapa do Brasil, promessas, 2º turno, Congresso, crises, reeleição e conquistas.</small></button></div>
-      <h3 class="el-h">Escolha seu adversário</h3><div class="el-advs">${Object.keys(ADV).map(k => `<button class="el-ac" data-el-adv="${k}" aria-pressed="${E.adv === k}"><img class="el-ai" src="${ADV[k].img}" alt=""><b>${ADV[k].n}</b><small>${ADV[k].st}</small></button>`).join("")}</div>
+    const n = E.prom.length, st = E.st, ult_ = st === 3, falta = [, "Escolha um adversário", "Escolha um vice", `Escolha mais ${3 - n} ${3 - n === 1 ? "promessa" : "promessas"}`][st];
+    const card = (k, a, on, at) => `<button class="el-ac" ${at}="${k}" aria-pressed="${on}"><img class="el-ai" src="${a.img}" alt="" loading="lazy"><b>${a.n}</b><small>${a.st || a.t}</small></button>`;
+    const P_ = [() => `<div class="el-modes" role="group" aria-label="Modo de jogo">
+        <button class="el-mode" data-el-mode="r" aria-pressed="${!C()}"><b>Modo Rápido</b><small>Campanha, debate e 4 anos de governo. Uns 10 minutos.</small></button>
+        <button class="el-mode" data-el-mode="c" aria-pressed="${C()}"><b>Modo Completo</b><small>Mapa do Brasil, promessas, 2º turno, Congresso, crises e reeleição.</small></button></div>
       <h3 class="el-h">Seu partido e número</h3>
       <div class="el-form"><label class="el-f sig"><span>Sigla</span><input id="el-sig" maxlength="6" autocomplete="off" autocapitalize="characters" value="${esc(E.sig || "")}" placeholder="PHE"></label>
         <label class="el-f num"><span>Número</span><input id="el-num" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(E.num || "")}" placeholder="77"></label>
         <label class="el-f nm"><span>Nome do partido</span><input id="el-pn" maxlength="44" autocomplete="off" value="${esc(E.pn || "")}" placeholder="Partido dos Hipopótamos Enzolas"></label></div>
-      <p class="el-tip">Digite o que quiser, ou toque numa ideia:</p>
-      <div class="el-chips">${PARTS.map((p, i) => `<button data-el-part="${i}">${p}</button>`).join("")}</div>
-      <h3 class="el-h">Sua bandeira principal</h3><div class="el-chips">${Object.keys(AREAS).map(k => `<button data-el-band="${k}" aria-pressed="${E.band === k}">${AREAS[k][0]} ${AREAS[k][1]}</button>`).join("")}</div>
-      ${C() ? `<h3 class="el-h">Suas 3 promessas de campanha <small class="el-cnt">${nProm}/3</small></h3><p class="el-tip">No mandato o povo vai cobrar. Conta como cumprida quando a área da promessa chega a ${PROM_OK} ou mais.</p>
-        <div class="el-chips el-prom">${Object.keys(PROMS).map(k => { const on = E.prom.includes(k); return `<button data-el-prom="${k}" aria-pressed="${on}" ${!on && nProm >= 3 ? "disabled" : ""}>${PROMS[k][0]} ${PROMS[k][1]}</button>` }).join("")}</div>` : ""}
-      <button class="btn el-go" data-el="start" ${ready ? "" : "disabled"}>${!E.adv ? "Escolha um adversário" : !ready ? `Escolha mais ${3 - nProm} ${3 - nProm === 1 ? "promessa" : "promessas"}` : "🚀 Lançar candidatura"}</button>
-      <div class="el-xtra"><button class="btn ghost sm" data-el="rank">🏆 Ranking dos presidentes</button><button class="btn ghost sm" data-el="conq">🏅 Conquistas ${cq}/${Object.keys(CONQ).length}</button></div>`;
+      <p class="el-tip">Digite o que quiser, ou toque numa ideia:</p><div class="el-chips">${PARTS.map((p, i) => `<button data-el-part="${i}">${p}</button>`).join("")}</div>`,
+    () => `<h3 class="el-h">Quem vai disputar com você?</h3><div class="el-advs">${Object.keys(ADV).map(k => card(k, ADV[k], E.adv === k, "data-el-adv")).join("")}</div>`,
+    () => `<h3 class="el-h">Quem é o seu vice?</h3><div class="el-advs vi">${Object.keys(VICE).map(k => card(k, VICE[k], E.vice === k, "data-el-vi")).join("")}</div>${V() ? `<div class="el-vd"><p><b>Ajuda:</b> ${V().bom}.</p><p><b>Atrapalha:</b> ${V().ruim}.</p></div>` : `<p class="el-tip">Toque em um para ver como ajuda e como atrapalha.</p>`}`,
+    () => `<h3 class="el-h">Sua bandeira principal</h3><div class="el-chips">${Object.keys(AREAS).map(k => `<button data-el-band="${k}" aria-pressed="${E.band === k}">${AREAS[k][0]} ${AREAS[k][1]}</button>`).join("")}</div>
+      ${C() ? `<h3 class="el-h">3 promessas de campanha <small class="el-cnt">${n}/3</small></h3><p class="el-tip">O povo vai cobrar. Conta como cumprida quando a área chega a ${PROM_OK}.</p>
+        <div class="el-chips el-prom">${Object.keys(PROMS).map(k => { const on = E.prom.includes(k); return `<button data-el-prom="${k}" aria-pressed="${on}" ${!on && n >= 3 ? "disabled" : ""}>${PROMS[k][0]} ${PROMS[k][1]}</button>` }).join("")}</div>` : ""}
+      <div class="el-chapa"><img src="${ME}" alt=""><img src="${V() ? V().img : ME}" alt=""><p><b>Enzola e ${V() ? V().n : ""}</b><br>${esc(SIG())} ${esc(E.num || "77")} contra ${A().n}</p></div>`];
+    return `<ol class="el-etp">${ETAPAS.map((t, i) => `<li class="${i === st ? "on" : i < st ? "ok" : ""}"${i === st ? ` aria-current="step"` : ""}><i>${i + 1}</i>${t}</li>`).join("")}</ol>${P_[st]()}
+      <div class="el-nav">${st ? `<button class="btn ghost" data-el="volta">Voltar</button>` : `<button class="btn ghost" data-el="rank">Ranking</button>`}<button class="btn" data-el="${ult_ ? "start" : "segue"}" ${podeIr() ? "" : "disabled"}>${!podeIr() ? falta : ult_ ? "Lançar candidatura" : "Continuar"}</button></div>`;
   }
+  const tlHTML = () => (E.tl || []).length < 2 ? "" : `<section class="el-tl"><h4>Linha do tempo</h4><ol>${E.tl.map(([q, t, c]) => `<li class="${c}"><small>${q}</small><p>${esc(t)}</p></li>`).join("")}</ol></section>`;
   function draw() {
     if (!root) return; tStop(); let b = "";
     if (E.f === "setup") b = setupHTML();
     else if (E.f === "camp") {
       const ks = Object.keys(ACTS).filter(k => !ACTS[k].c || C());
       b = `${feed()}<p class="el-sub">${C() && E.t2 ? "2º turno · " : ""}Semana ${E.sem}: você tem <b>${E.act}</b> ${E.act === 1 ? "ação" : "ações"} esta semana</p>
-        <div class="el-acts">${ks.map(k => { const a = ACTS[k], no = a.din && E.din < a.din; return `<button class="el-act${a.c ? " el-trip" : ""}" data-el-act="${k}" ${no ? "disabled" : ""}><span>${a.e}</span><b>${a.n}</b><small>${no ? "Sem dinheiro" : a.d}</small></button>` }).join("")}</div>`;
+        <div class="el-acts">${ks.map(k => { const a = ACTS[k], cap = k === "ataque" && E.vice === "capivara", no = cap || (a.din && E.din < a.din); return `<button class="el-act${a.c ? " el-trip" : ""}" data-el-act="${k}" ${no ? "disabled" : ""}><span>${a.e}</span><b>${a.n}</b><small>${cap ? "A Capivara não deixa" : no ? "Sem dinheiro" : a.d}</small></button>` }).join("")}</div>`;
     } else if (E.f === "mapa") {
       b = `<div class="el-pop"><span class="el-tag">✈️ Para onde você vai?</span><p class="el-q">Toque num estado. Cada região cobra um tema: se for a sua bandeira ou uma promessa sua, a visita rende mais.</p>${mapHTML("pick")}
         <div class="el-regs">${Object.keys(REG).map(r => `<span>${REG[r][1]} <b>${REG[r][0]}</b> · ${AREAS[REG[r][2]][0]} ${THEME[REG[r][2]]} · ${REG[r][3]}% dos votos</span>`).join("")}</div>
         <button class="btn ghost" data-el="mapx">Voltar</button></div>`;
+    } else if (E.f === "vice") {
+      const v = ELX.VEV[E.vice][E.vk]; b = `<div class="el-pop el-vp"><div class="el-vh"><img src="${V().img}" alt=""><div><span class="el-tag">Seu vice</span><b>${V().n}</b></div></div><p class="el-q">${v.q}</p>${v.o.map((o, i) => `<button class="el-op" data-el-vice="${i}">${o[0]}</button>`).join("")}</div>${feed()}`;
     } else if (E.f === "ev") {
-      const ev = (C() ? EVA : EVS)[E.ev];
+      const ev = (C() ? EVA : EVR)[E.ev];
       b = `${C() ? jornalHTML(E.jor) : feed()}<div class="el-pop"><span class="el-tag">Acontecimento da semana ${E.sem}</span><p class="el-q">${ev.q}</p>${ev.o.map((o, i) => `<button class="el-op" data-el-ev="${i}">${o[0]}</button>`).join("")}</div>${C() ? feed() : ""}`;
     } else if (E.f === "debate") {
       const rs = debRounds(), r = E._dr ? DR() : (rs[E.dI] || rs[0]); E._r = r;
@@ -423,8 +445,8 @@
       b = `<div class="el-studio"><div class="el-logo">DEBATE <b>SBT</b> · ${C() && E.t2 ? "2º turno" : "Presidente"}</div>
         <div class="el-pods"><div class="el-pod me ${r.who === "you" ? "on" : ""}"><img src="${ME}" alt=""><span>Enzola</span></div><div class="el-mod ${r.who === "med" || r.who === "pla" ? "on" : ""}">${r.who === "pla" ? "🙋" : "🎙️"}<span>${r.who === "pla" ? "Plateia" : "Mediador"}</span></div><div class="el-pod op ${r.who === "adv" ? "on" : ""}"><img class="el-ai" src="${A().img}" alt=""><span>${esc(A().n)}</span></div></div>
         <div class="el-meter"><span>Plateia</span><i><b style="width:${cl(50 + E.dS * 5)}%"></b></i></div>
-        <div class="el-bub ${r.who}"><small>${who[0]} ${esc(who[1])} · Bloco ${E.dI + 1} de ${DN()}</small><p>${r.q}</p></div>
-        ${C() ? `<div class="el-tmr" aria-hidden="true"><b></b></div>` : ""}</div>
+        <div class="el-bub ${r.who}${r.golpe ? " golpe" : ""}"><small>${who[0]} ${esc(who[1])} ${r.golpe ? `usou <b>${r.golpe}</b>` : ""} · Bloco ${E.dI + 1} de ${DN()}</small><p>${r.q}</p></div>
+        ${C() ? `<div class="el-tmr" aria-hidden="true"><b></b></div>` : ""}${plateia()}</div>
         <div class="el-ops">${r.o.map((o, i) => `<button class="el-op" data-el-deb="${i}">${o[0]}</button>`).join("")}${canDR ? `<button class="el-op el-dr" data-el="dr">✋ Pedir direito de resposta</button>` : ""}</div>`;
     } else if (E.f === "nota") {
       const g = cl(5 + E.dS * .55, 0, 10), gr = Math.round(g * 10) / 10, who = cl(50 + E.dS * 4, 8, 92);
@@ -451,7 +473,7 @@
       b = `${feed()}<button class="btn el-go" data-el="dec">📋 Próxima decisão (${E.dc + 1} de ${DPY()} do ano ${E.ano})</button>`;
     } else if (E.f === "dec") {
       const d = DECL()[E.cur];
-      b = `${feed()}<div class="el-pop"><span class="el-tag">${AREAS[d.a][0]} ${AREAS[d.a][1]} · Ministro(a): ${esc(MINIS[d.a][E.min[d.a]][0])}</span><p class="el-q">${d.q}</p>${d.o.map((o, i) => `<button class="el-op" data-el-dec="${i}">${o[0]}${C() && o[1].lei ? `<small class="el-lei">🏛️ Precisa passar no Congresso</small>` : ""}</button>`).join("")}</div>`;
+      b = `${feed()}<div class="el-pop"><span class="el-tag">${AREAS[d.a][0]} ${AREAS[d.a][1]} · Ministro(a): ${esc(MINIS[d.a][E.min[d.a]][0])}</span><p class="el-q">${d.q}</p>${d.o.map((o, i) => `<button class="el-op" data-el-dec="${i}">${o[0]}${C() && o[1].lei ? `<small class="el-lei">🏛️ Precisa passar no Congresso</small>` : ""}${E.vice === "sabio" ? `<small class="el-lei">Cachorro Sábio: chance de dar certo ${chTxt(chance(d, o[1]))}</small>` : ""}</button>`).join("")}</div>`;
     } else if (E.f === "vot") {
       const v = E.vot, o = DECA[v.d].o[v.i];
       b = `${feed()}<div class="el-pop"><span class="el-tag">🏛️ Votação na Câmara dos Deputados</span><p class="el-q">Projeto: <b>${esc(o[0])}</b></p>
@@ -480,26 +502,27 @@
         ${last && E.mand === 1 ? `<button class="btn el-go" data-el="reel">🗳️ Disputar a reeleição</button><button class="btn ghost el-go" data-el="ano">🏁 Encerrar o mandato</button>` : `<button class="btn el-go" data-el="ano">${E.ano >= 4 ? "Ver o fim do mandato" : "Começar o ano " + (E.ano + 1)}</button>`}</div>`;
     } else if (E.f === "fim") {
       const r = E.end;
-      b = `<div class="el-end"><span>${r.e}</span><h3>${r.t}</h3><p>${r.d}</p>${r.sum ? `<p class="el-sum">${r.sum}</p>` : ""}<p class="el-sc">${r.best ? "🏆 Novo recorde: " : "Pontuação: "}<b>${r.s}</b></p>
-        <div class="cg-menu-a"><button class="btn" data-el="novo">Jogar de novo</button><button class="btn ghost" data-el="post">📣 Postar no feed</button><button class="btn ghost" data-el="rank">🏆 Ranking</button>${C() ? `<button class="btn ghost" data-el="conq">🏅 Conquistas</button>` : ""}</div></div>${feed()}`;
+      b = `<div class="el-end"><h3>${r.t}</h3><p>${r.d}</p>${r.sum ? `<p class="el-sum">${r.sum}</p>` : ""}${ult ? "" : `<p class="el-sc">Pontuação: <b>${r.s}</b></p>`}</div>${tlHTML()}
+        <div class="el-shr"><button class="btn" data-el="post">Postar no feed</button>${typeof stNovo === "function" ? `<button class="btn ghost" data-el="story">Postar no Story</button>` : ""}<button class="btn ghost" data-el="baixa">Baixar imagem</button></div>
+        ${ult ? AK.over(ult, { t: r.best ? "Novo recorde!" : "Pontuação", again: `data-el="novo"`, nx: C() ? "O modo completo tem ranking próprio" : "" }) : `<div class="cg-menu-a"><button class="btn" data-el="novo">Jogar de novo</button><button class="btn ghost" data-el="rank">Ranking</button></div>`}`;
     }
-    root.innerHTML = shell(b);
+    root.innerHTML = ELX.de(shell(b)); if (somK) { AK.snd({ great: "ouro", good: "ponto", bad: "quebra", opp: "vira", sep: "vira" }[somK] || "vira"); somK = "" }
     const fd = $("#el-feed"); if (fd) fd.scrollTop = fd.scrollHeight;
     if (E.f === "apur") apur();
     if (E.f === "debate" && C() && !busy) tStart();
   }
   /* ---------------- fluxo ---------------- */
   function act(k) {
-    if (E.f !== "camp" || E.act <= 0) return; const a = ACTS[k]; if (!a || (a.c && !C())) return; if (a.din && E.din < a.din) return;
+    if (E.f !== "camp" || E.act <= 0) return; const a = ACTS[k]; if (!a || (a.c && !C()) || (k === "ataque" && E.vice === "capivara")) return; if (a.din && E.din < a.din) return;
     if (k === "viagem") { E.f = "mapa"; return draw() }
-    if (a.din) E.din -= a.din; const [t, c] = a.run(); E.car = cl(E.car); E.rep = cl(E.rep); log(t, c); E.act--;
+    if (a.din) E.din -= a.din; const [t, c] = a.run(); E.car = cl(E.car); E.rep = cl(E.rep); log(t, c); AK.add("acao"); E.act--;
     if (E.act <= 0) return weekEnd(); save(); draw();
   }
   function evPick(i) {
-    const ev = (C() ? EVA : EVS)[E.ev], o = ev && ev.o[i]; if (!o) return; const [t, x] = applyFx(o[1]);
+    const ev = (C() ? EVA : EVR)[E.ev], o = ev && ev.o[i]; if (!o) return; const [t, x] = applyFx(o[1]);
     log(`👉 ${o[0]}${t ? " (" + t + ")" : ""}.${x ? " 😬" + x : ""}`, x ? "bad" : "");
     const last = C() && E.t2 ? 2 : 6;
-    if (E.sem >= last) { E.f = "debate"; E.dI = 0; E.dS = E.prep * .6; E.drU = 0; E._dr = 0; E.dtp = null; E.dJ = null; log(`📺 Chegou o grande dia: Debate do SBT${C() && E.t2 ? " do 2º turno" : ""}!`, "great") }
+    if (E.sem >= last) { E.f = "debate"; E.dI = 0; E.dS = E.prep * .6; E.drU = 0; E._dr = 0; E.dtp = null; E.dJ = null; E.dA = null; log(`📺 Chegou o grande dia: Debate do SBT${C() && E.t2 ? " do 2º turno" : ""}!`, "great") }
     else { E.sem++; E.act = 3; E.f = "camp"; log(`— Semana ${E.sem} —`, "sep") }
     save(); draw();
   }
@@ -518,13 +541,14 @@
     $$("[data-el-deb],[data-el=dr]").forEach(b => b.disabled = true);
     const m = $(".el-meter b"); if (m) m.style.width = cl(50 + E.dS * 5) + "%";
     const tb = $(".el-tmr b"); if (tb) { const w = getComputedStyle(tb).width; tb.style.transition = "none"; tb.style.width = w }
-    if (C()) react(pts);
+    react(pts); pinta($(".el-bub"));
     setTimeout(() => {
       busy = 0; E.dI++;
       if (E.dI >= DN()) {
         const g = E.dS * (C() && E.t2 ? 1 : .75); vote(g > 0 ? g : g, g > 0 ? g * .35 : 0); if (g < 0) E.o = cl(E.o - g * .4, 3, 90);
         log(`📺 Debate encerrado! ${E.dS >= 6 ? "Todo mundo diz que você venceu." : E.dS >= 2 ? "Você foi bem." : E.dS >= 0 ? "Empate técnico." : "Você não foi bem…"} (${g >= 0 ? "+" : ""}${f1(g)}%)`, E.dS >= 2 ? "great" : E.dS < 0 ? "bad" : "");
         if (C()) { resC(); E.f = "nota"; if (5 + E.dS * .55 >= 9) conq("deb") }
+        const nt = cl(5 + E.dS * .55, 0, 10); AK.max("nota", Math.floor(nt)); if (nt >= 6) AK.add("debok"); tl(`Debate contra ${A().n}: nota ${f1(nt)}`, nt >= 6 ? "bom" : "ruim", "Debate"); if (C()) { }
         else {
           E.f = "apur"; const u = und(), w = Math.pow(E.v, 1.15) * (.8 + E.rep / 250), wo = Math.pow(E.o, 1.15) * 1.05;
           let fv = E.v + u * w / (w + wo) + R(-2.5, 2.5); let fo = 100 - fv; E.res = { v: cl(fv / (fv + fo) * 100, 1, 99) };
@@ -565,30 +589,31 @@
     };
     requestAnimationFrame(step);
   }
+  const ganhou = () => { tl(`${E.mand === 2 ? "Reeleito" : "Eleito"} com ${f1(E.res.v)}% dos votos contra ${A().n}`, "ouro", "Eleição"); AK.add("ganhou"); AK.max("voto", Math.floor(E.res.v)); if (E.mand === 2) AK.add("reel"); AK.snd("vitoria") };
   function apurEnd() {
     const el = $("#el-ares"); if (!el) return;
     if (C()) return apurEndC(el);
     const won = E.res.v > 50;
     if (won) {
-      log(`🎉 ELEITO(A)! Enzola venceu com ${f1(E.res.v)}% dos votos válidos!`, "great");
+      log(`🎉 ELEITO(A)! Enzola venceu com ${f1(E.res.v)}% dos votos válidos!`, "great"); ganhou();
       el.innerHTML = `<div class="el-win"><span>🎉🦛🎉</span><h3>Enzola é o novo presidente!</h3><p>${f1(E.res.v)}% dos votos válidos. Agora é hora de governar.</p><button class="btn" data-el="posse">🏛️ Tomar posse</button></div>`;
       confetti();
     } else {
-      el.innerHTML = `<div class="el-win lose"><span>😢</span><h3>${esc(A().n)} venceu a eleição</h3><p>Você teve ${f1(E.res.v)}% dos votos válidos.</p><button class="btn" data-el="perdeu">Continuar</button></div>`;
+      el.innerHTML = `<div class="el-win lose"><span>😢</span><h3>${esc(A().n)} venceu a eleição</h3><p>Você teve ${f1(E.res.v)}% dos votos válidos.</p><button class="btn" data-el="perdeu">Continuar</button></div>`; AK.snd("bate");
     }
-    save();
+    pinta(el); save();
   }
   function apurEndC(el) {
     const r = E.res, a = A().n; let h;
     if (r.done) { /* já anunciado (voltou para a tela) */ }
     if (r.t === 1 && r.v <= 50 && r.o <= 50) {
-      if (!r.done) { E.t1res = { v: r.v, o: r.o, n: r.n }; log(`🔁 Ninguém passou de 50%: Enzola ${f1(r.v)}% × ${a} ${f1(r.o)}%. Vai ter 2º turno!`, "great") }
+      if (!r.done) { E.t1res = { v: r.v, o: r.o, n: r.n }; log(`🔁 Ninguém passou de 50%: Enzola ${f1(r.v)}% × ${a} ${f1(r.o)}%. Vai ter 2º turno!`, "great"); tl(`1º turno: ${f1(r.v)}% contra ${f1(r.o)}% de ${a}`, "", "Eleição") }
       h = `<div class="el-win t2"><span>🔁</span><h3>Vai ter 2º turno!</h3><p>Enzola ${f1(r.v)}% × ${esc(a)} ${f1(r.o)}% · outros ${f1(r.n)}%. Ninguém passou de 50% dos votos válidos.</p>${regSummary()}<button class="btn" data-el="t2">🗳️ Começar o 2º turno</button></div>`;
     } else if (r.v > 50) {
       const re = E.mand === 2;
       if (!r.done) {
         log(`🎉 ${re ? "REELEITO(A)" : "ELEITO(A)"}! Enzola venceu ${r.t === 1 ? "no 1º turno" : "no 2º turno"} com ${f1(r.v)}% dos votos válidos!`, "great");
-        if (r.t === 1) conq("t1"); else if (E.t1res && E.t1res.v < E.t1res.o) conq("virada");
+        ganhou(); if (r.t === 1) conq("t1"); else if (E.t1res && E.t1res.v < E.t1res.o) conq("virada");
         if (Object.values(r.rw).every(Boolean)) conq("mapa");
         if (re) conq("reel");
         E.vbest = Math.max(E.vbest || 0, r.v); hubScore("elei-voto", Math.round(r.v * 10));
@@ -598,14 +623,14 @@
     } else {
       h = `<div class="el-win lose"><span>😢</span><h3>${esc(a)} venceu ${r.t === 1 ? "no 1º turno" : "a eleição"}</h3><p>Você teve ${f1(r.v)}% dos votos válidos.</p>${regSummary()}<button class="btn" data-el="perdeu">Continuar</button></div>`;
     }
-    r.done = 1; el.innerHTML = h; save();
+    r.done = 1; el.innerHTML = ELX.de(h); save();
   }
   function t2Start() {
     const r = E.res; if (!r || r.t !== 1) return; E.t2 = 1; E.v = r.v * .8; E.o = r.o * .8; E.n = 0; E.sem = 1; E.act = 3; E.f = "camp"; E.din += 25; E.dirt = 0; E.jor = null;
     log("— 2º turno · 2 semanas de campanha —", "sep"); log(`Os eleitores dos outros candidatos estão indecisos. Conquiste esses votos! (+R$ 25 mil do fundo partidário)`, "");
     save(); draw();
   }
-  function confetti() { const s = document.createElement("div"); s.className = "el-conf"; s.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random()}s;background:hsl(${Math.random() * 360} 90% 60%)"></i>`).join(""); document.body.appendChild(s); setTimeout(() => s.remove(), 4000) }
+  function confetti() { const s = document.createElement("div"); s.className = "el-conf"; s.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${rnd() * 100}%;animation-delay:${rnd()}s;background:hsl(${rnd() * 360} 90% 60%)"></i>`).join(""); document.body.appendChild(s); setTimeout(() => s.remove(), 4000) }
   function postLine(kind) {
     if (kind === "perdeu" || kind === "naoreel") return `🗳️ Enzola ${E.num} (${SIG()}) ${kind === "naoreel" ? "não foi reeleito" : "perdeu a eleição"} para ${A().n} com ${f1(E.res.v)}% dos votos.`;
     if (kind === "imp") return `🔨 Enzola ${E.num} (${SIG()}) sofreu impeachment no ano ${E.ano}${C() && E.mand === 2 ? " do 2º mandato" : ""}.`;
@@ -617,7 +642,7 @@
     if (kind === "perdeu") { s = Math.round(E.res.v); e = "🗳️"; t = "Não foi dessa vez"; d = `${A().n} ganhou a eleição. Você teve ${f1(E.res.v)}% dos votos válidos. Tente outra estratégia!` }
     else if (kind === "imp") { s = 100 + Math.round(E.aprov / 2); e = "🔨"; t = "Impeachment!"; d = `Com ${Math.round(E.aprov)}% de aprovação e sem apoio no Congresso, você foi afastado(a) no ano ${E.ano}.` }
     else { const ok = E.aprov >= 50; s = 100 + Math.round(E.aprov) + (ok ? 50 : 0); e = ok ? "🏆" : "😬"; t = ok ? (E.aprov >= 70 ? "Presidente histórico!" : "Mandato aprovado!") : "Mandato reprovado"; d = ok ? `Você terminou os 4 anos com ${Math.round(E.aprov)}% de aprovação. O povo quer estátua do Enzola na praça!` : `Você terminou os 4 anos com só ${Math.round(E.aprov)}% de aprovação. O povo não gostou do governo.` }
-    const best = hubScore("eleicao", s); mgEarn("eleicao", Math.min(40, Math.round(s / 6)), "e" + Date.now());
+    AK.max("aprov", kind === "fim" ? Math.round(E.aprov) : 0); if (kind === "perdeu") tl(`${A().n} venceu a eleição`, "ruim", "Eleição"); ult = AK.end("eleicao", s, { src: "eleicao", coins: Math.min(40, Math.round(s / 6)) }); const best = ult.rec;
     E.end = { e, t, d, s, best, post: postLine(kind) }; E.f = "fim"; save(); draw();
     const b = $("#el-best"); if (b) b.textContent = Math.max(hubBest("eleicao") || 0, s);
     if (kind === "fim" && E.aprov >= 50) win();
@@ -639,7 +664,7 @@
     }
     s = Math.round(s);
     const sum = kind !== "perdeu" ? `📊 Votação ${f1(E.vbest || (E.res && E.res.v) || 0)}% · aprovação ${ap}% · promessas ${E.kp}/3 · leis aprovadas ${E.proj}${E.scn ? ` · escândalos ${E.scn}` : ""}` : "";
-    const best = hubScore("eleicao-c", s); mgEarn("eleicao", Math.min(40, Math.round(s / 7)), "c" + Date.now());
+    AK.max("aprov", kind === "fim" ? ap : 0); AK.max("prom", E.kp); if (/perdeu|naoreel/.test(kind)) tl(`${A().n} venceu a eleição`, "ruim", "Eleição"); const best = hubScore("eleicao-c", s); ult = AK.end("eleicao", s, { rank: false, src: "eleicao", coins: Math.min(40, Math.round(s / 7)) });
     E.end = { e, t, d, s, best, sum, post: postLine(kind) }; E.f = "fim"; save(); cloudSave(true); draw();
     const b = $("#el-best"); if (b) b.textContent = Math.max(hubBest("eleicao-c") || 0, s);
     if (kind === "fim" && ap >= 50) win();
@@ -662,13 +687,13 @@
       <button class="el-vic-snd" data-elv="snd" aria-label="Som">🔊</button>
       <div class="el-vic-bot"><div class="el-vic-skin"><img src="loja/a-presidente.webp" alt=""><div><b>${fresh ? "Skin desbloqueada!" : "Skin Enzola Presidente"}</b><small>${fresh ? "Enzola Presidente, com a faixa. Equipe na loja de skins." : "Você já tem essa skin. Equipe na loja de skins."}</small></div></div>
       <button class="btn" data-elv="ok">Continuar</button></div></div>`;
-    document.body.appendChild(o); confetti();
+    document.body.appendChild(o); pinta(o); confetti();
     const v = o.querySelector("video");
-    v.play().catch(() => { v.muted = true; o.querySelector("[data-elv=snd]").textContent = "🔇"; v.play().catch(() => { }) });
+    v.play().catch(() => { v.muted = true; o.querySelector("[data-elv=snd]").innerHTML = ELX.ic("mudo"); v.play().catch(() => { }) });
     o.addEventListener("click", e => {
       const b = e.target.closest("[data-elv]");
       if (!b) { if (e.target === v && v.paused) v.play().catch(() => { }); return }
-      if (b.dataset.elv === "snd") { v.muted = !v.muted; b.textContent = v.muted ? "🔇" : "🔊" }
+      if (b.dataset.elv === "snd") { v.muted = !v.muted; b.innerHTML = ELX.ic(v.muted ? "mudo" : "som") }
       else { v.pause(); o.remove() }
     });
     v.addEventListener("ended", () => o.classList.add("done"));
@@ -693,7 +718,7 @@
   function decApply(d, o) {
     const fx = o[1];
     const pOk = fx.bad ? cl(.5 + (E.mq[d.a] || 0) + (E.cong - 50) / 400, .15, .92) : 1;
-    const ok = Math.random() < (fx.p != null ? fx.p + (E.mq[d.a] || 0) : pOk), r = ok ? fx.ok : fx.bad;
+    const ok = rnd() < (fx.p != null ? fx.p + (E.mq[d.a] || 0) : pOk), r = ok ? fx.ok : fx.bad;
     const ch = [];
     for (const k in r) { if (k === "t") continue; if (k === "aprov") E.aprov = cl(E.aprov + r[k]); else if (k === "cong") E.cong = cl(E.cong + r[k]); else E.ar[k] = cl(E.ar[k] + r[k]); ch.push(`${k === "aprov" ? "aprovação" : k === "cong" ? "Congresso" : AREAS[k][1]} ${r[k] > 0 ? "+" : ""}${r[k]}`) }
     log(`${ok ? "✅" : "❌"} ${o[0]}: ${ok ? "deu certo!" : r.t || "não deu muito certo."} (${ch.join(", ")})`, ok ? "good" : "bad");
@@ -707,12 +732,12 @@
     if (a === "des") { E.aprov = cl(E.aprov - 1); log(`🙅 Você desistiu do projeto "${o[0]}".`, "bad"); E.vot = null; return decNext() }
     if (a === "go") {
       const fin = cl(Math.round(v.sim + R(-14, 14)), 0, 513), pass = fin >= 257; busy = 1;
-      const t = $("#el-camt"); if (t) t.innerHTML = `Resultado: <b>${fin}</b> sim × <b>${513 - fin}</b> não · <b class="${pass ? "ok" : "no"}">${pass ? "APROVADO! 🎉" : "REJEITADO 😬"}</b>`;
+      const t = $("#el-camt"); if (t) t.innerHTML = `Resultado: <b>${fin}</b> sim × <b>${513 - fin}</b> não · <b class="${pass ? "ok" : "no"}">${pass ? "APROVADO!" : "REJEITADO"}</b>`;
       const sb_ = $(".el-camb .s"); if (sb_) sb_.style.width = fin / 5.13 + "%";
       $$("[data-el-vot]").forEach(b => b.disabled = true);
       setTimeout(() => {
         busy = 0; E.vot = null;
-        if (pass) { E.proj++; log(`🏛️ A Câmara aprovou "${o[0]}" por ${fin} a ${513 - fin}!`, "great"); if (E.proj >= 5) conq("cong"); decApply(d, o) }
+        if (pass) { E.proj++; log(`🏛️ A Câmara aprovou "${o[0]}" por ${fin} a ${513 - fin}!`, "great"); AK.add("lei"); tl(`Lei aprovada: ${o[0]}`, "bom"); if (E.proj >= 5) conq("cong"); decApply(d, o) }
         else { E.aprov = cl(E.aprov - 3); E.cong = cl(E.cong - 2); log(`🏛️ A Câmara rejeitou "${o[0]}" (${fin} a ${513 - fin}). Aprovação -3.`, "bad"); decNext() }
       }, 1600);
     }
@@ -720,23 +745,23 @@
   function yearEnd() {
     const avg = Object.values(E.ar).reduce((a, b) => a + b, 0) / 5;
     let txt = "";
-    if (E.scand && Math.random() < .3 * E.scand) { const k = Object.keys(E.min).find(x => MINIS[x][E.min[x]][2] === "fam"); if (k) { E.aprov = cl(E.aprov - 8); E.scand--; txt += `😱 Escândalo: ${MINIS[k][E.min[k]][0]} postou foto de férias em iate com dinheiro público! -8 de aprovação.<br>` } }
+    if (E.scand && rnd() < (E.vice === "mae" ? .12 : .3) * E.scand) { const k = Object.keys(E.min).find(x => MINIS[x][E.min[x]][2] === "fam"); if (k) { E.aprov = cl(E.aprov - 8); E.scand--; txt += `😱 Escândalo: ${MINIS[k][E.min[k]][0]} postou foto de férias em iate com dinheiro público! -8 de aprovação.<br>` } }
     E.aprov = cl(E.aprov + (avg - E.aprov) * .25 + (E.ar.eco - 50) / 10 - 4);   // -4: desgaste natural de governar
     txt += `Sua aprovação está em <b>${Math.round(E.aprov)}%</b>. ${E.aprov >= 60 ? "O povo está gostando!" : E.aprov >= 40 ? "O povo está dividido." : "O povo está bravo com o governo."}`;
-    log(`📊 Fim do ano ${E.ano}: aprovação ${Math.round(E.aprov)}%.`, "sep");
+    log(`📊 Fim do ano ${E.ano}: aprovação ${Math.round(E.aprov)}%.`, "sep"); tl(`Fechou o ano com ${Math.round(E.aprov)}% de aprovação`, E.aprov >= 50 ? "bom" : "ruim");
     if (E.aprov < 20 && E.cong < 40) return finish("imp");
     E.anoTxt = txt; E.f = "ano"; save(); draw();
   }
   /* fim de ano do modo completo: fila de consequências, crises, CPI, cobrança das promessas e, se precisar, impeachment */
   function yearEndC() {
     const avg = Object.values(E.ar).reduce((a, b) => a + b, 0) / 5; E.yTxt = "";
-    if (E.scand && Math.random() < .3 * E.scand) { const k = Object.keys(E.min).find(x => MINIS[x][E.min[x]][2] === "fam"); if (k) { E.aprov = cl(E.aprov - 8); E.scand--; E.scn++; E.yTxt += `😱 Escândalo: ${MINIS[k][E.min[k]][0]} postou foto de férias em iate com dinheiro público! -8 de aprovação.<br>`; log(`😱 Escândalo no ministério ${DA(k)} ${AREAS[k][1]}! -8 de aprovação.`, "bad") } }
+    if (E.scand && rnd() < (E.vice === "mae" ? .12 : .3) * E.scand) { const k = Object.keys(E.min).find(x => MINIS[x][E.min[x]][2] === "fam"); if (k) { E.aprov = cl(E.aprov - 8); E.scand--; E.scn++; E.yTxt += `😱 Escândalo: ${MINIS[k][E.min[k]][0]} postou foto de férias em iate com dinheiro público! -8 de aprovação.<br>`; log(`😱 Escândalo no ministério ${DA(k)} ${AREAS[k][1]}! -8 de aprovação.`, "bad") } }
     E.aprov = cl(E.aprov + (avg - E.aprov) * .25 + (E.ar.eco - 50) / 10 - 4);
     const q = [];
     const av = Object.keys(E.fl).filter(k => CH[k] && !E.flu[k]);
-    if (av.length && Math.random() < [0, .6, .85, .85, .6][E.ano]) q.push({ ch: pick(av) });
-    if ((E.scand > 0 || E.rep < 45 || E.scn > 0) && !E.cpiY && Math.random() < .4) q.push({ cpi: 1 });
-    if (Math.random() < .55) { const free = CRI.map((_, i) => i).filter(i => !E.cru.includes(i)); if (free.length) { const i = pick(free); E.cru.push(i); q.push({ cr: i }) } }
+    if (av.length && rnd() < [0, .6, .85, .85, .6][E.ano]) q.push({ ch: pick(av) });
+    if ((E.scand > 0 || E.rep < 45 || E.scn > 0) && !E.cpiY && rnd() < .4) q.push({ cpi: 1 });
+    if (rnd() < .55) { const free = CRI.map((_, i) => i).filter(i => !E.cru.includes(i)); if (free.length) { const i = pick(free); E.cru.push(i); q.push({ cr: i }) } }
     if (E.ano === 2 || E.ano === 4) q.push({ pr: 1 });
     E.q = q; criNext();
   }
@@ -773,6 +798,7 @@
     const it = E.q[0]; if (!it || it.imp || E.f !== "cri") return; const c = criItem(it), o = c.o[i]; if (!o) return;
     if (it.cpi) E.cpiY = 1; if (it.ch) E.flu[it.ch] = 1;
     const t = govFx(o[1]);
+    if (it.cr != null || it.ch || it.cpi) { AK.add("crise"); tl(`${c.q.replace(/<[^>]+>/g, "").split(/[.!]/)[0]}. Resposta: ${o[0].toLowerCase()}`, "crise") }
     if (!it.pr) log(`👉 ${o[0]}${t ? " (" + t + ")" : ""}.`, /-\d/.test(t) && !/\+\d/.test(t) ? "bad" : "");
     else log(`📣 Promessas: ${E.prom.filter(kept).length} de 3 cumpridas${t ? " (" + t + ")" : ""}.`, "");
     E.q.shift(); criNext();
@@ -789,13 +815,13 @@
   function impAct(a) {
     const m = E.imp; if (!m || busy || E.f !== "cri") return;
     if (a === "neg" && !m.neg) { m.neg = 1; const g = Math.round(R(40, 70)); m.al += g; E.aprov = cl(E.aprov - 4); log(`🤝 Você distribuiu cargos para o Centrão: +${g} aliados, -4 de aprovação.`, ""); save(); return draw() }
-    if (a === "tv" && !m.tv) { m.tv = 1; if (Math.random() < .5) { m.al += 20; E.aprov = cl(E.aprov + 5); log("📺 Seu pronunciamento emocionou o país: +5 de aprovação e +20 aliados.", "good") } else { m.al -= 10; E.aprov = cl(E.aprov - 3); log("📺 O pronunciamento foi alvo de panelaço. -3 de aprovação.", "bad") } save(); return draw() }
-    if (a === "ren") { log("🏳️ Enzola renunciou à Presidência.", "bad"); E.q = []; E.imp = null; return finishC("renuncia") }
+    if (a === "tv" && !m.tv) { m.tv = 1; if (rnd() < .5) { m.al += 20; E.aprov = cl(E.aprov + 5); log("📺 Seu pronunciamento emocionou o país: +5 de aprovação e +20 aliados.", "good") } else { m.al -= 10; E.aprov = cl(E.aprov - 3); log("📺 O pronunciamento foi alvo de panelaço. -3 de aprovação.", "bad") } save(); return draw() }
+    if (a === "ren") { log("🏳️ Enzola renunciou à Presidência.", "bad"); tl("Renunciou à Presidência", "ruim"); E.q = []; E.imp = null; return finishC("renuncia") }
     if (a === "vot") {
       const al = cl(Math.round(m.al + R(-15, 15)), 0, 513), contra = 513 - al;
       E.q = []; E.imp = null;
-      if (contra >= 342) { log(`🔨 A Câmara aprovou o impeachment por ${contra} a ${al}.`, "bad"); return finishC("imp") }
-      log(`🛡️ O impeachment foi barrado! Só ${contra} votos a favor (precisava de 342).`, "great"); conq("imp"); E.aprov = cl(E.aprov + 3); E.cong = cl(E.cong + 4); anoFinish();
+      if (contra >= 342) { log(`🔨 A Câmara aprovou o impeachment por ${contra} a ${al}.`, "bad"); tl(`Sofreu impeachment por ${contra} a ${al}`, "ruim"); return finishC("imp") }
+      log(`🛡️ O impeachment foi barrado! Só ${contra} votos a favor (precisava de 342).`, "great"); conq("imp"); tl(`Barrou o impeachment: só ${contra} votos a favor`, "bom"); E.aprov = cl(E.aprov + 3); E.cong = cl(E.cong + 4); anoFinish();
     }
   }
   function anoFinish() {
@@ -803,7 +829,7 @@
     E.anoTxt = (E.yTxt || "") + `Sua aprovação está em <b>${ap}%</b>. ${ap >= 60 ? "O povo está gostando!" : ap >= 40 ? "O povo está dividido." : "O povo está bravo com o governo."}`;
     const h = ap >= 70 ? "Governo Enzola bate recorde de aprovação" : ap >= 55 ? "Maioria aprova o governo Enzola" : ap >= 40 ? "Povo dividido com o governo Enzola" : ap >= 25 ? "Aprovação de Enzola despenca" : "Crise! Governo Enzola tem a pior aprovação da história";
     E.jor = { h, s: `Destaque do ano: ${AREAS[best][1]} (${Math.round(E.ar[best])}). Ponto fraco: ${AREAS[worst][1]} (${Math.round(E.ar[worst])}).`, ap: cl(E.aprov + R(-1.5, 1.5)), ed: 200 + E.ano + (E.mand - 1) * 4 };
-    log(`📊 Fim do ano ${E.ano}: aprovação ${ap}%.`, "sep");
+    log(`📊 Fim do ano ${E.ano}: aprovação ${ap}%.`, "sep"); tl(`Fechou o ano com ${ap}% de aprovação`, ap >= 50 ? "bom" : "ruim");
     E.f = "ano"; save(); draw();
   }
   /* reeleição: nova campanha contra outro adversário, mais difícil */
@@ -843,44 +869,40 @@
   function conqOpen() {
     cqLoad(); const tot = Object.keys(CONQ).reduce((s, k) => s + CONQ[k][2], 0), got = CQ.reduce((s, k) => s + (CONQ[k] ? CONQ[k][2] : 0), 0);
     modalShell(`<h2>🏅 Conquistas do Presidente</h2><p class="sub">Modo completo · ${CQ.length} de ${Object.keys(CONQ).length} · ${got} de ${tot} Enzola Coins ganhas</p>
-      <div class="el-cqs">${Object.keys(CONQ).map(k => { const c = CONQ[k], on = CQ.includes(k); return `<div class="el-cq${on ? " on" : ""}"><span>${on ? c[0] : "🔒"}</span><b>${c[1]}</b><small>${on ? "Conquistada" : `+${c[2]} 🪙`}</small></div>` }).join("")}</div>`, false);
+      <div class="el-cqs">${Object.keys(CONQ).map(k => { const c = CONQ[k], on = CQ.includes(k); return `<div class="el-cq${on ? " on" : ""}"><span>${on ? c[0] : "🔒"}</span><b>${c[1]}</b><small>${on ? "Conquistada" : `+${c[2]} moedas`}</small></div>` }).join("")}</div>`, false);
   }
   async function postFeed(btn) {
     if (!E.end || !user || !sb) return; if (btn) { btn.disabled = true; btn.textContent = "Postando…" }
     try {
       const blob = await cardBlob();
-      const body = `${E.end.post}\n${E.end.t} · ${E.end.s} pontos no Enzola Presidente${C() ? " (modo completo)" : ""} 🦛🗳️`;
+      const body = `${ELX.limpa(E.end.post)}\n${E.end.t} · ${E.end.s} pontos no Enzola Presidente${C() ? " (modo completo)" : ""}`;
       let image = null; if (blob && typeof hmUpload === "function") { try { image = await hmUpload(blob) } catch (e) { image = null } }
       const { data, error } = await sb.from("posts").insert({ body, image, tags: [] }).select().single();
       if (error) throw error;
       if (typeof hm !== "undefined" && hm && Array.isArray(hm.posts)) hm.posts.unshift(data);
-      toast("📣 Publicado no feed!"); if (btn) btn.textContent = "✅ Postado";
-    } catch (e) { toast("Não foi possível postar agora."); if (btn) { btn.disabled = false; btn.textContent = "📣 Postar no feed" } }
+      toast("📣 Publicado no feed!"); if (btn) btn.textContent = "Postado";
+    } catch (e) { toast("Não foi possível postar agora."); if (btn) { btn.disabled = false; btn.textContent = "Postar no feed" } }
   }
-  /* cartão do resultado (1080×1080) para o post */
+  /* cartão do resultado (1080×1350) com a linha do tempo */
   async function cardBlob() {
     try {
-      const S = 1080, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d");
-      const g = x.createLinearGradient(0, 0, S, S); g.addColorStop(0, "#15803d"); g.addColorStop(1, "#1e3a8a"); x.fillStyle = g; x.fillRect(0, 0, S, S);
-      x.fillStyle = "rgba(255,255,255,.07)"; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc(R(0, S), R(0, S), R(40, 160), 0, 7); x.fill() }
-      const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = ME });
-      x.beginPath(); x.arc(S / 2, 300, 170, 0, 7); x.fillStyle = "#fde047"; x.fill();
-      if (img) { x.save(); x.beginPath(); x.arc(S / 2, 300, 160, 0, 7); x.clip(); x.fillStyle = "#0b1129"; x.fillRect(S / 2 - 160, 140, 320, 320); x.drawImage(img, S / 2 - 160, 140, 320, 320); x.restore() }
-      x.textAlign = "center"; x.fillStyle = "#fde047"; x.font = "900 46px system-ui,sans-serif"; x.fillText("ENZOLA PRESIDENTE", S / 2, 80);
-      x.fillStyle = "#fff"; x.font = "900 70px system-ui,sans-serif"; x.fillText(`${E.end.e} ${E.end.t}`, S / 2, 580, 1000);
-      x.font = "700 38px system-ui,sans-serif"; wrap(x, E.end.post.replace(/^\S+\s/, ""), S / 2, 660, 920, 50);
-      x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(140, 830, 800, 120); x.fillStyle = "#fde047"; x.font = "900 64px system-ui,sans-serif"; x.fillText(`${E.end.s} pontos`, S / 2, 912);
-      x.fillStyle = "rgba(255,255,255,.85)"; x.font = "600 30px system-ui,sans-serif"; x.fillText(`${PART()} · nº ${E.num}  ·  jogos-enzola.vercel.app`, S / 2, 1030, 1000);
-      return await new Promise(res => c.toBlob(res, "image/jpeg", .9));
+      const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), F = '"Figtree",system-ui,sans-serif', foto = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src });
+      const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0f6b3a"); g.addColorStop(.42, "#123a7a"); g.addColorStop(1, "#0b1a45"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      const bola = (im, cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r + 8, 0, 7); x.fillStyle = "#ffd43b"; x.fill(); x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.fillStyle = "#e8f0ff"; x.fillRect(cx - r, cy - r, r * 2, r * 2); if (im) { const e = Math.max(2 * r / im.width, 2 * r / im.height); x.drawImage(im, cx - im.width * e / 2, cy - im.height * e / 2, im.width * e, im.height * e) } x.restore() };
+      const [me, vi] = await Promise.all([foto(ME), V() ? foto(V().img) : null]); if (vi) bola(vi, 322, 238, 74); bola(me, 180, 190, 120);
+      x.textAlign = "left"; x.fillStyle = "#ffd43b"; x.font = `800 34px ${F}`; x.fillText("Enzola Presidente", 430, 110); x.fillStyle = "#fff"; x.font = `800 58px ${F}`; let y = 178; const L = quebra(x, E.end.t, 600); L.slice(0, 2).forEach(l => { x.fillText(l, 430, y); y += 62 }); x.font = `600 32px ${F}`; x.fillStyle = "#d6e2ff"; x.fillText(`${SIG()} ${E.num}${V() ? ` · vice: ${V().n}` : ""}`, 430, y, 610); x.fillText(`${E.end.s} pontos`, 430, y + 44);
+      let T = E.tl || []; if (T.length > 9) { const bom = T.map((t, i) => [i, i === 0 || i === T.length - 1 ? 9 : { ouro: 8, ruim: 5, bom: 4, crise: 4, vice: 3 }[t[2]] || 1]).sort((a, b) => b[1] - a[1]).slice(0, 9).map(z => z[0]).sort((a, b) => a - b); T = bom.map(i => T[i]) }
+      const y0 = 400, dy = Math.min(98, 830 / Math.max(1, T.length)); x.fillStyle = "rgba(255,255,255,.22)"; x.fillRect(97, y0 + 10, 6, dy * (T.length - 1)); T.forEach(([q, t, k], i) => { const yy = y0 + i * dy; x.beginPath(); x.arc(100, yy + 10, 17, 0, 7); x.fillStyle = { ouro: "#ffd43b", bom: "#4ade80", ruim: "#ff7b7b", crise: "#ffa94d", vice: "#8fb8ff" }[k] || "#cfd9f2"; x.fill(); x.fillStyle = "#ffd43b"; x.font = `700 25px ${F}`; x.fillText(q, 145, yy + 2); x.fillStyle = "#fff"; x.font = `600 31px ${F}`; const l = quebra(x, t, 860); x.fillText(l[0] + (l.length > 1 ? "…" : ""), 145, yy + 38) });
+      x.textAlign = "center"; x.fillStyle = "rgba(255,255,255,.8)"; x.font = `600 28px ${F}`; x.fillText("jogos-enzola.vercel.app", W / 2, H - 38); return await new Promise(res => c.toBlob(res, "image/jpeg", .9));
     } catch (e) { return null }
   }
-  function wrap(x, t, cx, y, mw, lh) { const w = t.split(" "); let l = ""; for (const p of w) { const s = l ? l + " " + p : p; if (x.measureText(s).width > mw && l) { x.fillText(l, cx, y); y += lh; l = p } else l = s } if (l) x.fillText(l, cx, y) }
+  const quebra = (x, t, mw) => { const o = []; let l = ""; for (const p of String(t).split(" ")) { const s = l ? l + " " + p : p; if (x.measureText(s).width > mw && l) { o.push(l); l = p } else l = s } if (l) o.push(l); return o };
 
   function mount(el) {
-    root = el; if (!load()) fresh(); norm(); busy = 0; cqLoad();
+    root = el; ult = null; AK.carrega(); AK.start("eleicao"); rnd = AK.rnd(); if (AK.dia) { E = null; fresh(); norm(); E.adv = pick(Object.keys(ADV)); E.vice = pick(Object.keys(VICE)); E.st = 3 } else { E = null; if (!load()) fresh(); norm() } busy = 0; cqLoad();
     draw(); cloudLoad();
   }
-  function stop() { tStop(); save(); cloudSave(true); root = null }
+  function stop() { tStop(); save(); cloudSave(true); root = null; AK.sair() }
   document.addEventListener("click", e => {
     if (!root || !document.body.contains(root) || !E) return; let b;
     if ((b = e.target.closest("[data-el-rk]"))) return rankLoad(b.dataset.elRk);
@@ -888,6 +910,8 @@
     if ((b = e.target.closest("[data-el-mode]"))) { if (E.f === "setup") { E.mode = b.dataset.elMode; save(); draw() } return }
     if ((b = e.target.closest("[data-el-prom]"))) { if (E.f !== "setup") return; const k = b.dataset.elProm, i = E.prom.indexOf(k); if (i >= 0) E.prom.splice(i, 1); else if (E.prom.length < 3) E.prom.push(k); save(); return draw() }
     if ((b = e.target.closest("[data-el-adv]"))) { E.adv = b.dataset.elAdv; return draw() }
+    if ((b = e.target.closest("[data-el-vi]"))) { E.vice = b.dataset.elVi; save(); return draw() }
+    if ((b = e.target.closest("[data-el-vice]"))) return vicePick(+b.dataset.elVice);
     if ((b = e.target.closest("[data-el-part]"))) { const p = PARTS[+b.dataset.elPart].split(" — "); E.sig = p[0]; E.pn = p[1]; save(); return draw() }
     if ((b = e.target.closest("[data-el-band]"))) { E.band = b.dataset.elBand; return draw() }
     if ((b = e.target.closest("[data-el-act]"))) return act(b.dataset.elAct);
@@ -901,17 +925,21 @@
     if ((b = e.target.closest("[data-el-imp]"))) return impAct(b.dataset.elImp);
     if ((b = e.target.closest("[data-el]"))) {
       const a = b.dataset.el;
-      if (a === "start" && E.adv && (!C() || E.prom.length === 3)) {
+      if (a === "segue") { if (podeIr() && E.st < 3) { E.st++; save(); draw(); root.scrollIntoView({ block: "start" }) } }
+      else if (a === "volta") { E.st = Math.max(0, E.st - 1); save(); draw() }
+      else if (a === "story") { b.disabled = true; cardBlob().then(x => { b.disabled = false; if (x) stNovo([x]) }) }
+      else if (a === "baixa") cardBlob().then(x => { if (!x) return; const l = document.createElement("a"); l.href = URL.createObjectURL(x); l.download = "enzola-presidente.jpg"; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 4000) });
+      else if (a === "start" && E.f === "setup" && E.adv && E.vice && (!C() || E.prom.length === 3)) {
         E.sig = SIG().toUpperCase(); E.pn = (E.pn || "").trim(); E.num = /^\d{2}$/.test(E.num) && +E.num >= 10 ? E.num : "77"; E.f = "camp"; E.o = 29 + Math.round(R(0, 8)); E.log = [];
         if (C()) { E.o = 27 + Math.round(R(0, 6)); E.n = 10 + Math.round(R(0, 4)); E.v = 20 + E.prom.length * .6 }
         log(`🚀 Enzola ${esc(E.num)} lançou candidatura pelo ${esc(SIG())}! Bandeira: ${AREAS[E.band][0]} ${AREAS[E.band][1]}.`, "great");
         if (C()) log(`📜 Promessas: ${E.prom.map(p => PROMS[p][0] + " " + PROMS[p][1]).join(" · ")}.`, "");
-        log(`${ADV[E.adv].n} (${ADV[E.adv].p.split(" — ")[0]}) começa na frente nas pesquisas.`, "opp"); log("— Semana 1 —", "sep"); save(); draw();
+        log(`${ADV[E.adv].n} (${ADV[E.adv].p.split(" — ")[0]}) começa na frente nas pesquisas.`, "opp"); log("— Semana 1 —", "sep"); { const v = V(); log(`🤝 ${v.n} é seu vice. ${v.bom}.`, ""); for (const k in v.ini) k === "cong" || k === "rep" || k === "car" ? E[k] = cl(E[k] + v.ini[k]) : E[k] += v.ini[k] } E.tl = []; tl(`Candidatura com ${V().n} de vice`, "", "Largada"); AK.add("lanca"); save(); draw();
       }
       else if (a === "mapx") { if (E.f === "mapa") { E.f = "camp"; draw() } }
       else if (a === "dr") {
         if (E.f !== "debate" || busy || E.drU) return; E.drU = 1; tStop();
-        if (Math.random() < .45 + E.rep / 250) { E._dr = 1; log("✋ O mediador concedeu o direito de resposta!", "good"); draw() }
+        if (rnd() < .45 + E.rep / 250) { E._dr = 1; log("✋ O mediador concedeu o direito de resposta!", "good"); draw() }
         else { E.dS -= .3; const bub = $(".el-bub"); if (bub) { bub.className = "el-bub res bad"; bub.innerHTML = `<small>🎙️ Mediador</small><p>"Direito de resposta negado, candidato. Responda à pergunta."</p>` } b.remove(); tStart() }
       }
       else if (a === "apur") { if (E.f === "nota") { E.f = "apur"; save(); draw() } }
@@ -926,10 +954,10 @@
       else if (a === "ano") {
         if (E.f !== "ano") return;
         if (E.ano >= 4) return C() ? finishC("fim") : finish("fim");
-        E.ano++; E.dc = 0; E.f = "gov"; log(`— ${C() && E.mand === 2 ? "2º mandato · " : ""}Ano ${E.ano} de mandato —`, "sep"); save(); draw();
+        E.ano++; E.dc = 0; E.f = "gov"; if (E.vice && (E.ano === 2 || (E.vice === "calango" && E.ano === 4))) { E.f = "vice"; E.vk = "m" } log(`— ${C() && E.mand === 2 ? "2º mandato · " : ""}Ano ${E.ano} de mandato —`, "sep"); save(); draw();
       }
       else if (a === "reel") { if (C() && E.f === "ano" && E.mand === 1) reel() }
-      else if (a === "novo") { const k = [E.sig, E.pn, E.num]; fresh(); [E.sig, E.pn, E.num] = k; partFix(); save(); draw() }
+      else if (a === "novo") { const k = [E.sig, E.pn, E.num]; fresh(); [E.sig, E.pn, E.num] = k; partFix(); ult = null; AK.start("eleicao"); rnd = AK.rnd(); if (AK.dia) { E.adv = pick(Object.keys(ADV)); E.vice = pick(Object.keys(VICE)); E.st = 3 } save(); draw() }
       else if (a === "rank") rankOpen();
       else if (a === "conq") conqOpen();
       else if (a === "post") postFeed(b);
@@ -942,5 +970,5 @@
     else if (t.id === "el-pn") E.pn = t.value.slice(0, 44);
     else return; save();
   });
-  AR_EXT.eleicao = { mount, stop };
+  AR_EXT.eleicao = { mount, stop, get dbg() { return { E, draw, cardBlob } } };
 })();

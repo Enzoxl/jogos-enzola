@@ -62,6 +62,20 @@ const AK = (function () {
         ["w5", 2, "Dê um mortal e caia de pé", "mortal", 1], ["w6", 2, "Fique 1 segundo no ar", "ar", 1], ["w7", 2, "Termine um contra o tempo", "tempo", 1, 1], ["w8", 2, "Faça 500 m numa corrida", "mm", 500],
         ["w9", 3, "Vença 3 fantasmas", "fant", 3, 1], ["w10", 3, "Faça 400 pontos de manobra numa corrida", "man", 400], ["w11", 3, "Faça 1.200 m numa corrida", "mm", 1200], ["w12", 3, "Dirija nas 6 pistas", "pistas", 6]]
     },
+    cidade: {
+      name: "Prefeito de Enzópolis", s: "Prefeito", un: "pontos", med: [500, 800, 1100, 1400, 1700], dia: 550, tit: "Prefeito do Povo", fx: "",
+      mis: [
+        ["k1", 1, "Resolva 20 chamados", "fix", 20, 1], ["k2", 1, "Construa 3 prédios", "obra", 3, 1], ["k3", 1, "Responda a 3 pedidos", "carta", 3, 1], ["k4", 1, "Feche um mês no azul", "azul", 1, 1],
+        ["k5", 2, "Chegue a 80% de felicidade", "feliz", 80], ["k6", 2, "Melhore 5 prédios", "up", 5, 1], ["k7", 2, "Junte R$ 20.000 no caixa", "caixa", 20000], ["k8", 2, "Cumpra 3 pedidos dos conselheiros", "cons", 3, 1],
+        ["k9", 3, "Chegue a 20.000 moradores", "povo", 20000], ["k10", 3, "Apague 25 incêndios", "fogo", 25, 1], ["k11", 3, "Feche 10 meses no azul num mandato", "azul", 10], ["k12", 3, "Chegue a 95% de felicidade", "feliz", 95]]
+    },
+    eleicao: {
+      name: "Enzola Presidente", s: "Presidente", un: "pontos", med: [55, 160, 190, 215, 235], dia: 120, tit: "Presidente do Povo", fx: "",
+      mis: [
+        ["p1", 1, "Lance uma candidatura", "lanca", 1], ["p2", 1, "Faça 10 ações de campanha", "acao", 10, 1], ["p3", 1, "Tire nota 6 ou mais num debate", "debok", 1], ["p4", 1, "Resolva 2 confusões do seu vice", "vice", 2, 1],
+        ["p5", 2, "Ganhe uma eleição", "ganhou", 1], ["p6", 2, "Aprove 5 leis no Congresso", "lei", 5, 1], ["p7", 2, "Responda a 5 crises", "crise", 5, 1], ["p8", 2, "Tire nota 9 num debate", "nota", 9],
+        ["p9", 3, "Termine um mandato com 80% de aprovação", "aprov", 80], ["p10", 3, "Seja reeleito", "reel", 1], ["p11", 3, "Cumpra as 3 promessas", "prom", 3], ["p12", 3, "Vença com 60% dos votos", "voto", 60]]
+    },
     g2048: {
       name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
       mis: [

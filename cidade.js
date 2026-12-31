@@ -1,348 +1,251 @@
-/* Jogos Enzola — Prefeito de Enzópolis (Minigames), estilo SimCity, mas sem construir: a cidade já está pronta e você só cuida dela.
-   Os problemas aparecem em cima dos prédios e das ruas (incêndio, lixo, assalto, buraco, falta de luz, cano estourado,
-   morador doente, engarrafamento, fumaça da fábrica, escola sem professor). Toque no problema para mandar o serviço certo
-   (custa dinheiro). Problema esquecido piora: o incêndio se espalha e vira ruína; o resto derruba a felicidade.
-   No Orçamento você escolhe o imposto e quanto investe em cada secretaria (mais investimento = menos problemas, mais gasto).
-   A cada 15 dias chega um pedido na prefeitura (decisão com dois lados), e a cada mês sai o balanço.
-   Objetivo: terminar 1 ano de mandato (360 dias) sem falir e com o povo feliz. O jogo fica salvo neste aparelho. */
+/* Jogos Enzola — Prefeito de Enzópolis (Minigames): cidade em 3D isométrico, desenhada em canvas, que você governa por 1 ano (ou sem fim).
+   Problemas aparecem nos prédios e ruas; você manda o serviço, constrói e melhora prédios, define o orçamento e responde aos pedidos.
+   Dados (mapas, preços, pedidos, calendário) em cidade-dados.js. Salvo no aparelho e na conta (game_saves, jogo "cidade").
+   Missões, medalhas e desafio do dia (um trimestre): arcade-base.js. Moedas: fonte "cidade". */
 (function () {
-  const DAY = 3200;   // ms por dia na velocidade normal
-  const MAP = [
-    "HHAHRCCSPL",
-    "HAHHRCCCPL",
-    "HHEHRCGCPP",
-    "RRRRRRRRRR",
-    "HhHHRDCCAH",
-    "AHHPRCCTTH",
-    "RRRRRRRRRR",
-    "HHFHRIIIUW",
-    "HAHHRIIIIW",
-    "PPHERIIPPL"];
-  const N = 10;
-  const TL = {
-    H: { e: ["🏠", "🏡", "🏠"], s: "casa1 casa2 casa1", n: "Casa", c: "#86efac" }, A: { e: ["🏘️"], s: "predios", n: "Prédios residenciais", c: "#86efac" },
-    C: { e: ["🏪", "🏬", "🏦"], s: "loja loja2 banco", n: "Comércio", c: "#93c5fd" }, S: { e: ["🛍️"], s: "shopping", n: "Shopping Enzola", c: "#93c5fd" },
-    I: { e: ["🏭"], s: "industria", n: "Indústria", c: "#fcd34d" }, U: { e: ["⚡"], s: "usina", n: "Usina de energia", c: "#fcd34d" }, W: { e: ["🚰"], s: "agua", n: "Estação de água", c: "#a5f3fc" },
-    P: { e: ["🌳", "🌲", "⛲"], s: "arvore pinheiro fonte", n: "Parque", c: "#4ade80" }, L: { e: ["⛵"], s: "barco", n: "Lagoa", c: "#38bdf8" },
-    h: { e: ["🏥"], s: "hospital", n: "Hospital Municipal", c: "#fecaca" }, F: { e: ["🚒"], s: "bombeiro", n: "Corpo de Bombeiros", c: "#fecaca" }, D: { e: ["🚓"], s: "delegacia", n: "Delegacia", c: "#bfdbfe" },
-    E: { e: ["🏫"], s: "escola", n: "Escola", c: "#fde68a" }, G: { e: ["🏛️"], s: "prefeitura", n: "Prefeitura", c: "#e9d5ff" }, T: { e: ["🏟️"], s: "estadio", n: "Estádio", c: "#bbf7d0" },
-    R: { e: [""], n: "Rua", c: "#64748b" }, X: { e: ["🏚️"], s: "ruina", n: "Ruína", c: "#a8a29e" },
+  const N = 12, DIA = 3200, HW = 46, HH = 23, ALT = 84, MW = N * 2 * HW + 40, MH = N * 2 * HH + ALT + 50, { MAPAS, NIV, PRED, OBRAS, DEP, EV, MES, CAL, CARTAS, CONS, MISS } = CID;
+  let C = null, S = null, dono = "", sT = 0, root = null, raf = 0, last = 0, rnd = Math.random, cam = null, cv = null, dp = 1, sel = null, carros = [], gente = [], fx = [], chuva = [], esc = { mapa: "enzopolis", niv: "normal", modo: "ano" }, painel = "chamados", chao = null, chaoN = null, vt = 0;
+  const pega = a => a[Math.floor(rnd() * a.length)], money = v => (v < 0 ? "-R$ " : "R$ ") + Math.abs(Math.round(v)).toLocaleString("pt-BR"), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = n => Math.round(n).toLocaleString("pt-BR"), q$ = s => document.querySelector(".cde " + s), e_ = s => esc(s);
+  const X = i => i % N, Y = i => Math.floor(i / N), viz = i => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [X(i) + a, Y(i) + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N).map(([a, b]) => b * N + a);
+
+  /* ---------- salvo ---------- */
+  const K = () => "cidade2:" + (user ? user.id : "x"), val = o => o && o.v === 2 && Array.isArray(o.tiles) && o.tiles.length === N * N;
+  function le() { if (dono === K() && S) return; dono = K(); S = lsGet(dono) || { run: null, em: 0 }; if (!S.run) antigo(); nuvem() }
+  /* mandato antigo (cidade de emojis): aproveita dia, caixa, felicidade, imposto e secretarias */
+  function antigo() { try { const k = "cidade:" + (user ? user.id : "x"), o = JSON.parse(localStorage.getItem(k) || "null"); if (o && o.day > 0 && o.lv) { const c = nova("enzopolis", "normal", "ano"); Object.assign(c, { day: o.day, money: o.money, hap: o.hap, tax: o.tax, lv: { ...c.lv, ...o.lv }, prox: o.day + 6 }); S.run = c; S.em = Date.now(); lsSet(dono, S) } localStorage.removeItem(k) } catch (e) { } }
+  async function nuvem() { if (!user || !sb) return; const k = dono; try { const { data } = await sb.from("game_saves").select("data").eq("user_id", user.id).eq("game", "cidade").maybeSingle(); if (k === dono && data && data.data && (+data.data.em || 0) > (S.em || 0) && !C) { S = data.data; if (S.run && !val(S.run)) S.run = null; lsSet(dono, S); if (q$(".pf-ini")) inicio() } } catch (e) { } }
+  function salva(ja) { if (!S || !C || C.dia) return; S.run = C.st === "fim" ? null : { ...C, carta: null, st: "pausa" }; S.em = Date.now(); lsSet(dono, S); if (sT && !ja) return; clearTimeout(sT); const k = dono; sT = setTimeout(() => { sT = 0; if (user && sb && k === K()) sb.from("game_saves").upsert({ user_id: user.id, game: "cidade", data: S, updated_at: new Date().toISOString() }).then(() => { }, () => { }) }, ja ? 0 : 9000) }
+
+  /* ---------- cidade nova e contas ---------- */
+  function nova(mapa, niv, modo) {
+    const M = MAPAS[mapa], n = NIV[niv], tiles = M.m.join("").split("").map(t => ({ t, o: t, n: 1, v: Math.floor(rnd() * 3) })), c = { v: 2, mapa, niv, modo, tiles, day: 0, t: 0, money: n[3], hap: 66, pop: M.pop, pop0: M.pop, tax: 10, lv: { saude: 3, seg: 3, limp: 3, educ: 3, obra: 3 }, ev: {}, buff: 0, st: "play", vel: 1, fix: 0, perd: 0, ult: 0, prox: 9, deck: [], ag: [], hist: [[n[3], 66, M.pop]], mi: null, mfeitas: [], mes: { i: 0, f: 0, s: 0, fix: 0, perd: 0, obra: 0, not: [] }, cons: 0, dia: false }; c.extra = M.pop - casas(c); return c;
+  }
+  const soma = (c, k) => c.tiles.reduce((a, t) => a + (PRED[t.t] ? PRED[t.t][k] * t.n : 0), 0), casas = c => soma(c, 4), conta = t => C.tiles.reduce((a, x) => a + (x.t === t ? x.n : 0), 0);
+  const cap = t => 9000 + conta(t) * 9000, usoL = () => C.pop / cap("U"), usoA = () => C.pop / cap("W"), mesDe = () => CAL[Math.floor(C.day / 30) % 12], limite = () => casas(C) + C.extra;
+  const manut = () => soma(C, 2), secret = () => Object.values(C.lv).reduce((s, l) => s + l * 42, 0) * Math.max(.8, C.pop / 12000), gasto = () => manut() * .55 + secret(), renda = () => (C.pop * C.tax * .0064 + soma(C, 3) * .42 * (MAPAS[C.mapa].tur ? 1.12 : 1) * (.7 + C.hap / 220)) * mesDe()[4] * NIV[C.niv][4];
+  const MU = d => 1.55 - C.lv[d] * .24, COB = { fogo: "F", crime: "D", doente: "h", fila: "h", aula: "E" };
+  function peso(k) { const d = EV[k], M = MAPAS[C.mapa]; let w = d.w * MU(d.dep) * (mesDe()[2][k] || 1); if (COB[k]) w *= Math.pow(Math.max(.35, C.pop / 12000 / Math.max(.5, conta(COB[k]))), .8); if (k === "luz" && usoL() > 1) w *= 2.6; if (k === "agua" && usoA() > 1) w *= 2.4; if (k === "fumaca") w *= (M.fu || 1) * conta("I") / 8; if (M.ch && (k === "agua" || k === "buraco")) w *= M.ch; return w }
+  function alvo() {
+    let h = 70 - (C.tax - 10) * 2.5; for (const d in C.lv) h += (C.lv[d] - 3) * 1.8; for (const k in C.ev) { const e = C.ev[k], d = EV[e.k]; if (!e.vai) h -= d.hap * (2 + Math.min(3, e.age / d.ttl * 3)) } h -= ruinas() * 3; h += (soma(C, 5) - (C.sb == null ? C.sb = soma(C, 5) : C.sb)) * 1.1; if (usoL() > 1) h -= 6; if (usoA() > 1) h -= 6; if (C.pop > limite()) h -= 4; h += C.buff + mesDe()[3] * .6; if (C.money < 0) h -= 8; return clamp(h, 0, 100);
+  }
+  const ruinas = () => C.tiles.filter(t => t.t === "X").length;
+  function nasce(k, som = true) {
+    const L = C.tiles.map((t, i) => i).filter(i => !C.ev[i] && C.tiles[i].t !== "X" && EV[k].on.includes(C.tiles[i].t)); if (!L.length) return; const i = pega(L); C.ev[i] = { k, age: 0 }; if (som) AK.snd("vira"); lista();
+  }
+  function sorteia() { const ks = Object.keys(EV), ws = ks.map(peso), tot = ws.reduce((a, b) => a + b, 0); let r = rnd() * tot; for (let i = 0; i < ks.length; i++) { r -= ws[i]; if (r <= 0) return nasce(ks[i]) } }
+  function estoura(i) {
+    const e = C.ev[i], d = EV[e.k]; delete C.ev[i]; C.ult = C.day; if (sel === i) fecha_();
+    if (e.k === "fogo") { const t = C.tiles[i]; if (t.t !== "G") { t.o = t.t; t.t = "X"; C.pop = Math.max(500, C.pop - 180); C.mes.not.push("ruina") } sobe(i, "Virou ruína", "#ff8a80"); fumo(i); const L = viz(i).filter(j => !C.ev[j] && EV.fogo.on.includes(C.tiles[j].t)); if (L.length && rnd() < .7) C.ev[pega(L)] = { k: "fogo", age: 0 }; muda() }
+    else { C.buff -= d.hap * 2.2; sobe(i, "Ninguém resolveu", "#ff8a80"); if (e.k === "lixo" && rnd() < .5) nasce("doente"); if (/buraco|agua/.test(e.k) && rnd() < .5) nasce("transito") } C.perd++; C.mes.perd++; AK.snd("quebra"); lista();
+  }
+  function dia() {
+    C.day++; const i = renda(), f = gasto(); C.money += i - f; C.mes.i += i; C.mes.f += f; const n0 = NIV[C.niv][2], want = (.42 + C.pop / 42000 + Math.min(1.1, Math.floor(C.day / 30) * .06)) * n0 + (C.temp ? 1 : 0); let n = Math.floor(want); if (rnd() < want - n) n++; for (let k = 0; k < n; k++) sorteia();
+    if (C.temp) { C.temp = 0; nasce("agua"); nasce("buraco"); nasce("luz"); avisa("A tempestade chegou e causou estragos!") }
+    for (const k of Object.keys(C.ev)) { const e = C.ev[k]; if (e.vai) continue; e.age++; if (e.age >= EV[e.k].ttl / Math.sqrt(n0)) estoura(+k) }
+    C.buff *= .93; C.hap = clamp(C.hap + (alvo() - C.hap) * .14, 0, 100); C.pop = Math.round(C.pop * (1 + (C.hap - 50) / 50 * .0038 * (C.pop > limite() ? (C.hap > 50 ? .1 : 1) : 1))); AK.max("feliz", Math.round(C.hap)); AK.max("caixa", Math.round(C.money)); AK.max("povo", C.pop);
+    for (const a of C.ag.filter(a => a.d <= C.day)) { C.ag.splice(C.ag.indexOf(a), 1); C.fila = (C.fila || []).concat({ t: a.t, e: a.e }) } missao();
+    if (C.money < -4000) return acaba("falencia"); if (C.hap < 12) return acaba("povo"); if (C.day >= (C.dia ? 90 : 360) && C.modo === "ano") return acaba("fim"); if (C.modo === "sem" && C.day % 360 === 0 && C.hap < 50) return acaba("urna");
+    if (C.day % 30 === 0) mes(); else if (C.fila && C.fila.length) noticia(); else if (C.day >= C.prox) carta(); lista(); hud(); salva();
+  }
+
+  /* ---------- missões dos conselheiros ---------- */
+  function missao() {
+    if (!C.mi) { if (C.day % 12 === 4) { const L = MISS.map((m, i) => i).filter(i => !C.mfeitas.slice(-6).includes(i)); const i = pega(L), m = MISS[i]; C.mi = { i, ate: C.day + m[4], b: baseM(m[2]) }; C.mfeitas.push(i); avisa(`${CONS[m[0]][0]}: “${m[1]}.”`); hud() } return }
+    const m = MISS[C.mi.i], p = progM(); if (p >= m[3]) { C.money += m[5]; C.buff += m[6]; C.mi = null; AK.add("cons"); AK.snd("ouro"); avisa(`${CONS[m[0]][0]} agradece: +${money(m[5])}`) } else if (C.day >= C.mi.ate) { C.mi = null; avisa(`O prazo do pedido de ${CONS[m[0]][0]} acabou.`) }
+  }
+  const baseM = k => k === "fix" ? C.fix : k === "pop" ? C.pop : k === "up" ? C.nup || 0 : k === "zen" ? (C.ult = C.day) : k === "azul" ? C.nazul || 0 : PRED[k] ? C.tiles.filter(t => t.t === k).length : 0;
+  const progM = () => { const m = MISS[C.mi.i], k = m[2]; return k === "fix" ? C.fix - C.mi.b : k === "pop" ? C.pop - C.mi.b : k === "up" ? (C.nup || 0) - C.mi.b : k === "zen" ? C.day - C.ult : k === "azul" ? (C.nazul || 0) - C.mi.b : k === "hap" ? C.hap : k === "cx" ? C.money : C.tiles.filter(t => t.t === k).length - C.mi.b };
+
+  /* ---------- desenho dos prédios (caixas) ---------- */
+  const mix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("") }, claro = (c, t) => mix(c, "#ffffff", t), escuro = (c, t) => mix(c, "#141a38", t);
+  let g = null, noite = false;
+  const P = (x, y, z = 0) => [(x - y) * HW, (x + y) * HH - z];
+  const poli = (L, c) => { g.fillStyle = c; g.beginPath(); L.forEach((p, i) => g[i ? "lineTo" : "moveTo"](p[0], p[1])); g.closePath(); g.fill(); g.strokeStyle = c; g.lineWidth = .6; g.stroke() };
+  const cor = c => noite ? mix(c, "#101a4a", .56) : c;
+  /* bloco: x, y, base, larg, prof, alt, cor; jan = [colunas, linhas, cor] */
+  function B(x, y, z, l, p, h, c, jan) {
+    c = cor(c); const a = P(x, y + p, z + h), b = P(x + l, y + p, z + h), d = P(x + l, y, z + h); poli([P(x, y, z + h), d, b, a], claro(c, noite ? .06 : .2)); poli([a, b, P(x + l, y + p, z), P(x, y + p, z)], escuro(c, .06)); poli([b, d, P(x + l, y, z), P(x + l, y + p, z)], escuro(c, .24));
+    if (jan) { const [co, li, cj = "#bfe4ff"] = jan; for (let f = 0; f < 2; f++) for (let j = 0; j < li; j++) for (let i = 0; i < co; i++) { const u = (i + .22) / co, w = .56 / co, zz = z + h * (j + .28) / li, hh = h * .48 / li, on = noite && (i * 7 + j * 5 + f * 3 + Math.round(x * 10)) % 5 < 3, q = f ? k => P(x + l, y + p - k * p, 0) : k => P(x + k * l, y + p, 0), A = q(u), D = q(u + w); poli([[A[0], A[1] - zz], [D[0], D[1] - zz], [D[0], D[1] - zz - hh], [A[0], A[1] - zz - hh]], on ? "#ffdf8a" : noite ? "#26346b" : f ? escuro(cj, .18) : cj) } }
+  }
+  function telha(x, y, z, l, p, h, c) { c = cor(c); const t1 = P(x + l / 2, y, z + h), t2 = P(x + l / 2, y + p, z + h), a = P(x, y + p, z), b = P(x + l, y + p, z), d = P(x + l, y, z); poli([P(x, y, z), t1, t2, a], claro(c, .12)); poli([t2, b, a], escuro(c, .1)); poli([t1, d, b, t2], escuro(c, .2)) }
+  function arv(x, y, s = 1, c = "#3f9a4b") { const [a, b] = P(x, y); g.fillStyle = "rgba(10,20,40,.18)"; g.beginPath(); g.ellipse(a, b, 9 * s, 4.5 * s, 0, 0, 7); g.fill(); g.fillStyle = cor("#7a5230"); g.fillRect(a - 1.6 * s, b - 10 * s, 3.2 * s, 10 * s); for (const [dx, dy, r, k] of [[0, -16, 9, 0], [-4, -13, 6.5, .1], [4, -20, 6, .18]]) { g.fillStyle = cor(claro(c, k)); g.beginPath(); g.arc(a + dx * s, b + dy * s, r * s, 0, 7); g.fill() } }
+  function cil(x, y, z, r, h, c) { c = cor(c); const [a, b] = P(x, y, z), rx = r * HW * 1.2, ry = rx / 2, G = g.createLinearGradient(a - rx, 0, a + rx, 0); G.addColorStop(0, claro(c, .14)); G.addColorStop(.5, c); G.addColorStop(1, escuro(c, .3)); g.fillStyle = G; g.beginPath(); g.moveTo(a - rx, b - h); g.lineTo(a - rx, b); g.ellipse(a, b, rx, ry, 0, Math.PI, 0, true); g.lineTo(a + rx, b - h); g.closePath(); g.fill(); g.fillStyle = claro(c, .22); g.beginPath(); g.ellipse(a, b - h, rx, ry, 0, 0, 7); g.fill() }
+  const cruz = (x, y, z, c) => { const [a, b] = P(x, y, z); g.fillStyle = c; g.fillRect(a - 2.5, b - 8, 5, 16); g.fillRect(a - 8, b - 2.5, 16, 5) };
+  const CASA = ["#f3e3c3", "#f0c9b4", "#cfe3f2"], TEL = ["#c2543a", "#8f4a36", "#46608f"], CX = ["#e9b04c", "#5fa8d8", "#d9698a"];
+  const DES = {
+    H(n, v) { arv(.17, .2, .8); if (n > 2) { B(.16, .16, 0, .66, .6, 34, CASA[v], [3, 2]); telha(.12, .12, 34, .74, .68, 15, TEL[v]) } else if (n > 1) { B(.2, .16, 0, .6, .56, 25, CASA[v], [2, 2]); telha(.16, .12, 25, .68, .64, 13, TEL[v]) } else { B(.24, .22, 0, .52, .48, 15, CASA[v], [2, 1]); telha(.2, .18, 15, .6, .56, 12, TEL[v]) } arv(.85, .85, .7, "#5aa84c") },
+    A(n, v) { const h = [44, 60, 80][n - 1], c = ["#d8dfec", "#e8cfae", "#b9cfe4"][v]; B(.14, .14, 0, .72, .72, h, c, [3, 4 + n]); B(.3, .3, h, .22, .22, 7, "#8d97ad"); B(.1, .8, 0, .8, .1, 4, "#5aa84c") },
+    C(n, v) { const h = [18, 28, 40][n - 1]; B(.1, .14, 0, .8, .66, h, ["#f4e6cf", "#e4ecf7", "#f6dfe3"][v], [3, n]); B(.1, .8, 7, .8, .14, 4, CX[v]); B(.2, .3, h, .5, .1, 9, CX[(v + 1) % 3]); if (n > 1) B(.62, .5, h, .16, .16, 5, "#8d97ad") },
+    S(n) { B(.04, .06, 0, .92, .86, 26 + n * 7, "#e7edf8", [5, 1 + n, "#8fd0ff"]); B(.3, .3, 26 + n * 7, .4, .4, 12, "#7a5bd6"); B(.34, .9, 0, .32, .06, 18, "#ffd43b") },
+    I(n, v) { B(.06, .2, 0, .66, .68, 20 + n * 4, ["#b9a08a", "#a9b1bf", "#c4a77a"][v], [4, 1, "#dfe9f3"]); for (let i = 0; i < 3; i++) telha(.06 + i * .22, .2, 20 + n * 4, .22, .68, 8, "#7f8798"); cil(.84, .3, 0, .08, 46 + n * 8, "#c9826a"); if (n > 1) cil(.84, .6, 0, .08, 38 + n * 8, "#c9826a") },
+    P(n, v) { if (v === 0) { cil(.5, .5, 0, .26, 5, "#cfd6e4"); cil(.5, .5, 4, .2, 2, "#5cc2ff"); cil(.5, .5, 4, .04, 14, "#cfd6e4") } for (const [x, y, s] of [[.2, .2, 1.1], [.78, .24, .95], [.22, .8, .95], [.82, .8, 1.15], ...(v ? [[.5, .46, 1.25]] : []), ...(n > 1 ? [[.5, .16, .9], [.14, .5, .9]] : [])]) arv(x, y, s, ["#3f9a4b", "#4fae58", "#2f8a4a"][v]) },
+    E(n) { B(.08, .16, 0, .84, .6, 20 + n * 6, "#f0d9a0", [5, 1 + (n > 1)]); telha(.36, .12, 20 + n * 6, .28, .68, 11, "#c2543a"); B(.42, .76, 0, .16, .06, 14, "#7a4a2a"); arv(.14, .9, .7) },
+    h(n) { B(.08, .1, 0, .84, .74, 30 + n * 10, "#f5f7fb", [4, 2 + n]); B(.34, .3, 30 + n * 10, .32, .32, 10, "#ffffff"); const [a, b] = P(.5, .84, 22 + n * 9); g.save(); g.translate(a, b); cruz(0, 0, 0, noite ? "#ff6b6b" : "#e2333f"); g.restore() },
+    D(n) { B(.12, .14, 0, .76, .68, 22 + n * 6, "#c8d6ee", [4, 1 + (n > 1)]); B(.12, .82, 0, .76, .06, 5, "#2f5fb8"); B(.42, .4, 22 + n * 6, .16, .16, 8, "#2f6fe0") },
+    F(n) { B(.08, .14, 0, .6, .7, 22 + n * 5, "#d9503f"); for (const x of [.12, .4]) { const a = P(x, .84, 0), b = P(x + .22, .84, 0); poli([a, b, [b[0], b[1] - 15], [a[0], a[1] - 15]], noite ? "#8b97b8" : "#f1f4fa") } B(.7, .2, 0, .2, .3, 46 + n * 6, "#c2432f", [1, 3]) },
+    U(n) { cil(.3, .36, 0, .2, 38 + n * 4, "#d5dbe6"); cil(.68, .62, 0, .2, 34 + n * 4, "#d5dbe6"); B(.56, .1, 0, .34, .26, 16, "#f2b632"); for (const [x, y] of [[.12, .86], [.88, .9]]) { const [a, b] = P(x, y); g.strokeStyle = cor("#5b6785"); g.lineWidth = 1.6; g.beginPath(); g.moveTo(a - 5, b); g.lineTo(a, b - 34); g.lineTo(a + 5, b); g.moveTo(a - 7, b - 26); g.lineTo(a + 7, b - 26); g.stroke() } },
+    W(n) { for (const [x, y] of [[.34, .34], [.66, .34], [.34, .66], [.66, .66]]) B(x - .02, y - .02, 0, .04, .04, 26, "#8d97ad"); cil(.5, .5, 26, .27, 17 + n * 3, "#5fb6e6"); cil(.5, .5, 43 + n * 3, .16, 4, "#e4ecf7"); B(.08, .74, 0, .2, .2, 10, "#e4ecf7") },
+    T(n) { cil(.5, .5, 0, .42, 15 + n * 3, "#dfe6f3"); cil(.5, .5, 13 + n * 3, .33, 2.5, "#8d97ad"); cil(.5, .5, 14 + n * 3, .28, 2, "#4fae58"); for (const [x, y] of [[.1, .1], [.9, .1], [.1, .9], [.9, .9]]) { B(x - .02, y - .02, 0, .04, .04, 38, "#8d97ad"); const [a, b] = P(x, y, 38); g.fillStyle = noite ? "#fff6c8" : "#e4ecf7"; g.fillRect(a - 7, b - 6, 14, 6) } },
+    G() { B(.06, .1, 0, .88, .72, 26, "#efe6d2", [5, 1]); for (let i = 0; i < 5; i++) B(.12 + i * .17, .82, 0, .05, .05, 22, "#fffaf0"); B(.08, .8, 22, .84, .1, 4, "#e0d3b6"); telha(.3, .1, 26, .4, .78, 13, "#c9a24a"); cil(.5, .44, 34, .12, 12, "#efe6d2"); const [a, b] = P(.5, .44, 58); g.strokeStyle = "#8d97ad"; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a, b + 12); g.lineTo(a, b - 14); g.stroke(); g.fillStyle = noite ? "#2f7a4a" : "#2fae6d"; g.fillRect(a, b - 14, 14, 9) },
+    X() { B(.16, .2, 0, .3, .5, 14, "#6a5a52"); B(.5, .16, 0, .3, .24, 22, "#5a4c46"); B(.52, .56, 0, .26, .26, 8, "#6a5a52"); for (const [x, y] of [[.3, .84], [.84, .5], [.44, .5]]) B(x, y, 0, .08, .08, 4, "#4a3f3a") },
+    V(n, v) { const [a, b] = P(.5, .5); g.strokeStyle = noite ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.55)"; g.lineWidth = 1.6; g.setLineDash([5, 5]); g.beginPath(); [P(.12, .12), P(.88, .12), P(.88, .88), P(.12, .88)].forEach((p, i) => g[i ? "lineTo" : "moveTo"](p[0], p[1])); g.closePath(); g.stroke(); g.setLineDash([]); g.fillStyle = noite ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.8)"; g.fillRect(a - 1.5, b - 7, 3, 14); g.fillRect(a - 7, b - 1.5, 14, 3); void v },
   };
-  /* secretarias (orçamento de 1 a 5) */
-  const DEP = { saude: ["🏥", "Saúde"], seg: ["🚓", "Segurança e Bombeiros"], limp: ["🧹", "Limpeza e Meio ambiente"], educ: ["📚", "Educação"], obra: ["🚧", "Obras, Luz, Água e Trânsito"] };
-  /* problemas: em que tipo de lugar aparecem, quem resolve, quanto custa, quantos dias até piorar, quanto pesa na felicidade */
-  const EV = {
-    fogo: { e: "🔥", n: "Incêndio", srv: "🚒 Bombeiros", dep: "seg", cost: 220, on: "HACSIEhDTF", ttl: 7, w: .5, hap: 1.4 },
-    lixo: { e: "🗑️", n: "Lixo acumulado", srv: "🚛 Coleta de lixo", dep: "limp", cost: 45, on: "HACSPT", ttl: 12, w: 1.4, hap: .5 },
-    crime: { e: "🚨", n: "Assalto", srv: "🚓 Polícia", dep: "seg", cost: 120, on: "HACS", ttl: 8, w: 1, hap: 1 },
-    buraco: { e: "🕳️", n: "Buraco na rua", srv: "🚧 Tapa-buraco", dep: "obra", cost: 80, on: "R", ttl: 14, w: .9, hap: .4 },
-    luz: { e: "💡", n: "Falta de luz", srv: "⚡ Eletricistas", dep: "obra", cost: 150, on: "HACSEh", ttl: 9, w: .7, hap: .8 },
-    agua: { e: "💦", n: "Cano estourado", srv: "🔧 Encanadores", dep: "obra", cost: 100, on: "HAR", ttl: 10, w: .7, hap: .6 },
-    doente: { e: "🤒", n: "Morador doente", srv: "🚑 Ambulância", dep: "saude", cost: 90, on: "HA", ttl: 8, w: 1, hap: .9 },
-    transito: { e: "🚗", n: "Engarrafamento", srv: "🦺 Agentes de trânsito", dep: "obra", cost: 55, on: "R", ttl: 6, w: 1, hap: .5 },
-    fumaca: { e: "☁️", n: "Fumaça tóxica", srv: "🌿 Fiscal ambiental", dep: "limp", cost: 130, on: "IU", ttl: 10, w: .6, hap: .7 },
-    aula: { e: "📚", n: "Escola sem professor", srv: "👩‍🏫 Professor substituto", dep: "educ", cost: 110, on: "E", ttl: 10, w: .6, hap: .7 },
-    fila: { e: "⏳", n: "Fila enorme no hospital", srv: "🩺 Mutirão de médicos", dep: "saude", cost: 140, on: "h", ttl: 8, w: .5, hap: 1 },
+  const SPR = {}; function sprite(t, n, v, nt) {   // cada prédio vira uma imagem (dia e noite)
+    const k = t + n + v + (nt ? "n" : "d"); if (SPR[k]) return SPR[k]; const c = document.createElement("canvas"), r = 2, w = HW * 2 + 24, h = HH * 2 + ALT + 34; c.width = w * r; c.height = h * r; g = c.getContext("2d"); g.scale(r, r); g.translate(w / 2, ALT + 20); noite = !!nt; DES[t](n, v); noite = false; return SPR[k] = c;
+  }
+  const ox = MW / 2, oy = ALT + 14;
+  function desenhaChao(nt) {   // grama, rua, água e areia: refeito só quando o mapa muda
+    const c = document.createElement("canvas"), r = 1.5; c.width = MW * r; c.height = MH * r; g = c.getContext("2d"); g.scale(r, r); g.translate(ox, oy); noite = nt; poli([P(-.25, -.25), P(N + .25, -.25), P(N + .25, N + .25), P(-.25, N + .25)], cor("#4c8f45")); poli([P(-.25, N + .25), P(N + .25, N + .25), P(N + .25, N + .25, -16), P(-.25, N + .25, -16)], cor("#6b4a2c")); poli([P(N + .25, N + .25), P(N + .25, -.25), P(N + .25, -.25, -16), P(N + .25, N + .25, -16)], cor("#553a22"));
+    const T = (x, y) => x < 0 || y < 0 || x >= N || y >= N ? null : C.tiles[y * N + x].t;
+    for (let i = 0; i < N * N; i++) {
+      const x = X(i), y = Y(i), t = C.tiles[i].t, q = [P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)]; poli(q, cor(t === "R" ? "#7d879c" : t === "L" ? "#4fb0e0" : t === "B" ? "#f0d79a" : t === "P" ? "#79c46a" : t === "V" ? (x + y) % 2 ? "#8ccc72" : "#84c56b" : t === "X" ? "#8a7a66" : t === "I" || t === "U" ? "#b9bccb" : "#a3d08a"));
+      if (t === "L") { g.strokeStyle = nt ? "rgba(255,255,255,.14)" : "rgba(255,255,255,.45)"; g.lineWidth = 1.5; for (const [a, b] of [[.3, .4], [.6, .7]]) { const p = P(x + a, y + b); g.beginPath(); g.moveTo(p[0] - 9, p[1]); g.quadraticCurveTo(p[0], p[1] - 4, p[0] + 9, p[1]); g.stroke() } }
+      if (t === "R") { const h = T(x - 1, y) === "R" || T(x + 1, y) === "R", v = T(x, y - 1) === "R" || T(x, y + 1) === "R", as = cor("#4b5468"); if (h) poli([P(x, y + .16), P(x + 1, y + .16), P(x + 1, y + .84), P(x, y + .84)], as); if (v || !h) poli([P(x + .16, y), P(x + .84, y), P(x + .84, y + 1), P(x + .16, y + 1)], as); const li = noite ? "#b99d3a" : "#ffd95a"; if (h && !v) for (const a of [.08, .58]) poli([P(x + a, y + .47), P(x + a + .32, y + .47), P(x + a + .32, y + .53), P(x + a, y + .53)], li); if (v && !h) for (const a of [.08, .58]) poli([P(x + .47, y + a), P(x + .53, y + a), P(x + .53, y + a + .32), P(x + .47, y + a + .32)], li) }
+    } noite = false; return c;
+  }
+  const muda = () => { chao = chaoN = null };
+
+  /* ---------- trânsito e serviços ---------- */
+  function rota(a, b) { const Q = [a], ant = { [a]: -1 }; while (Q.length) { const i = Q.shift(); if (i === b) { const L = []; for (let k = b; k !== -1; k = ant[k]) L.unshift(k); return L } for (const j of viz(i)) if (ant[j] === undefined && C.tiles[j].t === "R") { ant[j] = i; Q.push(j) } } return null }
+  const ruaDe = i => C.tiles[i].t === "R" ? i : viz(i).find(j => C.tiles[j].t === "R") ?? perto(i); function perto(i) { let m = -1, d = 99; C.tiles.forEach((t, j) => { if (t.t === "R") { const q = Math.abs(X(j) - X(i)) + Math.abs(Y(j) - Y(i)); if (q < d) { d = q; m = j } } }); return m }
+  const CORS = ["#e2433a", "#2f7de0", "#f2b632", "#f4f6fb", "#2fae6d", "#7a5bd6"], SERV = { fogo: "#e2333f", crime: "#24408f", doente: "#ffffff", fila: "#ffffff" };
+  function trafego() { const R = C.tiles.map((t, i) => i).filter(i => C.tiles[i].t === "R"); carros = carros.filter(c => c.s); for (let i = 0; i < 14; i++) { const a = R[Math.floor(Math.random() * R.length)]; carros.push({ i: a, j: a, u: 1, c: CORS[i % 6], v: .5 + Math.random() * .35 }) } gente = Array.from({ length: 16 }, () => ({ i: R[Math.floor(Math.random() * R.length)], u: Math.random(), l: Math.random() < .5 ? .07 : .93, h: Math.random() < .5, v: (Math.random() < .5 ? -1 : 1) * (.05 + Math.random() * .06), c: CORS[Math.floor(Math.random() * 6)] })) }
+  function anda(dt) {
+    const f = C.st === "play" ? C.vel : .35; for (const c of carros.slice()) { c.u += dt * c.v * (c.s ? C.st === "play" ? 1.6 * C.vel : .8 : f) * (C.ev[c.j] && C.ev[c.j].k === "transito" && !c.s ? .15 : 1); while (c.u >= 1) { c.u -= 1; if (c.s) { c.p++; if (c.p >= c.L.length - 1) { carros.splice(carros.indexOf(c), 1); chega(c.alvo); break } c.i = c.L[c.p]; c.j = c.L[c.p + 1] } else { const L = viz(c.j).filter(k => C.tiles[k].t === "R" && k !== c.i); const n = L.length ? L[Math.floor(Math.random() * L.length)] : c.i; c.i = c.j; c.j = n } } }
+    for (const p of gente) { p.u += p.v * dt * 2; if (p.u < 0 || p.u > 1) { const L = viz(p.i).filter(k => C.tiles[k].t === "R" && (p.h ? Y(k) === Y(p.i) && Math.sign(X(k) - X(p.i)) === Math.sign(p.v) : X(k) === X(p.i) && Math.sign(Y(k) - Y(p.i)) === Math.sign(p.v))); if (L.length) { p.i = L[0]; p.u = p.v > 0 ? 0 : 1 } else { p.v *= -1; p.u = clamp(p.u, 0, 1) } } }
+  }
+  function manda(i) {
+    const e = C.ev[i]; if (!e || e.vai) return; const d = EV[e.k]; if (C.money < d.cost) return avisa("Sem dinheiro para chamar " + d.srv.toLowerCase() + "."); C.money -= d.cost; C.mes.s += d.cost; e.vai = 1; AK.snd("asa"); const de = C.tiles.findIndex(t => t.t === d.de), a = ruaDe(de < 0 ? C.tiles.findIndex(t => t.t === "G") : de), L = a >= 0 && rota(a, ruaDe(i)); if (L && L.length > 1) carros.push({ L, p: 0, i: L[0], j: L[1], u: 0, s: 1, alvo: i, c: SERV[e.k] || "#f2b632", v: Math.max(2.2, L.length / 3.2), k: e.k }); else setTimeout(() => C && chega(i), 500); if (sel === i) fecha_(); lista(); hud();
+  }
+  function chega(i) { const e = C && C.ev[i]; if (!e) return; const d = EV[e.k]; delete C.ev[i]; C.buff += d.hap * .4; C.fix++; C.mes.fix++; AK.add("fix"); if (e.k === "fogo") AK.add("fogo"); AK.snd("ponto"); sobe(i, "Resolvido!", "#8df0b5"); if (e.k === "fogo") for (let k = 0; k < 14; k++) fx.push({ i, k: "agua", x: (Math.random() - .5) * 30, y: -30 - Math.random() * 30, vy: 60, t: .7 }); lista(); hud(); salva() }
+
+  /* ---------- ícones dos problemas ---------- */
+  const IC = {
+    fogo: '<path d="M32 4C40 18 54 26 54 42a22 20 0 0 1-44 0C10 32 18 28 20 18c6 4 8 8 8 12C32 24 34 14 32 4Z" fill="#ff6a2a"/><path d="M33 30c6 7 11 10 11 18a12 11 0 0 1-24 0c0-6 5-8 6-13 4 2 5 4 5 7 2-3 3-7 2-12Z" fill="#ffd43b"/>', lixo: '<path d="M14 20h36l-4 38H18Z" fill="#5b6785"/><rect x="10" y="12" width="44" height="9" rx="3" fill="#3a445c"/><rect x="25" y="6" width="14" height="8" rx="3" fill="#3a445c"/><path d="M25 28l2 22M39 28l-2 22M32 28v22" stroke="#aeb8cf" stroke-width="3.500"/>',
+    crime: '<path d="M12 44V34a20 20 0 0 1 40 0v10Z" fill="#e2333f"/><rect x="6" y="44" width="52" height="12" rx="4" fill="#33415f"/><path d="M32 4v7M8 14l5 5M56 14l-5 5" stroke="#e2333f" stroke-width="5" stroke-linecap="round"/>', buraco: '<path d="M32 4L60 56H4Z" fill="#ffc62e"/><path d="M32 22v16" stroke="#33260a" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="48" r="4" fill="#33260a"/>',
+    luz: '<path d="M37 3L12 36H28L22 61L52 25H35Z" fill="#ffc62e" stroke="#a86a00" stroke-width="3" stroke-linejoin="round"/>', agua: '<path d="M32 4C44 22 52 30 52 42a20 18 0 0 1-40 0C12 30 20 22 32 4Z" fill="#2f9be0"/><path d="M22 42a10 9 0 0 0 8 9" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>',
+    doente: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#e2333f"/><path d="M32 16v32M16 32h32" stroke="#fff" stroke-width="10" stroke-linecap="round"/>', transito: '<path d="M8 40l6-16q2-6 8-6h20q6 0 8 6l6 16v12H8Z" fill="#e2433a"/><path d="M18 34l4-10h20l4 10Z" fill="#cfeaff"/><circle cx="18" cy="50" r="7" fill="#1b2133"/><circle cx="46" cy="50" r="7" fill="#1b2133"/>',
+    fumaca: '<path d="M16 52a12 12 0 0 1 0-24 16 16 0 0 1 30-6 14 14 0 0 1 4 30Z" fill="#7d879c"/><path d="M20 42h24M26 34h14" stroke="#c9d0de" stroke-width="4" stroke-linecap="round"/>', aula: '<path d="M6 14q14-6 26 4 12-10 26-4v36q-14-6-26 4-12-10-26-4Z" fill="#2f6fe0"/><path d="M32 18v36" stroke="#fff" stroke-width="3"/><path d="M13 24q8-2 13 2M13 33q8-2 13 2M51 24q-8-2-13 2M51 33q-8-2-13 2" stroke="#fff" stroke-width="3" fill="none"/>', fila: '<circle cx="14" cy="20" r="8" fill="#2f6fe0"/><circle cx="32" cy="16" r="8" fill="#2f6fe0"/><circle cx="50" cy="20" r="8" fill="#2f6fe0"/><path d="M4 54V42a10 10 0 0 1 20 0v12ZM22 54V38a10 10 0 0 1 20 0v16ZM40 54V42a10 10 0 0 1 20 0v12Z" fill="#5b8ff0"/>',
   };
-  const WORSE = { fogo: "o fogo se espalha e o prédio vira ruína", lixo: "o lixo pode deixar moradores doentes", buraco: "pode causar engarrafamento", agua: "pode causar engarrafamento" };
-  const spot = i => TL[C.tiles[i].t].n + " · quadra " + "ABCDEFGHIJ"[i % N] + (Math.floor(i / N) + 1);
-  /* pedidos que chegam na prefeitura: dois lados, cada um com efeitos (m dinheiro, h felicidade, p população %, lv secretaria, r ruínas reformadas) */
-  const CARDS = [
-    { q: "🏭 Uma fábrica de chocolate quer se instalar na cidade. Gera empregos, mas vai poluir o rio.", a: ["Aceitar a fábrica", { m: 4000, h: -4, p: 4, ev: "fumaca" }], b: ["Recusar", { h: 3 }] },
-    { q: "🎉 Os moradores pedem uma festa junina gigante na praça.", a: ["Fazer a festa (R$ 2.000)", { m: -2000, h: 9 }], b: ["Não tem verba", { h: -4 }] },
-    { q: "🚌 A empresa de ônibus quer aumentar a passagem.", a: ["Deixar aumentar", { m: 1500, h: -7 }], b: ["Prefeitura cobre a diferença", { m: -2500, h: 4 }] },
-    { q: "⚽ O time da cidade subiu de divisão! Querem reformar o estádio.", a: ["Reformar (R$ 3.000)", { m: -3000, h: 8, p: 1 }], b: ["Só dar parabéns", { h: -2 }] },
-    { q: "🌳 Uma construtora quer derrubar parte do parque para fazer prédios.", a: ["Vender o terreno", { m: 5000, h: -8, p: 2 }], b: ["O parque fica", { h: 5 }] },
-    { q: "👩‍⚕️ Os médicos do hospital pedem aumento.", a: ["Dar aumento", { m: -1500, lv: ["saude", 1], h: 2 }], b: ["Negar", { h: -3, lv: ["saude", -1] }] },
-    { q: "🚓 Os moradores pedem câmeras de segurança nas ruas.", a: ["Instalar (R$ 2.500)", { m: -2500, lv: ["seg", 1], h: 3 }], b: ["Fica para depois", { h: -2 }] },
-    { q: "📱 Uma empresa de internet oferece Wi-Fi grátis nas praças, mas quer pôr propaganda em tudo.", a: ["Aceitar", { h: 4, m: 800 }], b: ["Recusar", { h: -1 }] },
-    { q: "🦛 O Enzola quer fazer um show beneficente na cidade.", a: ["Liberar a praça", { h: 10, m: 1500 }], b: ["Não deixar", { h: -6 }] },
-    { q: "🏗️ Um viaduto novo resolveria o trânsito do centro.", a: ["Construir (R$ 4.000)", { m: -4000, lv: ["obra", 1], h: 4 }], b: ["Não construir", { h: -2 }] },
-    { q: "🎓 As escolas pedem tablets para os alunos.", a: ["Comprar (R$ 3.000)", { m: -3000, lv: ["educ", 1], h: 4 }], b: ["Usar o caderno mesmo", { h: -2 }] },
-    { q: "♻️ Uma cooperativa quer fazer a reciclagem da cidade.", a: ["Contratar (R$ 1.500)", { m: -1500, lv: ["limp", 1], h: 3 }], b: ["Deixar como está", { h: -1 }] },
-    { q: "💸 Um empresário oferece doar R$ 6.000 se você der o nome dele a uma rua.", a: ["Aceitar a doação", { m: 6000, h: -3 }], b: ["Recusar", { h: 2 }] },
-    { q: "🐶 Protetores de animais pedem um abrigo municipal.", a: ["Abrir o abrigo (R$ 2.000)", { m: -2000, h: 6 }], b: ["Não dá agora", { h: -3 }] },
-    { q: "🌧️ A previsão diz que vem uma tempestade forte.", a: ["Limpar bueiros antes (R$ 1.200)", { m: -1200, h: 2 }], b: ["Torcer para não chover", { storm: 1 }] },
-    { q: "🏚️ Moradores pedem para reformar as casas que pegaram fogo.", a: ["Reformar tudo (R$ 1.200 cada)", { r: 1 }], b: ["Deixar como está", { h: -3 }] },
-    { q: "🎡 Um parque de diversões quer passar um mês na cidade.", a: ["Liberar", { h: 6, m: 1000, ev: "transito" }], b: ["Não liberar", { h: -2 }] },
-    { q: "🧾 Vereadores querem aumentar o próprio salário.", a: ["Aprovar", { m: -1500, h: -8 }], b: ["Vetar", { h: 6 }] },
-  ];
-  const KEY = () => "cidade:" + (user ? user.id : "x");
-  const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-  let C = null, timer = 0, last = 0, root = null;
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const money = v => (v < 0 ? "-R$ " : "R$ ") + Math.abs(Math.round(v)).toLocaleString("pt-BR");
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const svg = (k, s = 64) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${s}" height="${s}" aria-hidden="true">${IC[k]}</svg>`, imI = {}; const icImg = k => { if (!imI[k]) { const i = imI[k] = new Image(); i.src = "data:image/svg+xml," + encodeURIComponent(svg(k, 128)) } return imI[k] };
 
-  function fresh() {
-    const tiles = [];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const t = MAP[y][x]; tiles.push({ t, o: t, v: Math.floor(Math.random() * TL[t].e.length) }) }
-    C = { tiles, day: 0, t: 0, money: 12000, hap: 66, pop: 12000, tax: 10, lv: { saude: 3, seg: 3, limp: 3, educ: 3, obra: 3 }, ev: {}, buff: 0, st: "play", speed: 1, inc: 0, out: 0, fixed: 0, lost: 0, mInc: 0, mOut: 0, mFixed: 0, nextCard: 12, deck: [...CARDS.keys()].sort(() => Math.random() - .5), card: null, storm: 0, log: [] };
+  /* ---------- quadro ---------- */
+  const luzDia = () => { const u = ((C.day + C.t / DIA) % 10) / 10; return mgReduce() ? 0 : clamp((Math.cos((u - .75) * 6.283) - .1) * 1.6, 0, 1) }, centro = i => { const p = P(X(i) + .5, Y(i) + .5); return [ox + p[0], oy + p[1]] };
+  const sobe = (i, s, c) => { fx.push({ i, k: "txt", s, c, t: 1.7, y: 0 }) }, fumo = i => { for (let k = 0; k < 10; k++) fx.push({ i, k: "fum", x: (Math.random() - .5) * 30, y: -10 - Math.random() * 20, vy: -26, t: 1.2 + Math.random(), z: 6 + Math.random() * 7, c: "#4a4552" }) };
+  function auto(c, x, y, cor_, ang, s, nt) { c.save(); c.translate(x, y); const [dx, dy] = ang, l = 9 * (s ? 1.35 : 1), k = Math.hypot(dx, dy) || 1, ux = dx / k * l, uy = dy / k * l, px = -dx / k * l * .5 * (dx * dy > 0 ? 1 : 1), py = dy / k * l * .5; const h = s ? 9 : 6; const q = (a, b, z) => [ux * a + px * b, uy * a + py * b - z], pol = (L, f) => { c.fillStyle = f; c.beginPath(); L.forEach((p, i) => c[i ? "lineTo" : "moveTo"](p[0], p[1])); c.closePath(); c.fill() }; c.fillStyle = "rgba(10,14,30,.25)"; pol([q(-1, -1, -1), q(1, -1, -1), q(1, 1, -1), q(-1, 1, -1)], "rgba(10,14,30,.28)"); const e = nt > .4 ? escuro(cor_, .35) : cor_; for (const z of [0, h * .5]) pol([q(-1, -1, z), q(1, -1, z), q(1, 1, z), q(-1, 1, z)], escuro(e, .3)); pol([q(-1, -1, h), q(1, -1, h), q(1, 1, h), q(-1, 1, h)], e); pol([q(-.5, -.7, h + 3), q(.45, -.7, h + 3), q(.45, .7, h + 3), q(-.5, .7, h + 3)], "#bfe4ff"); if (s && Math.floor(vt * 8) % 2) { c.fillStyle = "#ff3b4a"; c.beginPath(); c.arc(0, -h - 5, 3.4, 0, 7); c.fill() } if (nt > .4) { c.fillStyle = "rgba(255,236,160,.5)"; const [a, b] = q(1.7, 0, 1); c.beginPath(); c.ellipse(a, b, 8, 4, 0, 0, 7); c.fill() } c.restore() }
+  function desenha() {
+    if (!cv || !C || !cv.isConnected) return; const c = cv.getContext("2d"), nt = luzDia(), W = cv.width / dp, H = cv.height / dp, z = cam.z; if (!chao) { chao = desenhaChao(false); chaoN = desenhaChao(true) } c.setTransform(dp, 0, 0, dp, 0, 0); const G = c.createLinearGradient(0, 0, 0, H), ce = (a, b) => mix(a, b, nt); G.addColorStop(0, ce(mesDe()[5] ? "#8fa9c4" : "#8fd3ff", "#0c1236")); G.addColorStop(1, ce(mesDe()[5] ? "#c3d2e0" : "#dff3ff", "#26305f")); c.fillStyle = G; c.fillRect(0, 0, W, H); c.setTransform(dp * z, 0, 0, dp * z, dp * (W / 2 - cam.x * z), dp * (H / 2 - cam.y * z));
+    c.drawImage(chao, 0, 0, MW, MH); if (nt > .02) { c.globalAlpha = nt; c.drawImage(chaoN, 0, 0, MW, MH); c.globalAlpha = 1 }
+    if (sel != null) { const p = [P(X(sel), Y(sel)), P(X(sel) + 1, Y(sel)), P(X(sel) + 1, Y(sel) + 1), P(X(sel), Y(sel) + 1)]; c.strokeStyle = "#fff"; c.lineWidth = 3.5; c.fillStyle = "rgba(255,255,255,.28)"; c.beginPath(); p.forEach((q, i) => c[i ? "lineTo" : "moveTo"](ox + q[0], oy + q[1])); c.closePath(); c.fill(); c.stroke() }
+    const rua = {}; for (const a of carros) { const u = a.u, x = X(a.i) + (X(a.j) - X(a.i)) * u + .5, y = Y(a.i) + (Y(a.j) - Y(a.i)) * u + .5, dx = X(a.j) - X(a.i), dy = Y(a.j) - Y(a.i), mx = x - dy * .17, my = y + dx * .17, p = P(mx, my), k = Math.floor(clamp(my, 0, N - .01)) * N + Math.floor(clamp(mx, 0, N - .01)); (rua[k] = rua[k] || []).push(() => auto(c, ox + p[0], oy + p[1], a.c, [(dx - dy) * HW, (dx + dy) * HH], a.s, nt)) }
+    for (const a of gente) { const x = X(a.i) + (a.h ? a.u : a.l), y = Y(a.i) + (a.h ? a.l : a.u), p = P(x, y); (rua[a.i] = rua[a.i] || []).push(() => { const b = Math.abs(Math.sin(vt * 7 + a.l * 9)) * 1.2; c.fillStyle = nt > .5 ? escuro(a.c, .4) : a.c; c.fillRect(ox + p[0] - 1.7, oy + p[1] - 7 - b, 3.4, 5.5); c.fillStyle = "#e8bd95"; c.beginPath(); c.arc(ox + p[0], oy + p[1] - 9 - b, 2, 0, 7); c.fill() }) }
+    const sw = HW * 2 + 24, sh = HH * 2 + ALT + 34; for (let s = 0; s < 2 * N - 1; s++) for (let y = Math.max(0, s - N + 1); y <= Math.min(N - 1, s); y++) { const x = s - y, i = y * N + x, t = C.tiles[i], p = P(x, y); if (DES[t.t]) { const a = ox + p[0] - sw / 2, b = oy + p[1] - ALT - 20; c.drawImage(sprite(t.t, t.n, t.v), a, b, sw, sh); if (nt > .02) { c.globalAlpha = nt; c.drawImage(sprite(t.t, t.n, t.v, 1), a, b, sw, sh); c.globalAlpha = 1 } if (t.nasc > 0) { c.globalAlpha = t.nasc; c.fillStyle = "#fff"; const q = centro(i); c.beginPath(); c.ellipse(q[0], q[1] - 10, 50 * t.nasc, 36 * t.nasc, 0, 0, 7); c.fill(); c.globalAlpha = 1 } if (t.t === "I" && !mgReduce() && Math.random() < .02 && fx.length < 90) fx.push({ i, k: "fum", x: 26, y: -62, vy: -14, t: 2.4, z: 5, c: "#c9cedb" }) } if (t.t === "L" && (i * 7) % 5 === 0) { const q = centro(i), b = Math.sin(vt * 1.6 + i) * 2; c.fillStyle = nt > .5 ? "#9aa5c9" : "#fff"; c.beginPath(); c.moveTo(q[0], q[1] - 22 + b); c.lineTo(q[0] + 11, q[1] - 5 + b); c.lineTo(q[0], q[1] - 5 + b); c.fill(); c.fillStyle = "#b5503a"; c.beginPath(); c.moveTo(q[0] - 11, q[1] - 3 + b); c.lineTo(q[0] + 13, q[1] - 3 + b); c.lineTo(q[0] + 7, q[1] + 3 + b); c.lineTo(q[0] - 6, q[1] + 3 + b); c.fill() } if (rua[i]) rua[i].forEach(f => f()) }
+    for (const f of fx) { const q = centro(f.i); if (f.k === "fum") { c.globalAlpha = Math.min(.6, f.t * .5); c.fillStyle = f.c; c.beginPath(); c.arc(q[0] + f.x + (2 - f.t) * 6, q[1] + f.y, f.z * (1.6 - f.t * .25), 0, 7); c.fill() } else if (f.k === "agua") { c.fillStyle = "#8fd8ff"; c.fillRect(q[0] + f.x, q[1] + f.y, 3, 6) } c.globalAlpha = 1 }
+    for (const k in C.ev) { const e = C.ev[k], i = +k, q = centro(i), u = clamp((e.age + C.t / DIA) / (EV[e.k].ttl / Math.sqrt(NIV[C.niv][2])), 0, 1), al = C.tiles[i].t === "R" ? 26 : C.tiles[i].t === "A" ? 70 : 52, by = q[1] - al - (u > .66 && !e.vai ? Math.abs(Math.sin(vt * 6)) * 6 : 0), r = 17 / Math.min(1, z) ** .55; if (e.k === "fogo" && !e.vai && Math.random() < .25 && fx.length < 120) fx.push({ i, k: "fum", x: (Math.random() - .5) * 26, y: -30, vy: -34, t: 1.2, z: 7, c: Math.random() < .5 ? "#ff7a2f" : "#5a5058" }); c.fillStyle = "#fff"; c.strokeStyle = "rgba(16,22,50,.35)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(q[0] - 6, by + r - 3); c.lineTo(q[0], by + r + 9); c.lineTo(q[0] + 6, by + r - 3); c.fill(); c.beginPath(); c.arc(q[0], by, r, 0, 7); c.fill(); c.stroke(); c.lineWidth = r * .24; c.strokeStyle = e.vai ? "#2fae6d" : u > .66 ? "#e2333f" : u > .4 ? "#f2a32e" : "#5cb85c"; c.beginPath(); c.arc(q[0], by, r - r * .13, -1.571, -1.571 + 6.283 * (e.vai ? 1 : 1 - u)); c.stroke(); const im = icImg(e.k), s = r * 1.16; if (im.complete) c.drawImage(im, q[0] - s / 2, by - s / 2, s, s) }
+    c.textAlign = "center"; for (const f of fx) if (f.k === "txt") { const q = centro(f.i); c.globalAlpha = Math.min(1, f.t * 1.6); c.font = `800 ${15 / Math.min(1, z)}px "Figtree",system-ui,sans-serif`; c.lineWidth = 4; c.strokeStyle = "rgba(12,18,44,.85)"; const y = q[1] - 60 - (1.7 - f.t) * 24; c.strokeText(f.s, q[0], y); c.fillStyle = f.c; c.fillText(f.s, q[0], y); c.globalAlpha = 1 }
+    if (mesDe()[5] && !mgReduce()) { c.setTransform(dp, 0, 0, dp, 0, 0); c.strokeStyle = "rgba(220,235,255,.5)"; c.lineWidth = 1.3; c.beginPath(); for (let i = 0; i < 70; i++) { const x = (i * 97 + vt * 90) % (W + 40) - 20, y = (i * 53 + vt * 620) % (H + 30) - 20; c.moveTo(x, y); c.lineTo(x - 3, y + 13) } c.stroke() }
+    if (Math.floor(C.day / 30) % 12 === 11 && !mgReduce()) { c.setTransform(dp, 0, 0, dp, 0, 0); for (let i = 0; i < 22; i++) { c.fillStyle = ["#ff6b6b", "#ffd43b", "#5dd39e", "#6fb1ff"][(i + Math.floor(vt * 2)) % 4]; c.beginPath(); c.arc(i * W / 21, 10 + Math.sin(i * .9) * 5, 3.6, 0, 7); c.fill() } }
   }
-  function save() { try { if (C && C.st !== "over") localStorage.setItem(KEY(), JSON.stringify({ ...C, card: null, st: C.st === "card" ? "play" : C.st })); else localStorage.removeItem(KEY()) } catch (e) { } }
-  function load() { try { const o = JSON.parse(localStorage.getItem(KEY()) || "null"); if (o && o.tiles && o.tiles.length === N * N) { C = o; C.card = null; if (C.st === "month") C.st = "play"; return true } } catch (e) { } return false }
-
-  /* ---------- simulação ---------- */
-  const evMul = d => 1.55 - C.lv[d] * .24;   // investimento 1 → 1,31×; 3 → 0,83×; 5 → 0,35×
-  const deptCost = () => Object.values(C.lv).reduce((s, l) => s + l * 42, 0);
-  const income = () => C.pop * C.tax * .0075;
-  const ruins = () => C.tiles.filter(t => t.t === "X").length;
-  function target() {
-    let h = 72 - (C.tax - 10) * 2.6;
-    for (const d in C.lv) h += (C.lv[d] - 3) * 1.8;
-    for (const k in C.ev) { const e = C.ev[k], d = EV[e.k]; h -= d.hap * (2.2 + Math.min(3, e.age / d.ttl * 3)) }
-    h -= ruins() * 3; h += C.buff; if (C.money < 0) h -= 8;
-    return clamp(h, 0, 100);
-  }
-  function spawn() {
-    const free = C.tiles.map((t, i) => i).filter(i => !C.ev[i] && C.tiles[i].t !== "X");
-    const ks = Object.keys(EV), ws = ks.map(k => EV[k].w * evMul(EV[k].dep)), tot = ws.reduce((a, b) => a + b, 0);
-    let r = Math.random() * tot, k = ks[0]; for (let i = 0; i < ks.length; i++) { r -= ws[i]; if (r <= 0) { k = ks[i]; break } }
-    addEv(k, free);
-  }
-  function addEv(k, free) {
-    free = free || C.tiles.map((t, i) => i).filter(i => !C.ev[i] && C.tiles[i].t !== "X");
-    const spots = free.filter(i => EV[k].on.includes(C.tiles[i].t)); if (!spots.length) return;
-    const i = pick(spots); C.ev[i] = { k, age: 0 }; drawEv(i, true); list();
-  }
-  function neighbors(i) { const x = i % N, y = Math.floor(i / N), o = []; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < N && b < N) o.push(b * N + a) } return o }
-  function expire(i) {
-    const e = C.ev[i], d = EV[e.k]; delete C.ev[i];
-    if (e.k === "fogo") {
-      C.tiles[i].t = "X"; drawTile(i); C.pop = Math.max(500, C.pop - 180); pop(i, "🏚️ Virou ruína", "bad");
-      const nb = neighbors(i).filter(j => !C.ev[j] && EV.fogo.on.includes(C.tiles[j].t)); if (nb.length) { const j = pick(nb); C.ev[j] = { k: "fogo", age: 0 }; drawEv(j, true) }
-    } else {
-      C.buff -= d.hap * 2.2; pop(i, "😠 " + d.n + " sem solução", "bad");
-      if (e.k === "lixo" && Math.random() < .5) addEv("doente");
-      if (e.k === "buraco" || e.k === "agua") { if (Math.random() < .5) addEv("transito") }
-    }
-    C.lost++; drawEv(i); if (C.sel === i) sheet(); list();
-  }
-  function day() {
-    C.day++;
-    const inc = income(), out = deptCost(); C.money += inc - out; C.mInc += inc; C.mFixed += out;
-    // eventos
-    const want = .55 + C.pop / 38000 + Math.floor(C.day / 30) * .07 + (C.storm ? .9 : 0);
-    let n = Math.floor(want); if (Math.random() < want - n) n++;
-    for (let i = 0; i < n; i++) spawn();
-    if (C.storm) { C.storm = 0; addEv("agua"); addEv("buraco"); addEv("luz"); toastIn("🌧️ A tempestade chegou e causou estragos!") }
-    for (const k of Object.keys(C.ev)) { const e = C.ev[k]; e.age++; if (e.age >= EV[e.k].ttl) expire(+k) }
-    // humor e população
-    C.buff *= .93;
-    C.hap += (target() - C.hap) * .14; C.hap = clamp(C.hap, 0, 100);
-    C.pop = Math.round(C.pop * (1 + (C.hap - 50) / 50 * .0035));
-    if (C.money < -4000) return end("falencia");
-    if (C.hap < 12) return end("povo");
-    if (C.day >= 360) return end("fim");
-    if (C.day % 30 === 0) month()
-    else if (C.day >= C.nextCard) cardOpen();
-    list(); if (C.sel != null) sheet(); hud(); save();
-  }
-  function tick(now) {
-    if (!root || !document.body.contains(root)) return stop();
-    const dt = Math.min(500, now - last); last = now;
-    if (C.st !== "play" || document.hidden) return;
-    C.t += dt * C.speed;
-    // envelhece os anéis de tempo
-    if (C.t >= DAY) { C.t -= DAY; day() }
-    rings();
+  function laco(now) {
+    if (!root || !cv || !cv.isConnected) { raf = 0; return } raf = requestAnimationFrame(laco); if (now - last < 26) return; const dt = Math.min(.12, (now - last) / 1000); last = now; if (document.hidden) return; vt += dt; if (C && C.st === "play" && !$("#modal").innerHTML) { C.t += dt * 1000 * C.vel; if (C.t >= DIA) { C.t -= DIA; dia() } aneis() } if (!C) return; if (C.st !== "ini") anda(dt); for (const f of fx) { f.t -= dt; if (f.vy) f.y += f.vy * dt } fx = fx.filter(f => f.t > 0); for (const t of C.tiles) if (t.nasc > 0) t.nasc = Math.max(0, t.nasc - dt * 2.4); desenha();
   }
 
-  /* ---------- tela ---------- */
-  function iso() {
-    return `<div class="cd-mapw" id="cd-mapw"><div class="cd-map" id="cd-map" style="--n:${N}">${C.tiles.map((t, i) => `<button class="cd-t" data-cd-t="${i}" id="cd-t${i}" aria-label="${TL[t.t].n}"></button>`).join("")}</div></div>`;
+  /* ---------- câmera e toques ---------- */
+  function fit() { if (!cv) return; const w = cv.parentElement.clientWidth || 360, mob = innerWidth < 861, h = Math.round(mob ? clamp(innerHeight * .46, 270, 420) : clamp(innerHeight - 250, 380, 620)); dp = Math.min(1.75, devicePixelRatio || 1); cv.style.width = "100%"; cv.style.height = h + "px"; cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); const zf = Math.min(w / MW, h / (MH - 40)); if (!cam) cam = { x: MW / 2, y: MH / 2 + 18, z: mob ? Math.max(zf, .52) : zf }; cam.min = zf * .95; cam.max = 1.7; cam.z = clamp(cam.z, cam.min, cam.max); lim() }
+  function lim() { const w = cv.width / dp / cam.z, h = cv.height / dp / cam.z; cam.x = w >= MW ? MW / 2 : clamp(cam.x, w / 2 - 30, MW - w / 2 + 30); cam.y = h >= MH ? MH / 2 + 10 : clamp(cam.y, h / 2 - 30, MH - h / 2 + 30) }
+  const zoom = k => { cam.z = clamp(cam.z * k, cam.min, cam.max); lim() };
+  function qual(px, py) {   // do toque para o quadradinho; os balões de problema têm prioridade
+    const b = cv.getBoundingClientRect(), x = (px - b.left - b.width / 2) / cam.z + cam.x, y = (py - b.top - b.height / 2) / cam.z + cam.y; let m = null, d = 26 / Math.min(1, cam.z) ** .8; for (const k in C.ev) { const q = centro(+k), al = C.tiles[k].t === "R" ? 26 : C.tiles[k].t === "A" ? 70 : 52, e = Math.hypot(q[0] - x, q[1] - al - y); if (e < d) { d = e; m = +k } } if (m != null) return m; const a = (x - ox) / HW, c = (y - oy) / HH, tx = Math.floor((a + c) / 2), ty = Math.floor((c - a) / 2); return tx >= 0 && ty >= 0 && tx < N && ty < N ? ty * N + tx : null;
   }
-  function drawTile(i) {
-    const el = $("#cd-t" + i); if (!el) return; const t = C.tiles[i], d = TL[t.t];
-    el.className = "cd-t k-" + (t.t === "h" ? "hh" : t.t); el.style.setProperty("--c", d.c);
-    const x = i % N, y = Math.floor(i / N);
-    let road = "";
-    if (t.t === "R") { const r = (a, b) => a >= 0 && b >= 0 && a < N && b < N && C.tiles[b * N + a].t === "R"; road = (r(x - 1, y) || r(x + 1, y) ? " rh" : "") + (r(x, y - 1) || r(x, y + 1) ? " rv" : ""); el.className += road }
-    el.setAttribute("aria-label", d.n);
-    let b = el.querySelector(".cd-b"); const e = d.e[t.v % d.e.length] || "";
-    if (e) { if (!b) { b = document.createElement("span"); b.className = "cd-b"; el.prepend(b) } const f = d.s.split(" "), src = `jogos/cidade/${f[t.v % f.length]}.webp`; if (b.dataset.s !== src) { b.dataset.s = src; b.innerHTML = `<img src="${src}" alt="" draggable="false" decoding="async">` } } else if (b) b.remove();
+  function toques() {
+    const T = new Map(); let mov = 0, d0 = 0; cv.onpointerdown = e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId) } catch (x) { } T.set(e.pointerId, [e.clientX, e.clientY]); if (T.size === 1) mov = 0; else { mov = 99; const [a, b] = [...T.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]) } };
+    cv.onpointermove = e => { const p = T.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; T.set(e.pointerId, [e.clientX, e.clientY]); if (T.size === 1) { mov += Math.abs(dx) + Math.abs(dy); if (mov > 8) { cam.x -= dx / cam.z; cam.y -= dy / cam.z; lim() } } else { const [a, b] = [...T.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0) zoom(d / d0); d0 = d } };
+    cv.onpointerup = e => { const era = T.size; T.delete(e.pointerId); if (era === 1 && mov <= 8 && C && /play|pausa/.test(C.st)) { const i = qual(e.clientX, e.clientY); toca(i) } }; cv.onpointercancel = e => T.delete(e.pointerId); cv.onwheel = e => { if (!e.ctrlKey && Math.abs(e.deltaY) < 4) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : .91) };
   }
-  function drawEv(i, born) {
-    const el = $("#cd-t" + i); if (!el) return; let b = el.querySelector(".cd-ev"); const e = C.ev[i];
-    if (!e) { if (b) { b.classList.add("bye"); setTimeout(() => b.remove(), 350) } return }
-    if (!b || b.classList.contains("bye")) { if (b) b.remove(); b = document.createElement("span"); b.className = "cd-ev" + (born ? " born" : ""); el.appendChild(b) }
-    b.innerHTML = `<i>${EV[e.k].e}</i>`; b.dataset.k = e.k;
+  function toca(i) { if (i == null || sel === i) return fecha_(); sel = i; AK.snd("vira"); ficha() }
+  function fecha_() { sel = null; const s = q$("#pf-ficha"); if (s) { s.hidden = true; s.innerHTML = "" } }
+  const custoUp = t => Math.round(PRED[t.t][1] * (.75 + t.n * .45) / 50) * 50, efe = (t, n = 1) => { const p = PRED[t], o = []; if (p[4]) o.push(`+${num(p[4] * n)} vagas para moradores`); if (p[3]) o.push(`+${money(p[3] * .42 * n)}/dia`); if (p[5]) o.push(p[5] > 0 ? "povo mais feliz" : "incomoda os vizinhos"); if (p[2]) o.push(`custa ${money(p[2] * .55 * n)}/dia`); return o.join(" · ") };
+  function ficha() {
+    const s = q$("#pf-ficha"), t = C.tiles[sel], e = C.ev[sel]; if (!s) return; const x = `<button class="pf-x" data-cd="fechaf" aria-label="Fechar">✕</button>`; s.hidden = false;
+    if (e) { const d = EV[e.k], f = Math.ceil(EV[e.k].ttl / Math.sqrt(NIV[C.niv][2]) - e.age); s.innerHTML = `${x}<i class="pf-ic">${svg(e.k, 40)}</i><div><b>${d.n}</b><p>${e.vai ? "A equipe está a caminho." : `${f <= 1 ? "Último dia!" : `Faltam ${f} dias.`} Se esquecer, ${d.pior}.`}</p></div>${e.vai ? "" : `<button class="btn" data-cd-fix="${sel}" ${C.money < d.cost ? "disabled" : ""}>${d.srv}, ${money(d.cost)}</button>`}`; return }
+    if (t.t === "V") { s.innerHTML = `${x}<div class="pf-obra"><b>Terreno vago: o que construir?</b><div>${OBRAS.filter(k => k !== "S" && k !== "T" || !C.tiles.some(q => q.t === k)).map(k => { const p = PRED[k]; return `<button data-cd="faz:${k}" ${C.money < p[1] ? "disabled" : ""}><canvas data-pr="${k}" width="116" height="132"></canvas><b>${p[0]}</b><small>${money(p[1])}</small></button>` }).join("")}</div><p>${"Toque em um prédio. Ele fica pronto na hora."}</p></div>`; s.querySelectorAll("canvas").forEach(k => { const q = k.getContext("2d"), m = sprite(k.dataset.pr, 1, 0); q.drawImage(m, 0, 40, m.width, m.height - 40, 0, 0, 116, 116 * (m.height - 40) / m.width) }); return }
+    if (t.t === "X") { s.innerHTML = `${x}<div><b>Ruína</b><p>Aqui havia: ${(PRED[t.o] || ["prédio"])[0].toLowerCase()}. Ruína deixa o povo triste.</p></div><button class="btn" data-cd="reforma" ${C.money < 1500 ? "disabled" : ""}>Reformar, R$ 1.500</button><button class="btn ghost" data-cd="limpa" ${C.money < 200 ? "disabled" : ""}>Demolir, R$ 200</button>`; return }
+    const p = PRED[t.t]; if (!p) { s.innerHTML = `${x}<div><b>${{ R: "Rua", L: "Lagoa", B: "Areia" }[t.t]}</b><p>${t.t === "R" ? "Tudo certo por aqui." : "Bonito de ver. Não dá para construir."}</p></div>`; return }
+    const up = t.n < 3 && t.t !== "G", c = custoUp(t); s.innerHTML = `${x}<div><b>${p[0]}${t.t === "G" ? "" : ` · nível ${t.n}`}</b><p>${p[6]} ${efe(t.t, t.n) ? `Hoje: ${efe(t.t, t.n)}.` : ""}</p></div>${up ? `<button class="btn" data-cd="sobe" ${C.money < c ? "disabled" : ""}>Melhorar, ${money(c)}</button>` : ""}${t.t === "G" ? "" : `<button class="btn ghost" data-cd="demole">Demolir</button>`}`;
   }
-  function rings() {
-    for (const k in C.ev) { const el = document.querySelector(`#cd-t${k} .cd-ev`); if (!el) continue; const e = C.ev[k], p = Math.min(1, (e.age + C.t / DAY) / EV[e.k].ttl); el.style.setProperty("--p", p.toFixed(3)); el.classList.toggle("hot", p > .66) }
-    for (const k in C.ev) { const r = document.querySelector(`#cd-r${k} .cd-rt i`); if (!r) continue; const e = C.ev[k], p = Math.min(1, (e.age + C.t / DAY) / EV[e.k].ttl); r.style.width = (100 - p * 100).toFixed(1) + "%"; r.parentElement.parentElement.parentElement.classList.toggle("hot", p > .66) }
+  function obra(k) {
+    const t = C.tiles[sel], i = sel; if (k === "sobe") { const c = custoUp(t); if (C.money < c || t.n >= 3) return; C.money -= c; C.mes.obra += c; t.n++; C.nup = (C.nup || 0) + 1; AK.add("up"); sobe(i, "Nível " + t.n, "#ffe27a") } else if (k === "reforma") { if (C.money < 1500) return; C.money -= 1500; C.mes.obra += 1500; t.t = t.o; C.buff += 2; sobe(i, "Reformado!", "#8df0b5") } else if (k === "limpa" || k === "demole") { if (k === "limpa") C.money -= 200; else { C.buff -= 1.5; C.money += Math.round(PRED[t.t][1] * .2) } t.t = "V"; t.n = 1 } else { const p = PRED[k]; if (!p || C.money < p[1] || t.t !== "V") return; C.money -= p[1]; C.mes.obra += p[1]; t.t = t.o = k; t.n = 1; t.v = Math.floor(rnd() * 3); AK.add("obra"); sobe(i, p[0] + "!", "#ffe27a"); C.mes.not.push(k) }
+    t.nasc = 1; AK.snd(k === "demole" || k === "limpa" ? "quebra" : "torre", 4); muda(); fecha_(); hud(); missao(); salva();
   }
-  function left(i) { const e = C.ev[i]; if (!e) return 0; return Math.max(0, EV[e.k].ttl - e.age - C.t / DAY) }
-  function list() {
-    const L = $("#cd-list"); if (!L) return;
-    const ks = Object.keys(C.ev).map(Number).sort((a, b) => left(a) - left(b));
-    if (!ks.length) { L.innerHTML = `<p class="cd-none">✨ Nenhum chamado agora. A cidade está tranquila!</p>`; return }
-    L.innerHTML = ks.map(i => { const e = C.ev[i], d = EV[e.k], no = C.money < d.cost; return `<div class="cd-row${C.sel === i ? " sel" : ""}" id="cd-r${i}" data-cd-sel="${i}"><span class="cd-ri">${d.e}</span><div class="cd-rx"><b>${d.n}</b><small>${spot(i)}</small><span class="cd-rt"><i></i></span></div><button class="cd-go" data-cd-fix="${i}" ${no ? "disabled" : ""}><span>${d.srv.split(" ")[0]} Mandar</span><small>${no ? "Sem dinheiro" : money(d.cost)}</small></button></div>` }).join("");
-    rings();
-  }
-  function sheet() {
-    const S = $("#cd-sheet"); if (!S) return; $$(".cd-t.sel").forEach(t => t.classList.remove("sel"));
-    const i = C.sel, e = i != null && C.ev[i]; if (!e) { S.hidden = true; C.sel = null; $$(".cd-row.sel").forEach(r => r.classList.remove("sel")); return }
-    const d = EV[e.k], no = C.money < d.cost, t = $("#cd-t" + i); if (t) t.classList.add("sel");
-    $$(".cd-row").forEach(r => r.classList.toggle("sel", r.id === "cd-r" + i));
-    const dl = Math.ceil(left(i));
-    S.innerHTML = `<button class="cd-x" data-cd="unsel" aria-label="Fechar">✕</button><span class="cd-si">${d.e}</span><div class="cd-sx"><b>${d.n}</b><small>📍 ${spot(i)}</small><small>⏱️ ${dl <= 1 ? "Último dia!" : "Faltam " + dl + " dias"} · se esquecer, ${WORSE[e.k] || "o povo fica bravo"}</small></div><button class="btn cd-sgo" data-cd-fix="${i}" ${no ? "disabled" : ""}>${no ? "💸 Sem dinheiro (" + money(d.cost) + ")" : `${d.srv} · ${money(d.cost)}`}</button>`;
-    S.hidden = false;
-  }
-  function pop(i, txt, cls) {
-    const el = $("#cd-t" + i); if (!el) return; const s = document.createElement("span"); s.className = "cd-pop " + (cls || ""); s.textContent = txt; el.appendChild(s); setTimeout(() => s.remove(), 1700);
-  }
-  function toastIn(t) { const b = $("#cd-msg"); if (!b) return; b.textContent = t; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on") }
-  const face = h => h >= 80 ? "😄" : h >= 60 ? "🙂" : h >= 40 ? "😐" : h >= 25 ? "😟" : "😡";
+
+  /* ---------- painéis e textos ---------- */
+  let avT = 0; function avisa(t) { const b = q$("#pf-msg"); if (!b) return; b.textContent = t; b.classList.add("on"); clearTimeout(avT); avT = setTimeout(() => b.classList.remove("on"), 3400) }
+  const rosto = h => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="${h >= 60 ? "#5dd39e" : h >= 35 ? "#ffd43b" : "#ff8a80"}"/><circle cx="8.500" cy="10" r="1.500" fill="#15203f"/><circle cx="15.500" cy="10" r="1.500" fill="#15203f"/><path d="${h >= 60 ? "M7 14q5 5 10 0" : h >= 35 ? "M7.500 15.500h9" : "M7 17q5-5 10 0"}" stroke="#15203f" stroke-width="1.800" fill="none" stroke-linecap="round"/></svg>`;
   function hud() {
-    const set = (id, v) => { const e = $(id); if (e) e.textContent = v };
-    set("#cd-m", money(C.money)); set("#cd-h", face(C.hap) + " " + Math.round(C.hap) + "%"); set("#cd-p", C.pop.toLocaleString("pt-BR"));
-    const m = Math.min(11, Math.floor(C.day / 30)); set("#cd-d", `Dia ${C.day % 30 + 1} · ${MONTHS[m]}`);
-    const hb = $("#cd-hb"); if (hb) { hb.style.width = C.hap + "%"; hb.style.background = C.hap >= 60 ? "#22c55e" : C.hap >= 35 ? "#f59e0b" : "#ef4444" }
-    const yb = $("#cd-yb"); if (yb) yb.style.width = Math.min(100, C.day / 3.6) + "%";
-    const nm = $("#cd-mn"); if (nm) nm.classList.toggle("neg", C.money < 0);
-    const ch = $("#cd-ch"); if (ch) { const n = Object.keys(C.ev).length; ch.textContent = n ? `${n} chamado${n > 1 ? "s" : ""} aberto${n > 1 ? "s" : ""}` : "Cidade tranquila ✨"; ch.classList.toggle("warn", n >= 5) }
-    const net = income() - deptCost(), nt = $("#cd-net"); if (nt) { nt.textContent = (net >= 0 ? "+" : "") + money(net).replace("R$ ", "R$ ") + "/dia"; nt.className = net >= 0 ? "pos" : "neg" }
-    $$("[data-cd-sp]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.cdSp === (C.st === "play" ? C.speed : 0))));
+    if (!C || !q$("#pf-m")) return; const net = renda() - gasto(); q$("#pf-m").textContent = money(C.money); q$("#pf-m").classList.toggle("neg", C.money < 0); q$("#pf-net").textContent = (net >= 0 ? "+" : "") + money(net) + "/dia"; q$("#pf-net").className = net >= 0 ? "pos" : "neg"; q$("#pf-h").innerHTML = rosto(C.hap) + Math.round(C.hap) + "%"; q$("#pf-p").textContent = num(C.pop); q$("#pf-pl").textContent = C.pop > limite() ? "faltam casas" : `cabem ${num(limite())}`; q$("#pf-pl").className = C.pop > limite() ? "neg" : ""; q$("#pf-d").textContent = `${C.day % 30 + 1} de ${MES[Math.floor(C.day / 30) % 12]}`; q$("#pf-dm").textContent = mesDe()[0];
+    const b = $("#pf-best"); if (b) b.textContent = num(hubBest("cidade") || 0); document.querySelectorAll(".cde [data-cd-sp]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.cdSp === (C.st === "play" ? C.vel : 0)))); const L = q$("#pf-al"); if (L) { const A = []; if (usoL() > 1) A.push("Falta energia: construa uma usina."); if (usoA() > 1) A.push("Falta água: construa uma estação."); if (C.pop > limite()) A.push("Faltam casas: construa ou melhore."); if (C.money < 0) A.push("Caixa no vermelho!"); L.hidden = !A.length; L.textContent = A.join(" ") } abaP();
   }
-  function mount(el) {
-    if (!load()) fresh();
-    root = el;
-    el.innerHTML = `<div class="ar-game cd">${mgHud("Prefeito de Enzópolis", [["Recorde", "cd-best", hubBest("cidade") || 0]])}
-      <div class="cd-top">
-        <div class="cd-st" id="cd-mn"><small>Caixa</small><b id="cd-m"></b><em id="cd-net"></em></div>
-        <div class="cd-st"><small>Felicidade</small><b id="cd-h"></b><span class="cd-bar"><i id="cd-hb"></i></span></div>
-        <div class="cd-st"><small>População</small><b id="cd-p"></b></div>
-        <div class="cd-st"><small>Mandato</small><b id="cd-d"></b><span class="cd-bar y"><i id="cd-yb"></i></span></div>
-      </div>
-      <div class="cd-ctl">
-        <div class="cd-sp" role="group" aria-label="Velocidade"><button data-cd-sp="0" aria-label="Pausar">⏸ <span>Pausar</span></button><button data-cd-sp="1" aria-label="Velocidade normal">▶ <span>Normal</span></button><button data-cd-sp="2" aria-label="Rápido">⏩ <span>Rápido</span></button></div>
-        <button class="btn cd-orc" data-cd="orc">💼 Orçamento e impostos</button>
-      </div>
-      <div class="cd-main">
-        <div class="cd-stage">${iso()}<div class="cd-msg" id="cd-msg" aria-live="polite"></div><div class="cd-sheet" id="cd-sheet" hidden></div></div>
-        <div class="cd-calls"><div class="cd-calls-h"><b>📞 Chamados da cidade</b><span class="cd-ch" id="cd-ch"></span></div>
-          <p class="cd-help">Toque em <b>Mandar</b> (ou na bolinha no mapa) para resolver. A barrinha mostra o tempo que falta: se acabar, o problema piora!</p>
-          <div class="cd-list" id="cd-list"></div></div>
-      </div><div class="cd-ov" id="cd-ov" hidden></div></div>`;
-    C.tiles.forEach((t, i) => { drawTile(i); if (C.ev[i]) drawEv(i) });
-    C.sel = null; hud(); list();
-    if (C.st === "intro" || C.day === 0 && C.st === "play" && !C.seen) { C.st = "pause"; intro() }
-    else if (C.st === "pause") { C.st = "play"; C.speed = C.speed || 1 }
-    stop(); last = performance.now(); const loop = now => { tick(now); if (timer) timer = requestAnimationFrame(loop) }; timer = requestAnimationFrame(loop);
+  const resta = i => { const e = C.ev[i]; return e.vai ? 99 : EV[e.k].ttl / Math.sqrt(NIV[C.niv][2]) - e.age - C.t / DIA };
+  function lista() { if (painel === "chamados") abaP(); const b = q$('[data-cd="aba:chamados"] em'); if (b) { const n = Object.keys(C.ev).length; b.textContent = n; b.hidden = !n } }
+  function aneis() { if (painel !== "chamados") return; for (const k in C.ev) { const r = q$(`#pf-r${k} u`); if (r) { const u = clamp(resta(k) / (EV[C.ev[k].k].ttl / Math.sqrt(NIV[C.niv][2])), 0, 1); r.style.transform = `scaleX(${C.ev[k].vai ? 1 : u})`; r.className = C.ev[k].vai ? "vai" : u < .34 ? "q" : u < .6 ? "m" : "" } } }
+  let abaH = ""; function abaP(forca) {
+    const L = q$("#pf-pn"); if (!L || !C) return; let h = "";
+    if (painel === "chamados") { const ks = Object.keys(C.ev).map(Number).sort((a, b) => resta(a) - resta(b)); h = ks.length ? `${ks.filter(i => !C.ev[i].vai).length > 2 ? `<button class="btn ghost sm pf-todos" data-cd="todos">Mandar para todos que o caixa alcança</button>` : ""}${ks.map(i => { const e = C.ev[i], d = EV[e.k], no = C.money < d.cost; return `<div class="pf-row" id="pf-r${i}"><button class="pf-rv" data-cd="ver:${i}" aria-label="Ver no mapa">${svg(e.k, 30)}</button><div><b>${d.n}</b><small>${e.vai ? "Equipe a caminho" : PRED[C.tiles[i].t] ? PRED[C.tiles[i].t][0] : "Rua"}</small><i><u></u></i></div>${e.vai ? "" : `<button class="btn sm" data-cd-fix="${i}" ${no ? "disabled" : ""}>${money(d.cost)}</button>`}</div>` }).join("")}` : `<p class="pf-nada">Nenhum chamado agora. Aproveite para construir.</p>` }
+    if (painel === "orc") { const i = renda(), f = gasto(); if (!forca && abaH === "orc") { const s = q$("#pf-sum"); if (s) s.innerHTML = somaH(i, f); return } h = `<label class="pf-tax"><span>Imposto: <b id="pf-tx">${C.tax}%</b></span><input type="range" min="4" max="22" value="${C.tax}" id="pf-tax"><small>Mais imposto rende mais e agrada menos.</small></label><div class="pf-sum" id="pf-sum">${somaH(i, f)}</div>${Object.keys(DEP).map(d => `<div class="pf-dep"><span>${DEP[d]}</span><div class="pf-lv" role="group" aria-label="${DEP[d]}">${[1, 2, 3, 4, 5].map(n => `<button data-cd-lv="${d}:${n}" aria-pressed="${C.lv[d] === n}">${n}</button>`).join("")}</div></div>`).join("")}<p class="pf-nota">Secretaria forte tem menos problemas daquele tipo.</p>` }
+    if (painel === "cons") { const m = C.mi && MISS[C.mi.i], p = m && clamp(progM(), 0, m[3]), D = dicas(); h = `${m ? `<div class="pf-mi"><img src="${CONS[m[0]][1]}" alt=""><div><b>${m[1]}</b><small>Faltam ${C.mi.ate - C.day} dias · prêmio ${money(m[5])}</small><i><u style="transform:scaleX(${p / m[3]})"></u></i></div></div>` : `<p class="pf-nada">Nenhum pedido dos conselheiros agora.</p>`}${D.map(([k, t]) => `<div class="pf-co"><img src="${CONS[k][1]}" alt=""><div><b>${CONS[k][0]}</b><p>${t}</p></div></div>`).join("")}` }
+    if (painel === "cid") h = `<div class="pf-gr">${graf()}</div><dl class="pf-dl"><div><dt>Energia</dt><dd class="${usoL() > 1 ? "neg" : ""}">${Math.round(usoL() * 100)}%</dd></div><div><dt>Água</dt><dd class="${usoA() > 1 ? "neg" : ""}">${Math.round(usoA() * 100)}%</dd></div><div><dt>Moradia</dt><dd class="${C.pop > limite() ? "neg" : ""}">${Math.round(C.pop / limite() * 100)}%</dd></div><div><dt>Terrenos vagos</dt><dd>${C.tiles.filter(t => t.t === "V").length}</dd></div><div><dt>Ruínas</dt><dd>${ruinas()}</dd></div><div><dt>Resolvidos</dt><dd>${C.fix}</dd></div></dl><p class="pf-nota">${MES[Math.floor(C.day / 30) % 12]}: ${mesDe()[1]}</p>`;
+    if (abaH === painel && L.dataset.h === h && !forca) return; abaH = painel; L.dataset.h = h; L.innerHTML = h; aneis();
   }
-  function stop() { if (timer) cancelAnimationFrame(timer); timer = 0; save() }
+  const somaH = (i, f) => `<span>Entra <b>${money(i)}</b></span><span>Sai <b>${money(f)}</b></span><span class="${i >= f ? "pos" : "neg"}">Sobra <b>${money(i - f)}</b></span>`;
+  function dicas() {   // cada conselheiro fala do que está vendo
+    const n = Object.keys(C.ev).length, sobra = renda() - gasto(), v = C.tiles.filter(t => t.t === "V").length, D = []; D.push(["sabio", C.money < 0 ? "Estamos devendo. Suba o imposto um pouco ou corte uma secretaria." : sobra < 0 ? `Perdemos ${money(-sobra)} por dia. Comércio e indústria ajudam.` : C.money > 9000 ? "O caixa está gordo. Dinheiro parado não melhora a cidade: construa." : `Sobram ${money(sobra)} por dia. Guarde um pouco para emergências.`]);
+    D.push(["vaca", C.hap < 45 ? "O povo está bravo! Baixe o imposto ou faça um parque." : C.pop > limite() ? "Chega gente nova e não tem casa. Assim ninguém fica." : n > 6 ? "Tem chamado demais aberto. O povo não gosta de esperar." : "Muuuito bem! As pessoas elogiam você na fila do pão."]);
+    const cob = [["F", "fogo", "Bombeiros"], ["D", "crime", "Delegacia"], ["h", "doente", "Hospital"]].map(([t, , nm]) => [C.pop / 12000 / Math.max(.4, conta(t)), nm]).sort((a, b) => b[0] - a[0])[0]; D.push(["galo", usoL() > .92 ? "A rede elétrica está no talo. Cocorocó! Quero uma usina." : usoA() > .92 ? "A água está no limite. Precisamos de outra estação." : v ? cob[0] > 1.05 ? `${cob[1]}: um só não dá conta. Construa outro ou melhore.` : `Ainda há ${v} terrenos vagos. Capacete na cabeça!` : "Acabaram os terrenos. Agora é melhorar o que já existe."]); D.push(["tigre", CID.TIGRE[Math.floor(C.day / 8) % CID.TIGRE.length]]); return D;
+  }
+  function graf() { const L = C.hist.slice(-13), f = (k, c, mi, ma) => { const p = L.map((h, i) => `${(10 + i * 280 / Math.max(1, L.length - 1)).toFixed(1)},${(82 - (h[k] - mi) / Math.max(1, ma - mi) * 68).toFixed(1)}`); return `<polyline points="${p.join(" ")}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${p[p.length - 1].split(",")[0]}" cy="${p[p.length - 1].split(",")[1]}" r="4.500" fill="${c}"/>` }, cx = L.map(h => h[0]); return `<figure><figcaption>Felicidade, mês a mês <b>${Math.round(L[L.length - 1][1])}%</b></figcaption><svg viewBox="0 0 300 92" role="img" aria-label="Felicidade por mês"><path d="M10 82H290M10 48H290" stroke="rgba(255,255,255,.16)"/>${f(1, "#5dd39e", 0, 100)}</svg></figure><figure><figcaption>Caixa, mês a mês <b>${money(L[L.length - 1][0])}</b></figcaption><svg viewBox="0 0 300 92" role="img" aria-label="Caixa por mês"><path d="M10 82H290M10 48H290" stroke="rgba(255,255,255,.16)"/>${f(0, "#ffd43b", Math.min(0, ...cx), Math.max(1000, ...cx))}</svg></figure>` }
+  function ov(h, cls = "") { const o = q$("#pf-ov"); if (!o) return; o.className = "pf-ov " + cls; o.innerHTML = h ? `<div class="pf-card">${h}</div>` : ""; o.hidden = !h; if (h) { const r = q$(".pf-jogo").getBoundingClientRect(); if (r.top < -40 || r.top > innerHeight * .6) q$(".pf-jogo").scrollIntoView({ block: "start", behavior: mgReduce() ? "auto" : "smooth" }); const b = o.querySelector("button"); if (b && innerWidth > 860) b.focus({ preventScroll: true }) } }
+  const ef = o => { const t = []; if (o.m) t.push((o.m > 0 ? "+" : "") + money(o.m)); if (o.h) t.push(o.h > 0 ? "povo mais feliz" : "povo reclama"); if (o.p) t.push(`+${o.p}% moradores`); if (o.lv) t.push(`${DEP[o.lv[0]]} ${o.lv[1] > 0 ? "sobe" : "cai"}`); if (o.g) t.push(`ganha: ${PRED[o.g][0].toLowerCase()}`); if (o.dp) t.push("tem consequência"); return t.join(" · ") || "ninguém sabe no que vai dar" };
+  function aplica(o) { if (o.m) C.money += o.m; if (o.h) C.buff += o.h; if (o.p) C.pop = Math.round(C.pop * (1 + o.p / 100)); if (o.lv) C.lv[o.lv[0]] = clamp(C.lv[o.lv[0]] + o.lv[1], 1, 5); if (o.ev) [].concat(o.ev).forEach(k => nasce(k, false)); if (o.t) C.temp = 1; if (o.r) { C.tiles.forEach(t => { if (t.t === "X") { t.t = t.o; t.nasc = 1; C.money -= 1200 } }); muda() } if (o.g) { const i = C.tiles.findIndex(t => t.t === "V"); if (i >= 0) { Object.assign(C.tiles[i], { t: o.g, o: o.g, n: 1, nasc: 1 }); muda() } else C.money += Math.round(PRED[o.g][1] * .5) } if (o.dp) C.ag.push({ d: C.day + o.dp[0], t: o.dp[1], e: o.dp[2] }) }
+  function carta() { if (!C.deck.length) C.deck = CARTAS.map((c, i) => i).sort(() => rnd() - .5); let i = C.deck.pop(); if (CARTAS[i].a[1].r && !ruinas()) i = C.deck.pop() ?? 1; const c = CARTAS[i]; C.carta = i; C.prox = C.day + 11; C.st = "carta"; hud(); AK.snd("mundo"); ov(`<h3>Pedido na prefeitura</h3><p class="pf-q">${c.q}</p><div class="pf-opts">${["a", "b"].map(k => `<button data-cd-op="${k}" ${c[k][1].m < 0 && C.money < -c[k][1].m ? "disabled" : ""}><b>${c[k][0]}</b><small>${ef(c[k][1])}</small></button>`).join("")}</div>`) }
+  function noticia() { const n = C.fila.shift(); C.st = "carta"; hud(); AK.snd("vira"); aplica(n.e); ov(`<div class="pf-jor"><small>Diário de ${MAPAS[C.mapa].n}</small><h3>Consequências</h3><p>${n.t}</p></div><p class="pf-ef">${ef({ ...n.e, dp: 0 }).replace("ninguém sabe no que vai dar", "Fique de olho nos chamados.")}</p><button class="btn" data-cd="go">Entendi</button>`) }
+  function mes() {
+    C.st = "mes"; hud(); const m = Math.floor(C.day / 30) - 1, r = C.mes, res = r.i - r.f - r.s - r.obra, op = r.i - r.f - r.s; C.hist.push([Math.round(C.money), Math.round(C.hap), C.pop]); if (op >= 0) { C.nazul = (C.nazul || 0) + 1; AK.add("azul") } missao(); const nx = CAL[(m + 1) % 12], man = r.not.includes("ruina") ? "Incêndio deixa ruínas e o povo cobra respostas" : C.hap >= 78 ? "Povo canta o nome da prefeitura na rua" : r.perd > 6 ? "Chamados sem resposta viram piada na padaria" : r.not.includes("P") ? "Parque novo enche de criança no primeiro dia" : r.not.includes("h") ? "Hospital novo abre as portas" : r.not.length ? "Obras mudam a cara da cidade" : op < 0 ? "Prefeitura gasta mais do que arrecada" : "Mês tranquilo: Pato atravessa a rua sem pressa";
+    ov(`<div class="pf-jor"><small>Diário de ${MAPAS[C.mapa].n} · ${MES[m % 12]}</small><h3>${man}</h3></div><div class="pf-gr">${graf()}</div><dl class="pf-dl"><div><dt>Entrou</dt><dd class="pos">${money(r.i)}</dd></div><div><dt>Cidade e secretarias</dt><dd>${money(-r.f)}</dd></div><div><dt>Chamados</dt><dd>${money(-r.s)}</dd></div><div><dt>Obras</dt><dd>${money(-r.obra)}</dd></div><div><dt>Resultado</dt><dd class="${res >= 0 ? "pos" : "neg"}">${money(res)}</dd></div><div><dt>Resolvidos</dt><dd>${r.fix}${r.perd ? `, perdidos ${r.perd}` : ""}</dd></div></dl><p class="pf-prox"><b>${MES[(m + 1) % 12]}: ${nx[0]}.</b> ${nx[1]}</p><button class="btn" data-cd="go">Continuar</button>`, "alta"); C.mes = { i: 0, f: 0, s: 0, fix: 0, perd: 0, obra: 0, not: [] }; salva(true);
+  }
+  function acaba(por) {
+    C.st = "fim"; const ano = C.modo === "ano", pts = Math.round((por === "fim" ? C.pop / 60 + C.hap * 6 + Math.sqrt(Math.max(0, C.money)) * 1.2 + C.fix * .5 : C.day * 1.2) * NIV[C.niv][5]), dd = C.dia, r = AK.end("cidade", pts, { rank: ano && !dd, src: "cidade", coins: por === "fim" ? Math.min(40, 10 + Math.round(C.hap / 3)) : Math.min(ano ? 10 : 40, Math.floor(C.day / 30) * 2) }); if (por === "fim") AK.snd("vitoria"); else AK.snd("bate"); S.run = null; S.em = Date.now(); if (!dd) { lsSet(dono, S); if (user && sb) sb.from("game_saves").upsert({ user_id: user.id, game: "cidade", data: S, updated_at: new Date().toISOString() }).then(() => { }, () => { }) }
+    const T = { fim: [C.hap >= 70 ? "Prefeitura do ano!" : C.hap >= 50 ? "Mandato concluído!" : "Concluído… por pouco", dd ? "Fim do trimestre. Compare com os amigos no ranking de hoje." : `Você cuidou de ${MAPAS[C.mapa].n} por um ano. ${C.hap >= 70 ? "A cidade quer você de novo." : C.hap >= 50 ? "O povo aprovou." : "O povo ficou dividido."}`], falencia: ["A prefeitura faliu", "O caixa passou de R$ 4.000 negativos."], povo: ["O povo pediu sua saída", "A felicidade chegou no chão."], urna: ["Você perdeu a eleição", "Com menos de 50% de felicidade, o povo escolheu outra pessoa."] }[por];
+    ov(`<h3>${T[0]}</h3><p>${T[1]}</p><div class="pf-gr">${graf()}</div><dl class="pf-dl"><div><dt>Tempo de governo</dt><dd>${C.day} dias</dd></div><div><dt>Felicidade</dt><dd>${Math.round(C.hap)}%</dd></div><div><dt>Moradores</dt><dd>${num(C.pop)}</dd></div><div><dt>Caixa</dt><dd>${money(C.money)}</dd></div><div><dt>Resolvidos</dt><dd>${C.fix}</dd></div><div><dt>Perdidos</dt><dd>${C.perd}</dd></div></dl>${AK.over(r, { t: "Pontuação", again: `data-cd="menu"`, nx: ano ? "" : "O modo sem fim não vale recorde" })}`, "alta");
+  }
 
-  /* ---------- painéis ---------- */
-  function ov(html, cls) { const o = $("#cd-ov"); if (!o) return; o.className = "cd-ov " + (cls || ""); o.innerHTML = `<div class="cd-card">${html}</div>`; o.hidden = false }
-  function ovClose() { const o = $("#cd-ov"); if (o) { o.hidden = true; o.innerHTML = "" } }
-  function intro() {
-    ov(`<span class="cd-big">🏛️</span><h3>Bem-vindo, prefeito(a)!</h3>
-      <p>Enzópolis já está pronta: casas, comércio, fábricas, hospital, escola… Seu trabalho é <b>cuidar</b> dela por <b>1 ano</b>.</p>
-      <ul class="cd-li"><li>🔥 Problemas aparecem como <b>bolinhas</b> em cima dos prédios e ruas, e também na lista <b>📞 Chamados</b>. Toque na bolinha ou em <b>Mandar</b> para resolver (custa dinheiro).</li>
-      <li>⏱️ O anel da bolinha e a barrinha da lista mostram o tempo: se acabar, o problema piora (incêndio vira ruína e se espalha).</li>
-      <li>💼 No <b>Orçamento</b>: imposto alto dá dinheiro mas deixa o povo bravo; investir nas secretarias diminui os problemas.</li>
-      <li>📨 A cada 15 dias chega um pedido na prefeitura. Pense bem!</li>
-      <li>🏆 Termine o ano sem falir e com o povo feliz.</li></ul>
-      <button class="btn" data-cd="go">Começar o mandato</button>`);
+  /* ---------- início ---------- */
+  function inicio() {
+    C = null; fecha_(); cam = null; const M = MAPAS[esc.mapa]; rnd = Math.random; C = nova(esc.mapa, esc.niv, esc.modo); C.st = "ini"; muda(); trafego(); fit(); const R = S.run && val(S.run) ? S.run : null; q$(".pf-jogo").classList.add("ini"); const chip = (k, L, at) => `<div class="pf-esc" role="radiogroup" aria-label="${at}">${Object.entries(L).map(([i, [n, d]]) => `<button role="radio" aria-checked="${esc[k] === i}" data-cd="${k}:${i}"><b>${n}</b><small>${d}</small></button>`).join("")}</div>`;
+    ov(`<div class="pf-ini">${AK.dia ? `<h3>Desafio do dia</h3><p>Governe ${M.n} por um trimestre. A mesma cidade para todo mundo.</p><button class="btn" data-cd="novo">Começar</button>` : `<h3>Prefeito de Enzópolis</h3>${R ? `<button class="btn" data-cd="volta">Continuar em ${MAPAS[R.mapa].n}, ${MES[Math.floor(R.day / 30) % 12].toLowerCase()}</button>` : ""}<h4>Cidade</h4>${chip("mapa", Object.fromEntries(Object.entries(MAPAS).map(([k, m]) => [k, [m.n, m.d]])), "Cidade")}<h4>Dificuldade</h4>${chip("niv", NIV, "Dificuldade")}<h4>Mandato</h4>${chip("modo", { ano: ["1 ano", "Vale recorde e medalha."], sem: ["Sem fim", "Eleição a cada ano. Até quando você aguenta?"] }, "Mandato")}<button class="btn${R ? " ghost" : ""}" data-cd="novo">${R ? "Começar outra" : "Tomar posse"}</button>`}</div>`, "alta");
   }
-  function orc() {
-    const prev = C.st; C.st = "pause"; C.prev = prev === "pause" ? "play" : prev; hud();
-    const row = d => `<div class="cd-dep"><span>${DEP[d][0]}</span><div><b>${DEP[d][1]}</b><small>${money(C.lv[d] * 42)}/dia</small></div><div class="cd-lv" role="group" aria-label="${DEP[d][1]}">${[1, 2, 3, 4, 5].map(n => `<button data-cd-lv="${d}:${n}" aria-pressed="${C.lv[d] === n}" aria-label="Nível ${n}">${n}</button>`).join("")}</div></div>`;
-    ov(`<h3>💼 Orçamento da cidade</h3>
-      <div class="cd-tax"><div><b>Imposto: <span id="cd-tx">${C.tax}%</span></b><small>Mais imposto = mais dinheiro, menos felicidade</small></div><input type="range" min="4" max="22" value="${C.tax}" id="cd-tax" aria-label="Imposto"></div>
-      <div class="cd-sum" id="cd-sum"></div>
-      <p class="cd-sub">Investimento das secretarias (mais = menos problemas daquele tipo)</p>
-      ${Object.keys(DEP).map(row).join("")}
-      <button class="btn" data-cd="fecha">Pronto</button>`, "wide");
-    sumUp();
+  function comeca(volta) {
+    AK.start("cidade"); rnd = AK.rnd(); if (volta) C = JSON.parse(JSON.stringify(S.run)); else { C = nova(AK.dia ? Object.keys(MAPAS)[Math.floor(rnd() * 3)] : esc.mapa, AK.dia ? "normal" : esc.niv, AK.dia ? "ano" : esc.modo); C.dia = !!AK.dia } for (const k in C.ev) C.ev[k].vai = 0; C.st = "play"; C.vel = C.vel || 1; C.sb = C.sb ?? soma(C, 5); fx = []; carros = []; muda(); trafego(); painel = "chamados"; abaH = ""; ov(""); q$(".pf-jogo").classList.remove("ini"); cam = null; fit(); requestAnimationFrame(() => { for (let e = root; e; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; scrollTo(0, 0) }); abas(); hud(); lista(); salva(); if (!volta) avisa(lsGet("pf-viu") ? `Boa sorte, prefeitura! ${mesDe()[0]}: ${mesDe()[1]}` : "Toque nos balões para resolver e nos terrenos com + para construir."); lsSet("pf-viu", 1);
   }
-  function sumUp() { const s = $("#cd-sum"); if (!s) return; const i = income(), o = deptCost(); s.innerHTML = `<span>Arrecadação <b>${money(i)}</b>/dia</span><span>Secretarias <b>${money(o)}</b>/dia</span><span class="${i - o >= 0 ? "pos" : "neg"}">Saldo <b>${money(i - o)}</b>/dia</span>` }
-  function cardOpen() {
-    if (!C.deck.length) C.deck = [...CARDS.keys()].sort(() => Math.random() - .5);
-    const ix = C.deck.pop(), c = CARDS[ix]; C.card = ix; C.nextCard = C.day + 15; C.st = "card"; hud();
-    const fx = o => { const t = []; if (o.m) t.push((o.m > 0 ? "+" : "") + money(o.m)); if (o.h) t.push((o.h > 0 ? "😊 +" : "😠 ") + o.h); if (o.p) t.push("👥 +" + o.p + "%"); if (o.lv) t.push(DEP[o.lv[0]][0] + (o.lv[1] > 0 ? " +1" : " -1")); return t.join(" · ") };
-    ov(`<span class="cd-big">📨</span><h3>Pedido na prefeitura</h3><p class="cd-q">${c.q}</p>
-      <div class="cd-opts"><button class="cd-op" data-cd-op="a"><b>${c.a[0]}</b><small>${fx(c.a[1]) || "?"}</small></button><button class="cd-op" data-cd-op="b"><b>${c.b[0]}</b><small>${fx(c.b[1]) || "?"}</small></button></div>`);
+  const abas = () => { const t = q$(".pf-abas"); if (t) t.innerHTML = [["chamados", "Chamados"], ["orc", "Orçamento"], ["cons", "Conselho"], ["cid", "Cidade"]].map(([k, n]) => `<button role="tab" aria-selected="${painel === k}" data-cd="aba:${k}">${n}${k === "chamados" ? `<em hidden></em>` : ""}</button>`).join("") };
+  function mount(el) {
+    root = el; le(); el.innerHTML = `<div class="ar-game cde">${mgHud("Prefeito de Enzópolis", [["Recorde", "pf-best", num(hubBest("cidade") || 0)]])}<div class="pf-jogo ini"><div class="pf-top"><div><small>Caixa</small><b id="pf-m"></b><em id="pf-net"></em></div><div><small>Felicidade</small><b id="pf-h"></b><em id="pf-dm"></em></div><div><small>Moradores</small><b id="pf-p"></b><em id="pf-pl"></em></div><div><small>Data</small><b id="pf-d"></b><span class="pf-sp" role="group" aria-label="Velocidade"><button data-cd-sp="0" aria-label="Pausar"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 2h4v12H3zM9 2h4v12H9z" fill="currentColor"/></svg></button><button data-cd-sp="1" aria-label="Velocidade normal"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor"/></svg></button><button data-cd-sp="3" aria-label="Rápido"><svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path d="M1 2l7 6-7 6zM8 2l7 6-7 6z" fill="currentColor"/></svg></button></span></div></div>
+      <div class="pf-meio"><div class="ar-stage pf-palco"><canvas id="pf-cv" role="img" aria-label="Mapa da cidade. Toque nos balões para resolver problemas e nos terrenos vagos para construir."></canvas><div class="pf-zoom"><button data-cd="z+" aria-label="Aproximar">+</button><button data-cd="z-" aria-label="Afastar">−</button></div><div class="pf-al" id="pf-al" hidden></div><div class="pf-msg" id="pf-msg" aria-live="polite"></div><div class="pf-ficha" id="pf-ficha" hidden></div></div><section class="pf-lado"><div class="pf-abas" role="tablist"></div><div class="pf-pn" id="pf-pn"></div></section></div><div class="pf-ov" id="pf-ov" hidden></div></div>${AK.strip("cidade")}</div>`;
+    cv = q$("#pf-cv"); if (AK.dia) { AK.start("cidade"); esc.mapa = Object.keys(MAPAS)[Math.floor(AK.rnd()() * 3)] } inicio(); toques(); AK.carrega(); if (raf) cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(laco);
   }
-  function cardPick(w) {
-    const c = CARDS[C.card]; if (!c) return; const o = (w === "a" ? c.a : c.b)[1];
-    if (o.m) C.money += o.m; if (o.h) C.buff += o.h; if (o.p) C.pop = Math.round(C.pop * (1 + o.p / 100));
-    if (o.lv) C.lv[o.lv[0]] = clamp(C.lv[o.lv[0]] + o.lv[1], 1, 5);
-    if (o.ev) addEv(o.ev); if (o.storm) C.storm = 1;
-    if (o.r) { C.tiles.forEach((t, i) => { if (t.t === "X") { t.t = t.o; C.money -= 1200; drawTile(i) } }) }
-    C.card = null; C.st = "play"; ovClose(); hud(); save();
-    toastIn((w === "a" ? c.a : c.b)[0] + " ✔");
-  }
-  function month() {
-    const m = C.day / 30 - 1; C.st = "month"; hud();
-    const res = C.mInc - C.mFixed - C.mOut;
-    ov(`<span class="cd-big">📊</span><h3>Balanço de ${MONTHS[m]}</h3>
-      <div class="cd-rep"><span>Impostos arrecadados</span><b class="pos">+${money(C.mInc)}</b><span>Secretarias</span><b class="neg">-${money(C.mFixed)}</b><span>Serviços chamados</span><b class="neg">-${money(C.mOut)}</b><span>Resultado do mês</span><b class="${res >= 0 ? "pos" : "neg"}">${money(res)}</b><span>Felicidade</span><b>${face(C.hap)} ${Math.round(C.hap)}%</b><span>População</span><b>${C.pop.toLocaleString("pt-BR")}</b></div>
-      <p class="muted">${C.hap >= 70 ? "O povo está adorando o seu trabalho!" : C.hap >= 50 ? "A cidade vai bem, mas dá para melhorar." : C.hap >= 30 ? "O povo está reclamando bastante…" : "Cuidado: o povo está quase pedindo sua saída!"}</p>
-      <button class="btn" data-cd="go">${m >= 11 ? "Ver resultado final" : "Continuar para " + MONTHS[m + 1]}</button>`);
-    C.mInc = C.mOut = C.mFixed = 0;
-  }
-  function end(why) {
-    C.st = "over"; stop();
-    const score = why === "fim" ? Math.round(C.pop / 100 + C.hap * 6 + Math.max(0, C.money) / 150) : Math.round(C.day * 1.2);
-    const best = hubScore("cidade", score); mgEarn("cidade", why === "fim" ? Math.min(40, 10 + Math.round(C.hap / 3)) : Math.min(10, Math.floor(C.day / 30) * 2), "c" + Date.now());
-    const T = { fim: [C.hap >= 50 ? "🏆" : "😅", C.hap >= 70 ? "Prefeito(a) do ano!" : C.hap >= 50 ? "Mandato concluído!" : "Mandato concluído… por pouco", `Você cuidou de Enzópolis por um ano inteiro. ${C.hap >= 70 ? "A cidade quer você reeleito(a)!" : C.hap >= 50 ? "O povo aprovou o seu trabalho." : "O povo terminou o ano meio insatisfeito."}`],
-      falencia: ["💸", "A prefeitura faliu!", "O dinheiro acabou e a cidade ficou sem serviços. Cuidado com o orçamento!"],
-      povo: ["📢", "O povo pediu sua saída!", "A felicidade chegou no chão e os moradores foram às ruas. Tente resolver os problemas mais rápido."] }[why];
-    ov(`<span class="cd-big">${T[0]}</span><h3>${T[1]}</h3><p>${T[2]}</p>
-      <div class="cd-rep"><span>Dias de mandato</span><b>${C.day}</b><span>Felicidade final</span><b>${face(C.hap)} ${Math.round(C.hap)}%</b><span>População</span><b>${C.pop.toLocaleString("pt-BR")}</b><span>Caixa</span><b>${money(C.money)}</b><span>Problemas sem solução</span><b>${C.lost}</b></div>
-      <p class="cd-score">${best ? "🏆 Novo recorde: " : "Pontuação: "}<b>${score}</b></p>
-      <div class="cg-menu-a"><button class="btn" data-cd="novo">Novo mandato</button><button class="btn ghost" data-hub-rk="cidade">Ranking</button></div>`);
-    try { localStorage.removeItem(KEY()) } catch (e) { }
-    const b = $("#cd-best"); if (b) b.textContent = Math.max(hubBest("cidade") || 0, score);
-  }
-  function fix(i) {
-    const e = C.ev[i]; if (!e) return; const d = EV[e.k];
-    if (C.money < d.cost) { toastIn("💸 Sem dinheiro para chamar " + d.srv.replace(/^\S+ /, "")); return }
-    C.money -= d.cost; C.mOut += d.cost; delete C.ev[i]; C.buff += d.hap * .6;
-    drawEv(i); pop(i, d.srv.split(" ")[0] + " Resolvido!", "ok"); if (C.sel === i) { C.sel = null; sheet() } list(); hud(); save();
-    if (navigator.vibrate) try { navigator.vibrate(8) } catch (er) { }
-  }
-  function tileTap(i) {
-    if (C.st !== "play" && C.st !== "pause") return;
-    if (C.ev[i]) { C.sel = i; sheet(); return }
-    if (C.sel != null) { C.sel = null; sheet() }
-    const t = C.tiles[i];
-    if (t.t === "X") {
-      if (C.money < 1500) { toastIn("🏚️ Reformar custa R$ 1.500. Falta dinheiro."); return }
-      C.money -= 1500; C.mOut += 1500; t.t = t.o; drawTile(i); pop(i, "🏗️ Reformado!", "ok"); C.buff += 2; hud(); save(); return;
-    }
-    toastIn(TL[t.t].e[t.v % TL[t.t].e.length] + " " + TL[t.t].n + (t.t === "R" ? "" : " · tudo certo por aqui"));
-  }
-  /* ---------- toques ---------- */
-  document.addEventListener("click", e => {
-    if (!root || !document.body.contains(root)) return;
-    let b;
-    if ((b = e.target.closest("[data-cd-fix]"))) { if (C.st === "play" || C.st === "pause") fix(+b.dataset.cdFix); return }
-    if ((b = e.target.closest("[data-cd-sel]"))) { if (C.ev[+b.dataset.cdSel]) { C.sel = +b.dataset.cdSel; sheet(); const st = $(".cd-stage"); if (st && window.innerWidth < 860) st.scrollIntoView({ behavior: "smooth", block: "center" }) } return }
-    if ((b = e.target.closest("[data-cd-t]"))) { if (Date.now() - tapAt > 600) tileTap(+b.dataset.cdT); return }
-    if ((b = e.target.closest("[data-cd-sp]"))) { const v = +b.dataset.cdSp; if (C.st === "play" || C.st === "pause") { if (v === 0) C.st = "pause"; else { C.st = "play"; C.speed = v } hud() } return }
-    if ((b = e.target.closest("[data-cd-lv]"))) { const [d, n] = b.dataset.cdLv.split(":"); C.lv[d] = +n; b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); b.closest(".cd-dep").querySelector("small").textContent = money(+n * 42) + "/dia"; sumUp(); hud(); return }
-    if ((b = e.target.closest("[data-cd-op]"))) return cardPick(b.dataset.cdOp);
-    if ((b = e.target.closest("[data-cd]"))) {
-      const a = b.dataset.cd;
-      if (a === "unsel") { C.sel = null; sheet() }
-      else if (a === "orc") { if (C.st === "play" || C.st === "pause") orc() }
-      else if (a === "fecha") { ovClose(); C.st = C.prev || "play"; hud(); save() }
-      else if (a === "go") { C.seen = 1; ovClose(); C.st = "play"; C.speed = C.speed || 1; if (C.day && C.day % 30 === 0 && C.day >= C.nextCard) cardOpen(); hud(); save() }
-      else if (a === "novo") { fresh(); C.seen = 1; mount(root) }
-    }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; if (C && C.st !== "ini" && C.st !== "fim") salva(true); C = null; root = cv = null; AK.sair() }
+  const pausa = on => { if (!C || !/play|pausa/.test(C.st)) return; C.st = on ? "pausa" : "play"; hud() };
+  document.addEventListener("click", ev => {
+    if (!root || !root.isConnected || !C) return; let b;
+    if (b = ev.target.closest("[data-cd-fix]")) return manda(+b.dataset.cdFix); if (b = ev.target.closest("[data-cd-sp]")) { if (!/play|pausa/.test(C.st)) return; const v = +b.dataset.cdSp; if (v) C.vel = v; return pausa(!v) }
+    if (b = ev.target.closest("[data-cd-lv]")) { const [d, n] = b.dataset.cdLv.split(":"); C.lv[d] = +n; b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return hud() }
+    if (b = ev.target.closest("[data-cd-op]")) { const c = CARTAS[C.carta]; if (!c) return; aplica(c[b.dataset.cdOp][1]); C.carta = null; C.st = "play"; ov(""); AK.add("carta"); hud(); lista(); return salva() }
+    if (!(b = ev.target.closest("[data-cd]"))) return; const [a, v] = b.dataset.cd.split(":");
+    if (a === "go") { C.st = "play"; ov(""); hud() } else if (a === "menu") { if (AK.dia) AK.start("cidade"); inicio() } else if (a === "aba") { painel = v; abas(); abaP(true); lista() } else if (a === "z+") zoom(1.3); else if (a === "z-") zoom(.77); else if (a === "fechaf") fecha_(); else if (a === "todos") { for (const i of Object.keys(C.ev).map(Number).sort((x, y) => resta(x) - resta(y))) if (!C.ev[i].vai && C.money >= EV[C.ev[i].k].cost) manda(i) }
+    else if (a === "ver") { const q = centro(+v); cam.x = q[0]; cam.y = q[1]; cam.z = Math.max(cam.z, .8); lim(); sel = +v; ficha(); if (innerWidth < 861) q$(".pf-palco").scrollIntoView({ block: "center", behavior: "smooth" }) } else if (a === "faz") obra(v); else if (/^(sobe|reforma|limpa)$/.test(a)) obra(a); else if (a === "demole") { if (b.dataset.sim) obra("demole"); else { b.dataset.sim = 1; b.textContent = "Tem certeza?" } }
+    else if (a === "mapa" || a === "niv" || a === "modo") { esc[a] = v; inicio() } else if (a === "volta") comeca(true); else if (a === "novo") { if (S.run && !AK.dia && !b.dataset.sim) { b.dataset.sim = 1; b.textContent = "Apaga o mandato guardado. Confirmar?"; return } comeca(false) }
   });
-  /* no mapa inclinado o toque é tratado já no "apertar" (o clique às vezes cai fora do quadradinho) */
-  let tapAt = 0;
-  document.addEventListener("pointerdown", e => {
-    if (!root || !document.body.contains(root) || e.button > 0) return; const b = e.target.closest("[data-cd-t]"); if (!b) return;
-    tapAt = Date.now(); tileTap(+b.dataset.cdT);
-  });
-  document.addEventListener("input", e => { if (e.target.id === "cd-tax" && C) { C.tax = +e.target.value; const t = $("#cd-tx"); if (t) t.textContent = C.tax + "%"; sumUp(); hud() } });
-  document.addEventListener("keydown", e => { if (!root || !document.body.contains(root) || !C || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; if (e.key === " ") { e.preventDefault(); if (C.st === "play") C.st = "pause"; else if (C.st === "pause") C.st = "play"; hud() } });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && C) save() });
-  AR_EXT.cidade = { mount, stop };
+  document.addEventListener("input", e => { if (e.target.id === "pf-tax" && C) { C.tax = +e.target.value; const t = q$("#pf-tx"); if (t) t.textContent = C.tax + "%"; hud() } });
+  document.addEventListener("keydown", e => { if (!root || !root.isConnected || !C || $("#modal").innerHTML || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return; if ((e.key === " " && !(e.target && e.target.closest && e.target.closest("button"))) || e.key === "p" || e.key === "P") { e.preventDefault(); pausa(C.st === "play") } else if (e.key === "Escape") fecha_(); else if (/^[123]$/.test(e.key) && /play|pausa/.test(C.st)) { C.vel = [1, 2, 3][+e.key - 1]; pausa(false) } });
+  addEventListener("resize", () => { if (cv && cv.isConnected && C) fit() }); addEventListener("ak-pausa", () => { if (root && root.isConnected) pausa(true) }); document.addEventListener("visibilitychange", () => { if (document.hidden && C && root && !/ini|fim/.test(C.st)) salva(true) });
+  AR_EXT.cidade = { mount, stop, get dbg() { return { C, S, dia, nova, comeca, manda, obra, renda, gasto, alvo, sel: i => { sel = i; ficha() }, ov, hud, acaba, mes, carta, vai: n => { C.day = n } } } };
 })();
