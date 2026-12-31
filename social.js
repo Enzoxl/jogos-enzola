@@ -662,12 +662,14 @@ document.addEventListener("click", e => {
 });
 
 /* aviso de Pix que desce do topo, no estilo de app de banco */
-function pixPop(n) {
-  const P = n.payload || {}, c = P.coins || 0, u = P.user ? "@" + P.user : pName(pOf(n.actor)), body = `Pix no valor de ${c} ${c === 1 ? "Enzola Coin" : "Enzola Coins"} recebido de ${u}.`;
-  sysNotify("Pix recebido 💸", body + (P.msg ? ` “${P.msg}”` : ""));
-  const d = document.createElement("a"); d.className = "pix-pop"; d.href = "#pacote/bank/extrato"; d.setAttribute("role", "status");
-  d.innerHTML = `<span class="pix-ic">🦛</span><span class="pix-tx"><small>Enzola Bank · agora</small><b>Pix recebido</b><span>Pix no valor de <strong>${c} ${c === 1 ? "Enzola Coin" : "Enzola Coins"}</strong> recebido de <strong>${esc(u)}</strong>.</span>${P.msg ? `<em>“${esc(P.msg)}”</em>` : ""}</span>`;
+async function pixPop(n) {
+  const P = n.payload || {}, c = P.coins || 0, M = `${c.toLocaleString("pt-BR")} ${c === 1 ? "Enzola Coin" : "Enzola Coins"}`; let p = pOf(n.actor);
+  if (n.actor && !fr.profs[n.actor] && sb) try { p = ((await sb.rpc("profiles_of", { ids: [n.actor] })).data || [])[0] || p } catch (e) { }
+  const u = p.username && p.username !== "usuário" ? pName(p) : P.who || pName(p); sysNotify("Pix recebido", `${u} mandou ${M}.` + (P.msg ? ` “${P.msg}”` : ""));
+  const d = document.createElement("div"); d.className = "pix-pop"; d.setAttribute("role", "status");
+  d.innerHTML = `<a href="#pacote/bank/extrato"><span class="av">${avatar(p.avatar)}</span><span class="pix-tx"><small>Pix recebido</small><b>${esc(u)} mandou ${M}</b>${P.msg ? `<span>“${esc(P.msg)}”</span>` : ""}</span><img src="loja/coin.webp" alt=""></a>${P.ref ? `<button type="button">Agradecer</button>` : ""}`;
   document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
   try { if (lsGet("pref-vibrate") !== false && navigator.vibrate) navigator.vibrate([40, 40, 80]) } catch (e) { }
-  const bye = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 400) }; setTimeout(bye, 6500); d.addEventListener("click", bye);
+  let t = 0; const bye = () => { clearTimeout(t); d.classList.remove("on"); setTimeout(() => d.remove(), 400) }; t = setTimeout(bye, 8000); d.querySelector("a").addEventListener("click", bye);
+  const b = d.querySelector("button"); if (b) b.onclick = async () => { b.disabled = true; clearTimeout(t); const r = await sb.rpc("pix_agradecer", { p_ref: P.ref }).then(x => x, e => ({ error: e })); b.textContent = r.error ? "Não deu agora" : "Agradecimento enviado"; t = setTimeout(bye, 1600) };
 }

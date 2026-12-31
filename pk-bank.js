@@ -1,8 +1,8 @@
 /* Pacote Enzola — Enzola Bank: saldo, extrato, EnzolaCripto, Pix de moedas e o cartão (só enfeite).
    Tudo passa pela carteira no servidor (funções bank_* e crypto_* do Supabase). */
 (function () {
-  const bk = { tab: "inicio", sum: null, st: [], stEnd: false, filt: "todos", cr: null, pixTo: null, pixQ: "", pixFound: null, confirm: null, busy: false, v: "", msg: "", mes: "", cob: null, cof: null, modo: "mandar", un: "" };
-  let root = null;
+  const bk = { tab: "inicio", sum: null, st: [], stEnd: false, filt: "todos", cr: null, busy: false, mes: "", cob: null, cof: null, un: "", oc: lsGet("bk-oculto") === true };
+  let root = null, PX = null;
   const TABS = [["inicio", "🏦", "Início"], ["extrato", "📄", "Extrato"], ["cripto", "📈", "Cripto"], ["pix", "💸", "Pix"], ["cofre", "🐷", "Cofrinho"], ["cartao", "💳", "Cartão"]];
   const SRC = { lingo: "Enzolingo", arcade: "Missões do Arcade", flappy: "Flappy Enzola", manager: "Enzola Manager", arvore: "Árvore do Enzola", lavajato: "Lava-Jato do Enzola", casa: "Casa do Enzola", show: "Show do Enzolão", snake: "Cobra", cards: "Duelo de Cartas", find: "Cadê o Enzola", puzzle: "Quebra-cabeça", destaque: "Destaque do dia", missao: "Missões do dia", estudo: "Matérias pra Estudo", cidade: "Prefeito de Enzópolis", damas: "Damas", eleicao: "Enzola Presidente", "eleicao-conq": "Conquistas do Presidente", silvio: "Show do Enzolão", ideia: "Sugestões", palpite: "Palpites (Esportes)", g2048: "2048", naval: "Batalha Naval", runner: "Enzola Runner", stop: "Stop", termo_mais: "Termo", torre: "Torre de Hipopótamos", truco: "Truco", chess: "Xadrez", group: "Metas de grupo", pix: "Pix recebidos", cripto: "EnzolaCripto", open: "Baús", race: "Corrida", corrida: "Corrida de Hipopótamos", memory: "Jogo da Memória", sequencia: "Sequência de dias", semana: "Baú da semana" };
   const RAR = { comum: "comum", raro: "raro", epico: "épico", lendario: "lendário" };
@@ -12,7 +12,7 @@
   const W_ = () => (typeof W !== "undefined" && W.data) || {};
 
   async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data }
-  const errMsg = e => { const m = String((e && e.message) || ""); if (/failed to fetch|network|load failed|timeout/i.test(m) || (typeof navigator !== "undefined" && navigator.onLine === false)) return "Sem internet agora. Confira a conexão e tente de novo."; if (/not find the function|function .*not|schema cache|does not exist|PGRST|jwt/i.test(m) || !/[à-úÀ-Ú]|\b(moeda|saldo|voc|limite|faça|já|pix)/i.test(m)) return "O banco não respondeu agora. Tente de novo daqui a pouco."; return m.replace(/^.*?ERROR:\s*/, "") };
+  const errMsg = e => { const m = String((e && e.message) || ""); if (/convidado_bloqueado/.test(m)) return "Crie uma conta para usar o Pix."; if (/failed to fetch|network|load failed|timeout/i.test(m) || (typeof navigator !== "undefined" && navigator.onLine === false)) return "Sem internet agora. Confira a conexão e tente de novo."; if (/not find the function|function .*not|schema cache|does not exist|PGRST|jwt/i.test(m) || !/[à-úÀ-Ú]|\b(moeda|saldo|voc|limite|faça|já|pix)/i.test(m)) return "O banco não respondeu agora. Tente de novo daqui a pouco."; return m.replace(/^.*?ERROR:\s*/, "") };
   const semSQL = e => /cofre_|cobranca_|function|schema cache|PGRST202/i.test((e && (e.message || "") + (e.code || "")) || "");
   const falhou = m => `<div class="eb-falha"><p>${esc(m)}</p><button class="btn ghost sm" data-bk-re>Tentar de novo</button></div>`;
   async function loadCob() { try { bk.cob = await rpc("cobranca_lista") } catch (e) { bk.cob = semSQL(e) ? "sem" : [] } }
@@ -51,10 +51,12 @@
   }
   const dayLbl = iso => { const d = new Date(iso), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1); const same = (a, b) => a.toDateString() === b.toDateString(); return same(d, t) ? "Hoje" : same(d, y) ? "Ontem" : d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }) };
 
+  const OLHO = ['<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>', '<path d="M4 4l16 16M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.7M6.2 7.6A17 17 0 0 0 2.5 12S6 18.5 12 18.5a9.4 9.4 0 0 0 4-.9M10 10a3 3 0 0 0 4 4"/>'].map(d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`);
+  const sal = v => bk.oc ? "••••" : n0(v);
   /* ---------- telas ---------- */
   function head() {
     const w = W_(), p = bk.cr && bk.cr.price, cv = p ? Math.floor((w.crypto || 0) * p) : null;
-    return `<header class="eb-top"><div class="eb-bal"><small>Saldo disponível</small><b>${coin}${n0(w.coins)}</b>${w.crypto > 0 ? `<span>+ ${cv != null ? n0(cv) : "…"} em EnzolaCripto</span>` : ""}</div></header>
+    return `<header class="eb-top"><div class="eb-bal"><small>Saldo disponível</small><b>${coin}${sal(w.coins)}</b>${w.crypto > 0 ? `<span>+ ${cv != null ? sal(cv) : "…"} em EnzolaCripto</span>` : ""}</div><button class="eb-olho" data-bk-olho aria-pressed="${!!bk.oc}" aria-label="${bk.oc ? "Mostrar" : "Esconder"} o saldo">${OLHO[bk.oc ? 1 : 0]}</button></header>
       <nav class="eb-tabs" role="tablist">${TABS.map(([k, e, t]) => `<button role="tab" aria-selected="${bk.tab === k}" class="${bk.tab === k ? "on" : ""}" data-bk-tab="${k}"><span>${e}</span>${t}</button>`).join("")}</nav>`;
   }
   function vInicio() {
@@ -63,9 +65,9 @@
     const src = Object.entries(s.by_source || {}).sort((a, b) => b[1] - a[1]).slice(0, 6), max = Math.max(1, ...src.map(x => x[1]));
     const ab = Array.isArray(bk.cob) ? bk.cob.filter(c => !c.minha && c.st === "aberta") : [];
     return `${ab.length ? `<button class="eb-aviso" data-bk-tab="pix"><b>${ab.length === 1 ? `${esc(ab[0].n)} cobrou ${n0(ab[0].coins)} moedas` : `Você tem ${ab.length} cobranças abertas`}</b><span>Ver</span></button>` : ""}<div class="eb-atal"><button data-bk-tab="pix">💸<span>Pix</span></button><button data-bk-x="qr">🔳<span>Meu QR</span></button><button data-bk-tab="cofre">🐷<span>Guardar</span></button><button data-bk-tab="extrato">📄<span>Extrato</span></button></div><div class="eb-grid">
-      <div class="eb-box in"><small>Entrou este mês</small><b>+${n0(s.month_in)}</b></div>
-      <div class="eb-box out"><small>Saiu este mês</small><b>−${n0(s.month_out)}</b></div>
-      <button class="eb-box" data-mo="abre"><small>Ganho hoje · ver limites</small><b>+${n0(s.today_in)}</b></button>
+      <div class="eb-box in"><small>Entrou este mês</small><b>${bk.oc ? "" : "+"}${sal(s.month_in)}</b></div>
+      <div class="eb-box out"><small>Saiu este mês</small><b>${bk.oc ? "" : "−"}${sal(s.month_out)}</b></div>
+      <button class="eb-box" data-mo="abre"><small>Ganho hoje · ver limites</small><b>${bk.oc ? "" : "+"}${sal(s.today_in)}</b></button>
       <div class="eb-box"><small>Baús guardados</small><b>${Object.values((s.wallet || {}).chests || {}).reduce((a, b) => a + (+b || 0), 0)}</b></div></div>
       <h3 class="eb-h">De onde vieram suas moedas este mês</h3>
       ${src.length ? `<div class="eb-bars">${src.map(([k, v]) => `<div class="eb-bar"><span>${esc(SRC[k] || k)}</span><i><b style="width:${Math.round(v / max * 100)}%"></b></i><em>+${n0(v)}</em></div>`).join("")}</div>` : `<p class="muted">Ainda nada este mês. Jogue um minigame ou faça as missões do dia!</p>`}
@@ -115,22 +117,6 @@
           <button class="btn ghost sm" ${w.crypto > 0 && !bk.busy ? "" : "disabled"}>Vender ENZ</button></form></div>
       <p class="eb-note">O preço muda <b>uma vez por dia</b>, por sorteio, e pode subir ou cair até uns 15%.</p>`;
   }
-  const pessoas = (L, x) => `<div class="eb-fr">${L.map(p => `<button data-bk-to="${p.user_id}"${x ? ' data-bk-found="1"' : ""}><span class="av sm">${avatar(p.avatar)}</span><small>${esc(pName(p))}</small></button>`).join("")}</div>`;
-  function vPix() {
-    const w = W_(), s = bk.sum || {}, left = Math.max(0, 1000 - (+s.pix_today || 0)), cobra = bk.modo === "cobrar", temC = Array.isArray(bk.cob);
-    const fl = (typeof frAccepted === "function" ? frAccepted() : []).map(f => pOf(other(f))), to = bk.pixTo;
-    if (bk.confirm) { const c = bk.confirm; return `<div class="eb-conf"><div class="av lg">${avatar(c.to.avatar)}</div><p>${cobra ? "Cobrar" : "Enviar"} <b>${n0(c.v)} Enzola Coins</b> ${cobra ? "de" : "para"} <b>${esc(pName(c.to))}</b>?</p>${c.msg ? `<p class="muted">“${esc(c.msg)}”</p>` : ""}<div class="eb-act"><button class="btn ghost" data-bk-cx>Voltar</button><button class="btn" data-bk-send ${bk.busy ? "disabled" : ""}>${cobra ? "Enviar cobrança" : "Confirmar Pix"}</button></div></div>` }
-    const C = temC ? bk.cob : [], rec = C.filter(c => !c.minha && c.st === "aberta"), env = C.filter(c => c.minha), ST = { aberta: "esperando", paga: "paga ✓", recusada: "recusada", cancelada: "cancelada" };
-    return `${rec.length ? `<div class="eb-cob"><h3 class="eb-h">Cobranças para você</h3>${rec.map(c => `<div class="eb-cbr"><span class="av sm">${avatar(c.a)}</span><div><b>${esc(c.n)} · ${n0(c.coins)} moedas</b>${c.msg ? `<small>${esc(c.msg)}</small>` : ""}</div><button class="btn sm" data-bk-cp="${c.id}" ${bk.busy ? "disabled" : ""}>Pagar</button><button class="btn ghost sm" data-bk-cr="${c.id}">Recusar</button></div>`).join("")}</div>` : ""}
-      <div class="eb-mod"><div class="pk-seg"><button class="${cobra ? "" : "on"}" data-bk-modo="mandar">Mandar</button><button class="${cobra ? "on" : ""}" data-bk-modo="cobrar">Cobrar</button></div><button class="btn ghost sm" data-bk-x="qr">Meu QR</button><button class="btn ghost sm" data-bk-x="ler">Ler QR</button></div>
-      ${cobra && bk.cob === "sem" ? `<p class="muted">As cobranças ainda não foram ativadas no servidor.</p>` : `<h3 class="eb-h">${cobra ? "De quem?" : "Para quem?"}</h3>
-      ${to ? `<div class="eb-to"><div class="av sm">${avatar(to.avatar)}</div><b>${esc(pName(to))}</b><small>@${esc(to.username || "")}</small><button class="btn ghost sm" data-bk-tox>Trocar</button></div>` : `${fl.length ? pessoas(fl) : cobra ? `<p class="muted">Você só pode cobrar amigos, e ainda não tem nenhum.</p>` : ""}
-        ${cobra ? "" : `<form class="eb-find" data-bk-find><span class="inp">${ic("search")}<input name="q" placeholder="@usuário ou #ID" value="${esc(bk.pixQ)}" aria-label="Buscar pessoa"></span><button class="btn ghost sm">Buscar</button></form>${bk.pixFound ? (bk.pixFound.length ? pessoas(bk.pixFound, 1) : `<p class="muted">Ninguém encontrado.</p>`) : ""}`}`}
-      <form class="eb-pixf" data-bk-pix><h3 class="eb-h">Quanto?</h3><div class="eb-in">${coin}<input type="number" name="v" min="1" max="500" step="1" inputmode="numeric" placeholder="Valor" value="${esc(bk.v)}" required></div>
-        <input type="text" name="msg" maxlength="80" placeholder="Mensagem (opcional)" value="${esc(bk.msg)}">
-        <button class="btn" ${to ? "" : "disabled"}>Continuar</button><small class="muted">${cobra ? "Até 500 moedas por cobrança. O amigo recebe um aviso." : `Até 500 por Pix. Hoje você ainda pode mandar ${n0(left)}.`}</small></form>`}
-      ${cobra && env.length ? `<h3 class="eb-h">Suas cobranças</h3>${env.map(c => `<div class="eb-cbr"><span class="av sm">${avatar(c.a)}</span><div><b>${esc(c.n)} · ${n0(c.coins)} moedas</b><small>${ST[c.st] || ""}${c.msg ? " · " + esc(c.msg) : ""}</small></div>${c.st === "aberta" ? `<button class="btn ghost sm" data-bk-cr="${c.id}">Cancelar</button>` : ""}</div>`).join("")}` : ""}`;
-  }
   /* ---------- cofrinho ---------- */
   function vCofre() {
     const L = bk.cof; if (!L) return load(); if (L === "sem") return `<p class="muted">O cofrinho ainda não foi ativado no servidor.</p>`; if (L.err) return falhou(L.err);
@@ -138,20 +124,6 @@
     return `${tot ? `<div class="eb-grid"><div class="eb-box in"><small>Guardado</small><b>${coin}${n0(tot)}</b></div></div>` : ""}
       ${L.map(c => { const p = Math.min(100, Math.round(c.coins / c.meta * 100)); return `<div class="eb-cof${p >= 100 ? " ok" : ""}"><div class="eb-coft"><b>${esc(c.nome)}</b><span>${p}%</span></div><i class="eb-cofb"><b style="width:${p}%"></b></i><small>${n0(c.coins)} de ${n0(c.meta)} moedas${p >= 100 ? " · Meta batida! 🎉" : ""}</small><div class="eb-qk"><button data-bk-cof="${c.id}|1">Guardar</button><button data-bk-cof="${c.id}|-1" ${c.coins ? "" : "disabled"}>Tirar</button><button data-bk-cofx="${c.id}">Apagar</button></div></div>` }).join("")}
       ${L.length < 6 ? `<form class="eb-op" data-bk-cofn><b>${L.length ? "Novo cofrinho" : "Crie seu primeiro cofrinho"}</b><p class="muted">Separe moedas para não gastar sem querer. Dá para tirar quando quiser.</p><div class="eb-in"><input name="n" maxlength="40" placeholder="Para quê? Ex.: skin lendária" aria-label="Nome" required></div><div class="eb-in">${coin}<input type="number" name="m" min="1" max="1000000" inputmode="numeric" placeholder="Meta" aria-label="Meta em moedas" required></div><button class="btn sm" ${bk.busy ? "disabled" : ""}>Criar</button></form>` : ""}`;
-  }
-  /* ---------- QR e comprovante ---------- */
-  const meuLink = v => `${location.origin}${location.pathname}#pacote/bank/pix/${user.id}${v ? "/" + v : ""}`;
-  async function meuQR(v) {
-    modalShell(`<h2>Receber por QR code</h2><div class="eb-qr" id="eb-qr"><div class="hub-load"><span class="hub-spin"></span></div></div><label class="fld"><span>Valor (opcional)</span><input type="number" id="eb-qrv" min="1" max="500" inputmode="numeric" value="${v || ""}" placeholder="Quem pagar escolhe"></label><div class="cg-menu-a"><button class="btn ghost" id="eb-qrs">Compartilhar</button></div>`);
-    let cv = null, t = 0; const pinta = async () => { const n = parseInt($("#eb-qrv").value, 10); try { cv = await PKU.qr(meuLink(n > 0 && n <= 500 ? n : 0), { px: 520, cor: "#3b1d8f" }); const b = $("#eb-qr"); if (b) { b.innerHTML = ""; b.append(cv) } } catch (e) { const b = $("#eb-qr"); if (b) b.innerHTML = `<p class="muted">Não deu para gerar agora. Confira a internet.</p>` } };
-    pinta(); $("#eb-qrv").oninput = () => { clearTimeout(t); t = setTimeout(pinta, 300) }; $("#eb-qrs").onclick = () => cv && cv.toBlob(b => shareOrDownload(b, "pix-enzola.png", "Meu QR do Enzola Bank"));
-  }
-  async function comprovante(r) {
-    const c = document.createElement("canvas"), x = c.getContext("2d"), F = "Figtree,system-ui,sans-serif"; c.width = 1080; c.height = 1350; const g = x.createLinearGradient(0, 0, 1080, 1350); g.addColorStop(0, "#3b1d8f"); g.addColorStop(1, "#12102e"); x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
-    x.fillStyle = "#fff"; x.beginPath(); x.roundRect ? x.roundRect(80, 150, 920, 1050, 48) : x.rect(80, 150, 920, 1050); x.fill(); x.textAlign = "left"; x.fillStyle = "#6d5bd0"; x.font = `700 40px ${F}`; x.fillText("Enzola Bank", 150, 260); x.fillStyle = "#17153a"; x.font = `800 62px ${F}`; x.fillText("Comprovante de Pix", 150, 345); x.font = `800 120px ${F}`; x.fillText(`${n0(Math.abs(r.coins))}`, 150, 510); x.font = `600 44px ${F}`; x.fillStyle = "#5b5a75"; x.fillText("Enzola Coins", 150, 570);
-    const d = new Date(r.created_at), eu = typeof nick === "function" ? nick() : "", out = r.kind === "pix_out", L = [["De", out ? eu : r.other || "alguém"], ["Para", out ? r.other || "alguém" : eu], ["Quando", d.toLocaleString("pt-BR", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })], ...(r.note ? [["Mensagem", r.note]] : []), ["Código", "EZ" + String(r.id).padStart(8, "0")]]; let y = 670;
-    for (const [k, v] of L) { x.fillStyle = "#7c7b95"; x.font = `600 32px ${F}`; x.fillText(k, 150, y); x.fillStyle = "#17153a"; x.font = `700 42px ${F}`; let t = String(v); while (x.measureText(t).width > 780 && t.length > 4) t = t.slice(0, -2); x.fillText(t === String(v) ? t : t + "…", 150, y + 50); y += 108 } x.fillStyle = "rgba(255,255,255,.75)"; x.textAlign = "center"; x.font = `600 30px ${F}`; x.fillText("Moedas de brincadeira do site Jogos Enzola", 540, 1275);
-    PKU.saida(await new Promise(ok => c.toBlob(ok, "image/png")), `comprovante-${r.id}.png`, "Comprovante");
   }
   /* cartão: só enfeite, montado com os dados do perfil */
   const CARD_COLORS = [["roxo", "#7c3aed", "#312e81"], ["oceano", "#0ea5e9", "#1e3a8a"], ["esmeralda", "#10b981", "#064e3b"], ["fogo", "#f97316", "#9f1239"], ["noite", "#334155", "#020617"], ["ouro", "#facc15", "#a16207"]];
@@ -170,13 +142,13 @@
   const load = () => `<div class="hub-load"><span class="hub-spin"></span>Carregando…</div>`;
 
   function render() {
-    if (!root || !root.isConnected) return;
-    const v = { inicio: vInicio, extrato: vExtrato, cripto: vCripto, pix: vPix, cofre: vCofre, cartao: vCartao }[bk.tab] || vInicio;
-    root.innerHTML = `<div class="eb">${head()}<section class="eb-body">${v()}</section></div>`;
+    if (!root || !root.isConnected || !PX) return;
+    const v = { inicio: vInicio, extrato: vExtrato, cripto: vCripto, pix: () => PX.view(), cofre: vCofre, cartao: vCartao }[bk.tab] || vInicio;
+    root.innerHTML = `<div class="eb${bk.tab === "pix" && PX.cheio() ? " px-foco" : ""}">${bk.tab === "pix" && PX.cheio() ? "" : head()}<section class="eb-body">${v()}</section></div>`;
   }
   async function refresh(what) {
-    const jobs = []; if (!what || what.includes("sum")) jobs.push(loadSum()); if (!what || what.includes("st")) jobs.push(loadSt(false)); if (!what || what.includes("cr")) jobs.push(loadCr()); if (!what || what.includes("cob")) jobs.push(loadCob()); if (!what || what.includes("cof")) jobs.push(loadCof());
-    await Promise.all(jobs); render();
+    const jobs = []; if (!what) jobs.push(PX.carrega()); if (!what || what.includes("sum")) jobs.push(loadSum()); if (!what || what.includes("st")) jobs.push(loadSt(false)); if (!what || what.includes("cr")) jobs.push(loadCr()); if (!what || what.includes("cob")) jobs.push(loadCob()); if (!what || what.includes("cof")) jobs.push(loadCof());
+    await Promise.all(jobs); if (bk.tab !== "pix" || !PX.leve()) render();
   }
   async function act(fn, args, ok) {
     if (bk.busy) return; bk.busy = true; render(); let deu = false;
@@ -185,58 +157,42 @@
     bk.busy = false; await refresh(); return deu;
   }
 
-  async function mount(el, sub) { root = el; bk.confirm = null; const [t, id, v] = String(sub || "").split("/"); if (TABS.some(x => x[0] === t)) bk.tab = t; render(); refresh();
-    if (t === "pix" && /^[0-9a-f-]{36}$/.test(id || "") && user) {   // veio de um QR code: já deixa a pessoa e o valor prontos (só envia depois de confirmar)
-      history.replaceState(null, "", "#pacote/bank/pix"); if (id === user.id) return toast("Este QR é o seu."); bk.modo = "mandar"; const n = parseInt(v, 10); bk.v = n > 0 && n <= 500 ? String(n) : ""; const r = await sb.rpc("profiles_of", { ids: [id] }).then(x => x, () => ({})), data = (r.data || [])[0]; if (data) { bk.pixTo = data; render() } else toast("Não achei a pessoa deste QR.");
-    } }
+  /* a parte do Pix fica em pk-pix.js */
+  let lib = null; const pixLib = () => window.PIXB ? Promise.resolve() : lib || (lib = new Promise((ok, no) => { const s = document.createElement("script"); s.src = `pk-pix.js?v=${window.APP_V || "1"}`; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no(new Error("load")) }; document.head.append(s) }));
+  async function mount(el, sub) {
+    root = el; const [t, id, v] = String(sub || "").split("/"); el.innerHTML = load();
+    try { await pixLib() } catch (e) { if (root === el) el.innerHTML = `<div class="eb-falha"><p>Não deu para abrir agora. Confira a internet.</p><button class="btn ghost sm" data-bk-abre>Tentar de novo</button></div>`; const b = el.querySelector("[data-bk-abre]"); if (b) b.onclick = () => mount(el, sub); return }
+    if (root !== el) return; PX = PX || window.PIXB({ bk, rpc, errMsg, W_, render, stList, load, falhou, root: () => root, refresh });
+    if (TABS.some(x => x[0] === t)) bk.tab = t; PX.casa(); render(); refresh();
+    if (t === "pix" && /^[0-9a-f-]{36}$/.test(id || "") && user) { history.replaceState(null, "", "#pacote/bank/pix"); PX.doQR(id, parseInt(v, 10)) }   // veio de um QR code: pessoa e valor já prontos (só envia depois de confirmar)
+  }
 
   document.addEventListener("click", async e => {
     if (!root || !root.isConnected) return; const c = s => e.target.closest(s); let b;
-    if ((b = c("[data-bk-tab]"))) { bk.tab = b.dataset.bkTab; bk.confirm = null; render(); scrollTo(0, 0); return }
+    if ((b = c("[data-bk-tab]"))) { bk.tab = b.dataset.bkTab; PX.casa(); render(); scrollTo(0, 0); return }
     if (c("[data-bk-re]")) { bk.sum = bk.sum && bk.sum.err ? null : bk.sum; bk.cr = bk.cr && bk.cr.err ? null : bk.cr; bk.cof = null; bk.stErr = ""; render(); return refresh() }
-    if ((b = c("[data-bk-x]"))) { if (b.dataset.bkX === "qr") return meuQR(); location.hash = "pacote/qr"; return }
-    if ((b = c("[data-bk-modo]"))) { lePix(); bk.modo = b.dataset.bkModo; if (bk.modo === "cobrar" && bk.pixTo && !(typeof isFriend === "function" && isFriend(bk.pixTo.user_id))) bk.pixTo = null; render(); return }
-    if ((b = c("[data-bk-rec]"))) { const r = bk.st.find(x => String(x.id) === b.dataset.bkRec); if (r) comprovante(r); return }
-    if ((b = c("[data-bk-cp]"))) { const q = bk.cob.find(x => x.id === b.dataset.bkCp); if (!q) return; if (q.coins > (W_().coins || 0)) return toast("Saldo insuficiente."); if (await pkConfirm("Pagar cobrança?", `${n0(q.coins)} Enzola Coins para ${q.n}.`, "Pagar")) { if (await act("cobranca_resp", { p_id: q.id, p_ok: true }, () => "Cobrança paga! 💸") && typeof walletRefresh === "function") walletRefresh() } return }
-    if ((b = c("[data-bk-cr]"))) { act("cobranca_resp", { p_id: b.dataset.bkCr, p_ok: false }, () => "Pronto."); return }
+    if ((b = c("[data-bk-x]"))) { if (b.dataset.bkX === "qr") return PX.qr(); location.hash = "pacote/qr"; return }
+    if (c("[data-bk-olho]")) { bk.oc = !bk.oc; lsSet("bk-oculto", bk.oc); render(); return }
+    if ((b = c("[data-bk-rec]"))) { const r = bk.st.find(x => String(x.id) === b.dataset.bkRec) || PX.acha(b.dataset.bkRec); if (r) PX.recibo(r); return }
     if ((b = c("[data-bk-cof]"))) { const [id, s] = b.dataset.bkCof.split("|"), q = bk.cof.find(x => x.id === id); if (!q) return; const v = parseInt(await pkAsk(s === "1" ? `Guardar em “${q.nome}”` : `Tirar de “${q.nome}”`, "", s === "1" ? "Guardar" : "Tirar", s === "1" ? `Você tem ${n0(W_().coins)} moedas` : `Tem ${n0(q.coins)} guardadas`), 10); if (v > 0) act("cofre_mexer", { p_id: id, p_coins: v * +s }, () => s === "1" ? `${n0(v)} moedas guardadas 🐷` : `${n0(v)} moedas voltaram para o saldo.`); return }
     if ((b = c("[data-bk-cofx]"))) { const q = bk.cof.find(x => x.id === b.dataset.bkCofx); if (q && await pkConfirm("Apagar cofrinho?", q.coins ? `As ${n0(q.coins)} moedas voltam para o seu saldo.` : `“${q.nome}” será apagado.`, "Apagar")) act("cofre_apagar", { p_id: q.id }, () => "Cofrinho apagado."); return }
     if ((b = c("[data-bk-pc]"))) { const i = root.querySelector("[data-bk-sellf] input"), t = +(W_().crypto || 0), p = +b.dataset.bkPc; if (i) { bk.un = p === 100 ? "Tudo" : (Math.floor(t * p / 100 * 1e4) / 1e4).toLocaleString("pt-BR", { maximumFractionDigits: 4, useGrouping: false }); i.value = bk.un } return }
     if (c("[data-bk-more]")) { await loadSt(true); render(); return }
     if ((b = c("[data-bk-qk]"))) { const i = root.querySelector("[data-bk-buy] input"); if (i) i.value = b.dataset.bkQk; return }
-    if ((b = c("[data-bk-to]"))) { lePix(); const id = b.dataset.bkTo; bk.pixTo = (bk.pixFound || []).find(p => p.user_id === id) || pOf(id); render(); return }
-    if (c("[data-bk-tox]")) { lePix(); bk.pixTo = null; render(); return }
-    if (c("[data-bk-cx]")) { bk.confirm = null; render(); return }
-    if (c("[data-bk-send]")) {
-      const cf = bk.confirm, cob = bk.modo === "cobrar"; bk.confirm = null;
-      const ok = cob ? await act("cobranca_criar", { p_para: cf.to.user_id, p_coins: cf.v, p_msg: cf.msg || null }, () => `Cobrança enviada para ${pName(cf.to)}.`) : await act("bank_pix", { p_to: cf.to.user_id, p_coins: cf.v, p_msg: cf.msg || null }, () => `Pix enviado para ${pName(cf.to)}! 💸`);
-      if (ok) { bk.pixTo = null; bk.v = bk.msg = ""; render(); if (!cob) { const r = bk.st.find(x => x.kind === "pix_out"); if (r && Math.abs(r.coins) === cf.v) comprovante(r) } } return;
-    }
     if (c("[data-bk-flip]")) { bk.flip = !bk.flip; const k = root.querySelector(".eb-card"); if (k) k.classList.toggle("flip", bk.flip); return }
     if ((b = c("[data-bk-col]"))) { if (profile) { profile.settings = { ...(profile.settings || {}), bankCard: b.dataset.bkCol }; try { saveProfile({ settings: profile.settings }) } catch (er) { } } render(); return }
   });
-  /* o que foi digitado no Pix não some ao trocar de pessoa ou voltar */
-  function lePix() { const f = root && root.querySelector("[data-bk-pix]"); if (f) { bk.v = f.v.value; bk.msg = f.msg.value } }
-  document.addEventListener("input", e => { if (root && root.isConnected && e.target.closest && e.target.closest("[data-bk-pix]")) lePix(); else if (root && e.target.closest && e.target.closest("[data-bk-sellf]")) bk.un = e.target.value });
+  document.addEventListener("input", e => { if (root && e.target.closest && e.target.closest("[data-bk-sellf]")) bk.un = e.target.value });
   document.addEventListener("change", e => { if (!root || !root.contains(e.target)) return; if (e.target.matches("[data-bk-mes]")) { bk.mes = e.target.value; carregaMes() } else if (e.target.matches("[data-bk-f]")) { bk.filt = e.target.value; render() } });
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-bk-rec]")) { e.preventDefault(); e.target.click() } });
   document.addEventListener("submit", async e => {
     if (!root || !root.isConnected) return; const f = e.target;
-    if (f.matches("[data-bk-buy]")) { e.preventDefault(); const v = parseInt(f.v.value, 10); if (!(v > 0)) return; if (v > (W_().coins || 0)) return toast("Saldo insuficiente."); if (await pkConfirm("Investir em EnzolaCripto?", `${n0(v)} Enzola Coins viram ENZ pelo preço de hoje. O preço pode cair amanhã.`, "Investir")) act("crypto_buy", { p_coins: v }, d => `Você comprou ${Number(d.units).toLocaleString("pt-BR", { maximumFractionDigits: 4 })} ENZ`) }
+    if (f.matches("[data-bk-buy]")) { e.preventDefault(); const v = parseInt(f.v.value, 10); if (!(v > 0)) return; if (v > (W_().coins || 0)) return toast("Saldo insuficiente."); if (await pkConfirm("Investir em EnzolaCripto?", `${n0(v)} Enzola Coins viram ENZ pelo preço de hoje. O preço pode cair amanhã.`, "Investir", true)) act("crypto_buy", { p_coins: v }, d => `Você comprou ${Number(d.units).toLocaleString("pt-BR", { maximumFractionDigits: 4 })} ENZ`) }
     else if (f.matches("[data-bk-sellf]")) {
       e.preventDefault(); const tem = +(W_().crypto || 0), tudo = /^tudo$/i.test(f.u.value.trim()), u = tudo ? tem : parseFloat(f.u.value.replace(/\./g, "").replace(",", ".")); if (!(u > 0)) return toast("Digite quanto quer vender."); if (u > tem + 1e-9) return toast(`Você tem ${tem.toLocaleString("pt-BR", { maximumFractionDigits: 4 })} ENZ.`);
-      const v = Math.floor(u * +bk.cr.price); if (v < 1) return toast("É muito pouco: não chega a 1 moeda."); if (await pkConfirm("Vender EnzolaCripto?", `${u.toLocaleString("pt-BR", { maximumFractionDigits: 4 })} ENZ por cerca de ${n0(v)} Enzola Coins.`, "Vender")) { if (await act("crypto_sell", { p_units: tudo || u >= tem ? null : u }, d => `Vendido! +${n0(d.coins)} Enzola Coins`)) { bk.un = ""; render() } }
+      const v = Math.floor(u * +bk.cr.price); if (v < 1) return toast("É muito pouco: não chega a 1 moeda."); if (await pkConfirm("Vender EnzolaCripto?", `${u.toLocaleString("pt-BR", { maximumFractionDigits: 4 })} ENZ por cerca de ${n0(v)} Enzola Coins.`, "Vender", true)) { if (await act("crypto_sell", { p_units: tudo || u >= tem ? null : u }, d => `Vendido! +${n0(d.coins)} Enzola Coins`)) { bk.un = ""; render() } }
     }
     else if (f.matches("[data-bk-cofn]")) { e.preventDefault(); act("cofre_criar", { p_nome: f.n.value.trim(), p_meta: parseInt(f.m.value, 10) }, () => "Cofrinho criado! 🐷") }
-    else if (f.matches("[data-bk-find]")) {
-      e.preventDefault(); lePix(); const q = f.q.value.trim().replace(/^@/, "").toLowerCase(); bk.pixQ = f.q.value; if (q.length < 2) return;
-      const { data } = await sb.rpc("find_user2", { q }); bk.pixFound = (data || []).filter(p => p.user_id !== user.id); render();
-    }
-    else if (f.matches("[data-bk-pix]")) {
-      e.preventDefault(); lePix(); const cob = bk.modo === "cobrar"; if (!bk.pixTo) return toast(cob ? "Escolha quem você vai cobrar." : "Escolha quem vai receber.");
-      const v = parseInt(f.v.value, 10); if (!(v > 0)) return; if (v > 500) return toast("O máximo por vez é 500 moedas."); if (!cob && v > (W_().coins || 0)) return toast("Saldo insuficiente."); if (!cob && bk.sum && v > 1000 - (+bk.sum.pix_today || 0)) return toast("Passa do limite de hoje.");
-      bk.confirm = { to: bk.pixTo, v, msg: f.msg.value.trim() }; render();
-    }
   });
   PK.bank = { mount, stop() { root = null } };
 })();

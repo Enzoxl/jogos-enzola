@@ -150,9 +150,9 @@ function pkAsk(title, value = "", ok = "Salvar", ph = "") {
     const obs = new MutationObserver(() => { if (!$("#pk-ask")) { if (!done) { done = true; obs.disconnect(); res(null) } } }); obs.observe($("#modal"), { childList: true });
   });
 }
-function pkConfirm(title, txt, ok = "Confirmar") {
+function pkConfirm(title, txt, ok = "Confirmar", bom) {
   return new Promise(res => {
-    modalShell(`<h2>${esc(title)}</h2><p class="muted">${esc(txt)}</p><div class="cg-menu-a"><button class="btn ghost" data-pkc="0">Cancelar</button><button class="btn pk-danger" data-pkc="1">${esc(ok)}</button></div>`);
+    modalShell(`<h2>${esc(title)}</h2><p class="muted">${esc(txt)}</p><div class="cg-menu-a"><button class="btn ghost" data-pkc="0">Cancelar</button><button class="btn${bom ? "" : " pk-danger"}" data-pkc="1">${esc(ok)}</button></div>`);
     let done = false; const fin = v => { if (done) return; done = true; obs.disconnect(); closeModal(); res(v) };
     document.querySelectorAll("[data-pkc]").forEach(b => b.addEventListener("click", () => fin(b.dataset.pkc === "1")));
     const obs = new MutationObserver(() => { if (!document.querySelector("[data-pkc]") && !done) { done = true; obs.disconnect(); res(false) } }); obs.observe($("#modal"), { childList: true });
