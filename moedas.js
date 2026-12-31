@@ -39,10 +39,9 @@ function moAbre() { if (!user) return; if (typeof lgShopClose === "function" && 
 /* ---------- meta de compra: um item da loja para juntar moedas (settings.meta, vale em todos os aparelhos) ---------- */
 const metaItem = id => { const s = LG_SKINS.find(x => x.id === id && !x.group && x.price > 0); return s || itemOf(id) };
 const metaAtual = () => { const id = profile && profile.settings && profile.settings.meta, x = id && !skinHas(id) && metaItem(id); return x || null };
-const metaBt = id => { const on = (metaAtual() || {}).id === id; return `<button class="lgs-alvo" data-meta="${id}" aria-pressed="${on}" aria-label="${on ? "Tirar da meta" : "Juntar moedas para este item"}" title="${on ? "Tirar da meta" : "Juntar para este"}"><span><svg class="ic"><use href="#i-flag"/></svg></span></button>` };
 function metaHTML(loja) {
-  const x = metaAtual(); if (!x) return ""; const c = (W.data && W.data.coins) || 0, f = Math.max(0, x.price - c), src = x.kind === "cor" ? "" : x.kind === "ban" ? `loja/b-${x.id}.webp` : skinAvatarSrc(x.id);
-  return `<section class="${loja ? "lgs-meta" : "mo-sec"}"><div class="mo-meta">${src ? `<img src="${src}" alt="">` : `<span class="mo-cor" style="background:${x.c[1]}"></span>`}<div><small>Sua meta</small><b>${esc(x.name)}</b>${moBarra(c, x.price)}<small>${f ? `Faltam ${preco(f)} de ${preco(x.price)} moedas` : "Você já tem moedas para comprar!"}</small></div>${f ? "" : `<button class="btn sm" data-meta-compra="${x.id}">Comprar</button>`}</div></section>`;
+  const x = metaAtual(); if (!x) return ""; const c = (W.data && W.data.coins) || 0, f = Math.max(0, precoDe(x) - c), src = x.kind === "cor" ? "" : x.kind === "ban" ? `loja/b-${x.id}.webp` : skinAvatarSrc(x.id);
+  return `<section class="${loja ? "lgs-meta" : "mo-sec"}"><div class="mo-meta">${src ? `<img src="${src}" alt="">` : `<span class="mo-cor" style="background:${x.c[1]}"></span>`}<div><small>Sua meta</small><b>${esc(x.name)}</b>${moBarra(c, precoDe(x))}<small>${f ? `Faltam ${preco(f)} de ${preco(precoDe(x))} moedas` : "Você já tem moedas para comprar!"}</small></div>${f ? "" : `<button class="btn sm" data-meta-compra="${x.id}">Comprar</button>`}</div></section>`;
 }
 async function metaTroca(id) {
   if (!profile || metaTroca.busy) return; metaTroca.busy = true; const on = (metaAtual() || {}).id === id, settings = { ...(profile.settings || {}), meta: on ? "" : id };
@@ -61,7 +60,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && us
 document.addEventListener("click", async e => {
   const t = e.target.closest && e.target.closest("[data-mo],[data-meta],[data-meta-compra]"); if (!t) return;
   if (t.dataset.meta) { e.preventDefault(); e.stopPropagation(); metaTroca(t.dataset.meta); return }
-  if (t.dataset.metaCompra) { const id = t.dataset.metaCompra; if ($("#mo-painel")) closeModal(); if (!$("#lgs-ovl")) lgShopOpen(); if (itemOf(id)) lgItemCompra(id); else lgBuy(id); return }
+  if (t.dataset.metaCompra) { const id = t.dataset.metaCompra; if ($("#mo-painel")) closeModal(); if (!$("#lgs-ovl")) lgShopOpen(); comprar(id); return }
   const a = t.dataset.mo; if (a === "abre") moAbre(); else if (a === "ir") closeModal();
   else if (a === "bau" && !mo.busy) { mo.busy = t.disabled = true; const r = await walletCall("wallet_semana"); mo.busy = false; if (r) { toast("🎁 Baú raro na sua coleção! Abra em Minigames › Álbum."); walletRefresh() } moCarrega() }
 });

@@ -7,7 +7,9 @@ let xf = { list: [], loaded: false, rt: false, st: null };
 const xfMe = () => user && user.id;
 const xfPhoto = id => ALBUM.find(p => p.id === id);
 const xfSpare = id => Math.max(0, ((lg && lg.album && lg.album[id]) || 0) - 1);
-const xfGiftSkins = () => LG_SKINS.filter(s => s.price > 0 && !s.group);
+const xfLoja = id => LG_SKINS.find(s => s.id === id) || (typeof itemOf === "function" && itemOf(id)) || LG_SKINS[0], xfPreco = id => typeof precoDe === "function" ? precoDe(xfLoja(id)) : xfLoja(id).price;
+const xfImg = s => s.kind === "cor" ? `<span class="xf-cor" style="background:${s.c[1]}"></span>` : `<img src="${esc(s.kind === "ban" ? `loja/b-${s.id}.webp` : s.fig || s.img || skinAvatarSrc(s.id))}" alt="">`;
+const xfGiftSkins = () => [...LG_SKINS, ...LG_ITENS].filter(s => s.price > 0 && !s.group);
 const xfName = uid => pName(pOf(uid));
 const xfIn = () => xf.list.filter(t => t.to_user === xfMe() && t.status === "pending");
 const xfOut = () => xf.list.filter(t => t.from_user === xfMe() && t.status === "pending");
@@ -71,7 +73,7 @@ async function xfLoad() {
 const xfItem = (it, big) => {
   if (!it) return "";
   if (it.t === "photo") { const p = xfPhoto(it.id); return p ? `<div class="xf-it${big ? " big" : ""}"><img src="${esc(p.img)}" alt=""><span>${esc(p.name)}</span></div>` : "" }
-  const s = LG_SKINS.find(x => x.id === it.id); return s ? `<div class="xf-it skin${s.kind === "chr" ? " chr" : ""}${big ? " big" : ""}"><img src="${esc(s.img)}" alt=""><span>${esc(s.name)}</span></div>` : ""
+  const s = xfLoja(it.id); return s ? `<div class="xf-it skin${big ? " big" : ""}">${xfImg(s)}<span>${esc(s.name)}</span></div>` : ""
 };
 function xfBox(inner) {
   let b = $("#xf-ovl");
@@ -103,9 +105,9 @@ function xfRender() {
     const photos = ALBUM.filter(p => xfSpare(p.id) > 0), skins = xfGiftSkins(), bal = lg.goiabas || 0;
     const showTabs = s.mode === "gift";
     const pgrid = photos.length ? `<div class="xf-grid">${photos.map(p => `<button class="xf-pick" data-xf="give:photo:${p.id}"><img src="${esc(p.img)}" alt=""><b>${esc(p.name)}</b><small>${xfSpare(p.id)} repetida${xfSpare(p.id) > 1 ? "s" : ""}</small></button>`).join("")}</div>` : `<div class="panel empty"><b>Sem fotos repetidas</b>Abra baús na aba Álbum: quando vier uma foto que você já tem, ela aparece aqui.</div>`;
-    const sgrid = `<div class="xf-grid skins">${skins.map(k => `<button class="xf-pick${k.kind === "chr" ? " chr" : ""}" data-xf="give:skin:${k.id}"${bal < k.price ? " disabled" : ""}><img src="${esc(k.img)}" alt=""><b>${esc(k.name)}</b><small>${gbI()}${k.price}${bal < k.price ? " · faltam moedas" : ""}</small></button>`).join("")}</div>`;
+    const sgrid = `<div class="xf-grid skins">${skins.map(k => `<button class="xf-pick skin" data-xf="give:skin:${k.id}"${bal < xfPreco(k.id) ? " disabled" : ""}>${xfImg(k)}<b>${esc(k.name)}</b><small>${gbI()}${preco(xfPreco(k.id))}${bal < xfPreco(k.id) ? " · faltam moedas" : ""}</small></button>`).join("")}</div>`;
     return xfBox(`<h2>${title} · ${who}</h2><p class="sub">${s.mode === "trade" ? "Escolha a foto repetida que você oferece." : "Escolha o presente."}</p>
-      ${showTabs ? `<div class="lgs-tabs" role="tablist"><button role="tab" aria-selected="${s.gtab === "photo"}" data-xf="gtab:photo">📸 Fotos repetidas</button><button role="tab" aria-selected="${s.gtab === "skin"}" data-xf="gtab:skin">🛍️ Skins da loja</button></div>` : ""}
+      ${showTabs ? `<div class="xf-tabs" role="tablist"><button role="tab" aria-selected="${s.gtab === "photo"}" data-xf="gtab:photo">📸 Fotos repetidas</button><button role="tab" aria-selected="${s.gtab === "skin"}" data-xf="gtab:skin">🛍️ Itens da loja</button></div>` : ""}
       ${s.mode === "trade" || s.gtab === "photo" ? pgrid : sgrid}<div class="acts">${back("friend")}</div>`);
   }
   if (s.step === "want") {
@@ -114,10 +116,10 @@ function xfRender() {
       <div class="xf-grid">${list.map(p => { const n = lg.album[p.id] || 0; return `<button class="xf-pick" data-xf="want:${p.id}"><img src="${esc(p.img)}" alt=""><b>${esc(p.name)}</b><small>${n ? `Você tem ×${n}` : "⭐ Falta no álbum"}</small></button>` }).join("")}</div><div class="acts">${back("give")}</div>`);
   }
   if (s.step === "confirm") {
-    const skin = s.give.t === "skin", price = skin ? skinOf(s.give.id).price : 0;
+    const skin = s.give.t === "skin", price = skin ? xfPreco(s.give.id) : 0;
     return xfBox(`<h2>${s.mode === "trade" ? "Confirmar troca" : "Confirmar presente"}</h2>
       <div class="xf-sum"><div><small>Você ${s.mode === "trade" ? "oferece" : "dá"}</small>${xfItem(s.give, true)}</div>${s.mode === "trade" ? `<div class="xf-ar">⇄</div><div><small>Você quer</small>${xfItem({ t: "photo", id: s.want }, true)}</div>` : `<div class="xf-ar">→</div><div><small>Para</small><div class="xf-who"><div class="av md">${avatar(pOf(s.to).avatar)}</div><b>${who}</b></div></div>`}</div>
-      <p class="muted xf-note">${skin ? `Você paga <b>${price} Enzola Coins</b> agora. Se ${who} recusar, as moedas voltam.` : s.mode === "trade" ? `A sua foto fica reservada até ${who} responder. Se ele recusar, ela volta pra você.` : `A foto fica reservada até ${who} responder. Se ele recusar, ela volta pra você.`}</p>
+      <p class="muted xf-note">${skin ? `Você paga <b>${preco(price)} Enzola Coins</b> agora. Se ${who} recusar, as moedas voltam.` : s.mode === "trade" ? `A sua foto fica reservada até ${who} responder. Se ele recusar, ela volta pra você.` : `A foto fica reservada até ${who} responder. Se ele recusar, ela volta pra você.`}</p>
       <div class="acts">${back(s.mode === "trade" ? "want" : "give")}<button class="btn" data-xf="send">${s.mode === "trade" ? "Enviar proposta" : "Enviar presente"}</button></div>`);
   }
 }
@@ -131,7 +133,7 @@ function xfInboxHTML() {
   const acts = t => {
     let note = "", ok = true;
     if (t.kind === "trade") { const n = (lg.album[t.want.id] || 0); if (n < 2) { ok = false; note = `<small class="muted">Você precisa de uma cópia repetida de ${esc((xfPhoto(t.want.id) || {}).name || "essa foto")} para aceitar.</small>` } else note = `<small class="muted">Você entrega ${esc((xfPhoto(t.want.id) || {}).name || "a foto")}.</small>` }
-    else if (t.give.t === "skin" && lg.skins && lg.skins[t.give.id]) note = `<small class="muted">Você já tem essa skin: ao aceitar ela vira ${skinOf(t.give.id).price} moedas.</small>`;
+    else if (t.give.t === "skin" && lg.skins && lg.skins[t.give.id]) note = `<small class="muted">Você já tem este item: ao aceitar, ele vira moedas.</small>`;
     return `${note}<div class="acts"><button class="btn sm" data-xf="acc:${t.id}"${ok ? "" : " disabled"}>Aceitar</button><button class="btn ghost sm" data-xf="dec:${t.id}">Recusar</button></div>`;
   };
   const stTxt = t => ({ accepted: "aceita ✅", declined: "recusada", cancelled: "cancelada" }[t.status]);
@@ -153,7 +155,7 @@ async function xfStart(mode, o = {}) {
 }
 async function xfSend() {
   const s = xf.st; if (!s || !s.to || !s.give) return;
-  lg = lg || lgLoad(); const g = s.give, price = g.t === "skin" ? skinOf(g.id).price : 0;
+  lg = lg || lgLoad(); const g = s.give, price = g.t === "skin" ? xfPreco(g.id) : 0;
   if (g.t === "photo" && xfSpare(g.id) < 1) return toast("Essa foto não está mais repetida.");
   if (g.t === "skin" && (lg.goiabas || 0) < price) return toast("Você não tem Enzola Coins suficientes.");
   if (s.mode === "trade" && !s.want) return;
@@ -189,13 +191,13 @@ async function xfAnswer(id, ok) {
     const d = await walletCall("wallet_xf_respond", { p_id: id, p_accept: ok });   // confere a foto pedida e já entrega o item
     if (!d) return xfLoad();
     if (d.transfer) xf.list = xf.list.map(x => x.id === id ? d.transfer : x);
-    if (ok) { try { rewardsCheck() } catch (e) { } toast(t.give.t === "skin" ? "Skin recebida! 🎁" : "Foto recebida! 📸") }
+    if (ok) { try { rewardsCheck() } catch (e) { } toast(t.give.t === "skin" ? "Presente recebido! Está em Loja › Meus itens." : "Foto recebida! 📸") }
     return xfRender();
   }
   const { data, error } = await sb.rpc("transfer_respond", { p_id: id, p_accept: ok });
   if (error) return toast("Essa proposta não está mais disponível."), xfLoad();
   xf.list = xf.list.map(x => x.id === id ? data : x);
-  if (ok) { xfApplyRecv(data); lgSave(true); try { rewardsCheck() } catch (e) { } toast(data.give.t === "skin" ? "Skin recebida! 🎁" : "Foto recebida! 📸") }
+  if (ok) { xfApplyRecv(data); lgSave(true); try { rewardsCheck() } catch (e) { } toast(data.give.t === "skin" ? "Presente recebido! Está em Loja › Meus itens." : "Foto recebida! 📸") }
   xfRender();
 }
 async function xfCancel(id) {

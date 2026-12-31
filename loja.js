@@ -1,6 +1,6 @@
 /* =====================================================================
-   Enzolingo — Enzola Coins (pontos) e loja de skins do mascote
-   Goiabas vêm das lições, do desafio de 60 s, da meta diária e do Show do Enzolão.
+   Jogos Enzola — Enzola Coins e itens da loja: catálogo, carteira, ganhos, compras e cor do site.
+   A tela da loja fica em vitrine.js.
    ===================================================================== */
 const LG_SKINS = [
   { id: "classico", kind: "hip", name: "Enzola", img: "hipopotamo.webp", price: 0 },
@@ -35,25 +35,25 @@ const LG_SKINS = [
   { id: "gamer", kind: "hip", name: "Enzola Gamer", img: "loja/h-gamer.webp", price: 0, group: true, season: true, lock: "Evento do Dia do Gamer (25 a 29/8)" },
   { id: "brasil", kind: "hip", name: "Enzola do Brasil", img: "loja/h-brasil.webp", price: 0, group: true, season: true, lock: "Evento da Independência (3 a 7/9)" },
   { id: "aniversario", kind: "hip", name: "Enzola Aniversariante", img: "loja/h-aniversario.webp", price: 0, group: true, season: true, lock: "Evento do Enzola Day (10 a 14/9)" },
-  { id: "c10", kind: "chr", name: "Zé goiaba", img: "convite/c10.jpg", price: 600 },
-  { id: "c1", kind: "chr", name: "Cão do zap", img: "convite/c1.jpg", price: 600 },
-  { id: "c11", kind: "chr", name: "Cachorro sábio", img: "convite/c11.jpg", price: 600 },
-  { id: "c17", kind: "chr", name: "Gatinho", img: "convite/c17.jpg", price: 600 },
-  { id: "c14", kind: "chr", name: "Lata roxa", img: "convite/c14.jpg", price: 600 },
-  { id: "c2", kind: "chr", name: "Galo de casaco", img: "convite/c2.jpg", price: 600 },
-  { id: "c9", kind: "chr", name: "Cavalo chique", img: "convite/c9.jpg", price: 600 },
-  { id: "c13", kind: "chr", name: "Vaca esperta", img: "convite/c13.jpg", price: 600 },
-  { id: "c3", kind: "chr", name: "Leão", img: "convite/c3.jpg", price: 1500 },
-  { id: "c15", kind: "chr", name: "Veadinho", img: "convite/c15.jpg", price: 1500 },
-  { id: "c4", kind: "chr", name: "Canguru Roger", img: "convite/c4.jpg", price: 1500 },
-  { id: "c6", kind: "chr", name: "Pica-pau", img: "convite/c6.jpg", price: 1500 },
-  { id: "c12", kind: "chr", name: "paiN Alpha", img: "convite/c12.jpg", price: 1500 },
-  { id: "x-pato", kind: "chr", name: "Pato Josefo", img: "cards/x-pato.webp", price: 600 },
-  { id: "x-hamster", kind: "chr", name: "Hamster na câmera", img: "cards/x-hamster.webp", price: 600 },
-  { id: "x-lagartixa", kind: "chr", name: "Calango do Mica", img: "cards/x-lagartixa.webp", price: 1500 },
-  { id: "x-padre", kind: "chr", name: "Hulk Padre", img: "cards/x-padre.webp", price: 1500 },
-  { id: "lobo", kind: "chr", name: "Lobo José", img: "loja/c-lobo.webp", price: 4000 },
-  { id: "c16", kind: "chr", name: "CJ", img: "convite/c16.jpg", price: 4000 },
+  { id: "c10", kind: "chr", name: "Zé goiaba", img: "loja/c-c10.webp", fig: "loja/p-c10.webp", price: 600 },
+  { id: "c1", kind: "chr", name: "Cão do zap", img: "loja/c-c1.webp", fig: "loja/p-c1.webp", price: 600 },
+  { id: "c11", kind: "chr", name: "Cachorro sábio", img: "loja/c-c11.webp", fig: "loja/p-c11.webp", price: 600 },
+  { id: "c17", kind: "chr", name: "Gatinho", img: "loja/c-c17.webp", fig: "loja/p-c17.webp", price: 600 },
+  { id: "c14", kind: "chr", name: "Lata roxa", img: "loja/c-c14.webp", fig: "loja/p-c14.webp", price: 600 },
+  { id: "c2", kind: "chr", name: "Galo de casaco", img: "loja/c-c2.webp", fig: "loja/p-c2.webp", price: 600 },
+  { id: "c9", kind: "chr", name: "Cavalo chique", img: "loja/c-c9.webp", fig: "loja/p-c9.webp", price: 600 },
+  { id: "c13", kind: "chr", name: "Vaca esperta", img: "loja/c-c13.webp", fig: "loja/p-c13.webp", price: 600 },
+  { id: "c3", kind: "chr", name: "Leão", img: "loja/c-c3.webp", fig: "loja/p-c3.webp", price: 1500 },
+  { id: "c15", kind: "chr", name: "Veadinho", img: "loja/c-c15.webp", fig: "loja/p-c15.webp", price: 1500 },
+  { id: "c4", kind: "chr", name: "Canguru Roger", img: "loja/c-c4.webp", fig: "loja/p-c4.webp", price: 1500 },
+  { id: "c6", kind: "chr", name: "Pica-pau", img: "loja/c-c6.webp", fig: "loja/p-c6.webp", price: 1500 },
+  { id: "c12", kind: "chr", name: "paiN Alpha", img: "loja/c-c12.webp", fig: "loja/p-c12.webp", price: 1500 },
+  { id: "x-pato", kind: "chr", name: "Pato Josefo", img: "loja/c-x-pato.webp", fig: "loja/p-x-pato.webp", price: 600 },
+  { id: "x-hamster", kind: "chr", name: "Hamster na câmera", img: "loja/c-x-hamster.webp", fig: "loja/p-x-hamster.webp", price: 600 },
+  { id: "x-lagartixa", kind: "chr", name: "Calango do Mica", img: "loja/c-x-lagartixa.webp", fig: "loja/p-x-lagartixa.webp", price: 1500 },
+  { id: "x-padre", kind: "chr", name: "Hulk Padre", img: "loja/c-x-padre.webp", fig: "loja/p-x-padre.webp", price: 1500 },
+  { id: "lobo", kind: "chr", name: "Lobo José", img: "loja/c-lobo.webp", fig: "loja/p-lobo.webp", price: 4000 },
+  { id: "c16", kind: "chr", name: "CJ", img: "loja/c-c16.webp", fig: "loja/p-c16.webp", price: 4000 },
 ];
 /* itens avulsos: ícone (avatar), banner e cor do site. O preço que vale é o do banco (tabela shop_items). Não saem em baú. */
 const LG_ITENS = [
@@ -164,55 +164,6 @@ function lgAward(n, source = "lingo", opts = {}) {
   return n;
 }
 
-let lgsTab = "hip";
-function lgShopBox() { let b = $("#lgs-ovl"); if (!b) { b = document.createElement("div"); b.id = "lgs-ovl"; b.className = "lgs-ovl"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-label", "Loja de skins"); document.body.append(b); document.documentElement.classList.add("lg-open") } return b }
-function lgShopClose() { if (corProva) { corProva = ""; corPinta(corAtual()) } const b = $("#lgs-ovl"); if (b) b.remove(); document.documentElement.classList.remove("lg-open"); if (tab === "idiomas") renderLingo() }
-function lgShopRender() {
-  lg = lg || lgLoad(); skinSync(); const bal = lg.goiabas || 0;
-  const IT = { ico: "Ícones", ban: "Banners", cor: "Cores do site" }, avulso = lgsTab in IT, list = avulso ? [] : LG_SKINS.filter(s => s.kind === lgsTab), rol = $("#lgs-ovl .lgs"), top = rol ? rol.scrollTop : 0;
-  lgShopBox().innerHTML = `<div class="lgs"><button class="iconbtn lgs-x" data-lgs-close aria-label="Fechar a loja">${ic("x")}</button>
-    <header class="lgs-h"><div class="lgs-t"><h2>${ic("store")}Loja</h2><p class="muted">Skins, ícones, banners e cores para o site.</p></div>
-      <div class="lgs-bal" aria-label="Seu saldo">${gbI("big")}<b>${preco(bal)}</b></div></header>
-    ${lgPrev()}
-    ${typeof metaHTML === "function" ? metaHTML(1) : ""}
-    <div class="lgs-ev">${typeof seCard === "function" ? seCard() : ""}</div>
-    ${typeof chestShopHTML === "function" ? chestShopHTML(bal) : ""}
-    <div class="lgs-tabs" role="tablist"><button role="tab" aria-selected="${lgsTab === "hip"}" data-lgs-tab="hip">🦛 Hipopótamo</button><button role="tab" aria-selected="${lgsTab === "chr"}" data-lgs-tab="chr">🫧 Personagens</button>${Object.entries(IT).map(([k, n]) => `<button role="tab" aria-selected="${lgsTab === k}" data-lgs-tab="${k}">${n}</button>`).join("")}</div>
-    ${avulso ? lgItens(bal) : ""}
-    ${avulso ? "" : `<p class="muted lgs-how">Cada skin é um pacote de foto e banner para o seu perfil. O mascote dos jogos acompanha.</p>`}<div class="lgs-grid"${avulso ? " hidden" : ""}>${list.map(sk => {
-      const own = skinHas(sk.id), on = noPerfil(sk.id), can = bal >= sk.price;
-      const [rk, rn] = skinRar(sk);
-      return `<div class="lgs-card r-${rk}${on ? " on" : ""}${own ? " own" : ""}"><div class="lgs-img${sk.kind === "chr" ? " chr" : ""}">${!own && !sk.group && typeof metaBt === "function" ? metaBt(sk.id) : ""}<span class="lgs-rar r-${rk}">${rn}</span><img src="${sk.img}" alt="" loading="lazy"></div><b>${esc(sk.name)}</b>
-        <div class="lgs-pack" title="O pacote inclui skin, avatar e banner"><img src="${skinAvatarSrc(sk.id)}" alt="" class="pk-av"><img src="loja/b-${sk.id}.webp" alt="" class="pk-ban" loading="lazy"></div>
-        ${on ? `<span class="lgs-eq">${ic("check")}Equipado</span>` : own ? `<button class="btn sm" data-lgs-equip="${sk.id}">Equipar</button>` : sk.group ? `<span class="lgs-lock">🔒 ${esc(sk.lock || "Conquista especial")}</span>` : `<button class="btn sm lgs-buy${can ? "" : " lack"}" data-lgs-buy="${sk.id}" aria-label="Comprar ${esc(sk.name)} por ${sk.price} Enzola Coins">${gbI()}${preco(sk.price)}</button>`}
-        ${sk.price > 0 && !sk.group && typeof xfStart === "function" ? `<button class="btn ghost sm lgs-gift" data-xf="giftskin:${sk.id}" aria-label="Presentear um amigo com ${esc(sk.name)}">🎁 Presentear</button>` : ""}</div>`;
-    }).join("")}</div>
-    <p class="muted lgs-how">Como ganhar Enzola Coins: missões e partidas dos minigames, lições e desafio de 60 s do Enzolingo, Show do Enzolão, missões do dia e baús. Cada jogo tem um limite por dia e há um teto geral, que dobra em fins de semana e feriados. <button class="link" data-mo="abre">Ver moedas de hoje</button></p></div>`;
-  const nv = $("#lgs-ovl .lgs"); if (nv && top) nv.scrollTop = top;
-}
-function lgItens(bal) {
-  const L = LG_ITENS.filter(x => x.kind === lgsTab), at = corAtual(), pv = profile || {};
-  return `<p class="muted lgs-how">${{ ico: "O ícone vira a sua foto de perfil.", ban: "O banner fica no topo do seu perfil.", cor: "Troca o azul do site inteiro, no tema claro e no escuro. Só você vê, em todos os seus aparelhos. Dá para experimentar antes de comprar." }[lgsTab]}</p>
-    ${corProva ? `<div class="lgs-prova"><span>Experimentando a cor <b>${esc(itemOf("t-" + corProva).name)}</b>. Ela sai quando você fechar a loja.</span><button class="btn ghost sm" data-cor-prova="">Parar</button></div>` : ""}
-    <div class="lgs-grid${lgsTab === "ban" ? " ban" : ""}">${L.map(x => {
-      const own = skinHas(x.id), v = "skin:" + x.id, on = x.kind === "ico" ? pv.avatar === v : x.kind === "ban" ? pv.banner === v : at === x.id.slice(2), [rk, rn] = skinRar(x);
-      return `<div class="lgs-card r-${rk}${on ? " on" : ""}${own ? " own" : ""}">${x.kind === "cor" ? `<div class="lgs-img lgs-cor" style="--c0:${x.c[0]};--c1:${x.c[1]};--c2:${x.c[2]}">${!own && typeof metaBt === "function" ? metaBt(x.id) : ""}<i></i><span><i></i><i></i></span></div>` : `<div class="lgs-img ${x.kind}">${!own && typeof metaBt === "function" ? metaBt(x.id) : ""}<span class="lgs-rar r-${rk}">${rn}</span><img src="loja/${x.kind === "ico" ? "a" : "b"}-${x.id}.webp" alt="" loading="lazy"></div>`}<b>${esc(x.name)}</b>
-        ${on ? `<span class="lgs-eq">${ic("check")}Em uso</span>${x.kind === "cor" ? `<button class="btn ghost sm" data-cor-usa="">Voltar ao azul</button>` : ""}` : own ? `<button class="btn sm" data-lgs-usa="${x.id}">Usar</button>` : `<button class="btn sm lgs-buy${bal >= x.price ? "" : " lack"}" data-lgs-item="${x.id}" aria-label="Comprar ${esc(x.name)} por ${x.price} Enzola Coins">${gbI()}${preco(x.price)}</button>${x.kind === "cor" && corProva !== x.id.slice(2) ? `<button class="btn ghost sm" data-cor-prova="${x.id.slice(2)}">Experimentar</button>` : ""}`}</div>`;
-    }).join("")}</div>`;
-}
-async function lgItemUsa(id) { const x = itemOf(id); if (!x || !skinHas(id) || !profile) return; if (x.kind === "cor") return corUsa(id.slice(2)); if (await saveProfile({ [x.kind === "ico" ? "avatar" : "banner"]: "skin:" + id })) { toast(x.kind === "ico" ? "Ícone aplicado no perfil." : "Banner aplicado no perfil."); lgShopRender() } }
-async function lgItemCompra(id) {
-  const x = itemOf(id); if (!x || skinHas(id) || lgBuy.busy) return; lgBuy.busy = true;
-  const art = x.kind === "cor" ? `<span style="display:block;width:64px;height:64px;border-radius:50%;background:${x.c[1]}"></span>` : `<img src="loja/${x.kind === "ico" ? "a" : "b"}-${id}.webp" alt="">`;
-  try {
-    const go = await buyConfirm({ title: { ico: "Comprar ícone", ban: "Comprar banner", cor: "Comprar cor do site" }[x.kind], name: x.name, art, price: x.price, note: "É seu para sempre." }); if (!go) return;
-    const { data, error } = await sb.rpc("wallet_buy_item", { p_id: id }); if (error) return toast(/does not exist|Could not find the function|schema cache/i.test(error.message || "") ? "Falta rodar o loja-eventos.sql no Supabase." : walletMsg(error));
-    walletApply(data); if (typeof lgBeep === "function") lgBeep("ok"); lgShopRender();
-    const q = await equipPerg({ novo: true, name: x.name, art, texto: { ico: "Vira a sua foto de perfil.", ban: "Vai para o topo do seu perfil.", cor: "Troca a cor do site inteiro, só para você." }[x.kind] });
-    if (q) await lgItemUsa(id); else toast(`“${x.name}” é seu! Para usar depois, toque em Usar aqui na loja.`);
-  } finally { lgBuy.busy = false }
-}
-function lgShopOpen() { if (!user || !loaded) return; lg = lg || lgLoad(); lgShopRender() }
 /* confirmação antes de gastar Enzola Coins: mostra o item, o preço, o saldo agora e o saldo depois.
    Devolve true se a pessoa confirmou. Esc / clicar fora / Cancelar = false. */
 function buyConfirm({ title, name, art, price, note }) {
@@ -233,28 +184,24 @@ function buyConfirm({ title, name, art, price, note }) {
     (after < 0 ? btns[0] : ok).focus({ preventScroll: true });
   });
 }
-async function lgBuy(id) {
-  const sk = skinOf(id); lg = lg || lgLoad();
-  if (skinHas(id) || sk.group || lgBuy.busy) return;
-  lgBuy.busy = true;
-  const go = await buyConfirm({ title: "Comprar skin", name: sk.name, art: `<img src="${sk.img}" alt="">`, price: sk.price, note: "Pacote com foto e banner do perfil. É seu para sempre." });
-  lgBuy.busy = false; if (!go) return;
-  if (!W.missing) {
-    if ((lg.goiabas || 0) < sk.price) { toast(`Faltam ${sk.price - (lg.goiabas || 0)} Enzola Coins para essa skin.`); return }
-    lgBuy.busy = true; const d = await walletCall("wallet_buy_skin", { p_id: id }); lgBuy.busy = false; if (!d) return;
-    if (typeof lgBeep === "function") lgBeep("ok"); lgShopRender(); return lgEquip(id, true);
-  }
-  if ((lg.goiabas || 0) < sk.price) { toast(`Faltam ${sk.price - (lg.goiabas || 0)} Enzola Coins para essa skin.`); return }
-  lg.goiabas -= sk.price; lg.skins = { ...(lg.skins || {}), [id]: true }; lgSave(true);
-  if (typeof lgBeep === "function") lgBeep("ok"); lgShopRender(); return lgEquip(id, true);
+/* compra de qualquer item (skin, ícone, banner ou cor): confirma, paga no servidor e pergunta se quer usar */
+async function comprar(id) {
+  const x = LG_SKINS.find(s => s.id === id) || itemOf(id); if (!x || skinHas(id) || x.group || comprar.busy) return; comprar.busy = true;
+  const skin = x.kind === "hip" || x.kind === "chr", pr = precoDe(x), art = x.kind === "cor" ? `<span class="buyc-cor" style="background:${x.c[1]}"></span>` : `<img src="${x.kind === "ban" ? `loja/b-${id}.webp` : x.fig || x.img || skinAvatarSrc(id)}" alt="">`;
+  try {
+    if (!await buyConfirm({ title: { ico: "Comprar ícone", ban: "Comprar banner", cor: "Comprar cor do site" }[x.kind] || "Comprar skin", name: x.name, art, price: pr, note: skin ? "Foto e banner do perfil. É seu para sempre." : "É seu para sempre." })) return;
+    const { data, error } = await sb.rpc(skin ? "wallet_buy_skin" : "wallet_buy_item", { p_id: id }); if (error) return toast(semRede(error) ? "Sem conexão agora. Nada foi cobrado." : walletMsg(error));
+    walletApply(data); if (typeof lgBeep === "function") lgBeep("ok"); if ($("#lgs-ovl")) lgShopRender();
+    if (await equipPerg({ novo: true, name: x.name, art, texto: { ico: "Vira a sua foto de perfil.", ban: "Vai para o topo do seu perfil.", cor: "Troca a cor do site inteiro, só para você." }[x.kind] || "Troca a foto e o banner do seu perfil." })) await vtUsar(x); else toast(`“${x.name}” é seu! Fica em Loja › Meus itens.`);
+  } catch (e) { toast("Não deu certo agora. Tente de novo.") } finally { comprar.busy = false }
 }
 /* pergunta se quer equipar (logo depois da compra ou pelo botão Equipar). Devolve true ou false */
 function equipPerg({ novo, name, art, texto }) {
   return new Promise(res => {
     const prev = document.activeElement, d = document.createElement("div"); d.className = "buyc"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "eqp-t");
-    d.innerHTML = `<div class="buyc-box"><h3 id="eqp-t">${novo ? "Compra feita! Quer equipar agora?" : "Equipar"}</h3>
+    d.innerHTML = `<div class="buyc-box"><h3 id="eqp-t">${novo ? "Compra feita! Quer usar agora?" : "Usar"}</h3>
       <div class="buyc-item"><div class="buyc-art">${art || ""}</div><div><b>${esc(name)}</b><small>${esc(texto)}</small></div></div>
-      <div class="buyc-acts"><button class="btn ghost" data-buyc="0">${novo ? "Agora não" : "Cancelar"}</button><button class="btn" data-buyc="1">Equipar</button></div></div>`;
+      <div class="buyc-acts"><button class="btn ghost" data-buyc="0">${novo ? "Agora não" : "Cancelar"}</button><button class="btn" data-buyc="1">Usar</button></div></div>`;
     document.body.appendChild(d); const foco = [...d.querySelectorAll("button")];
     const done = v => { document.removeEventListener("keydown", key, true); d.classList.add("out"); setTimeout(() => d.remove(), 200); try { prev && prev.isConnected && prev.focus({ preventScroll: true }) } catch (e) { } res(v) };
     const key = e => { if (e.key === "Escape") { e.stopPropagation(); done(false) } else if (e.key === "Tab") { e.preventDefault(); foco[(foco.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + foco.length) % foco.length].focus() } };
@@ -267,42 +214,12 @@ function equipPerg({ novo, name, art, texto }) {
 const noPerfil = id => !!profile && profile.avatar === "skin:" + id;
 const skinPerfil = () => { const m = /^skin:(.+)$/.exec((profile && profile.avatar) || ""); return m && LG_SKINS.some(s => s.id === m[1]) ? m[1] : "classico" };   // sem skin na foto, os jogos usam o Enzola normal
 function skinSync() { if (!profile || typeof lg === "undefined" || !lg) return; const id = skinPerfil(); if ((lg.skin || "classico") !== id) { lg.skin = id; lgSave() } }
-function lgPrev() {
-  const m = /^skin:(.+)$/.exec((profile && profile.avatar) || ""), x = m && (LG_SKINS.find(s => s.id === m[1]) || itemOf(m[1])), ban = profile && profile.banner ? cssUrl(profile.banner) : "";
-  return `<div class="lgs-prev" style="--ban:${ban ? `url('${esc(ban)}')` : "none"}"><div class="lgs-pv chr av">${avatar(profile && profile.avatar)}</div><div><small>${x ? "Equipado agora" : "Seu perfil"}</small><b>${x ? esc(x.name) : "Nenhuma skin equipada"}</b>${x ? `<span class="lgs-rar r-${skinRar(x)[0]}">${skinRar(x)[1]}</span>` : ""}</div></div>`;
-}
-async function lgEquip(id, novo) {
-  if (!skinHas(id) || lgEquip.busy) return; const sk = skinOf(id); lgEquip.busy = true;
-  try {
-    const q = await equipPerg({ novo, name: sk.name, art: `<img src="${sk.img}" alt="">`, texto: "Troca a foto e o banner do seu perfil." });
-    if (!q) { if (novo) toast(`“${sk.name}” é sua! Para usar depois, toque em Equipar aqui na loja.`); return }
-    const era = { avatar: profile.avatar, banner: profile.banner }, masc = lg.skin; lg.skin = id; lgSave(); const ok = await saveProfile({ avatar: "skin:" + id, banner: "skin:" + id }); if (!ok) { profile = { ...profile, ...era }; lg.skin = masc; lgSave() } if ($("#lgs-ovl")) lgShopRender();
-    if (ok) toast(`“${sk.name}” equipada no seu perfil!`);
-  } finally { lgEquip.busy = false }
-}
-document.addEventListener("click", e => {
-  const c = s => e.target.closest(s); let b;
-  if (c("[data-lg-shop]")) { lgShopOpen(); return }
-  if (b = c("[data-cor-usa]")) { corUsa(b.dataset.corUsa); return }
-  if (!$("#lgs-ovl")) return;
-  if (b = c("[data-lgs-item]")) { lgItemCompra(b.dataset.lgsItem); return }
-  if (b = c("[data-lgs-usa]")) { lgItemUsa(b.dataset.lgsUsa); return }
-  if (b = c("[data-cor-prova]")) { corProva = b.dataset.corProva; corPinta(corProva || corAtual()); lgShopRender(); return }
-  if (c("[data-lgs-close]") || e.target.id === "lgs-ovl") { lgShopClose(); return }
-  if (b = c("[data-lgs-tab]")) { lgsTab = b.dataset.lgsTab; lgShopRender(); return }
-  if (b = c("[data-lgs-buy]")) { lgBuy(b.dataset.lgsBuy); return }
-  if (b = c("[data-lgs-equip]")) { lgEquip(b.dataset.lgsEquip); return }
-});
-document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#lgs-ovl") && !$("#sh-ovl")) lgShopClose() });
-
 /* editor de perfil: skins da loja como avatar */
 function skinsHTML() {
   try { lg = lg || lgLoad() } catch (e) { return "" }
   const own = LG_SKINS.filter(s => skinHas(s.id));
-  return `<div class="rw-box"><div class="fld" style="margin-bottom:6px">Pacotes de skin <span class="hint">· compre na loja do Enzolingo com Enzola Coins</span></div>
+  return `<div class="rw-box"><div class="fld" style="margin-bottom:6px">Pacotes de skin <span class="hint">· compre na Loja com Enzola Coins</span></div>
     <div class="sk-row">${own.map(s => `<button type="button" class="sk-b" data-equip-pack="avatar:${s.id}" title="Avatar: ${esc(s.name)}" aria-label="Usar o avatar ${esc(s.name)}"><img src="${skinAvatarSrc(s.id)}" alt="" width="52" height="52"></button>`).join("")}</div>
     <div class="sk-row sk-ban">${own.map(s => `<button type="button" class="sk-bn" data-equip-pack="banner:${s.id}" title="Banner: ${esc(s.name)}" aria-label="Usar o banner ${esc(s.name)}"><img src="loja/b-${s.id}.webp" alt="" loading="lazy"></button>`).join("")}</div>
     <div class="sk-row">${own.map(s => `<button type="button" class="btn ghost sm" data-equip-pack="both:${s.id}">Pacote ${esc(s.name)}</button>`).join("")}</div></div>`;
 }
-/* botão da Loja no topo do site */
-document.addEventListener("click", e => { if (e.target.closest("#shop-btn")) { if (!user || !loaded) { toast("Entre na sua conta para abrir a loja."); return } lgShopOpen() } });

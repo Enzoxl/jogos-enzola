@@ -231,11 +231,6 @@ async function chestBuy(rar) {
   toast(`${K.name} comprado! 🎁`); if (typeof lgShopRender === "function" && $("#lgs-ovl")) lgShopRender();
 }
 const chestOddsTxt = r => { const K = chR(r); return `${K.draws} prêmios · ${K.odds[2]}% de chance de skin` };
-function chestShopHTML(bal) {
-  return `<div class="lgs-chests"><div class="lgs-ch-h"><b>🎁 Baús da sorte</b><small class="muted">Fotos de hipopótamo, Enzola Coins e skins. Skin lendária só sai no baú lendário.</small></div>
-    ${CH_ORDER.map(r => { const K = chR(r); return `<div class="lgs-chest" style="--rc:${K.col}">${chestSvg("sm", r)}<div class="lgs-ci"><b>${K.name}</b><small class="muted">${chestOddsTxt(r)}${K.guaranteeSkin ? " · 1 skin garantida" : ""} · você tem ${chestCount(r)}</small></div>
-      <div class="lgs-cb"><button class="btn sm lgs-buy${bal >= K.price ? "" : " lack"}" data-lgs-buy-chest="${r}" aria-label="Comprar ${K.name} por ${K.price} Enzola Coins">${gbI()}${preco(K.price)}</button></div></div>` }).join("")}</div>`;
-}
 function albumOvl() { let b = $("#alb-ovl"); if (!b) { b = document.createElement("div"); b.id = "alb-ovl"; b.className = "alb-ovl"; b.setAttribute("role", "dialog"); b.setAttribute("aria-modal", "true"); b.setAttribute("aria-label", "Baú da sorte"); document.body.append(b); document.documentElement.classList.add("lg-open") } return b }
 function albumClose() { const b = $("#alb-ovl"); if (b) b.remove(); if (!$("#lgs-ovl") && !$("#sh-ovl")) document.documentElement.classList.remove("lg-open"); if (tab === "idiomas") renderLingo() }
 async function chestOpen(rar) {
