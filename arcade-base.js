@@ -34,6 +34,13 @@ const AK = (function () {
         ["t5", 2, "Chegue às Nuvens (15 andares)", "an", 15], ["t6", 2, "Acerte 4 em cheio seguidos", "seq", 4], ["t7", 2, "Encaixe 5 blocos de gelo", "gelo", 5, 1], ["t8", 2, "Acerte em cheio 3 blocos de ouro", "ouro", 3, 1],
         ["t9", 3, "Chegue às Estrelas (45 andares)", "an", 45], ["t10", 3, "Acerte 8 em cheio seguidos", "seq", 8], ["t11", 3, "Suba 25 andares sem gastar a rede", "semrede", 25], ["t12", 3, "Empilhe 600 andares", "tot", 600, 1]]
     },
+    boneco: {
+      name: "Boneco de Pancada", s: "Boneco", un: "de algodão", med: [800, 2000, 4000, 7000, 11000], dia: 1500, tit: "Mão de Ferro", fx: "",
+      mis: [
+        ["b1", 1, "Acerte 40 golpes", "hit", 40, 1], ["b2", 1, "Faça um combo de 10", "combo", 10], ["b3", 1, "Desmonte um boneco", "ko", 1, 1], ["b4", 1, "Acerte 300 gotas do jato", "gotas", 300, 1],
+        ["b5", 2, "Deixe um boneco encharcado", "encharca", 1], ["b6", 2, "Use 5 ferramentas diferentes numa partida", "tipos", 5], ["b7", 2, "Jogue o boneco contra a parede ou o chão 10 vezes", "arrem", 10, 1], ["b8", 2, "Dê um curto-circuito", "curto", 1],
+        ["b9", 3, "Faça um combo de 40", "combo", 40], ["b10", 3, "Quebre um picolé amarelo", "picole", 1], ["b11", 3, "Desmonte 4 bonecos numa partida", "kos", 4], ["b12", 3, "Desmonte 50 bonecos", "ko", 50, 1]]
+    },
     g2048: {
       name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
       mis: [
@@ -220,7 +227,7 @@ const AK = (function () {
     modalShell(`<h2>${e(g.name)}</h2><p class="sub">${s.d.length} de ${g.mis.length} missões · recorde ${num(rec)}</p>
       <div class="ak-meds">${g.med.map((v, i) => `<div class="${(s.m || 0) > i ? "on" : ""}">${medSvg((s.m || 0) > i ? i + 1 : 0, 38)}<b>${MED[i + 1]}</b><small>${num(v)}</small></div>`).join("")}</div>
       ${[1, 2, 3].map(n => `<h3 class="ak-h">${NIV[n]} <small>${COINS[n]} moedas cada</small></h3><ul class="ak-l">${g.mis.filter(m => m[1] === n).map(m => { const ok = s.d.includes(m[0]); return linha([m, ok ? m[4] : Math.min(m[4], prog(id, m)), ok]).replace('<li class="', `<li class="${ok || at.includes(m) ? "" : "esp "}`) }).join("")}</ul>`).join("")}
-      <p class="ak-premio${completo(id) ? " on" : ""}"><b>Prêmio final:</b> título “${e(g.tit)}” no seu perfil e ${e(g.fx)}.</p>`, true);
+      <p class="ak-premio${completo(id) ? " on" : ""}"><b>Prêmio final:</b> título “${e(g.tit)}” no seu perfil${g.fx ? ` e ${e(g.fx)}` : ""}.</p>`, true);
   }
   const GAMES = () => Object.keys(G);
   const cart = (id, b, m, n) => `<button class="ak-tr${n >= G[id].mis.length ? " full" : ""}" ${user && b !== undefined ? `data-ak="mis:${id}"` : ""}>${medSvg(m, 44)}<span><b>${e(G[id].name)}</b><small>${n}/${G[id].mis.length} missões${b ? ` · ${num(b)}` : ""}</small><i><u style="transform:scaleX(${n / G[id].mis.length})"></u></i>${n >= G[id].mis.length ? `<em>${e(G[id].tit)}</em>` : ""}</span></button>`;
