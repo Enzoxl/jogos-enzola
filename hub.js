@@ -44,6 +44,7 @@ const HUB = [
   { id: "car", cat: "arcade", e: "🚗", name: "Enzola Car", d: "Suba ladeiras com o seu carro personalizado sem deixar o Enzola capotar.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "car.js" },
   { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, encha a Fúria e atropele tudo.", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
   { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
+  { id: "namoro", cat: "arcade", e: "💘", name: "Conquiste o Enzola", d: "Simulador de namoro cômico: encontros, escolhas, minijogos e 19 finais.", c1: "#ff6f9f", c2: "#4a1a5c", tag: "Novo", rank: 1, src: "namoro.js" },
   { id: "boneco", cat: "arcade", e: "🥊", name: "Boneco de Pancada", d: "Soque, arremesse, congele e molhe bonecos que merecem. Alivie o estresse!", c1: "#f87171", c2: "#4c1d95", tag: "Novo", rank: 1, src: "boneco.js" },
   { id: "torre", cat: "arcade", e: "🗼", name: "Torre de Hipopótamos", d: "Empilhe no tempo certo e suba até o espaço.", c1: "#a3e635", c2: "#3f6212", tag: "Novo", rank: 1, src: "torre.js" },
   { id: "eleicao", cat: "arcade", e: "🗳️", name: "Enzola Presidente", d: "Modo rápido ou completo: campanha pelo Brasil, debate, 2º turno, Congresso, crises e reeleição.", c1: "#16a34a", c2: "#1e3a8a", tag: "Novo", rank: 1, src: "eleicao.js" },
@@ -86,7 +87,7 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "manager.js": "manager-pos.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
@@ -139,7 +140,7 @@ addEventListener("hashchange", () => { if (location.hash.replace("#", "").split(
 
 /* ---------- desenho da tela ---------- */
 /* destaque do dia: só entram jogos que dão moedas; a primeira vez do dia que você ganha moedas nele rende um bônus de ouro */
-const HUB_SRC = { snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", boneco: "boneco", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
+const HUB_SRC = { snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", boneco: "boneco", namoro: "namoro", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
 const HUB_BONUS = 40;
 const hubBonusKey = () => "hub-bonus:" + (user ? user.id : "anon"), hubDay = () => typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10);
 const hubBonusGot = () => lsGet(hubBonusKey()) === hubDay();
@@ -152,7 +153,7 @@ function hubBonus(source) {
 }
 const hubDaily = () => { const pool = HUB.filter(g => HUB_SRC[g.id]); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
 /* capas ilustradas (pasta capas/, uma por jogo). Se faltar a imagem, fica o emoji no gradiente. */
-const HUB_ART = new Set(["manager", "arvore", "lavajato", "casa", "album", "angry", "bingo", "boneco", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
+const HUB_ART = new Set(["manager", "arvore", "lavajato", "casa", "album", "angry", "bingo", "boneco", "namoro", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
 function hubCover(g, big) {
   if (HUB_ART.has(g.id)) return `<div class="hub-cv art" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><img src="capas/${g.id}.webp" alt="" loading="lazy" decoding="async"></div>`;
   return `<div class="hub-cv" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><i class="hub-cv-p"></i><span class="hub-cv-e${big ? " big" : ""}">${g.e}</span></div>`;

@@ -61,6 +61,7 @@ const LG_SKINS = [
   { id: "x-hamster", kind: "chr", name: "Hamster na câmera", img: "loja/c-x-hamster.webp", fig: "loja/p-x-hamster.webp", price: 600 },
   { id: "x-lagartixa", kind: "chr", name: "Calango do Mica", img: "loja/c-x-lagartixa.webp", fig: "loja/p-x-lagartixa.webp", price: 1500 },
   { id: "x-padre", kind: "chr", name: "Hulk Padre", img: "loja/c-x-padre.webp", fig: "loja/p-x-padre.webp", price: 1500 },
+  { id: "tigre", kind: "chr", name: "Tigre Pensativo", img: "loja/c-tigre.webp", fig: "loja/p-tigre.webp", price: 1500 },
   { id: "lobo", kind: "chr", name: "Lobo José", img: "loja/c-lobo.webp", fig: "loja/p-lobo.webp", price: 4000 },
   { id: "c16", kind: "chr", name: "CJ", img: "loja/c-c16.webp", fig: "loja/p-c16.webp", price: 4000 },
 ];

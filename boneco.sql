@@ -11,8 +11,8 @@ declare d text;
 begin
   select pg_get_functiondef('public.arcade_reward(text,text,integer)'::regprocedure) into d;
   if position('''boneco''' in d) = 0 then
-    if position('''race'',''dia'')' in d) = 0 then raise exception 'A função arcade_reward está diferente do esperado. Rode o arcade.sql e tente de novo.'; end if;
-    execute replace(d, '''race'',''dia'')', '''race'',''boneco'',''dia'')');
+    if position(',''dia'')' in d) = 0 then raise exception 'A função arcade_reward está diferente do esperado. Rode o arcade.sql e tente de novo.'; end if;
+    execute replace(d, ',''dia'')', ',''boneco'',''dia'')');
   end if;
   select pg_get_functiondef('public.score_submit(text,integer,boolean)'::regprocedure) into d;
   if position('when ''boneco''' in d) = 0 then execute replace(d, 'when ''torre'' then', 'when ''boneco'' then 60000 when ''torre'' then'); end if;

@@ -41,6 +41,13 @@ const AK = (function () {
         ["b5", 2, "Deixe um boneco encharcado", "encharca", 1], ["b6", 2, "Use 5 ferramentas diferentes numa partida", "tipos", 5], ["b7", 2, "Jogue o boneco contra a parede ou o chão 10 vezes", "arrem", 10, 1], ["b8", 2, "Dê um curto-circuito", "curto", 1],
         ["b9", 3, "Faça um combo de 40", "combo", 40], ["b10", 3, "Quebre um picolé amarelo", "picole", 1], ["b11", 3, "Desmonte 4 bonecos numa partida", "kos", 4], ["b12", 3, "Desmonte 50 bonecos", "ko", 50, 1]]
     },
+    namoro: {
+      name: "Conquiste o Enzola", s: "Conquiste", un: "pontos", med: [900, 1400, 1900, 2400, 2900], dia: 1300, tit: "Cupido Oficial", fx: "",
+      mis: [
+        ["n1", 1, "Vá a 2 encontros", "enc", 2, 1], ["n2", 1, "Dê 5 respostas engraçadas", "j_g", 5, 1], ["n3", 1, "Peça ajuda a um amigo", "ajuda", 1, 1], ["n4", 1, "Dê 2 presentes comprados", "presente", 2, 1],
+        ["n5", 2, "Termine uma história", "hist", 1, 1], ["n6", 2, "Acerte 4 respostas boas seguidas", "seq", 4], ["n7", 2, "Tire 3 estrelas em 3 minijogos", "perf", 3, 1], ["n8", 2, "Conheça 5 lugares diferentes", "lug", 5],
+        ["n9", 3, "Chegue a 80 de amor", "amor", 80], ["n10", 3, "Comece a namorar", "namorou", 1], ["n11", 3, "Descubra 8 finais", "fins", 8], ["n12", 3, "Case com o Enzola", "casou", 1]]
+    },
     g2048: {
       name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
       mis: [
