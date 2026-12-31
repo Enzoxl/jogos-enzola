@@ -213,7 +213,7 @@ function ptTray() {
 const ptName = id => id === "classico" ? "Clássico" : ((typeof LG_SKINS !== "undefined" ? LG_SKINS : []).find(s => s.id === id) || { name: id }).name;
 function ptRender() {
   const r = $("#pt-root"); if (!r) return; r.innerHTML = ptHTML(); if (user) { ptBars(); ptFoamSync() }
-  if (user && !pt.name) ptAskName(true);
+  if (user && !pt.name && ptRoom !== "garage") ptAskName(true);
 }
 function ptMount() {
   if (!user) { ptRender(); return }

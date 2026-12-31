@@ -48,6 +48,20 @@ const AK = (function () {
         ["n5", 2, "Termine uma história", "hist", 1, 1], ["n6", 2, "Acerte 4 respostas boas seguidas", "seq", 4], ["n7", 2, "Tire 3 estrelas em 3 minijogos", "perf", 3, 1], ["n8", 2, "Conheça 5 lugares diferentes", "lug", 5],
         ["n9", 3, "Chegue a 80 de amor", "amor", 80], ["n10", 3, "Comece a namorar", "namorou", 1], ["n11", 3, "Descubra 8 finais", "fins", 8], ["n12", 3, "Case com o Enzola", "casou", 1]]
     },
+    angry: {
+      name: "Enzola Furioso", s: "Furioso", un: "pontos", med: [120000, 350000, 700000, 1100000, 1500000], dia: 15000, tit: "Terror das Máscaras", fx: "",
+      mis: [
+        ["a1", 1, "Derrube 10 máscaras", "masc", 10, 1], ["a2", 1, "Vença a fase 4", "fase", 4], ["a3", 1, "Use o poder 5 vezes", "poder", 5, 1], ["a4", 1, "Quebre 60 peças", "peca", 60, 1],
+        ["a5", 2, "Derrube 3 máscaras num lançamento só", "golpe", 3], ["a6", 2, "Vença a fase 16", "fase", 16], ["a7", 2, "Exploda 10 caixas de TNT", "tnt", 10, 1], ["a8", 2, "Estoure 8 balões", "balao", 8, 1],
+        ["a9", 3, "Derrote 3 chefões", "chefe", 3, 1], ["a10", 3, "Vença a fase 32", "fase", 32], ["a11", 3, "Vença 5 vezes com 3 Enzolas sobrando", "folga", 5, 1], ["a12", 3, "Ganhe 3 estrelas em 25 fases", "tri", 25]]
+    },
+    car: {
+      name: "Enzola Car", s: "Car", un: "metros", med: [200, 500, 1000, 1800, 3000], dia: 250, tit: "Rei da Ladeira", fx: "",
+      mis: [
+        ["w1", 1, "Rode 500 m", "m", 500, 1], ["w2", 1, "Pegue 60 moedas na pista", "moeda", 60, 1], ["w3", 1, "Dê 3 saltos longos", "salto", 3, 1], ["w4", 1, "Dirija em 2 pistas diferentes", "pistas", 2],
+        ["w5", 2, "Dê um mortal e caia de pé", "mortal", 1], ["w6", 2, "Fique 1 segundo no ar", "ar", 1], ["w7", 2, "Termine um contra o tempo", "tempo", 1, 1], ["w8", 2, "Faça 500 m numa corrida", "mm", 500],
+        ["w9", 3, "Vença 3 fantasmas", "fant", 3, 1], ["w10", 3, "Faça 400 pontos de manobra numa corrida", "man", 400], ["w11", 3, "Faça 1.200 m numa corrida", "mm", 1200], ["w12", 3, "Dirija nas 6 pistas", "pistas", 6]]
+    },
     g2048: {
       name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
       mis: [
