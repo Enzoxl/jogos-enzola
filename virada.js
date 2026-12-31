@@ -4,7 +4,7 @@
 window.VIRADA = (function () {
   const ANO = 2027, ZERO = Date.UTC(ANO, 0, 1, 3), FIM = Date.UTC(ANO, 0, 5, 3), K = "virada-" + ANO, TESTE = /[?&]virada=1/.test(location.search);
   /* cada fileira, da esquerda para a direita. No meio da frente fica o Enzola */
-  const FRENTE = [["c10", "c1", "tigre"], ["caramelo", "x-lagartixa", "c2"]], MEIO = [["c14", "c4", "c11", "capivara"], ["lobo", "c3", "x-pato", "c17"]], FUNDO = [["c9", "x-padre", "c13", "c16"], ["c15", "c12", "x-hamster", "c6"]];
+  const FRENTE = [["c10", "c1", "tigre"], ["x-pato", "x-lagartixa", "c2"]], MEIO = [["c14", "c4", "c11"], ["lobo", "c3", "c17"]], FUNDO = [["c9", "x-padre", "c13", "c16"], ["c15", "c12", "x-hamster", "c6"]];
   const CORES = ["#FFD166", "#FF5D8F", "#5BD1FF", "#B58CFF", "#6BF2A6", "#FF9A4D", "#FFFFFF"], IM = {};
   const fig = id => id === "enzola" ? "loja/h-reveillon.webp" : `loja/p-${id}.webp`, TODOS = [...FUNDO.flat(), ...MEIO.flat(), ...FRENTE.flat(), "enzola"];
   const carrega = () => Promise.all(TODOS.map(id => IM[id] || (IM[id] = new Promise(r => { const i = new Image(); i.onload = () => { IM[id].i = i; r() }; i.onerror = r; i.src = fig(id) }))));
