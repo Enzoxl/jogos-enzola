@@ -90,6 +90,13 @@ const AK = (function () {
         ["h5", 2, "Entregue 3 projetos com 3 estrelas", "tres", 3, 1], ["h6", 2, "Use 8 peças do estilo pedido num projeto", "estilo", 8], ["h7", 2, "Curta 3 casas", "curtiu", 3, 1], ["h8", 2, "Guarde uma arrumação", "guardou", 1],
         ["h9", 3, "Entregue 12 projetos", "proj", 12, 1], ["h10", 3, "Termine um projeto com metade da verba sobrando", "sobra", 50], ["h11", 3, "Tenha R$ 4.000 em móveis na sua casa", "valor", 4000], ["h12", 3, "Decore 7 cômodos da sua casa", "comodos", 7]]
     },
+    manager: {
+      name: "Enzola Manager", s: "Manager", un: "pontos na temporada", med: [30, 60, 90, 120, 150], dia: 100, tit: "Professor", fx: "",
+      mis: [
+        ["m1", 1, "Vença 3 partidas", "vit", 3, 1], ["m2", 1, "Marque 3 gols numa partida", "gols", 3], ["m3", 1, "Contrate um jogador", "con", 1, 1], ["m4", 1, "Fique 4 rodadas sem perder", "inv", 4],
+        ["m5", 2, "Vença 5 partidas sem levar gol", "zero", 5, 1], ["m6", 2, "Vença um time bem mais forte que o seu", "zebra", 1], ["m7", 2, "Vença um jogo que estava perdendo", "vira", 1], ["m8", 2, "Termine a temporada entre os 4 primeiros", "g4", 1],
+        ["m9", 3, "Seja campeão", "tit", 1], ["m10", 3, "Chegue a 75 pontos na tabela", "ptab", 75], ["m11", 3, "Vença por 5 gols de diferença", "dif", 5], ["m12", 3, "Vença 100 partidas", "vit", 100, 1]]
+    },
     piano: {
       name: "Piano do Enzola", s: "Piano", un: "pontos", med: [300, 700, 1200, 2000, 3500], dia: 250, tit: "Maestro", fx: "",
       mis: [
@@ -280,7 +287,7 @@ const AK = (function () {
       <div class="cg-menu-a"><button class="btn" ${o.again || ""}>Jogar de novo</button><button class="btn ghost" ${r.dia ? `data-ak="rkdia"` : `data-hub-rk="${r.id}"`}>Ranking</button></div></div>`;
   }
   function aviso(h) {
-    const s = document.querySelector("body[data-ar-game] .ar-stage, body[data-ar-game] .st-palco"); if (!s) return; let f = s.querySelector(".ak-av"); if (!f) { f = document.createElement("div"); f.className = "ak-av"; f.setAttribute("aria-live", "polite"); s.appendChild(f) }
+    const s = document.querySelector("body[data-ar-game] .ar-stage, body[data-ar-game] .st-palco, body[data-ar-game] .mgr"); if (!s) return; let f = s.querySelector(".ak-av"); if (!f) { f = document.createElement("div"); f.className = "ak-av"; f.setAttribute("aria-live", "polite"); s.appendChild(f) }
     const d = document.createElement("div"); d.className = "ak-chip"; d.innerHTML = h; f.appendChild(d); setTimeout(() => d.remove(), 2600);
   }
 
