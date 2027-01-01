@@ -419,8 +419,10 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#alb-ovl")) albumClose() });
 
 /* ---------- conquistas: skins especiais e certificados ---------- */
-function lgAllDone() { if (typeof LG_UNITS === "undefined") return false; lg = lg || lgLoad(); return Object.keys(LG_LANGS).every(k => LG_UNITS.every((_, u) => Array.from({ length: LG_LESSONS }, (_, l) => l).every(l => lg.done[`${k}-${u}-${l}`]))) }
-const lgDoneCount = () => { if (typeof LG_UNITS === "undefined") return [0, 1]; lg = lg || lgLoad(); let n = 0; for (const k of Object.keys(LG_LANGS)) LG_UNITS.forEach((_, u) => { for (let l = 0; l < LG_LESSONS; l++) if (lg.done[`${k}-${u}-${l}`]) n++ }); return [n, Object.keys(LG_LANGS).length * LG_UNITS.length * LG_LESSONS] };
+/* certificado e skin Pássaro: todas as lições de 2 idiomas (as puladas no teste de nível não contam) */
+const lgCompletos = () => { if (typeof LG_UNITS === "undefined") return []; lg = lg || lgLoad(); return Object.keys(LG_LANGS).filter(k => LG_UNITS.every((_, u) => { for (let l = 0; l < LG_LESSONS; l++) if (lg.done[`${k}-${u}-${l}`] !== true) return false; return true })) };
+function lgAllDone() { return lgCompletos().length >= 2 }
+const lgDoneCount = () => { if (typeof LG_UNITS === "undefined") return [0, 1]; lg = lg || lgLoad(); const por = Object.keys(LG_LANGS).map(k => Object.keys(lg.done).filter(x => x.startsWith(k + "-") && lg.done[x] === true).length).sort((a, b) => b - a); return [por[0] + por[1], 2 * LG_UNITS.length * LG_LESSONS] };   // os 2 idiomas mais adiantados
 function rewardsCheck() {
   if (!user || !loaded) return; lg = lg || lgLoad(); lg.cert = lg.cert || {}; let ch = false;
   const srv = typeof W !== "undefined" && !W.missing;
@@ -437,7 +439,7 @@ function rewardsCheck() {
   if (ch) lgSave(true);
 }
 const CERT = {
-  lingo: { title: "Enzolingo", color: ["#58CC02", "#1c6b10"], accent: "#C8F26B", skin: "loja/h-ave.webp", line: () => "concluiu todas as lições do Enzolingo, em Inglês e Espanhol,", sub: () => `${lgDoneCount()[1]} lições concluídas com o hipopótamo` },
+  lingo: { title: "Enzolingo", color: ["#58CC02", "#1c6b10"], accent: "#C8F26B", skin: "loja/h-ave.webp", line: () => `concluiu o Enzolingo em ${lgCompletos().slice(0, 3).map(k => LG_LANGS[k].name).join(", ").replace(/, ([^,]*)$/, " e $1")},`, sub: () => `${lgDoneCount()[1]} lições concluídas com o hipopótamo` },
   album: { title: "Álbum de Hipopótamos", color: ["#FFB000", "#8a4a10"], accent: "#FFE9A8", skin: "loja/h-colecionador.webp", line: () => "completou o Álbum de Hipopótamos do Jogos Enzola,", sub: () => `${(lg.cert && lg.cert.albumN) || ALBUM.length} fotos conquistadas nos baús da sorte` },
 };
 const certCode = (k) => { let h = 2166136261; for (const c of (user.id + k + ((lg.cert || {})[k] || ""))) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } return "JE-" + k.slice(0, 2).toUpperCase() + "-" + (h >>> 0).toString(36).toUpperCase().padStart(7, "0").slice(-7) };

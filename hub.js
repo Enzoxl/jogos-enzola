@@ -14,18 +14,18 @@ const HUB_CATS = [
 ];
 /* c1/c2: cores da capa · tag: selo · rank: tem ranking (maior é melhor; low = menor é melhor) */
 const HUB = [
-  { id: "termo", cat: "dia", e: "🟩", name: "Termo do Enzola", d: "Palavra do dia e jogo do dia. Vale ofensiva!", c1: "#16a34a", c2: "#065f46", tag: "Diário" },
-  { id: "contexto", cat: "dia", e: "🧭", name: "Contexto do Enzola", d: "Chute palavras: quanto mais perto do sentido da secreta, mais quente.", c1: "#f97316", c2: "#9a3412", tag: "Novo", src: "termo-mais.js" },
+  { id: "termo", cat: "dia", e: "🟩", name: "Termo do Enzola", d: "Palavra do dia e jogo do dia. Vale ofensiva e moedas.", c1: "#16a34a", c2: "#065f46", tag: "Diário", rank: 1 },
+  { id: "contexto", cat: "dia", e: "🧭", name: "Contexto do Enzola", d: "Ache a palavra secreta pelo sentido. Com dicas e os dias anteriores.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "termo-mais.js" },
   { id: "pet", cat: "aprender", e: "🐣", name: "Meu Bichinho", d: "Cuide do Enzola: comida, banho, roupas e brincadeiras.", c1: "#f59e0b", c2: "#b45309" },
   { id: "manager", cat: "mesa", e: "⚽", name: "Enzola Manager", d: "Seja o técnico: escale, treine, compre, venda e dispute a liga sozinho ou com amigos.", c1: "#22c55e", c2: "#14532d", tag: "Novo", rank: 1, src: "manager.js" },
   { id: "arvore", cat: "aprender", e: "🌳", name: "Árvore do Enzola", d: "Plante, cuide todo dia e colha hipopótamos, picanhas, MP40s e mais. 8 quintais!", c1: "#4ade80", c2: "#166534", tag: "Novo", rank: 1, src: "arvore.js" },
-  { id: "lingo", cat: "aprender", e: "🦛", name: "Enzolingo", d: "Inglês, espanhol, francês, italiano e alemão em lições de 2 minutos.", c1: "#22c55e", c2: "#15803d" },
+  { id: "lingo", cat: "aprender", e: "🦛", name: "Enzolingo", d: "Lições de 2 minutos em 5 idiomas, com histórias, gramática e teste de nível.", c1: "#22c55e", c2: "#15803d", rank: 1 },
   { id: "show", cat: "aprender", e: "🎤", name: "Show do Enzolão", d: "Quiz de 20 perguntas valendo prêmios.", c1: "#eab308", c2: "#a16207" },
   { id: "album", cat: "aprender", e: "📖", name: "Álbum de Figurinhas", d: "Abra baús, complete o álbum e troque com amigos.", c1: "#ec4899", c2: "#9d174d" },
   { id: "dueto", cat: "palavras", e: "2️⃣", name: "Termo Dueto", d: "Duas palavras ao mesmo tempo, 7 tentativas.", c1: "#0ea5e9", c2: "#1e40af", tag: "Novo", src: "termo-mais.js" },
   { id: "quarteto", cat: "palavras", e: "4️⃣", name: "Termo Quarteto", d: "Quatro palavras ao mesmo tempo, 9 tentativas.", c1: "#6366f1", c2: "#3730a3", tag: "Novo", src: "termo-mais.js" },
   { id: "treino", cat: "palavras", e: "♾️", name: "Termo Treino", d: "Partidas sem limite, fora da palavra do dia.", c1: "#14b8a6", c2: "#115e59", tag: "Novo", src: "termo-mais.js" },
-  { id: "termo-en", cat: "palavras", e: "🇺🇸", name: "Termo em Inglês", d: "Palavras de 5 letras em inglês. Treine o vocabulário!", c1: "#3b82f6", c2: "#1e3a8a", tag: "Novo", src: "termo-mais.js" },
+  { id: "termo-en", cat: "palavras", e: "🇺🇸", name: "Termo em Inglês", d: "Inglês, francês, italiano e alemão, com a tradução no fim.", c1: "#3b82f6", c2: "#1e3a8a", tag: "Novo", src: "termo-mais.js" },
   { id: "termo-es", cat: "palavras", e: "🇪🇸", name: "Termo em Espanhol", d: "Palavras de 5 letras em espanhol.", c1: "#ef4444", c2: "#a16207", tag: "Novo", src: "termo-mais.js" },
   { id: "termo-turma", cat: "palavras", e: "🦛", name: "Termo Labum", d: "Palavras do universo do Enzola, hipopótamos e jogos.", c1: "#8b5cf6", c2: "#581c87", tag: "Novo", src: "termo-mais.js" },
   { id: "termo-duelo", cat: "amigos", e: "⚔️", name: "Termo Duelo", d: "De 2 a 6 pessoas na mesma palavra, ao vivo. Quem acerta primeiro leva a rodada.", c1: "#e11d48", c2: "#7f1d1d", tag: "Online", rank: 1, src: "termo-duelo.js" },
@@ -89,11 +89,11 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js", "grupo-base.js": "mesa-base.js", "stop-palavras.js": "grupo-base.js", "stop.js": "stop-palavras.js", "termo-palavras.js": "grupo-base.js", "termo-duelo.js": "termo-palavras.js", "desenho-palavras.js": "grupo-base.js", "desenho.js": "desenho-palavras.js", "bingo.js": "grupo-base.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js", "grupo-base.js": "mesa-base.js", "stop-palavras.js": "grupo-base.js", "stop.js": "stop-palavras.js", "termo-duelo.js": ["termo-palavras.js", "grupo-base.js"], "termo-mais.js": ["termo-palavras.js", "termo-mundo.js"], "desenho-palavras.js": "grupo-base.js", "desenho.js": "desenho-palavras.js", "bingo.js": "grupo-base.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
-  if (HUB_PRE[src] && !hubReady[HUB_PRE[src]]) return hubNeed(HUB_PRE[src]).then(() => hubNeed(src));
+  const falta = [].concat(HUB_PRE[src] || []).filter(x => !hubReady[x]); if (falta.length) return Promise.all(falta.map(hubNeed)).then(() => hubNeed(src));
   return hubLoaded[src] = new Promise((res, rej) => { const s = document.createElement("script"); s.src = src + "?v=" + (window.APP_V || "1"); s.onload = () => { hubReady[src] = 1; res() }; s.onerror = () => { delete hubLoaded[src]; rej(new Error("load")) }; document.head.appendChild(s) });
 }
 

@@ -139,6 +139,27 @@ const AK = (function () {
         ["s5", 2, "Dê 12 respostas únicas em uma partida", "unica", 12], ["s6", 2, "Vença com 3 pessoas ou mais", "v3", 1], ["s7", 2, "Grite STOP em 3 rodadas da mesma partida", "grita", 3], ["s8", 2, "Faça 80 pontos em uma rodada", "prod", 80],
         ["s9", 3, "Vença 10 partidas", "vit", 10, 1], ["s10", 3, "Acerte 8 categorias ou mais sem errar nenhuma", "perf", 1], ["s11", 3, "Dê 100 respostas únicas", "unica", 100, 1], ["s12", 3, "Vença depois de estar em último", "vira", 1]]
     },
+    termo: {
+      name: "Termos", s: "Termos", un: "vitórias", med: [5, 25, 60, 120, 250], dia: 0, semDia: 1, tit: "Mestre das Letras", fx: "",
+      mis: [
+        ["p1", 1, "Termine 5 Termos", "fim", 5, 1], ["p2", 1, "Acerte 3 Termos", "ac", 3, 1], ["p3", 1, "Acerte em até 3 tentativas", "rap", 1], ["p4", 1, "Vença o Dueto", "vdue", 1],
+        ["p5", 2, "Vença o Quarteto", "vqua", 1], ["p6", 2, "Acerte 10 palavras em outros idiomas", "idi", 10, 1], ["p7", 2, "Acerte 3 vezes no modo difícil", "dif", 3, 1], ["p8", 2, "Acerte 25 Termos", "ac", 25, 1],
+        ["p9", 3, "Acerte em até 2 tentativas", "dois", 1], ["p10", 3, "Vença o Quarteto 10 vezes", "vqua", 10, 1], ["p11", 3, "Acerte 40 palavras em outros idiomas", "idi", 40, 1], ["p12", 3, "Acerte 100 Termos", "ac", 100, 1]]
+    },
+    contexto: {
+      name: "Contexto do Enzola", s: "Contexto", un: "pontos", med: [200, 400, 600, 800, 920], dia: 0, semDia: 1, tit: "Leitor de Mentes", fx: "",
+      mis: [
+        ["c1", 1, "Dê 30 palpites", "palp", 30, 1], ["c2", 1, "Chegue entre as 10 palavras mais próximas", "perto", 1], ["c3", 1, "Acerte a palavra", "ac", 1, 1], ["c4", 1, "Acerte uma palavra de outro dia", "velho", 1, 1],
+        ["c5", 2, "Acerte sem pedir dica", "semd", 1, 1], ["c6", 2, "Acerte em até 60 palpites", "a60", 1], ["c7", 2, "Acerte 5 palavras", "ac", 5, 1], ["c8", 2, "Dê 300 palpites", "palp", 300, 1],
+        ["c9", 3, "Acerte em até 30 palpites", "a30", 1], ["c10", 3, "Acerte 10 sem pedir dica", "semd", 10, 1], ["c11", 3, "Acerte em até 15 palpites", "a15", 1], ["c12", 3, "Acerte 30 palavras", "ac", 30, 1]]
+    },
+    lingo: {
+      name: "Enzolingo", s: "Enzolingo", un: "XP", med: [100, 500, 1500, 4000, 10000], dia: 0, semDia: 1, tit: "Poliglota da Lagoa", fx: "",
+      mis: [
+        ["l1", 1, "Faça 3 lições", "lic", 3, 1], ["l2", 1, "Faça uma lição sem errar", "perf", 1, 1], ["l3", 1, "Leia uma história", "hist", 1, 1], ["l4", 1, "Acerte 10 no desafio de 60 segundos", "rush", 10],
+        ["l5", 2, "Faça uma lição de revisão", "rev", 1, 1], ["l6", 2, "Complete 3 unidades em um idioma", "uni", 3], ["l7", 2, "Faça 10 lições sem errar", "perf", 10, 1], ["l8", 2, "Acerte 20 no desafio de 60 segundos", "rush", 20],
+        ["l9", 3, "Faça lições em 3 idiomas", "idi", 3], ["l10", 3, "Leia as 6 histórias de um idioma", "hists", 6], ["l11", 3, "Faça 60 lições", "lic", 60, 1], ["l12", 3, "Complete as 14 unidades de um idioma", "uni", 14]]
+    },
     draw: {
       name: "Desenha & Adivinha", s: "Desenha", un: "pontos", med: [100, 250, 400, 550, 700], dia: 0, semDia: 1, tit: "Artista da Turma", fx: "",
       mis: [

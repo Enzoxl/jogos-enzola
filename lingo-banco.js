@@ -8,7 +8,7 @@ const LG_UNITS = [
   {
     title: "Primeiros passos", desc: "Cumprimentos e apresentações", color: "#58CC02", level: "A1",
     items: [
-      ["Olá!", "Hello!", "¡Hola!"], ["Bom dia.", "Good morning.", "Buenos días."], ["Boa noite.", "Good night.", "Buenas noches."],
+      ["Olá!", "Hello!", "¡Hola!"], ["Bom dia.", "Good morning.", "Buenos días."], ["Boa noite.", "Good night.|Good evening.", "Buenas noches."],
       ["Obrigado.", "Thank you.|Thanks.", "Gracias."], ["Por favor.", "Please.", "Por favor."], ["Meu nome é Enzo.", "My name is Enzo.", "Me llamo Enzo.|Mi nombre es Enzo."],
       ["Como você está?", "How are you?", "¿Cómo estás?"], ["Eu estou bem.", "I am fine.|I'm fine.", "Estoy bien."], ["Tchau!", "Goodbye!|Bye!", "¡Adiós!|¡Chao!"],
       ["Prazer em conhecer você.", "Nice to meet you.", "Mucho gusto.|Encantado de conocerte."], ["Eu sou do Brasil.", "I am from Brazil.|I'm from Brazil.", "Soy de Brasil."], ["Até amanhã.", "See you tomorrow.", "Hasta mañana."],

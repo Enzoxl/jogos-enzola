@@ -243,13 +243,15 @@ async function vocab(): Promise<Map<string, number[]>> {
   })();
   try { return await vocLoading } catch (e) { vocLoading = null; throw e }
 }
-const daySims = new Map<string, Float64Array>();   // similaridade de cada palavra do vocabulário com a secreta do dia (ordem decrescente)
+/* similaridade de cada palavra do vocabulário com a secreta do dia (ordem decrescente) e a palavra de cada posição */
+const daySims = new Map<string, { s: Float64Array; w: string[] }>();
 async function simsOf(day: string, secret: string, sv: number[]) {
   if (daySims.has(day)) return daySims.get(day)!;
-  const V = await vocab(), sk = normW(secret), out: number[] = [];
-  for (const [w, v] of V) if (w !== sk) out.push(cos(sv, v));
-  const arr = Float64Array.from(out.sort((a, b) => b - a)); if (daySims.size > 5) daySims.clear(); daySims.set(day, arr); return arr;
+  const V = await vocab(), sk = normW(secret), out: [number, string][] = [];
+  for (const [w, v] of V) if (w !== sk) out.push([cos(sv, v), w]);
+  out.sort((a, b) => b[0] - a[0]); const r = { s: Float64Array.from(out.map((x) => x[0])), w: out.map((x) => x[1]) }; if (daySims.size > 30) daySims.clear(); daySims.set(day, r); return r;
 }
+const comAcento = new Map(CTX_VOCAB.map((w) => [normW(w), w]));
 const cos = (a: number[], b: number[]) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i] } return d / (Math.sqrt(x * y) || 1) };
 
 
@@ -295,18 +297,26 @@ Deno.serve(async (req: Request) => {
   if (b.action === "contexto") {
     if (!minuto(uid + ":ctx", 30)) return json({ error: "calma" }, 429);
     const d = String(b.day), ok = [diaBR(), diaBR(Date.now() - 3 * 36e5), diaBR(Date.now() + 36e5)];   // folga pequena para a virada do dia e outros fusos do Brasil
-    const day = ok.includes(d) ? d : diaBR();
+    const velho = /^\d{4}-\d\d-\d\d$/.test(d) && d >= "2026-12-13" && d < diaBR(), day = ok.includes(d) || velho ? d : diaBR();   // dias anteriores podem ser jogados; os próximos, não
+    const secret = wordOfDay(day), pc = (rank: number, n: number) => Math.max(1, Math.min(99, Math.round(99 * (1 - Math.log(rank - 1) / Math.log(n)))));
+    if (b.op === "fim" || b.op === "dica") {
+      try {
+        const D = await simsOf(day, secret, await embed(secret)), ac = (w: string) => comAcento.get(w) || w;
+        if (b.op === "fim") return json({ word: secret, top: D.w.slice(0, 50).map(ac) });
+        /* dica: a palavra que fica na metade do caminho entre o melhor palpite e a secreta */
+        const ja = new Set((Array.isArray(b.ja) ? b.ja : []).slice(0, 200).map((x: unknown) => normW(String(x)))), best = Number(b.best) || 9999; let r = best > 600 ? 300 : Math.max(2, Math.floor(best / 2)); while (r > 2 && ja.has(D.w[r - 2])) r--; while (ja.has(D.w[r - 2]) && r < D.w.length) r++;
+        return json({ dica: ac(D.w[r - 2]), rank: r, p: pc(r, D.w.length + 1) });
+      } catch (e) { return json({ error: String((e as Error).message).includes("sem_chave") ? "sem_chave" : "falha" }, 501) }
+    }
     const guess = txt(b.guess, 30); if (!guess) return json({ error: "vazio" }, 400);
-    const secret = wordOfDay(day);
     if (normW(guess) === normW(secret)) return json({ p: 100, word: secret });
     try {
       const [a, c] = await Promise.all([embed(secret), embed(guess)]);
-      const sims = await simsOf(day, secret, a), sg = cos(a, c);
+      const sims = (await simsOf(day, secret, a)).s, sg = cos(a, c);
       // posição = quantas palavras do vocabulário estão mais perto da secreta do que o palpite (+1 para a secreta)
       let lo = 0, hi = sims.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (sims[mid] > sg) lo = mid + 1; else hi = mid }
       const rank = lo + 2, n = sims.length + 1;
-      const p = Math.max(1, Math.min(99, Math.round(99 * (1 - Math.log(rank - 1) / Math.log(n)))));
-      return json({ p, rank, n });
+      return json({ p: pc(rank, n), rank, n });
     } catch (e) { return json({ error: String((e as Error).message).includes("sem_chave") ? "sem_chave" : "falha" }, 501) }
   }
 
