@@ -1,216 +1,193 @@
-/* Jogos Enzola — Xadrez dos Personagens (aba "Outros jogos")
-   Xadrez completo (roque, en passant, promoção, xeque-mate, afogamento, repetição, 50 lances) contra o computador (3 níveis) ou em 2 jogadores no mesmo aparelho.
-   As peças são personagens da loja: o Enzola é o rei do time branco e o Leão é o rei do time preto (sem as skins do Enzola). */
+/* Jogos Enzola — Xadrez dos Personagens (Minigames): contra o computador (5 níveis), dois no mesmo aparelho, online e
+   problemas de mate. Regras e computador ficam em xadrez-motor.js, que pensa em segundo plano (Worker).
+   O Enzola é o rei do time branco e o Leão é o rei do time preto. Peças de personagens ou clássicas, à escolha.
+   Online: os dois aparelhos conferem os lances; quem volta de uma queda recebe a lista de lances de quem ficou. */
 const XD_SET = {
   w: { K: ["Enzola", "jogos/enzola.webp"], Q: ["Cavalo chique", "pecas/cavalo.webp"], R: ["Hulk Padre", "pecas/padre.webp"], B: ["Galo de casaco", "pecas/galo.webp"], N: ["Canguru Roger", "convite/c4.jpg"], P: ["Gatinho", "pecas/gato.webp"] },
   b: { K: ["Leão", "pecas/leao.webp"], Q: ["CJ", "pecas/cj.webp"], R: ["Lata roxa", "pecas/lata.webp"], B: ["Pica-pau", "pecas/picapau.webp"], N: ["Veadinho", "convite/c15.jpg"], P: ["Hamster", "pecas/hamster.webp"] },
 };
 const XD_SYM = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" }, XD_PN = { K: "Rei", Q: "Rainha", R: "Torre", B: "Bispo", N: "Cavalo", P: "Peão" };
-const XD_VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
-const XD_LV = { facil: ["Fácil", 1], medio: ["Médio", 2], dificil: ["Difícil", 3], mestre: ["Mestre", 4] };
+(function () {
+  const RIV = [["x-hamster", "Hamster", "Fácil"], ["c6", "Pica-pau", "Tranquilo"], ["c14", "Lata roxa", "Médio"], ["c16", "CJ", "Difícil"], ["c3", "Leão", "Mestre"]], MOEDA = [6, 9, 13, 18, 25], BASE = [200, 400, 700, 1100, 1500], VP = { P: 1, N: 3, B: 3, R: 5, Q: 9 }, outro = c => c === "w" ? "b" : "w", NC = { w: "brancas", b: "pretas" };
+  const MUNDOS = [["Mate em 1", "#2f9e5b", 15], ["Mate em 2", "#c9851a", 15], ["Mate em 2 difícil", "#a83254", 10]], cfg = () => ({ modo: "bot", nv: 1, cor: "w", t: 0, pc: "p", ...(lsGet("xd-cfg") || {}) }), poe = o => lsSet("xd-cfg", { ...cfg(), ...o });
+  const TEMPOS = [[0, "Sem"], [3, "3 min"], [5, "5 min"], [10, "10 min"]], CORES = [["w", "Brancas"], ["s", "Sorteio"], ["b", "Pretas"]];
+  let X = null, ON = { R: null, err: "", aba: "" }, vivo = false, tmp = 0, tique = 0;
 
-/* ---------- motor ---------- */
-const xdStart = () => {
-  const b = Array(64).fill(null), back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
-  for (let c = 0; c < 8; c++) { b[c] = "b" + back[c]; b[8 + c] = "bP"; b[48 + c] = "wP"; b[56 + c] = "w" + back[c] }
-  return { b, turn: "w", cr: { K: 1, Q: 1, k: 1, q: 1 }, ep: -1, hm: 0 };
-};
-const XD_N = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]], XD_K = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
-const XD_D = { B: [[-1, -1], [-1, 1], [1, -1], [1, 1]], R: [[-1, 0], [1, 0], [0, -1], [0, 1]] }; XD_D.Q = XD_D.B.concat(XD_D.R);
-function xdAttacked(b, i, by) {
-  const r = i >> 3, c = i & 7, f = by === "w" ? 1 : -1;   // peão branco ataca "para cima" (r-1): quem ataca (r,c) está em r+1
-  for (const dc of [-1, 1]) { const rr = r + f, cc = c + dc; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === by + "P") return true }
-  for (const [dr, dc] of XD_N) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === by + "N") return true }
-  for (const [dr, dc] of XD_K) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === by + "K") return true }
-  for (const k of ["B", "R"]) for (const [dr, dc] of XD_D[k]) {
-    let rr = r + dr, cc = c + dc;
-    while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { const p = b[rr * 8 + cc]; if (p) { if (p[0] === by && (p[1] === k || p[1] === "Q")) return true; break } rr += dr; cc += dc }
+  /* ---------- computador em segundo plano; sem Worker, pensa na própria página ---------- */
+  let wk = null, pid = 0; const espera = {};
+  function pensa(s, nv, reps, lim) {
+    const id = ++pid, aqui = () => new Promise(ok => setTimeout(() => ok(xdPensa(s, nv, reps, lim)), 40));
+    if (wk === null) try { wk = new Worker("xadrez-motor.js?v=" + (window.APP_V || "1")); wk.onmessage = e => { const f = espera[e.data.id]; delete espera[e.data.id]; f && f(e.data.r) }; wk.onerror = () => { wk = false; for (const k in espera) { const f = espera[k]; delete espera[k]; f(null) } } } catch (e) { wk = false }
+    if (!wk) return aqui(); return new Promise(ok => { espera[id] = ok; wk.postMessage({ id, s, nv, reps, lim }) }).then(r => r || aqui());
   }
-  return false;
-}
-const xdKing = (b, col) => b.indexOf(col + "K");
-function xdPseudo(s) {
-  const { b, turn: t, cr, ep } = s, o = t === "w" ? "b" : "w", out = [];
-  for (let i = 0; i < 64; i++) {
-    const p = b[i]; if (!p || p[0] !== t) continue; const r = i >> 3, c = i & 7, k = p[1];
-    if (k === "P") {
-      const f = t === "w" ? -1 : 1, st = t === "w" ? 6 : 1, last = t === "w" ? 0 : 7, r1 = r + f;
-      const push = (to, fl) => { if ((to >> 3) === last) for (const pr of ["Q", "R", "B", "N"]) out.push([i, to, fl || 0, pr]); else out.push([i, to, fl || 0]) };
-      if (r1 >= 0 && r1 < 8 && !b[r1 * 8 + c]) { push(r1 * 8 + c); if (r === st && !b[(r + 2 * f) * 8 + c]) out.push([i, (r + 2 * f) * 8 + c, "dbl"]) }
-      for (const dc of [-1, 1]) { const cc = c + dc; if (cc < 0 || cc > 7 || r1 < 0 || r1 > 7) continue; const to = r1 * 8 + cc; if (b[to] && b[to][0] === o) push(to); else if (to === ep) out.push([i, to, "ep"]) }
-    } else if (k === "N" || k === "K") {
-      for (const [dr, dc] of (k === "N" ? XD_N : XD_K)) { const rr = r + dr, cc = c + dc; if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue; const q = b[rr * 8 + cc]; if (!q || q[0] === o) out.push([i, rr * 8 + cc, 0]) }
-      if (k === "K") {
-        const home = t === "w" ? 60 : 4;
-        if (i === home && !xdAttacked(b, i, o)) {
-          if (cr[t === "w" ? "K" : "k"] && !b[home + 1] && !b[home + 2] && b[home + 3] === t + "R" && !xdAttacked(b, home + 1, o) && !xdAttacked(b, home + 2, o)) out.push([i, home + 2, "ck"]);
-          if (cr[t === "w" ? "Q" : "q"] && !b[home - 1] && !b[home - 2] && !b[home - 3] && b[home - 4] === t + "R" && !xdAttacked(b, home - 1, o) && !xdAttacked(b, home - 2, o)) out.push([i, home - 2, "cq"]);
-        }
-      }
-    } else {
-      for (const [dr, dc] of XD_D[k]) { let rr = r + dr, cc = c + dc; while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { const q = b[rr * 8 + cc]; if (!q) out.push([i, rr * 8 + cc, 0]); else { if (q[0] === o) out.push([i, rr * 8 + cc, 0]); break } rr += dr; cc += dc } }
+  /* ---------- posição, lances e nome dos lances ---------- */
+  const casa = i => "abcdefgh"[i & 7] + (8 - (i >> 3)), sim = k => XD_SYM[k] + "\uFE0E", curto = m => [m[0], m[1], m[2] || "", m[3] || ""], acha = (s, m) => xdLegal(s).find(x => x[0] === m[0] && x[1] === m[1] && (x[3] || "") === (m[3] || ""));
+  function nota(s, m) {
+    if (m[2] === "ck") return "O-O"; if (m[2] === "cq") return "O-O-O"; const k = s.b[m[0]][1], cap = s.b[m[1]] || m[2] === "ep", n = xdMake(s, m), ig = k === "P" ? [] : xdLegal(s).filter(x => x[1] === m[1] && x[0] !== m[0] && s.b[x[0]][1] === k);
+    return (k === "P" ? (cap ? "abcdefgh"[m[0] & 7] : "") : sim(k) + (ig.length ? (ig.every(x => (x[0] & 7) !== (m[0] & 7)) ? casa(m[0])[0] : casa(m[0])[1]) : "")) + (cap ? "x" : "") + casa(m[1]) + (m[3] ? "=" + sim(m[3]) : "") + (xdInCheck(n) ? (xdLegal(n).length ? "+" : "#") : "");
+  }
+  const lePos = f => { const b = []; for (const c of f.slice(0, -1)) if (c >= "1" && c <= "9") for (let i = 0; i < +c; i++) b.push(null); else b.push((c === c.toUpperCase() ? "w" : "b") + c.toUpperCase()); return { b, turn: f.slice(-1), cr: { K: 0, Q: 0, k: 0, q: 0 }, ep: -1, hm: 0 } };
+  const nova = (mode, o = {}) => { const s = o.s || xdStart(); X = { mode, nv: 1, eu: "w", s, hist: [], moves: [], nt: [], sel: -1, tos: [], last: null, over: null, think: false, promo: null, reps: { [xdKey(s)]: 1 }, tt: 0, rel: null, dicas: 0, desf: 0, dica: null, ...o }; if (X.tt && !X.rel) X.rel = { w: X.tt * 6e4, b: X.tt * 6e4 } };
+  const perdidas = c => { const t = { P: 8, N: 2, B: 2, R: 2, Q: 1 }; for (const p of X.s.b) if (p && p[0] === c && p[1] !== "K") t[p[1]]--; return ["Q", "R", "B", "N", "P"].flatMap(k => Array(Math.max(0, t[k])).fill(k)) }, mat = c => X.s.b.reduce((a, p) => a + (p && p[0] === c ? VP[p[1]] || 0 : 0), 0);
+  const humano = () => X.mode === "two" || X.s.turn === X.eu, meu = () => X.mode === "two" ? X.s.turn : X.eu;
+
+  /* ---------- jogar ---------- */
+  function joga(m, rede) {
+    const s = X.s, n = xdMake(s, m), cap = s.b[m[1]] || m[2] === "ep"; desconta(); X.hist.push({ s, last: X.last, reps: X.reps }); X.nt.push(nota(s, m)); X.moves.push(curto(m)); X.s = n; X.last = [m[0], m[1]]; X.sel = -1; X.tos = []; X.promo = null; X.dica = null; X.novo = m[1]; X.prop = null;
+    const k = xdKey(n); X.reps = { ...X.reps, [k]: (X.reps[k] || 0) + 1 };
+    if (X.mode !== "two" && s.turn === X.eu) { if (cap) AK.add("cap"); if (m[2] === "ck" || m[2] === "cq") AK.add("roque"); if (m[3]) AK.add("promo") }
+    const ms = xdLegal(n), chk = xdInCheck(n); let o = null;
+    if (!ms.length) o = chk ? { w: s.turn, why: "Xeque-mate" } : { w: null, why: "Rei afogado" }; else if (X.reps[k] >= 3) o = { w: null, why: "A mesma posição apareceu 3 vezes" }; else if (n.hm >= 100) o = { w: null, why: "50 lances sem captura nem peão" }; else if (xdInsuff(n.b)) o = { w: null, why: "Faltam peças para dar mate" };
+    AK.snd(chk ? "raspao" : cap ? "quebra" : "vira"); if (cap || chk) AK.vib(chk ? [20, 30, 20] : 15);
+    if (X.mode === "online" && !rede && ON.R) ON.R.send("ev", { k: "mv", j: X.j, m: curto(m), n: X.moves.length - 1, t: X.rel });
+    if (o) return fim(o); guarda(); paint(); vezDoPC();
+  }
+  function vezDoPC() {
+    if (X.mode !== "bot" || X.over || X.s.turn === X.eu) return; const v = X, n = X.moves.length, t0 = Date.now(); X.think = true; paint();
+    pensa(X.s, X.nv, X.reps, X.rel ? Math.max(120, Math.min(XD_NV[X.nv][1], X.rel[X.s.turn] / 30)) : undefined).then(r => setTimeout(() => { if (!vivo || X !== v || X.over || X.moves.length !== n) return; X.think = false; const m = r && acha(X.s, r.m); if (X.prop === "pc") { X.prop = null; const ruim = r.v < -120 || Math.abs(r.v) < 60 && X.moves.length > 50; if (ruim) return fim({ w: null, why: "Empate combinado" }); toast(`${RIV[X.nv][1]} não aceitou o empate.`) } m ? joga(m) : paint() }, Math.max(0, 480 - (Date.now() - t0))));
+  }
+  function fim(o, rede) {
+    if (X.over) return; X.over = o; X.think = false; X.sel = -1; X.tos = []; const v = o.w === X.eu, n = Math.ceil(X.moves.length / 2), bot = X.mode === "bot";
+    if (X.mode === "online" && ON.R && !rede) ON.R.send("ev", { k: "fim", j: X.j, o });
+    if (X.mode === "two") { if (window.sePlay) sePlay("chess"); AK.snd("vitoria"); return paint() }
+    AK.add("fim"); if (v) { AK.add("vit"); if (!X.dicas && !X.desf) AK.add("limpa"); if (n <= 30 && o.why === "Xeque-mate") AK.add("rapido"); if (bot) { if (X.nv >= 2) AK.add("vmed"); if (X.nv >= 3) AK.add("vdif"); if (X.nv === 4) AK.add("vmes") } }
+    const pts = !bot ? 0 : v ? BASE[X.nv] + Math.max(0, 60 - n) * 5 + (X.dicas || X.desf ? 0 : 100) : o.w == null ? Math.round(BASE[X.nv] / 3) : Math.max(0, 39 - mat(outro(X.eu))) * 4, ja = !bot && lsGet("xd-pago") === X.j; if (!bot) lsSet("xd-pago", X.j);
+    X.res = AK.end("chess", pts, { rank: bot, src: "chess", coins: !v || ja || X.moves.length < 4 ? 0 : bot ? MOEDA[X.nv] : 20 }); if (bot) MZ.limpa("chess"); else salaGuarda(); AK.snd(v ? "vitoria" : "bate"); paint();
+  }
+  const guarda = () => { if (X.mode === "bot") MZ.guarda("chess", { nv: X.nv, eu: X.eu, moves: X.moves, tt: X.tt, rel: X.rel, dicas: X.dicas, desf: X.desf }); else if (X.mode === "online") salaGuarda() };
+  const refaz = moves => { for (const m of moves) { const x = acha(X.s, m); if (!x) return false; const s = X.s; X.hist.push({ s, last: X.last, reps: X.reps }); X.nt.push(nota(s, x)); X.moves.push(curto(x)); X.s = xdMake(s, x); X.last = [x[0], x[1]]; const k = xdKey(X.s); X.reps = { ...X.reps, [k]: (X.reps[k] || 0) + 1 } } return true };
+  function volta() { const g = MZ.salvo("chess"); if (!g) return paint(); AK.start("chess"); nova("bot", { nv: g.nv, eu: g.eu, tt: g.tt, rel: g.rel, dicas: g.dicas, desf: g.desf }); refaz(g.moves); X.t0 = Date.now(); paint(); vezDoPC() }
+  function comeca() { const c = cfg(), eu = c.cor === "s" ? (Math.random() < .5 ? "w" : "b") : c.cor; MZ.limpa("chess"); AK.start("chess"); nova(c.modo === "two" ? "two" : "bot", { nv: c.nv, eu: c.modo === "two" ? "w" : eu, tt: c.t }); AK.snd("mundo"); paint(); vezDoPC() }
+  function desfaz() { if (X.think || X.over || !X.hist.length || X.mode === "online") return; let q = X.mode === "bot" ? (X.hist.length >= 2 ? 2 : 0) : 1; if (!q) return; let h; while (q--) { h = X.hist.pop(); X.moves.pop(); X.nt.pop() } X.s = h.s; X.last = h.last; X.reps = h.reps; X.sel = -1; X.tos = []; X.dica = null; X.desf++; guarda(); paint() }
+  /* relógio: começa a andar depois do primeiro lance de cada um */
+  function desconta() { if (X.rel && X.moves.length >= 2 && !X.over) X.rel[X.s.turn] = Math.max(0, X.rel[X.s.turn] - (Date.now() - (X.t0 || Date.now()))); X.t0 = Date.now() }
+  const resta = c => X.rel ? X.rel[c] - (X.s.turn === c && X.moves.length >= 2 && !X.over ? Date.now() - X.t0 : 0) : 0, mmss = v => { v = Math.max(0, v); const s = Math.ceil(v / 1000); return v < 1e4 ? (v / 1000).toFixed(1).replace(".", ",") : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") };
+  function bate() {
+    if (!vivo || !X || !X.rel) return; for (const c of ["w", "b"]) { const e = document.querySelector(`[data-xz-rel="${c}"]`); if (e) { const v = resta(c); e.textContent = mmss(v); e.classList.toggle("pouco", v < 2e4) } }
+    if (X.over) return; const c = X.s.turn, v = resta(c); if (v > 0 || X.mode === "online" && c !== X.eu && v > -3000) return; X.rel[c] = 0; X.t0 = Date.now(); const o = outro(c), so = X.s.b.filter(p => p && p[0] === o).length === 1; fim({ w: so ? null : o, why: "Tempo esgotado" });
+  }
+
+  /* ---------- problemas ---------- */
+  const PB = () => XD_PROB, diaN = () => Math.floor(Date.parse((typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10)) + "T12:00:00Z") / 864e5);
+  const lista = { fase: n => n <= 15 ? [PB()[0][n - 1], 1] : n <= 30 ? [PB()[1][n - 16], 2] : [PB()[2][n - 31], 2], dia: () => [PB()[3][diaN() % PB()[3].length], 2] };
+  function problema([f, n], o) { const s = lePos(f); nova("prob", { s, eu: s.turn, n, k: n, err: 0, t1: Date.now(), ...o }); paint() }
+  function lanceProb(m) {
+    if (!xdMates(X.s, X.k).some(x => curto(x) + "" === curto(m) + "")) { X.err++; X.sel = -1; X.tos = []; X.erro = m[1]; X.msg = `${nota(X.s, m)} não leva ao mate. Tente outro lance.`; AK.snd("bate"); AK.vib(40); paint(); X.erro = null; return }
+    const s = X.s; X.nt.push(nota(s, m)); X.s = xdMake(s, m); X.last = [m[0], m[1]]; X.sel = -1; X.tos = []; X.promo = null; X.dica = null; X.novo = m[1]; X.msg = ""; X.k--; AK.snd(s.b[m[1]] ? "quebra" : "vira");
+    if (!xdLegal(X.s).length) { X.think = true; paint(); return setTimeout(resolveu, 550, X) }
+    X.think = true; paint(); const v = X; setTimeout(() => { if (!vivo || X !== v) return; const q = X.s, L = xdLegal(q), r = L.map(x => [x, xdMates(xdMake(q, x), X.k).length + (q.b[x[1]] ? -.5 : 0) + Math.random() * .4]).sort((a, b) => a[1] - b[1])[0][0]; X.nt.push(nota(q, r)); X.s = xdMake(q, r); X.last = [r[0], r[1]]; X.novo = r[1]; X.think = false; X.msg = "Boa! Agora termine."; AK.snd("vira"); paint() }, 650);
+  }
+  function resolveu(v) {
+    if (!vivo || X !== v) return; X.think = false; const seg = (Date.now() - X.t1) / 1000, e = X.dicas || X.err > 1 ? 1 : X.err ? 2 : 3; AK.add("prob");
+    if (X.fase) { const g = AK.ganhou("chess", X.fase, e), r = AK.end("chess", 0, { rank: false, src: "chess", coins: g > 0 ? 3 : 0 }); X.over = { e, r }; AK.snd("vitoria"); return paint() }
+    if (X.pd) { const d = MZ.dia("chess-pd"); if (!d.ok) { const o = lsGet("xd-seq") || { d: 0, n: 0 }; lsSet("xd-seq", { d: diaN(), n: o.d === diaN() - 1 ? o.n + 1 : 1 }) } MZ.poeDia("chess-pd", { ok: 1 }); X.over = { e, r: AK.end("chess", 0, { rank: false, src: "chess", coins: d.ok ? 0 : 6 }), pd: 1 }; AK.snd("vitoria"); return paint() }
+    const D = X.D; D.pts += Math.max(25, 100 - X.err * 25 - X.dicas * 40) + Math.max(0, Math.round(40 - seg)); D.i++; MZ.poeDia("chess", { D }); D.i < D.L.length ? (AK.snd("ponto"), desafio()) : fechaDia();
+  }
+  /* desafio do dia: 5 problemas iguais para todo mundo */
+  function desafio() {
+    const d = MZ.dia("chess"); if (d.fim) { X = null; return paint() } if (!(AK.aberto() && AK.dia)) AK.start("chess"); let D = d.D; if (!D) { const r = MZ.sorte(diaN() * 7919), P = PB(), pega = (k, q, n) => { const L = P[k].slice(); return Array.from({ length: q }, () => [L.splice(Math.floor(r() * L.length), 1)[0], n]) }; D = { i: 0, pts: 0, L: [...pega(4, 2, 1), ...pega(3, 3, 2)] }; MZ.poeDia("chess", { D }) }
+    problema(D.L[D.i], { D });
+  }
+  function fechaDia() { const D = X.D, r = AK.end("chess", D.pts, { rank: false }); MZ.poeDia("chess", { fim: 1, pts: D.pts, D: null }); X.over = { r, dia: 1 }; paint() }
+
+  /* ---------- toques ---------- */
+  function toca(i) {
+    if (!X || X.over || X.think || X.promo || !humano()) return; const s = X.s, p = s.b[i];
+    if (X.sel >= 0) { const mv = X.tos.filter(m => m[1] === i); if (mv.length > 1) { X.promo = mv; return paint() } if (mv.length) return X.mode === "prob" ? lanceProb(mv[0]) : joga(mv[0]) }
+    if (p && p[0] === s.turn && X.sel !== i) { X.sel = i; X.tos = xdLegal(s).filter(m => m[0] === i) } else { X.sel = -1; X.tos = [] } paint();
+  }
+  function dica() {
+    if (!X || X.over || X.think || !humano()) return; const v = X, n = X.moves.length; if (X.mode === "prob") { const m = xdMates(X.s, X.k)[0]; X.dicas++; X.dica = [m[0]]; return paint() }
+    if (X.dicas >= 3) return toast("As 3 dicas desta partida já foram usadas."); X.dicas++; X.think = true; paint(); pensa(X.s, 4, X.reps, 900).then(r => { if (X !== v || X.moves.length !== n) return; X.think = false; if (r) X.dica = [r.m[0], r.m[1]]; guarda(); paint() });
+  }
+
+  /* ---------- online ---------- */
+  const salaGuarda = () => { if (ON.R && X) MZ.poeSala("chess", ON.R.code, { j: X.j, cor: X.cor, mv: X.moves, rel: X.rel, tt: X.tt, over: X.over }) };
+  const estado = () => ({ k: "est", j: X.j, cor: X.cor, mv: X.moves, rel: X.rel, tt: X.tt, over: X.over && { w: X.over.w, why: X.over.why } });
+  function aceita(e, inicio) {   // monta a partida que veio do outro aparelho (ou a guardada neste)
+    const eu = e.cor.w === user.id ? "w" : "b"; AK.start("chess"); nova("online", { j: e.j, cor: e.cor, eu, tt: e.tt, rel: e.rel }); refaz(e.mv); X.t0 = Date.now(); if (e.over) X.over = e.over; salaGuarda(); if (inicio) AK.snd("mundo"); paint();
+  }
+  function online(code) {
+    sai(); const c = code || MG_CODE(), g = MZ.sala("chess"), velho = g && g.c === c && g.v && g.v.j ? g.v : null; let antes = 0;
+    const R = mgRoom("chess", c, {
+      max: 2,
+      onPlayers: pl => { if (ON.R !== R) return; const o = pl.find(p => p.id !== user.id); if (o) { ON.nome = o.n; ON.av = o.a } if (pl.length > 1 && antes < 2 && X && X.j) R.send("ev", estado()); antes = pl.length; paint() },
+      onEv: e => {
+        if (ON.R !== R) return;
+        if (e.k === "est") { if (!e.cor || e.cor.w !== user.id && e.cor.b !== user.id) return; if (e.ini && R.host && Date.now() - (ON.ini || 0) < 1500) return R.send("ev", { ...estado(), ini: 1 }); if (!X || X.j !== e.j && (e.ini || !R.host) || X.j === e.j && e.mv.length > X.moves.length) aceita(e, e.ini); else if (X.j === e.j && e.over && !X.over) fim(e.over, true); else if (X.j === e.j && e.mv.length < X.moves.length) R.send("ev", estado()) }
+        else if (!X || e.j !== X.j) return;
+        else if (e.k === "mv") { if (X.over) return; if (e.n !== X.moves.length) return e.n > X.moves.length && R.send("ev", estado()); const m = acha(X.s, e.m); if (!m || X.s.turn === X.eu) return; const t = e.t; joga(m, true); if (t && X.rel) { X.rel = t; X.t0 = Date.now() } salaGuarda() }
+        else if (e.k === "fim") fim(e.o, true);
+        else if (e.k === "emp") { X.prop = "ele"; AK.snd("ponto"); paint() } else if (e.k === "naoemp") { X.prop = null; toast(`${ON.nome || "Seu amigo"} não aceitou o empate.`); paint() }
+      },
+      onError: () => { if (ON.R !== R) return; ON = { R: null, err: "Não consegui entrar na sala. Confira o código ou tente de novo." }; X = null; paint() },
+      onFull: () => { R.leave(); if (ON.R !== R) return; ON = { R: null, err: "Essa sala já tem 2 jogadores." }; X = null; paint() },
+    });
+    ON = { R, err: "" }; if (velho) aceita(velho); else { X = null; MZ.poeSala("chess", c, null) } paint();
+  }
+  function comecaOn(inv) {
+    const R = ON.R, o = R && R.players.find(p => p.id !== user.id); if (!o) return; const c = cfg(), eu = inv ? outro(X.eu) : c.cor === "s" ? (Math.random() < .5 ? "w" : "b") : c.cor, cor = { [eu]: user.id, [outro(eu)]: o.id }, tt = inv ? X.tt : c.t;
+    const e = { k: "est", ini: 1, j: Math.random().toString(36).slice(2, 9), cor, mv: [], rel: tt ? { w: tt * 6e4, b: tt * 6e4 } : null, tt, over: null }; ON.ini = Date.now(); R.send("ev", e); aceita(e, 1);
+  }
+
+  /* ---------- desenho ---------- */
+  const corte = s => /^pecas\//.test(s), peca = (p, pc) => { const [n, im] = XD_SET[p[0]][p[1]]; return pc === "c" ? `<span class="xz-gl ${p[0]}">${sim(p[1])}</span>` : `<span class="xz-p ${p[0]}${corte(im) ? " corte" : ""}"><img src="${im}" alt="" draggable="false"><i>${sim(p[1])}</i></span>` };
+  function tabuleiro() {
+    const s = X.s, chk = xdInCheck(s), rei = chk ? xdKing(s.b, s.turn) : -1, vira = X.mode !== "two" && X.eu === "b", to = new Set(X.tos.map(m => m[1])), pc = cfg().pc; let h = "";
+    for (let j = 0; j < 64; j++) {
+      const i = vira ? 63 - j : j, r = i >> 3, c = i & 7, p = s.b[i], cl = ["xz-s", (r + c) % 2 ? "e" : "c", X.sel === i ? "sel" : "", X.last && X.last.includes(i) ? "ult" : "", rei === i ? "xeque" : "", to.has(i) ? (p || s.b[X.sel][1] === "P" && i === s.ep ? "pega" : "vai") : "", X.dica && X.dica.includes(i) ? "dica" : "", X.erro === i ? "erro" : "", X.novo === i ? "novo" : ""].filter(Boolean).join(" ");
+      h += `<button class="${cl}" data-xz-s="${i}" aria-label="${casa(i)}${p ? ", " + XD_PN[p[1]] + " " + (p[0] === "w" ? "branco" : "preto") + (pc === "c" ? "" : ", " + XD_SET[p[0]][p[1]][0]) : ""}">${(j & 7) === 0 ? `<u>${8 - r}</u>` : ""}${j > 55 ? `<u class="l">${"abcdefgh"[c]}</u>` : ""}${p ? peca(p, pc) : ""}</button>`;
     }
+    X.novo = null; return `<div class="xz-tab" role="grid" aria-label="Tabuleiro de xadrez">${h}</div>`;
   }
-  return out;
-}
-function xdMake(s, m) {
-  const b = s.b.slice(), [from, to, fl, pr] = m, p = b[from], t = s.turn, cr = { ...s.cr }; let ep = -1, hm = s.hm + 1;
-  const cap = b[to]; if (cap || p[1] === "P") hm = 0;
-  b[to] = p; b[from] = null;
-  if (fl === "ep") b[to + (t === "w" ? 8 : -8)] = null;
-  if (fl === "ck") { b[to - 1] = b[to + 1]; b[to + 1] = null } if (fl === "cq") { b[to + 1] = b[to - 2]; b[to - 2] = null }
-  if (fl === "dbl") ep = (from + to) / 2;
-  if (pr) b[to] = t + pr;
-  if (p[1] === "K") { if (t === "w") cr.K = cr.Q = 0; else cr.k = cr.q = 0 }
-  for (const [sq, key] of [[56, "Q"], [63, "K"], [0, "q"], [7, "k"]]) if (from === sq || to === sq) cr[key] = 0;
-  return { b, turn: t === "w" ? "b" : "w", cr, ep, hm };
-}
-function xdLegal(s) {
-  const me = s.turn, o = me === "w" ? "b" : "w"; const out = [];
-  for (const m of xdPseudo(s)) { const n = xdMake(s, m); if (!xdAttacked(n.b, xdKing(n.b, me), o)) out.push(m) }
-  return out;
-}
-const xdInCheck = s => xdAttacked(s.b, xdKing(s.b, s.turn), s.turn === "w" ? "b" : "w");
-const xdKey = s => s.b.map(x => x || "-").join("") + s.turn + (s.cr.K ? "K" : "") + (s.cr.Q ? "Q" : "") + (s.cr.k ? "k" : "") + (s.cr.q ? "q" : "") + (s.ep >= 0 && xdPseudo(s).some(m => m[2] === "ep") ? s.ep : "");
-function xdInsuff(b) {
-  const l = b.filter(x => x && x[1] !== "K"); if (!l.length) return true;
-  if (l.length === 1 && (l[0][1] === "N" || l[0][1] === "B")) return true; return false;
-}
-function xdEval(s) {   // do ponto de vista de quem joga
-  let v = 0;
-  for (let i = 0; i < 64; i++) {
-    const p = s.b[i]; if (!p) continue; const r = i >> 3, c = i & 7, k = p[1], sgn = p[0] === s.turn ? 1 : -1;
-    let x = XD_VAL[k]; const cen = 3.5 - Math.max(Math.abs(r - 3.5), Math.abs(c - 3.5)) * .7;
-    if (k === "N" || k === "B") x += cen * 10; else if (k === "P") { const adv = p[0] === "w" ? 6 - r : r - 1; x += adv * 6 + (c > 1 && c < 6 ? cen * 3 : 0) } else if (k === "Q") x += cen * 2; else if (k === "K") x += (r === (p[0] === "w" ? 7 : 0) ? 8 : -cen * 4);
-    v += sgn * x;
+  function jogador(c) {
+    const s = X.s, eu = X.mode !== "two" && c === X.eu, bot = X.mode === "bot" && !eu, av = X.mode === "two" ? `<img src="${XD_SET[c].K[1]}" alt="">` : bot ? `<img src="loja/c-${RIV[X.nv][0]}.webp" alt="">` : X.mode === "prob" && !eu ? `<img src="${XD_SET[c].K[1]}" alt="">` : avatar(eu ? profile && profile.avatar : ON.av), nm = X.mode === "two" ? (c === "w" ? "Time do Enzola" : "Time do Leão") : eu ? "Você" : bot ? RIV[X.nv][1] : X.mode === "prob" ? "Defesa" : ON.nome || "Amigo", dif = mat(c) - mat(outro(c));
+    return `<div class="xz-j${!X.over && s.turn === c ? " vez" : ""}"><span class="tk-av av">${av}</span><div><b>${esc(nm)}</b><small>${NC[c]}${X.think && bot ? ", pensando…" : ""}</small></div>${X.mode === "prob" ? "" : `<span class="xz-cp ${outro(c)}" aria-label="Peças capturadas">${perdidas(outro(c)).map(k => `<i>${sim(k)}</i>`).join("")}${dif > 0 ? `<b>+${dif}</b>` : ""}</span>`}${X.rel ? `<time data-xz-rel="${c}">${mmss(resta(c))}</time>` : ""}</div>`;
   }
-  return v;
-}
-const xdOrder = (s, ms) => ms.map(m => [m, (s.b[m[1]] ? 10 * XD_VAL[s.b[m[1]][1]] - XD_VAL[s.b[m[0]][1]] / 10 : 0) + (m[3] === "Q" ? 800 : 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-function xdSearch(s, d, a, b, ply) {
-  const ms = xdLegal(s);
-  if (!ms.length) return xdInCheck(s) ? -100000 + ply : 0;
-  if (d === 0) return xdEval(s);
-  let best = -Infinity;
-  for (const m of xdOrder(s, ms)) { const v = -xdSearch(xdMake(s, m), d - 1, -b, -a, ply + 1); if (v > best) best = v; if (v > a) a = v; if (a >= b) break }
-  return best;
-}
-function xdBest(s, depth) {
-  const ms = xdOrder(s, xdLegal(s)); if (!ms.length) return null;
-  let best = null, bv = -Infinity;
-  for (const m of ms) {
-    let v = -xdSearch(xdMake(s, m), depth - 1, -Infinity, Infinity, 1);
-    if (depth === 1) v += Math.random() * 140;   // nível fácil: joga meio no escuro
-    else v += Math.random() * 6;
-    if (v > bv) { bv = v; best = m }
+  function paint() {
+    const root = $("#xz-root"); if (!root) return; if (!X) return ON.R ? salaHTML(root) : menu(root); const baixo = X.mode === "two" ? "w" : X.eu, cima = outro(baixo), on = X.mode === "online", prob = X.mode === "prob", chk = !X.over && xdInCheck(X.s), so = on && ON.R && ON.R.players.length < 2;
+    const ms = prob ? X.msg || (X.think ? "" : `${NC[X.eu][0].toUpperCase() + NC[X.eu].slice(1)} jogam e dão mate em ${X.k === 1 ? "1 lance" : X.k + " lances"}`) : so ? `${esc(ON.nome || "Seu amigo")} caiu. A partida fica guardada.` : chk ? "Xeque!" : X.mode === "two" ? `Vez das ${NC[X.s.turn]}` : X.s.turn === X.eu ? (X.think ? "Procurando uma boa jogada…" : "Sua vez") : `Vez: ${esc(on ? ON.nome || "Amigo" : RIV[X.nv][1])}`;
+    const o = X.over, tit = o && !prob ? (X.mode === "two" ? (o.w ? (o.w === "w" ? "Time do Enzola venceu!" : "Time do Leão venceu!") : "Empate") : o.w === X.eu ? "Você venceu!" : o.w ? "Não foi dessa vez" : "Empate") : "";
+    const quadro = !o ? "" : o.dia ? AK.over(o.r, { t: "Desafio concluído", again: `data-ak="sairdia"` }) : prob ? AK.overFase(o.r, { e: o.e, t: o.pd ? "Problema do dia resolvido!" : `Problema ${X.fase} resolvido!`, sub: o.pd ? `Sequência: ${(lsGet("xd-seq") || { n: 1 }).n} dia${(lsGet("xd-seq") || { n: 1 }).n > 1 ? "s" : ""} seguidos.`.replace("1 dia seguidos", "1 dia") : o.e < 3 ? "3 estrelas: acertar de primeira, sem dica." : "De primeira!", prox: X.fase && X.fase < 40 ? `data-xz="fase:${X.fase + 1}"` : "", again: X.fase ? `data-xz="fase:${X.fase}"` : `data-xz="pd"`, mapa: `data-xz="menu"` })
+      : X.mode === "two" || !X.res ? `<div class="ak-over"><h3>${tit}</h3><p>${esc(o.why)}</p><div class="cg-menu-a">${on ? `<button class="btn" data-xz="rev">Revanche</button>` : `<button class="btn" data-xz="jogar">Jogar de novo</button>`}<button class="btn ghost" data-xz="menu">Menu</button></div></div>`
+        : AK.over(X.res, { t: tit, sub: `${o.why.toLowerCase()}, ${Math.ceil(X.moves.length / 2)} lances`, again: on ? `data-xz="rev"` : `data-xz="jogar"` });
+    const acts = o ? `<button class="btn ghost" data-xz="ver">${X.ver ? "Ver resultado" : "Ver o tabuleiro"}</button>` : X.prop === "ele" ? `<span>${esc(ON.nome || "Seu amigo")} propôs empate.</span><button class="btn" data-xz="sim">Aceitar</button><button class="btn ghost" data-xz="nao">Recusar</button>` : `${on ? "" : `<button class="btn ghost" data-xz="dica"${X.think ? " disabled" : ""}>Dica${prob || X.mode === "two" ? "" : ` (${3 - X.dicas})`}</button>`}${on || prob ? "" : `<button class="btn ghost" data-xz="desf"${X.think || X.hist.length < (X.mode === "bot" ? 2 : 1) ? " disabled" : ""}>Desfazer</button>`}${prob || X.mode === "two" ? "" : `<button class="btn ghost" data-xz="emp"${X.prop || X.moves.length < 10 ? " disabled" : ""}>${X.prop ? "Empate proposto" : "Propor empate"}</button>`}${prob ? "" : `<button class="btn ghost" data-xz="des">${X.conf ? "Confirmar desistência" : "Desistir"}</button>`}`;
+    root.innerHTML = `<div class="ar-game xz">${on ? mgRoomBar(ON.R, "Xadrez", 'data-xz="sair"') : mgHud(prob ? (X.D ? `Desafio do dia: ${Math.min(X.D.i + (o ? 0 : 1), 5)} de 5` : X.pd ? "Problema do dia" : `Problema ${X.fase}`) : "Xadrez", [], `<button class="btn ghost sm" data-xz="menu">Sair</button>`)}
+      <div class="xz-g"><div class="xz-m">${jogador(cima)}<div class="ar-stage xz-pal">${tabuleiro()}${X.promo ? `<div class="xz-ov"><div class="xz-pro"><b>Promover o peão para</b><div>${["Q", "R", "B", "N"].map(k => `<button data-xz="pr:${k}">${peca(X.s.turn + k, cfg().pc)}<small>${XD_PN[k]}</small></button>`).join("")}</div></div></div>` : ""}${o && !X.ver ? `<div class="xz-ov">${quadro}</div>` : ""}</div>${jogador(baixo)}</div>
+      <div class="xz-l"><p class="xz-ms${!o && humano() && !X.think ? " on" : ""}" aria-live="polite">${o ? (prob ? "" : `${esc(o.why)}.`) : ms}</p><div class="xz-ac">${acts}</div>
+        ${X.nt.length ? `<ol class="xz-nt" aria-label="Lances">${Array.from({ length: Math.ceil((X.nt.length + (prob && X.eu === "b" ? 1 : 0)) / 2) }, (_, i) => { const L = prob && X.eu === "b" ? ["…", ...X.nt] : X.nt; return `<li><em>${i + 1}.</em><span>${L[2 * i]}</span><span>${L[2 * i + 1] || ""}</span></li>` }).join("")}</ol>` : ""}
+        <div class="msa-op xz-pc"><span>Peças</span><div role="group" aria-label="Peças"><button data-xz="pc:p" aria-pressed="${cfg().pc === "p"}">Personagens</button><button data-xz="pc:c" aria-pressed="${cfg().pc === "c"}">Clássicas</button></div></div>${on ? "" : AK.strip("chess")}</div></div></div>`;
+    const nt = root.querySelector(".xz-nt"); if (nt) { nt.scrollTop = nt.scrollHeight; nt.scrollLeft = nt.scrollWidth }
   }
-  return best;
-}
+  const opTempo = c => MZ.opcoes("Relógio", "data-xz-t", TEMPOS, c.t), opCor = c => MZ.opcoes("Suas peças", "data-xz-cor", CORES, c.cor);
+  function menu(root) {
+    if (AK.dia) { const d = MZ.dia("chess"); if (d.fim) { root.innerHTML = MZ.diaFeito("chess", "Xadrez", d.pts); return } return desafio() }
+    const c = cfg(), g = MZ.salvo("chess"), sl = MZ.sala("chess"), pd = MZ.dia("chess-pd").ok;
+    root.innerHTML = MZ.menu({ id: "chess", tit: "Xadrez dos Personagens", err: ON.err, cont: g && c.modo === "bot" && g.moves.length ? [`Contra ${RIV[g.nv][1]}, ${Math.ceil(g.moves.length / 2)} lances`, 'data-xz="volta"'] : null, sala: sl && [sl.c, 'data-xz="sala"'], amigos: "Cada um no seu aparelho, com ou sem relógio.",
+      corpo: `${MZ.opcoes("Modo", "data-xz-m", [["bot", "Computador"], ["two", "Dois aqui"], ["prob", "Problemas"]], c.modo)}${c.modo === "bot" ? MZ.rivais("data-xz-nv", RIV.map(([i, n, v]) => [`loja/c-${i}.webp`, n, v]), c.nv).replace("msa-rv", "msa-rv c5") + opCor(c) : ""}${c.modo === "prob" ? `<button class="msa-ct" data-xz="pd"><span><b>Problema do dia</b><small>${pd ? "Resolvido hoje. Amanhã tem outro." : "Mate em 2, um novo todo dia"}</small></span></button>${AK.mapa("chess", MUNDOS, "data-xz", () => "")}` : opTempo(c) + `<button class="btn msa-go" data-xz="jogar">Jogar</button>`}` });
+  }
+  function salaHTML(root) { const R = ON.R, c = cfg(), P = R.players; root.innerHTML = `<div class="ar-game msa">${mgRoomBar(R, "Xadrez", 'data-xz="sair"')}<section class="msa-c msa-sl"><h3>Sala ${esc(R.code)}</h3><div class="mg-pl">${P.map(p => `<span class="mg-p${p.id === user.id ? " me" : ""}"><span class="av xs">${avatar(p.a)}</span>${esc(p.n)}</span>`).join("")}</div>${R.host ? `${opCor(c)}${opTempo(c)}<button class="btn msa-go" data-xz="on"${P.length < 2 ? " disabled" : ""}>${P.length < 2 ? "Esperando um amigo entrar" : "Começar"}</button>` : `<p>${P.length ? "Quem criou a sala escolhe as cores e o relógio e começa." : "Entrando na sala…"}</p>`}</section></div>` }
 
-/* ---------- partida ---------- */
-let xd = { view: "menu", mode: "bot", lv: "medio", s: null, hist: [], sel: -1, tos: [], last: null, over: "", think: false, promo: null, reps: {} };
-function xdNew() {
-  const s = xdStart(); xd = { ...xd, view: "game", s, hist: [], moves: [], sel: -1, tos: [], last: null, over: "", think: false, promo: null, reps: { [xdKey(s)]: 1 }, cap: { w: [], b: [] } };
-  xdRender();
-}
-/* ---------- online (sala com código): quem cria joga de brancas; os lances são conferidos pelas regras dos dois lados ---------- */
-const XO = { R: null, err: "" };
-function xdOnline(code) {
-  if (XO.R) XO.R.leave(); XO.err = "";
-  const R = XO.R = mgRoom("chess", code || MG_CODE(), {
-    max: 2,
-    onPlayers: (pl, becameHost) => { if (R.host && pl.length >= 2 && (xd.mode !== "online" || xd.view !== "game")) xdOnStart("w"); else xdRender() },
-    onEv: p => {
-      if (p.k === "start") { xd.mode = "online"; xd.color = p.hostColor === "w" ? "b" : "w"; xdNew() }
-      else if (p.k === "mv" && xd.mode === "online" && xd.view === "game") { if (p.n !== xd.hist.length) { XO.R.send("ev", { k: "sync?" }); return } const m = xdLegal(xd.s).find(x => x[0] === p.m[0] && x[1] === p.m[1] && (x[3] || "") === (p.m[3] || "")); if (m) xdApply(m, true) }
-      else if (p.k === "sync?" && R.host) R.send("ev", { k: "sync", hist: xd.hist.length, moves: xd.moves || [] })
-      else if (p.k === "sync" && !R.host) { const mvs = p.moves || []; xdNew(); for (const mm of mvs) { const m = xdLegal(xd.s).find(x => x[0] === mm[0] && x[1] === mm[1] && (x[3] || "") === (mm[3] || "")); if (m) xdApply(m, true) } }
-      else if (p.k === "resign") { if (xd.over || xd.view !== "game") return; xd.over = `${p.c === "w" ? "Brancas" : "Pretas"} desistiram. Você venceu!`; if (window.sePlay) sePlay("chess"); if (xd.hist.length >= 4) mgEarn("chess", 20, "chess:" + R.code + ":" + xd.hist.length); xdRender() }
-    },
-    onError: () => { XO.R = null; XO.err = "Não consegui entrar na sala. Confira o código ou tente de novo."; xd.view = "menu"; xdRender() },
-    onFull: () => { R.leave(); XO.R = null; XO.err = "Essa sala já tem 2 jogadores."; xd.view = "menu"; xdRender() },
+  const sai = () => { clearTimeout(tmp); if (ON.R) ON.R.leave(); ON = { R: null, err: "" }; X = null };
+  function mount(el) {
+    sai(); el.innerHTML = `<div id="xz-root"></div>`; vivo = true; clearInterval(tique); tique = setInterval(bate, 200); AK.carrega();
+    if (window.mgPending && window.mgPending.game === "chess") { const c = window.mgPending.code; window.mgPending = null; online(c); return } paint();
+  }
+  document.addEventListener("click", e => {
+    if (!$("#xz-root")) return; let b;
+    if ((b = e.target.closest("[data-xz-s]"))) return toca(+b.dataset.xzS);
+    for (const [at, k, f] of [["xz-m", "modo", x => x], ["xz-nv", "nv", Number], ["xz-cor", "cor", x => x], ["xz-t", "t", Number]]) if ((b = e.target.closest(`[data-${at}]`))) { poe({ [k]: f(b.getAttribute("data-" + at)) }); return paint() }
+    if (e.target.closest("[data-mg-create='chess']")) return online();
+    if (!(b = e.target.closest("[data-xz]"))) return; const [a, v] = b.dataset.xz.split(":");
+    if (a === "jogar") comeca(); else if (a === "volta") volta(); else if (a === "sala") online(MZ.sala("chess").c); else if (a === "on") comecaOn(); else if (a === "rev") comecaOn(true);
+    else if (a === "fase") { AK.start("chess"); problema(lista.fase(+v), { fase: +v }) } else if (a === "pd") { AK.start("chess"); problema(lista.dia(), { pd: 1 }) }
+    else if (a === "pc") { poe({ pc: v }); paint() } else if (a === "pr") { const m = (X.promo || []).find(x => x[3] === v); X.promo = null; if (m) X.mode === "prob" ? lanceProb(m) : joga(m) }
+    else if (a === "dica") dica(); else if (a === "desf") desfaz(); else if (a === "ver") { X.ver = !X.ver; paint() }
+    else if (a === "emp") { if (X.over) return; if (X.mode === "online") { X.prop = "eu"; ON.R.send("ev", { k: "emp", j: X.j }) } else { X.prop = "pc"; toast("Empate proposto. A resposta vem no próximo lance.") } paint() }
+    else if (a === "sim") { X.prop = null; fim({ w: null, why: "Empate combinado" }) } else if (a === "nao") { X.prop = null; ON.R.send("ev", { k: "naoemp", j: X.j }); paint() }
+    else if (a === "des") { if (X.conf) fim({ w: outro(meu()), why: "Desistência" }); else { const v0 = X; X.conf = 1; paint(); setTimeout(() => { if (X === v0 && !X.over) { X.conf = 0; paint() } }, 4000) } }
+    else if (a === "menu" || a === "sair") { if (ON.R && (!X || X.over)) MZ.poeSala("chess", null); sai(); AK.sair(); paint() }
   });
-  xd.mode = "online"; xd.view = "wait"; xdRender();
-}
-function xdOnStart(hostColor) { xd.mode = "online"; xd.color = hostColor; XO.R.send("ev", { k: "start", hostColor }); xdNew() }
-function xdApply(m, fromNet) {
-  const s = xd.s, cap = s.b[m[1]] || (m[2] === "ep" ? (s.turn === "w" ? "bP" : "wP") : null);
-  xd.hist.push({ s, last: xd.last, cap: { w: xd.cap.w.slice(), b: xd.cap.b.slice() }, reps: { ...xd.reps }, over: xd.over });
-  if (cap) xd.cap[cap[0]].push(cap[1]);
-  const n = xdMake(s, m); xd.s = n; xd.last = [m[0], m[1]]; xd.sel = -1; xd.tos = []; xd.promo = null;
-  xd.moves = [...(xd.moves || []), [m[0], m[1], m[2] || "", m[3] || ""]];
-  if (xd.mode === "online" && !fromNet && XO.R) XO.R.send("ev", { k: "mv", m: [m[0], m[1], m[2] || "", m[3] || ""], n: xd.hist.length - 1 });
-  const k = xdKey(n); xd.reps[k] = (xd.reps[k] || 0) + 1;
-  const ms = xdLegal(n), chk = xdInCheck(n);
-  if (!ms.length) xd.over = chk ? `Xeque-mate! ${n.turn === "w" ? "Time preto" : "Time branco"} venceu.` : "Empate por afogamento (rei sem jogadas).";
-  else if (xd.reps[k] >= 3) xd.over = "Empate por repetição de posição.";
-  else if (n.hm >= 100) xd.over = "Empate pela regra dos 50 lances.";
-  else if (xdInsuff(n.b)) xd.over = "Empate: material insuficiente.";
-  if (xd.over && window.sePlay) sePlay("chess");
-  if (xd.over && xd.mode === "online" && /vence/.test(xd.over) && xd.s.turn !== xd.color) mgEarn("chess", 20, "chess:" + (XO.R ? XO.R.code : "") + ":" + xd.hist.length);
-  if (xd.over && xd.mode === "bot" && /branco venceu/.test(xd.over)) mgEarn("chess", { facil: 6, medio: 12, dificil: 18, mestre: 25 }[xd.lv] || 10, "chessbot:" + Date.now());
-  xdRender();
-  if (!xd.over && xd.mode === "bot" && n.turn === "b") {
-    xd.think = true; xdRender();
-    setTimeout(() => { if (xd.view !== "game") return; const bm = xdBest(xd.s, XD_LV[xd.lv][1]); xd.think = false; if (bm && xd.s.turn === "b" && !xd.over) xdApply(bm); else xdRender() }, 60);
-  }
-}
-function xdClick(i) {
-  if (xd.over || xd.think || xd.promo) return;
-  if (xd.mode === "bot" && xd.s.turn !== "w") return;
-  if (xd.mode === "online" && xd.s.turn !== xd.color) return;
-  const s = xd.s, p = s.b[i];
-  if (xd.sel >= 0) {
-    const mv = xd.tos.filter(m => m[1] === i);
-    if (mv.length) { if (mv.length > 1) { xd.promo = mv; xdRender(); return } xdApply(mv[0]); return }
-  }
-  if (p && p[0] === s.turn) { xd.sel = i; xd.tos = xdLegal(s).filter(m => m[0] === i) } else { xd.sel = -1; xd.tos = [] }
-  xdRender();
-}
-function xdUndo() {
-  if (xd.think || !xd.hist.length || xd.mode === "online") return;
-  let h = xd.hist.pop(); if (xd.mode === "bot" && xd.hist.length && h.s.turn === "b") h = xd.hist.pop();
-  xd.s = h.s; xd.last = h.last; xd.cap = h.cap; xd.reps = h.reps; xd.over = ""; xd.sel = -1; xd.tos = []; xd.promo = null; xdRender();
-}
-const xdCut = s => /^pecas\/|^hipopotamo/.test(s);
-const xdPiece = p => `<span class="xd-p ${p[0]}${xdCut(XD_SET[p[0]][p[1]][1]) ? " cut" : ""}" title="${XD_SET[p[0]][p[1]][0]} (${XD_PN[p[1]]})"><img src="${XD_SET[p[0]][p[1]][1]}" alt="${XD_SET[p[0]][p[1]][0]}" draggable="false"><i>${XD_SYM[p[1]]}</i></span>`;
-function xdHTML() {
-  if (xd.view === "menu") return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b class="cg-ttl">Xadrez dos Personagens</b></div>
-    <p class="muted ar-tip">Xadrez de verdade com os personagens da loja: o <b>Enzola</b> é o rei do seu time. Você joga de brancas.</p>
-    <div class="cg-diff" role="group" aria-label="Modo">${Object.keys(XD_LV).map(l => `<button class="chip" aria-pressed="${xd.mode === "bot" && xd.lv === l}" data-xd="bot:${l}">🤖 ${XD_LV[l][0]}</button>`).join("")}<button class="chip" aria-pressed="${xd.mode === "two"}" data-xd="two">👥 2 jogadores</button></div>
-    <div class="cg-menu-a"><button class="btn" data-xd="start">▶ Jogar</button><button class="btn ghost" data-ar-how="chess">❓ Como jogar</button></div>
-    ${typeof mgLobbyHTML === "function" ? mgLobbyHTML({ game: "chess", title: "🌐 Online com um amigo", text: "Crie uma sala e mande o código (ou convide pelo chat). Quem cria joga de brancas.", err: XO.err }) : ""}</div>`;
-  if (xd.view === "wait") return `<div class="ar-game xd">${mgRoomBar(XO.R, "Xadrez", 'data-xd="menu"')}<div class="panel dg-box"><h3>Sala ${esc(XO.R.code)}</h3>${mgPlayersHTML(XO.R)}<p class="muted">Esperando o amigo entrar… a partida começa sozinha.</p></div></div>`;
-  const s = xd.s, chk = !xd.over && xdInCheck(s), kp = chk ? xdKing(s.b, s.turn) : -1, tosSet = new Set(xd.tos.map(m => m[1]));
-  let sq = ""; const flip = xd.mode === "online" && xd.color === "b";
-  for (let j = 0; j < 64; j++) { const i = flip ? 63 - j : j;
-    const r = i >> 3, c = i & 7, p = s.b[i], cls = ["xd-s", (r + c) % 2 ? "dk" : "lt"];
-    if (xd.sel === i) cls.push("sel"); if (xd.last && (xd.last[0] === i || xd.last[1] === i)) cls.push("lm"); if (kp === i) cls.push("chk");
-    if (tosSet.has(i)) cls.push(p || (s.b[xd.sel] && s.b[xd.sel][1] === "P" && i === s.ep) ? "cap" : "mv");
-    sq += `<button class="${cls.join(" ")}" data-xd="sq:${i}" aria-label="${String.fromCharCode(97 + c)}${8 - r}${p ? " " + XD_SET[p[0]][p[1]][0] : ""}">${p ? xdPiece(p) : ""}</button>`;
-  }
-  const status = xd.over ? `<b class="xd-end">${esc(xd.over)}</b>` : xd.think ? `🤖 Pensando…` : xd.mode === "online" ? `${s.turn === xd.color ? "Sua vez" : "Vez do amigo"} (você joga de ${xd.color === "w" ? "brancas" : "pretas"})${chk ? " · <b class=\"xd-chk\">XEQUE!</b>" : ""}` : `${s.turn === "w" ? "Vez do time branco" : "Vez do time preto"}${xd.mode === "bot" && s.turn === "w" ? " (você)" : ""}${chk ? " · <b class=\"xd-chk\">XEQUE!</b>" : ""}`;
-  const capRow = c => `<div class="xd-cap">${xd.cap[c].map(k => `<img src="${XD_SET[c][k][1]}" alt="${XD_SET[c][k][0]}" title="${XD_SET[c][k][0]}">`).join("")}</div>`;
-  return `<div class="ar-game xd"><div class="ar-hud"><button class="btn ghost sm" data-xd="menu">✕ Sair</button><span class="xd-st" aria-live="polite">${status}</span>${xd.mode === "online" ? `<button class="btn ghost sm" data-xd="resign">Desistir</button>` : `<button class="iconbtn" data-xd="undo" aria-label="Desfazer jogada" title="Desfazer">↶</button><button class="btn ghost sm" data-xd="start">Nova</button>`}</div>
-    ${capRow("w")}<div class="xd-wrap"><div class="xd-b" role="grid" aria-label="Tabuleiro de xadrez">${sq}</div>
-    ${xd.promo ? `<div class="xd-pro"><div class="ar-card2"><b>Promover o peão para:</b><div class="xd-pr">${["Q", "R", "B", "N"].map(k => `<button class="btn ghost" data-xd="pr:${k}">${xdPiece(s.turn + k)}<small>${XD_PN[k]}</small></button>`).join("")}</div></div></div>` : ""}
-    ${xd.over ? `<div class="xd-pro"><div class="ar-card2"><h3>${/vence/.test(xd.over) ? "🏆" : "🤝"} Fim de jogo</h3><p>${esc(xd.over)}</p><div class="acts">${xd.mode === "online" ? (XO.R && XO.R.host ? `<button class="btn" data-xd="rematch">Revanche (trocando as cores)</button>` : `<span class="muted">Esperando o anfitrião pedir revanche…</span>`) : `<button class="btn" data-xd="start">Jogar de novo</button>`}<button class="btn ghost" data-xd="menu">Menu</button></div></div></div>` : ""}</div>${capRow("b")}</div>`;
-}
-function xdRender() { const r = $("#xd-root"); if (r) r.innerHTML = xdHTML() }
-function xdMount() {
-  if (window.mgPending && window.mgPending.game === "chess") { const c = window.mgPending.code; window.mgPending = null; xdOnline(c); return }
-  if (XO.R && xd.mode === "online") { xdRender(); return }
-  xd.view = "menu"; xd.think = false; xdRender() }
-document.addEventListener("click", e => {
-  const b = e.target.closest("[data-xd]"); if (!b || !$("#xd-root") || !$("#xd-root").contains(b)) return;
-  const [a, v] = b.dataset.xd.split(":");
-  if (a === "bot") { xd.mode = "bot"; xd.lv = v; xdRender() } else if (a === "two") { xd.mode = "two"; xdRender() }
-  else if (a === "start") { if (xd.mode === "online") xd.mode = "bot"; xdNew() } else if (a === "menu") { if (XO.R) { XO.R.leave(); XO.R = null; xd.mode = "bot" } xd.view = "menu"; xd.think = false; xdRender() }
-  else if (a === "resign" && XO.R && !xd.over) { XO.R.send("ev", { k: "resign", c: xd.color }); xd.over = "Você desistiu."; if (window.sePlay) sePlay("chess");  xdRender() }
-  else if (a === "rematch" && XO.R && XO.R.host) xdOnStart(xd.color === "w" ? "b" : "w")
-  else if (a === "sq") xdClick(+v); else if (a === "undo") xdUndo();
-  else if (a === "pr") { const m = (xd.promo || []).find(x => x[3] === v); if (m) xdApply(m) }
-});
-
-document.addEventListener("click", e => { if (e.target.closest("[data-mg-create='chess']") && $("#xd-root")) xdOnline() });
-document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("[data-mg-join='chess']"); if (!f) return; e.preventDefault(); const c = f.querySelector("input").value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) { XO.err = "O código tem 5 letras/números."; xdRender(); return } xdOnline(c) });
+  document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("[data-mg-join='chess']"); if (!f || !$("#xz-root")) return; e.preventDefault(); const c = MZ.codigo(f); if (!c) { ON.err = "O código tem 5 letras ou números."; paint(); return } online(c) });
+  AR_EXT.chess = { mount, stop() { vivo = false; clearInterval(tique); sai(); AK.sair() }, get dbg() { return { X, ON } } };
+})();

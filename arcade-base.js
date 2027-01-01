@@ -125,6 +125,27 @@ const AK = (function () {
         ["n5", 2, "Vença uma partida contra o Pirata ou o Ninja", "vmed", 1], ["n6", 2, "Acerte 6 tiros seguidos", "seq", 6], ["n7", 2, "Vença uma partida no modo especial", "vesp", 1], ["n8", 2, "Vença com 3 navios ainda na água", "sobra", 3],
         ["n9", 3, "Vença o Ninja", "vdif", 1], ["n10", 3, "Vença com 40 tiros ou menos", "rapido", 1], ["n11", 3, "Vença sem perder nenhum navio", "sobra", 5], ["n12", 3, "Vença 30 partidas", "vit", 30, 1]]
     },
+    chess: {
+      name: "Xadrez dos Personagens", s: "Xadrez", un: "pontos", med: [200, 450, 800, 1200, 1600], dia: 250, tit: "Grão-Mestre", fx: "",
+      mis: [
+        ["x1", 1, "Termine 2 partidas", "fim", 2, 1], ["x2", 1, "Capture 15 peças", "cap", 15, 1], ["x3", 1, "Resolva 3 problemas", "prob", 3, 1], ["x4", 1, "Faça um roque", "roque", 1],
+        ["x5", 2, "Vença a Lata roxa ou alguém mais forte", "vmed", 1], ["x6", 2, "Promova um peão", "promo", 1], ["x7", 2, "Vença sem dica e sem desfazer", "limpa", 1], ["x8", 2, "Resolva 15 problemas", "prob", 15, 1],
+        ["x9", 3, "Vença o CJ ou o Leão", "vdif", 1], ["x10", 3, "Dê xeque-mate em até 30 lances", "rapido", 1], ["x11", 3, "Ganhe 3 estrelas em 25 problemas", "tri", 25], ["x12", 3, "Vença o Leão", "vmes", 1]]
+    },
+    damas: {
+      name: "Damas do Enzola", s: "Damas", un: "pontos", med: [150, 350, 600, 900, 1150], dia: 250, tit: "Dono do Tabuleiro", fx: "",
+      mis: [
+        ["d1", 1, "Termine 2 partidas", "fim", 2, 1], ["d2", 1, "Capture 15 peças", "come", 15, 1], ["d3", 1, "Faça uma dama", "dama", 1], ["d4", 1, "Resolva 3 desafios", "prob", 3, 1],
+        ["d5", 2, "Vença o Capanga ou o Chefão", "vmed", 1], ["d6", 2, "Capture 3 peças de uma vez", "multi", 3], ["d7", 2, "Vença sem dica e sem desfazer", "limpa", 1], ["d8", 2, "Resolva 12 desafios", "prob", 12, 1],
+        ["d9", 3, "Vença o Chefão", "vdif", 1], ["d10", 3, "Vença com 7 peças sobrando", "sobra", 7], ["d11", 3, "Ganhe 3 estrelas em 25 desafios", "tri", 25], ["d12", 3, "Vença 30 partidas", "vit", 30, 1]]
+    },
+    cards: {
+      name: "Duelo de Cartas", s: "Cartas", un: "pontos", med: [200, 350, 500, 700, 950], dia: 250, tit: "Mestre do Baralho", fx: "",
+      mis: [
+        ["c1", 1, "Vença 6 rodadas", "rod", 6, 1], ["c2", 1, "Termine 3 partidas", "fim", 3, 1], ["c3", 1, "Vença uma rodada com uma carta Comum", "comum", 1], ["c4", 1, "Monte seu baralho", "deck", 1],
+        ["c5", 2, "Vença uma partida no Normal ou no Difícil", "vmed", 1], ["c6", 2, "Vença 3 rodadas seguidas", "seq", 3], ["c7", 2, "Vença uma rodada por 50 de diferença", "dif", 50], ["c8", 2, "Passe da fase 6 da campanha", "fase", 6],
+        ["c9", 3, "Vença uma partida no Difícil", "vdif", 1], ["c10", 3, "Vença as 5 rodadas de uma partida", "perf", 1], ["c11", 3, "Vença o chefão da campanha", "fase", 12], ["c12", 3, "Vença 30 partidas", "vit", 30, 1]]
+    },
     g2048: {
       name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
       mis: [
@@ -317,7 +338,7 @@ const AK = (function () {
   const cart = (id, b, m, n) => `<button class="ak-tr${n >= G[id].mis.length ? " full" : ""}" ${user && b !== undefined ? `data-ak="mis:${id}"` : ""}>${medSvg(m, 44)}<span><b>${e(G[id].name)}</b><small>${n}/${G[id].mis.length} missões${b ? ` · ${num(b)}` : ""}</small><i><u style="transform:scaleX(${n / G[id].mis.length})"></u></i>${n >= G[id].mis.length ? `<em>${e(G[id].tit)}</em>` : ""}</span></button>`;
   const tot = () => GAMES().reduce((a, i) => a + gs(i).d.length, 0), totM = () => GAMES().reduce((a, i) => a + G[i].mis.length, 0);
   function estante() { modalShell(`<h2>Estante de troféus</h2><p class="sub">${tot()} de ${totM()} missões do Arcade</p><div class="ak-est">${GAMES().map(id => cart(id, hubBest(id) || 0, gs(id).m || 0, gs(id).d.length)).join("")}</div>${st().pay.length ? `<p class="muted ak-pay">${st().pay.reduce((a, p) => a + p[2], 0)} moedas de missões esperando: há um limite por dia, e elas entram sozinhas.</p>` : ""}`, true) }
-  const diaria = () => { const L = GAMES(); return L[Math.floor(Date.parse(hoje() + "T12:00:00Z") / 864e5) * 5 % L.length] };   // roda por todos os jogos, um por dia
+  const diaria = () => { const L = GAMES(); return L[Math.floor(Date.parse(hoje() + "T12:00:00Z") / 864e5) % L.length] };   // roda por todos os jogos, um por dia
   let quer = null;
   /* sorteio com semente: no desafio do dia, a partida é igual para todo mundo */
   function rnd() { if (!(R && R.dia)) return Math.random; let a = 0; for (const c of hoje() + R.id) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }

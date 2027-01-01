@@ -34,9 +34,9 @@ const HUB = [
   { id: "stop", cat: "amigos", e: "✋", name: "Stop (Adedanha)", d: "Letra sorteada, categorias e muita discussão.", c1: "#06b6d4", c2: "#155e75", tag: "Online", src: "stop.js" },
   { id: "truco", cat: "mesa", e: "🃏", name: "Truco do Enzola", d: "Truco paulista um contra um ou em duplas, com blefe e três adversários.", c1: "#dc2626", c2: "#14532d", tag: "Online", rank: 1, src: "truco.js" },
   { id: "naval", cat: "mesa", e: "🚢", name: "Batalha Naval", d: "Esconda sua frota, use radar e bomba e afunde a do adversário.", c1: "#0284c7", c2: "#0c4a6e", tag: "Online", rank: 1, src: "naval.js" },
-  { id: "chess", cat: "mesa", e: "♟️", name: "Xadrez dos Personagens", d: "Contra o computador, no mesmo aparelho ou online.", c1: "#475569", c2: "#0f172a", tag: "Online" , src: "xadrez.js" },
-  { id: "damas", cat: "mesa", e: "⚪", name: "Damas do Enzola", d: "Regras brasileiras. CPU, 2 jogadores ou online.", c1: "#b45309", c2: "#451a03", tag: "Online", src: "damas.js" },
-  { id: "cards", cat: "mesa", e: "🎴", name: "Duelo de Cartas", d: "55 cartas: escolha o atributo certo e vença.", c1: "#7c3aed", c2: "#312e81" },
+  { id: "chess", cat: "mesa", e: "♟️", name: "Xadrez dos Personagens", d: "5 adversários, problemas de mate, relógio e partidas com amigos.", c1: "#475569", c2: "#0f172a", tag: "Online", rank: 1, src: "xadrez.js" },
+  { id: "damas", cat: "mesa", e: "⚪", name: "Damas do Enzola", d: "Regras brasileiras, 40 desafios e partidas com amigos.", c1: "#b45309", c2: "#451a03", tag: "Online", rank: 1, src: "damas.js" },
+  { id: "cards", cat: "mesa", e: "🎴", name: "Duelo de Cartas", d: "87 cartas: monte seu baralho e vença a campanha.", c1: "#7c3aed", c2: "#312e81", rank: 1, src: "mesa-base.js" },
   { id: "lavajato", cat: "arcade", e: "💦", name: "Lava-Jato do Enzola", d: "Limpe 20 lugares no jato d'água, relaxando ou contra o relógio.", c1: "#38bdf8", c2: "#1e3a8a", tag: "Novo", rank: 1, src: "lavajato.js" },
   { id: "casa", cat: "arcade", e: "🛋️", name: "Casa do Enzola", d: "Decore para o grupo, monte a sua casa e visite a dos amigos.", c1: "#fbbf24", c2: "#7c3aed", tag: "Novo", rank: 1, src: "casa.js" },
   { id: "flappy", cat: "arcade", e: "🐤", name: "Flappy Enzola", d: "7 mundos, poderes e canos para raspar.", c1: "#38bdf8", c2: "#0369a1", rank: 1 , src: "flappy.js" },
@@ -89,7 +89,7 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
