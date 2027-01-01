@@ -25,6 +25,7 @@
     { id: "word2pdf", g: "Texto", i: "DOCX", n: "Word para PDF", acc: ".docx" },
     { id: "txt2pdf", g: "Texto", i: "TXT", n: "Texto para PDF", acc: "" },
     { id: "pdf2txt", g: "Texto", i: "Abc", n: "PDF para texto", acc: PDF },
+    { id: "partitura", g: "Música", i: "Dó Ré", n: "PDF ou foto para partitura", acc: PDF + ",image/*", multi: 1 },
     { id: "vid2mp3", g: "Áudio", i: "MP3", n: "Extrair e cortar áudio", acc: "video/*,audio/*,.mp4,.mov,.webm,.m4a" },
   ];
   const cv = { sc: [], si: 0, sel: [], tool: null, files: [], out: null, busy: false, pages: [], opt: {} };
@@ -257,6 +258,12 @@
         return [[name + ".wav", out]];
       }
     },
+    async partitura() {
+      await pkNeed("partitura"); const b = +String(cv.opt.bpm || "").replace(/\D/g, ""); if (b && (b < 20 || b > 300)) throw erro("A velocidade vai de 20 a 300.", "bpm");
+      const o = cv.pt = await PARTITURA.de(cv.files, prog, b), nm = o.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w .-]/g, "").trim() || "partitura", d = o.r.duvida, c = o.r.comp.length; prog("Montando os arquivos…");
+      cv.note = `${o.r.N.length} notas em ${c} ${c === 1 ? "compasso" : "compassos"}. ${d.length ? `A conta dos tempos não fechou em ${d.length === 1 ? "1 compasso" : d.length + " compassos"}: ${d.slice(0, 12).join(", ")}${d.length > 12 ? "…" : ""}. Confira pelo desenho.` : "Os tempos fecharam em todos os compassos. Mesmo assim, compare com o original."}${o.corte ? ` Li só as primeiras ${o.corte} páginas.` : ""}`;
+      return [[nm + ".musicxml", new Blob([o.xml()], { type: "application/vnd.recordare.musicxml+xml" })], [nm + ".mid", new Blob([o.midi()], { type: "audio/midi" })]];
+    },
     async imgconv() {
       const fmt = cv.opt.fmt || "image/jpeg", q = +(cv.opt.q || 82) / 100, mw = +(cv.opt.max || 0) || 100000, ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[fmt], list = []; let before = 0, after = 0;
       for (let i = 0; i < cv.files.length; i++) { prog(`Imagem ${i + 1} de ${cv.files.length}…`); const r = await imgToJpegBytes(cv.files[i], mw, q, fmt); before += cv.files[i].size; after += r.blob.size; list.push([`${baseName(cv.files[i])}.${ext}`, r.blob]) }
@@ -267,7 +274,7 @@
   /* ---- tela ---- */
   function home(el) {
     para(); cv.tool = null; cv.files = []; cv.out = null; pkNav();
-    el.innerHTML = `<div class="cvt">${["PDF", "Imagem", "Texto", "Áudio"].map(g => `<section class="cvt-g"><h3 class="pk-h3">${g}</h3><div class="cvt-grid">${TOOLS.filter(t => t.g === g).map(t => `<button class="cvt-card" data-cv-tool="${t.id}"><i aria-hidden="true">${t.i}</i><b>${esc(t.n)}</b></button>`).join("")}</div></section>`).join("")}<p class="muted cvt-note">Tudo é feito no seu aparelho. Seus arquivos não são enviados para nenhum site.</p></div>`;
+    el.innerHTML = `<div class="cvt">${["PDF", "Imagem", "Texto", "Música", "Áudio"].map(g => `<section class="cvt-g"><h3 class="pk-h3">${g}</h3><div class="cvt-grid">${TOOLS.filter(t => t.g === g).map(t => `<button class="cvt-card" data-cv-tool="${t.id}"><i aria-hidden="true">${t.i}</i><b>${esc(t.n)}</b></button>`).join("")}</div></section>`).join("")}<p class="muted cvt-note">Tudo é feito no seu aparelho. Seus arquivos não são enviados para nenhum site.</p></div>`;
   }
   function opts() {
     const t = cv.tool, o = cv.opt, sel = (k, arr) => `<select data-cv-opt="${k}">${arr.map(([v, n]) => `<option value="${v}"${(o[k] || arr[0][0]) === v ? " selected" : ""}>${n}</option>`).join("")}</select>`;
@@ -275,6 +282,7 @@
     if (t === "split") return `<label>Modo ${sel("mode", [["range", "Escolher páginas"], ["all", "Separar todas"]])}</label>${(o.mode || "range") === "range" ? `<label>Páginas <input data-cv-opt="range" value="${esc(o.range || "")}" placeholder="ex.: 1-3, 5"></label>` : ""}`;
     if (t === "nums") return `<label>Lugar ${sel("pos", [["bc", "Embaixo, no meio"], ["br", "Embaixo, à direita"], ["bl", "Embaixo, à esquerda"], ["tc", "Em cima, no meio"], ["tr", "Em cima, à direita"]])}</label><label>Formato ${sel("modo", [["n", "1"], ["de", "1 de 10"]])}</label><label>Começar em <input data-cv-opt="ini" inputmode="numeric" value="${esc(o.ini || "1")}"></label><label>Primeira página ${sel("capa", [["nao", "Numerar também"], ["sim", "É a capa, não numerar"]])}</label>`;
     if (t === "marca") return `<label class="lg">Texto <input data-cv-opt="txt" maxlength="60" value="${esc(o.txt || "")}" placeholder="ex.: Rascunho"></label><label>Direção ${sel("dir", [["d", "Inclinada"], ["h", "Reta"]])}</label><label>Cor ${sel("cor", [["c", "Cinza"], ["v", "Vermelha"], ["a", "Azul"]])}</label><label>Força <input type="range" min="5" max="60" data-cv-opt="op" value="${o.op || 20}"> <output>${o.op || 20}%</output></label>`;
+    if (t === "partitura") return `<label>Velocidade <input data-cv-opt="bpm" inputmode="numeric" maxlength="3" value="${esc(o.bpm || "")}" placeholder="auto"></label><p class="muted">Lê partitura impressa e nítida e transforma em MusicXML e MIDI. Pode errar notas: confira o resultado antes de estudar. Escrita à mão, cifra e tablatura não funcionam.</p>`;
     if (t === "compress") return `<label>Nível ${sel("level", [["media", "Médio (recomendado)"], ["alta", "Leve (mais qualidade)"], ["forte", "Forte (menor arquivo)"]])}</label><p class="muted">As páginas viram imagem: o texto deixa de ser selecionável.</p>`;
     if (t === "pdf2img") return `<label>Formato ${sel("fmt", [["jpg", "JPG"], ["png", "PNG"]])}</label>`;
     if (t === "imgconv") return `<label>Formato ${sel("fmt", [["image/jpeg", "JPG"], ["image/png", "PNG"], ["image/webp", "WEBP"]])}</label><label>Qualidade <input type="range" min="40" max="100" data-cv-opt="q" value="${o.q || 82}"> <output>${o.q || 82}%</output></label><label>Largura máxima ${sel("max", [["0", "Original"], ["2048", "2048 px"], ["1280", "1280 px"], ["800", "800 px"]])}</label>`;
@@ -327,10 +335,11 @@
       const o = $("#cv-out"); if (!o) return;
       const main = cv.out[0], extra = cv.out.slice(1);
       o.innerHTML = `<div class="cv-done"><b>✅ Pronto!</b>${cv.note ? `<p class="muted">${esc(cv.note)}</p>` : ""}
-        ${`<div class="cv-res"><span>${/zip$/.test(main[0]) ? "🗜️" : /pdf$/.test(main[0]) ? "📕" : /txt$/.test(main[0]) ? "📄" : /(mp3|wav)$/.test(main[0]) ? "🎵" : "🖼️"}</span><b>${esc(main[0])}</b><small>${pkSize(main[1].size)}</small></div>${cv.audio ? `<audio class="cv-aud" src="${cv.audio}" controls></audio>` : ""}<div class="cg-menu-a"><button class="btn" data-cv-dl="0">⬇️ Baixar</button><button class="btn ghost" data-cv-drive="0">☁️ Salvar no Drive</button><button class="btn ghost" data-cv="enviar">Enviar</button></div>`}
-        ${cv.text ? `<textarea class="cv-txt" rows="8" readonly>${esc(cv.text.slice(0, 100000))}</textarea><button class="btn ghost sm" data-cv="copy">📋 Copiar texto</button>` : ""}
-        ${extra.length ? `<details class="cv-more"><summary>${t.id === "word2pdf" ? "Outros formatos" : "Baixar um por um"} (${extra.length})</summary>${extra.map((x, i) => `<button class="pk-chip" data-cv-dl="${i + 1}">⬇️ ${esc(x[0])}</button>`).join("")}</details>` : ""}</div>`;
-      o.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        ${`<div class="cv-res"><span>${/zip$/.test(main[0]) ? "🗜️" : /pdf$/.test(main[0]) ? "📕" : /(txt|xml)$/.test(main[0]) ? "📄" : /(mp3|wav)$/.test(main[0]) ? "🎵" : "🖼️"}</span><b>${esc(main[0])}</b><small>${pkSize(main[1].size)}</small></div>${cv.audio ? `<audio class="cv-aud" src="${cv.audio}" controls></audio>` : ""}<div class="cg-menu-a"><button class="btn" data-cv-dl="0">⬇️ Baixar</button><button class="btn ghost" data-cv-drive="0">☁️ Salvar no Drive</button><button class="btn ghost" data-cv="enviar">Enviar</button></div>`}
+        ${t.id === "partitura" ? `<button class="btn cv-pno" data-cv="piano">Abrir no Piano</button><h3 class="pk-h3">Confira as notas</h3><p class="muted cv-dica">Arraste para o lado para ver a folha toda.</p><div class="cv-pts" id="cv-pts"></div>` : ""}${cv.text ? `<textarea class="cv-txt" rows="8" readonly>${esc(cv.text.slice(0, 100000))}</textarea><button class="btn ghost sm" data-cv="copy">📋 Copiar texto</button>` : ""}
+        ${extra.length ? `<details class="cv-more"><summary>${/^(word2pdf|partitura)$/.test(t.id) ? "Outros formatos" : "Baixar um por um"} (${extra.length})</summary>${extra.map((x, i) => `<button class="pk-chip" data-cv-dl="${i + 1}">⬇️ ${esc(x[0])}</button>`).join("")}</details>` : ""}</div>`;
+      if (t.id === "partitura") { const b = $("#cv-pts"); for (let i = 0; i < Math.min(8, cv.pt.pgs.length); i++) { const c = PARTITURA.confere(cv.pt, i); c.setAttribute("role", "img"); c.setAttribute("aria-label", `Página ${i + 1} com o nome das notas lidas`); const q = document.createElement("div"); q.tabIndex = 0; q.appendChild(c); b.appendChild(q) } }
+      o.scrollIntoView({ behavior: "smooth", block: t.id === "partitura" ? "start" : "nearest" });
     } catch (e) { console.error(e); prog(""); diz(e.claro || /^Não consegui baixar/.test(e.message) ? e.message : "Não deu para converter esse arquivo. Confira se ele abre normalmente no seu aparelho.", e.campo) }
     finally { cv.busy = false; const g2 = $("#cv-go"); if (g2) g2.disabled = false }
   }
@@ -360,7 +369,7 @@
       else if (a === "scgira") { const p = cv.sc[cv.si], c = document.createElement("canvas"); c.width = p.c.height; c.height = p.c.width; const x = c.getContext("2d"); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(p.c, 0, 0); p.c = c; const g = p.q.map(z => ({ x: 1 - z.y, y: z.x })); p.q = [g[3], g[0], g[1], g[2]]; scUI() }
       else if (a === "scver") modalShell(`<h2>Página ${cv.si + 1}</h2><img class="pk-outimg" alt="Página digitalizada" src="${recorta(cv.sc[cv.si], 1200).toDataURL("image/jpeg", .85)}">`)
       else if (a === "enviar") { const x = cv.out && cv.out[0]; if (x) PKU.enviarArq("arquivo", x[1], x[0]) }
-      else if (a === "run") run();
+      else if (a === "run") run(); else if (a === "piano") { window.PN_ENTRA = { n: cv.pt.nome, xml: cv.pt.xml() }; location.hash = "#pacote/piano" }
       else if (a === "rotall") { cv.pages.forEach(p => p.rot = (p.rot + 90) % 360); paintPages() }
       else if (a === "copy") { (navigator.clipboard ? navigator.clipboard.writeText(cv.text) : Promise.reject()).then(() => toast("📋 Texto copiado."), () => toast("Selecione o texto e copie.")) }
     }
