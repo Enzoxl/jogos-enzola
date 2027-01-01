@@ -1,6 +1,5 @@
 /* Jogos Enzola — variações do Termo (Minigames): Dueto (2 palavras), Quarteto (4), Treino (sem limite),
-   Inglês e Espanhol (com a tradução no final), Termo Labum (palavras do nosso universo), Termo Duelo (online,
-   contra um amigo, mesma palavra) e Contexto do Enzola (adivinhe pelo SENTIDO, com a IA medindo a proximidade).
+   Inglês e Espanhol (com a tradução no final), Termo Labum (palavras do nosso universo) e Contexto do Enzola (adivinhe pelo SENTIDO, com a IA medindo a proximidade).
    Dueto e Quarteto são do dia (iguais para todos); os outros sorteiam uma palavra nova a cada partida. */
 (function () {
   const EN = "about:sobre above:acima actor:ator agree:concordar alarm:alarme album:álbum alive:vivo apple:maçã beach:praia beard:barba bread:pão brain:cérebro brave:corajoso bride:noiva brush:escova build:construir candy:doce chair:cadeira cheap:barato chess:xadrez chief:chefe child:criança clean:limpo clock:relógio cloud:nuvem coach:treinador couch:sofá crazy:louco crown:coroa dance:dançar dream:sonho dress:vestido drink:bebida eagle:águia early:cedo earth:terra empty:vazio enjoy:aproveitar every:cada faith:fé field:campo fight:luta floor:chão focus:foco fresh:fresco fruit:fruta funny:engraçado ghost:fantasma giant:gigante glass:vidro grape:uva grass:grama green:verde guess:adivinhar happy:feliz heart:coração horse:cavalo hotel:hotel house:casa human:humano jelly:gelatina juice:suco knife:faca laugh:rir lemon:limão light:luz lucky:sortudo lunch:almoço magic:mágica money:dinheiro month:mês mouse:rato mouth:boca movie:filme music:música night:noite ocean:oceano paint:pintar party:festa peace:paz phone:telefone piano:piano pizza:pizza plant:planta plate:prato power:poder queen:rainha quiet:quieto radio:rádio river:rio robot:robô round:redondo scary:assustador shark:tubarão sheep:ovelha shirt:camisa shoes:sapatos skate:skate sleep:dormir smile:sorriso snake:cobra sound:som space:espaço sport:esporte storm:tempestade sugar:açúcar sweet:doce table:mesa teeth:dentes tiger:tigre toast:torrada tooth:dente tower:torre train:trem truck:caminhão voice:voz water:água whale:baleia world:mundo write:escrever young:jovem zebra:zebra".split(" ").map(x => x.split(":"));
@@ -43,7 +42,7 @@
     X.ans.forEach((a, i) => { if (X.solved[i] == null && norm(X.rows[X.rows.length - 1]) === norm(a)) X.solved[i] = X.rows.length - 1 });
     const all = X.ans.every((_, i) => X.solved[i] != null);
     if (all || X.rows.length >= M.max) {
-      X.over = true; X.won = all; if (window.sePlay) sePlay(MODES[X.mode] ? X.mode : "termo-duelo"); if (MODES[X.mode]) record(all, X.rows.length); if (typeof lgStreakTick === "function") lgStreakTick();
+      X.over = true; X.won = all; if (window.sePlay) sePlay(X.mode); if (MODES[X.mode]) record(all, X.rows.length); if (typeof lgStreakTick === "function") lgStreakTick();
       if (all && MODES[X.mode]) mgEarn(M.src || "termo_mais", X.mode === "quarteto" ? 25 : X.mode === "dueto" ? 18 : 10, X.mode + ":" + X.day + ":" + (X.extra ? Date.now() : "d"));
     }
     if (MODES[X.mode]) save(); paint();
@@ -81,50 +80,6 @@
     X.reveal = -1; X.bump = -1;
   }
   function help() { modalShell(`<h2>❓ ${esc(MODES[X.mode].title)}</h2><div class="ar-help"><ol><li>Adivinhe ${X.ans.length > 1 ? `as <b>${X.ans.length} palavras</b> ao mesmo tempo — cada palpite vale para todas` : "a palavra de <b>5 letras</b>"} em ${MODES[X.mode].max} tentativas.</li><li>🟩 letra certa no lugar certo · 🟨 a letra existe em outro lugar · ⬛ não tem.</li>${X.ans.length > 1 ? "<li>No teclado, cada tecla mostra a cor em cada palavra (em ordem).</li>" : ""}<li>Acentos não importam.</li></ol></div>`, false) }
-  /* ---------- Termo Duelo (online) ---------- */
-  const D = { R: null, view: "menu", err: "", st: null, mine: null, opp: {} };
-  function duelPaint() {
-    const root = $("#tx-root"); if (!root) return;
-    if (D.view === "menu") { root.innerHTML = `<div class="ar-game tx">${mgHud("⚔️ Termo Duelo")}${mgLobbyHTML({ game: "termo-duelo", title: "Você contra um amigo", text: "Os dois recebem a MESMA palavra. Você vê as cores das tentativas do outro (sem as letras). Quem acertar primeiro ganha!", err: D.err })}</div>`; return }
-    const R = D.R, st = D.st || {}, opp = R.players.find(p => p.id !== user.id), op = opp && D.opp[opp.id];
-    const head = mgRoomBar(R, "Termo Duelo", 'data-txd="leave"');
-    if (!st.phase || st.phase === "lobby") { root.innerHTML = `<div class="ar-game tx">${head}<div class="panel dg-box"><h3>Sala ${esc(R.code)}</h3>${mgPlayersHTML(R)}<p class="muted">${R.players.length < 2 ? "Esperando um amigo entrar…" : R.host ? "Tudo pronto!" : "Esperando o anfitrião começar."}</p>${R.host && R.players.length >= 2 ? `<button class="btn" data-txd="go">Começar duelo</button>` : ""}</div></div>`; return }
-    const mini = rows => `<div class="tx-mini">${Array.from({ length: 6 }, (_, i) => `<div>${[0, 1, 2, 3, 4].map(k => `<i class="${rows && rows[i] ? rows[i][k] : ""}"></i>`).join("")}</div>`).join("")}</div>`;
-    const res = st.phase === "end" ? `<div class="tx-res"><b class="tx-big">${st.win === user.id ? "🏆 Você venceu!" : st.win ? `😵 ${esc((R.players.find(p => p.id === st.win) || {}).n || "O outro")} venceu` : "🤝 Empate"}</b><p>A palavra era <b>${esc(st.word.toUpperCase())}</b></p>${R.host ? `<button class="btn" data-txd="go">Revanche</button>` : `<p class="muted">Esperando o anfitrião pedir revanche…</p>`}</div>` : "";
-    X.over = X.over || st.phase === "end";
-    root.innerHTML = `<div class="ar-game tx">${head}<div class="tx-duel"><div class="tx-me"><small>Você</small><div class="tx-boards">${boardHTML(0)}</div></div><div class="tx-op"><small>${esc(opp ? opp.n : "Adversário")}${op && op.done ? (op.won ? " ✅" : " ❌") : ""}</small>${mini(op && op.rows)}</div></div>${res || (X.over ? `<p class="muted tx-wait">Esperando o adversário terminar…</p>` : kbHTML())}</div>`;
-    X.reveal = -1; X.bump = -1;
-  }
-  function duelJoin(code, create) {
-    if (D.R) D.R.leave();
-    D.err = ""; D.st = null; D.opp = {};
-    const R = D.R = mgRoom("termo-duelo", code || MG_CODE(), {
-      max: 2,
-      onPlayers: () => { if (R.host && D.st) R.pub(D.st); duelPaint() },
-      onState: st => {
-        const prev = D.st; D.st = st;
-        if (st.phase === "play" && (!prev || prev.round !== st.round)) { X = { mode: "duelo", ans: [st.word], rows: [], cur: "", over: false, won: false, solved: [], onRow: duelRow }; D.opp = {} }
-        duelPaint();
-      },
-      onEv: (p, from) => { if (p.k === "rows") { D.opp[from] = p; if (R.host) duelJudge() ; duelPaint() } },
-      onError: () => { D.R = null; D.view = "menu"; D.err = "Não consegui entrar na sala. Confira o código ou tente de novo."; duelPaint() },
-      onFull: () => { R.leave(); D.R = null; D.view = "menu"; D.err = "Essa sala já tem 2 jogadores."; duelPaint() },
-    });
-    D.view = "room"; duelPaint();
-  }
-  function duelRow() {
-    const st = D.st; if (!st || !X) return;
-    const rows = X.rows.map(r => evalW(norm(r), norm(st.word))), done = X.over, won = X.won;
-    const me = { k: "rows", rows, done, won, at: Date.now() }; D.opp[user.id] = me; D.R.send("ev", me);
-    if (D.R.host) duelJudge(); duelPaint();
-  }
-  function duelJudge() {
-    const R = D.R, st = D.st; if (!R || !R.host || !st || st.phase !== "play") return;
-    const ps = R.players.map(p => D.opp[p.id]).filter(Boolean);
-    const winners = R.players.filter(p => D.opp[p.id] && D.opp[p.id].won).sort((a, b) => D.opp[a.id].rows.length - D.opp[b.id].rows.length || D.opp[a.id].at - D.opp[b.id].at);
-    if (winners.length) { R.pub({ ...st, phase: "end", win: winners[0].id }); if (winners[0].id === user.id) mgEarn("termo_mais", 12, "duelo:" + R.code + ":" + st.round) }
-    else if (ps.length >= 2 && ps.every(p => p.done)) R.pub({ ...st, phase: "end", win: null });
-  }
   /* ---------- Contexto do Enzola (pela IA) ---------- */
   const C = { guesses: [], busy: false, err: "", won: false };
   const CKEY = () => `ctx:${day()}:${user ? user.id : "x"}`;
@@ -157,33 +112,26 @@
     } catch (e) { C.err = /off|not found|500|501/.test(String(e.message)) ? "O Contexto precisa da IA do Enzola ligada no servidor (veja o LEIA-ME). Tente mais tarde." : "Não consegui medir agora. Tente de novo." }
     C.busy = false; ctxPaint();
   }
-  window.__tx = () => X;   // usado nos testes automáticos
+  window.TX_TURMA = TURMA_OK; window.__tx = () => X;   // usado nos testes automáticos
   /* ---------- registro no hub ---------- */
   const mountMode = mode => el => {
     el.innerHTML = `<div id="tx-root"></div>`;
-    if (mode === "termo-duelo") { if (window.mgPending && window.mgPending.game === "termo-duelo") { const c = window.mgPending.code; window.mgPending = null; duelJoin(c) } else { D.view = D.R ? "room" : "menu"; duelPaint() } return }
     if (mode === "contexto") { ctxLoad(); ctxPaint(); return }
     start(mode); paint();
   };
-  for (const m of [...Object.keys(MODES), "termo-duelo", "contexto"]) AR_EXT[m] = { mount: mountMode(m), stop() { if (m === "termo-duelo" && D.R) { D.R.leave(); D.R = null; D.view = "menu" } } };
+  for (const m of [...Object.keys(MODES), "contexto"]) AR_EXT[m] = { mount: mountMode(m), stop() { } };
   const active = () => !!$("#tx-root");
-  const isDuel = () => X && X.mode === "duelo";
-  const repaint = () => isDuel() ? duelPaint() : paint();
   document.addEventListener("keydown", e => {
     if (!active() || !X || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || "") || $("#cx-f")) return;
-    if (e.key === "Enter") { e.preventDefault(); submit(); if (isDuel()) duelPaint() } else if (e.key === "Backspace") { e.preventDefault(); type("⌫"); if (isDuel()) duelPaint() } else if (/^[a-zA-ZçÇ]$/.test(e.key)) { type(e.key.toLowerCase()); if (isDuel()) duelPaint() }
+    if (e.key === "Enter") { e.preventDefault(); submit() } else if (e.key === "Backspace") { e.preventDefault(); type("⌫") } else if (/^[a-zA-ZçÇ]$/.test(e.key)) { type(e.key.toLowerCase()) }
   });
-  const _paint = paint; paint = function () { if (isDuel()) return duelPaint(); _paint() };
   document.addEventListener("click", e => {
     if (!active()) return; let b;
     if ((b = e.target.closest("[data-tx-k]"))) { type(b.dataset.txK); return }
     if ((b = e.target.closest("[data-tx]"))) { const a = b.dataset.tx; if (a === "again") { start(X.mode, true); paint() } else if (a === "copy") { const t = shareText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Copiado!"), () => toast("Não deu para copiar.")) } else if (a === "help") help(); return }
-    if ((b = e.target.closest("[data-txd]"))) { const a = b.dataset.txd; if (a === "leave") { if (D.R) D.R.leave(); D.R = null; D.view = "menu"; X = null; duelPaint() } else if (a === "go" && D.R && D.R.host) { const r = ((D.st && D.st.round) || 0) + 1; D.R.pub({ phase: "play", round: r, word: pick("treino", (Math.random() * 1e9) | 0)[0], win: null }) } return }
-    if ((b = e.target.closest("[data-mg-create='termo-duelo']"))) { duelJoin(null, true); return }
     if ((b = e.target.closest("[data-cx='help']"))) { modalShell(`<h2>❓ Contexto do Enzola</h2><div class="ar-help"><ol><li>Existe uma palavra secreta do dia.</li><li>Chute qualquer palavra. Ela recebe uma <b>posição</b> de acordo com o quanto o sentido dela se parece com o da secreta, comparando com mais de mil palavras.</li><li>A palavra secreta é a <b>nº 1</b>. Posição 2 é a mais parecida de todas, 50 já é bem perto, 500 é longe. 🟢 perto · 🟡 morno · 🔴 longe.</li><li>Use as palavras com número menor para chegar lá!</li></ol></div>`, false); return }
   });
   document.addEventListener("submit", e => {
     if (e.target.id === "cx-f") { e.preventDefault(); ctxGuess($("#cx-in").value); return }
-    const f = e.target.closest && e.target.closest("[data-mg-join='termo-duelo']"); if (f) { e.preventDefault(); const c = f.querySelector("input").value.trim().toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c)) { D.err = "O código tem 5 letras/números."; duelPaint(); return } duelJoin(c) }
   });
 })();

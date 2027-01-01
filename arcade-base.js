@@ -132,6 +132,20 @@ const AK = (function () {
         ["x5", 2, "Vença a Lata roxa ou alguém mais forte", "vmed", 1], ["x6", 2, "Promova um peão", "promo", 1], ["x7", 2, "Vença sem dica e sem desfazer", "limpa", 1], ["x8", 2, "Resolva 15 problemas", "prob", 15, 1],
         ["x9", 3, "Vença o CJ ou o Leão", "vdif", 1], ["x10", 3, "Dê xeque-mate em até 30 lances", "rapido", 1], ["x11", 3, "Ganhe 3 estrelas em 25 problemas", "tri", 25], ["x12", 3, "Vença o Leão", "vmes", 1]]
     },
+    stop: {
+      name: "Stop (Adedanha)", s: "Stop", un: "pontos", med: [200, 400, 550, 700, 850], dia: 0, semDia: 1, tit: "Rei do Stop", fx: "",
+      mis: [
+        ["s1", 1, "Termine 2 partidas", "fim", 2, 1], ["s2", 1, "Acerte 20 respostas", "certa", 20, 1], ["s3", 1, "Grite STOP primeiro", "grita", 1, 1], ["s4", 1, "Preencha tudo em uma rodada", "cheio", 1, 1],
+        ["s5", 2, "Dê 12 respostas únicas em uma partida", "unica", 12], ["s6", 2, "Vença com 3 pessoas ou mais", "v3", 1], ["s7", 2, "Grite STOP em 3 rodadas da mesma partida", "grita", 3], ["s8", 2, "Faça 80 pontos em uma rodada", "prod", 80],
+        ["s9", 3, "Vença 10 partidas", "vit", 10, 1], ["s10", 3, "Acerte 8 categorias ou mais sem errar nenhuma", "perf", 1], ["s11", 3, "Dê 100 respostas únicas", "unica", 100, 1], ["s12", 3, "Vença depois de estar em último", "vira", 1]]
+    },
+    "termo-duelo": {
+      name: "Termo Duelo", s: "Duelo", un: "pontos", med: [150, 350, 600, 800, 950], dia: 0, semDia: 1, tit: "Dono das Palavras", fx: "",
+      mis: [
+        ["t1", 1, "Termine 2 partidas", "fim", 2, 1], ["t2", 1, "Acerte 3 palavras", "ac", 3, 1], ["t3", 1, "Vença uma rodada", "rodv", 1, 1], ["t4", 1, "Jogue com 3 pessoas ou mais", "tres", 1],
+        ["t5", 2, "Acerte em até 3 tentativas", "rap", 1], ["t6", 2, "Vença uma melhor de 3 ou de 5", "serie", 1], ["t7", 2, "Vença uma rodada no Dueto", "vdue", 1], ["t8", 2, "Vença 10 rodadas", "rodv", 10, 1],
+        ["t9", 3, "Acerte em até 2 tentativas", "dois", 1], ["t10", 3, "Vença uma melhor de 5 sem perder rodada", "limpo", 1], ["t11", 3, "Vença com 4 pessoas ou mais", "v4", 1], ["t12", 3, "Vença 20 partidas", "vit", 20, 1]]
+    },
     damas: {
       name: "Damas do Enzola", s: "Damas", un: "pontos", med: [150, 350, 600, 900, 1150], dia: 250, tit: "Dono do Tabuleiro", fx: "",
       mis: [
@@ -307,7 +321,7 @@ const AK = (function () {
     const n = gs(id).d.length, D = diaria(), eh = D === id, on = R && R.id === id && R.dia;
     return `<section class="ak" data-ak-box="${id}" aria-label="Missões"><header><b>Missões</b><button class="link" data-ak="mis:${id}">${n}/${G[id].mis.length} · ver todas</button></header>
       ${completo(id) ? `<p class="ak-fim">Você fechou este jogo. Título <b>${e(G[id].tit)}</b> conquistado.</p>` : `<ul class="ak-l">${ativas(id).map(m => linha([m, Math.min(m[4], prog(id, m)), false])).join("")}</ul>`}
-      <div class="ak-b"><button class="btn ${on ? "" : "ghost "}sm" data-ak="dia">${on ? "No desafio do dia" : eh ? "Desafio de hoje" : "Desafio do dia"}</button><button class="btn ghost sm" data-ar-how="${id}">Como jogar</button><button class="btn ghost sm" data-ak="som" aria-pressed="${som()}">${som() ? "Som ligado" : "Som desligado"}</button>${extra}</div></section>`;
+      <div class="ak-b">${G[id].semDia ? "" : `<button class="btn ${on ? "" : "ghost "}sm" data-ak="dia">${on ? "No desafio do dia" : eh ? "Desafio de hoje" : "Desafio do dia"}</button>`}<button class="btn ghost sm" data-ar-how="${id}">Como jogar</button><button class="btn ghost sm" data-ak="som" aria-pressed="${som()}">${som() ? "Som ligado" : "Som desligado"}</button>${extra}</div></section>`;
   }
   function pinta() { document.querySelectorAll("[data-ak-box]").forEach(b => { const id = b.dataset.akBox, x = b.querySelector(".ak-b [data-ak-x]"); const t = document.createElement("div"); t.innerHTML = strip(id, x ? x.outerHTML : ""); b.replaceWith(t.firstElementChild) }) }
   const moedas = r => r.coins > 0 ? `+${r.coins} Enzola Coins` : r.coins < 0 ? "&nbsp;" : "";
@@ -338,7 +352,7 @@ const AK = (function () {
   const cart = (id, b, m, n) => `<button class="ak-tr${n >= G[id].mis.length ? " full" : ""}" ${user && b !== undefined ? `data-ak="mis:${id}"` : ""}>${medSvg(m, 44)}<span><b>${e(G[id].name)}</b><small>${n}/${G[id].mis.length} missões${b ? ` · ${num(b)}` : ""}</small><i><u style="transform:scaleX(${n / G[id].mis.length})"></u></i>${n >= G[id].mis.length ? `<em>${e(G[id].tit)}</em>` : ""}</span></button>`;
   const tot = () => GAMES().reduce((a, i) => a + gs(i).d.length, 0), totM = () => GAMES().reduce((a, i) => a + G[i].mis.length, 0);
   function estante() { modalShell(`<h2>Estante de troféus</h2><p class="sub">${tot()} de ${totM()} missões do Arcade</p><div class="ak-est">${GAMES().map(id => cart(id, hubBest(id) || 0, gs(id).m || 0, gs(id).d.length)).join("")}</div>${st().pay.length ? `<p class="muted ak-pay">${st().pay.reduce((a, p) => a + p[2], 0)} moedas de missões esperando: há um limite por dia, e elas entram sozinhas.</p>` : ""}`, true) }
-  const diaria = () => { const L = GAMES(); return L[Math.floor(Date.parse(hoje() + "T12:00:00Z") / 864e5) % L.length] };   // roda por todos os jogos, um por dia
+  const diaria = () => { const L = GAMES().filter(i => !G[i].semDia); return L[Math.floor(Date.parse(hoje() + "T12:00:00Z") / 864e5) % L.length] };   // roda por todos os jogos, um por dia
   let quer = null;
   /* sorteio com semente: no desafio do dia, a partida é igual para todo mundo */
   function rnd() { if (!(R && R.dia)) return Math.random; let a = 0; for (const c of hoje() + R.id) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }

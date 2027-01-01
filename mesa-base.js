@@ -25,13 +25,12 @@ const MZ = (function () {
   const opcoes = (rot, at, L, v) => `<div class="msa-op"><span>${rot}</span><div role="group" aria-label="${rot}">${L.map(([k, n]) => `<button ${at}="${k}" aria-pressed="${String(v) === String(k)}">${n}</button>`).join("")}</div></div>`;
   /* adversários: L = [[imagem, nome, nível]] */
   const rivais = (at, L, v) => `<div class="msa-rv" role="group" aria-label="Escolha o adversário">${L.map(([img, n, nv], i) => `<button ${at}="${i}" aria-pressed="${v === i}"><img src="${img}" alt="" loading="lazy"><b>${n}</b><small>${nv}</small></button>`).join("")}</div>`;
-  function menu(o) {
-    return `<div class="ar-game msa">${mgHud(o.tit)}
-      <div class="msa-g"><section class="msa-c msa-pr"><div class="msa-capa" style="background-image:url(capas/${o.id}.webp)"></div>
-        ${o.cont ? `<button class="msa-ct" ${o.cont[1]}><span><b>Continuar partida</b><small>${o.cont[0]}</small></span>${seta}</button>` : ""}${o.corpo}</section>
-      <div class="msa-l"><section class="msa-c"><h3>Com amigos</h3><p>${o.amigos}</p>${o.sala ? `<button class="msa-ct" ${o.sala[1]}><span><b>Voltar para a sala ${esc(o.sala[0])}</b><small>A partida ficou guardada</small></span>${seta}</button>` : ""}
-        <button class="btn${o.sala ? " ghost" : ""}" data-mg-create="${o.id}">Criar sala</button>
-        <form class="msa-cod" data-mg-join="${o.id}"><input maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código da sala" aria-label="Código da sala"><button class="btn ghost" type="submit">Entrar</button></form>${o.err ? `<p class="dg-err" role="alert">${esc(o.err)}</p>` : ""}</section>${AK.strip(o.id)}</div></div></div>`;
+  function menu(o) {   // grupo: 1 → a sala com amigos vem na frente e "corpo" vira o quadro do lado
+    const capa = `<div class="msa-capa" style="background-image:url(capas/${o.id}.webp)"></div>`, cont = o.cont ? `<button class="msa-ct" ${o.cont[1]}><span><b>Continuar partida</b><small>${o.cont[0]}</small></span>${seta}</button>` : "";
+    const ami = `${o.grupo ? "" : "<h3>Com amigos</h3>"}<p>${o.amigos}</p>${o.sala ? `<button class="msa-ct" ${o.sala[1]}><span><b>Voltar para a sala ${esc(o.sala[0])}</b><small>A partida ficou guardada</small></span>${seta}</button>` : ""}
+        <button class="btn${o.sala ? " ghost" : ""}${o.grupo ? " msa-go" : ""}" data-mg-create="${o.id}">Criar sala</button>
+        <form class="msa-cod" data-mg-join="${o.id}"><input maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código da sala" aria-label="Código da sala"><button class="btn ghost" type="submit">Entrar</button></form>${o.err ? `<p class="dg-err" role="alert">${esc(o.err)}</p>` : ""}`;
+    return `<div class="ar-game msa">${mgHud(o.tit)}<div class="msa-g"><section class="msa-c msa-pr">${capa}${o.grupo ? ami : cont + o.corpo}</section><div class="msa-l">${o.grupo ? (o.corpo ? `<section class="msa-c">${o.corpo}</section>` : "") : `<section class="msa-c">${ami}</section>`}${AK.strip(o.id)}</div></div></div>`;
   }
   /* quadro de quem já fez o desafio do dia */
   const diaFeito = (id, tit, pts) => `<div class="ar-game msa">${mgHud(tit)}<section class="msa-c msa-df"><h3>Desafio de hoje concluído</h3><p>Você fez <b>${Number(pts || 0).toLocaleString("pt-BR")}</b> pontos. Como a partida é igual para todo mundo, vale uma tentativa por dia.</p><div class="acts"><button class="btn" data-ak="dia">Ver ranking de hoje</button><button class="btn ghost" data-ak="sairdia">Voltar ao jogo normal</button></div></section>${AK.strip(id)}</div>`;

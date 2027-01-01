@@ -28,10 +28,10 @@ const HUB = [
   { id: "termo-en", cat: "palavras", e: "🇺🇸", name: "Termo em Inglês", d: "Palavras de 5 letras em inglês. Treine o vocabulário!", c1: "#3b82f6", c2: "#1e3a8a", tag: "Novo", src: "termo-mais.js" },
   { id: "termo-es", cat: "palavras", e: "🇪🇸", name: "Termo em Espanhol", d: "Palavras de 5 letras em espanhol.", c1: "#ef4444", c2: "#a16207", tag: "Novo", src: "termo-mais.js" },
   { id: "termo-turma", cat: "palavras", e: "🦛", name: "Termo Labum", d: "Palavras do universo do Enzola, hipopótamos e jogos.", c1: "#8b5cf6", c2: "#581c87", tag: "Novo", src: "termo-mais.js" },
-  { id: "termo-duelo", cat: "amigos", e: "⚔️", name: "Termo Duelo", d: "Você contra um amigo, mesma palavra, ao vivo.", c1: "#e11d48", c2: "#7f1d1d", tag: "Online", src: "termo-mais.js" },
+  { id: "termo-duelo", cat: "amigos", e: "⚔️", name: "Termo Duelo", d: "De 2 a 6 pessoas na mesma palavra, ao vivo. Quem acerta primeiro leva a rodada.", c1: "#e11d48", c2: "#7f1d1d", tag: "Online", rank: 1, src: "termo-duelo.js" },
   { id: "draw", cat: "amigos", e: "🎨", name: "Desenha & Adivinha", d: "Um desenha, os outros adivinham no chat.", c1: "#f43f5e", c2: "#9f1239", tag: "Online" , src: "desenho.js" },
   { id: "bingo", cat: "amigos", e: "🎱", name: "Bingo em Grupo", d: "Cada um com sua cartela; o primeiro a completar ganha.", c1: "#a855f7", c2: "#6b21a8", tag: "Online" , src: "bingo.js" },
-  { id: "stop", cat: "amigos", e: "✋", name: "Stop (Adedanha)", d: "Letra sorteada, categorias e muita discussão.", c1: "#06b6d4", c2: "#155e75", tag: "Online", src: "stop.js" },
+  { id: "stop", cat: "amigos", e: "✋", name: "Stop (Adedanha)", d: "Uma letra, várias categorias e a turma conferindo tudo. Dá para treinar sozinho.", c1: "#06b6d4", c2: "#155e75", tag: "Online", rank: 1, src: "stop.js" },
   { id: "truco", cat: "mesa", e: "🃏", name: "Truco do Enzola", d: "Truco paulista um contra um ou em duplas, com blefe e três adversários.", c1: "#dc2626", c2: "#14532d", tag: "Online", rank: 1, src: "truco.js" },
   { id: "naval", cat: "mesa", e: "🚢", name: "Batalha Naval", d: "Esconda sua frota, use radar e bomba e afunde a do adversário.", c1: "#0284c7", c2: "#0c4a6e", tag: "Online", rank: 1, src: "naval.js" },
   { id: "chess", cat: "mesa", e: "♟️", name: "Xadrez dos Personagens", d: "5 adversários, problemas de mate, relógio e partidas com amigos.", c1: "#475569", c2: "#0f172a", tag: "Online", rank: 1, src: "xadrez.js" },
@@ -89,7 +89,7 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js", "grupo-base.js": "mesa-base.js", "stop-palavras.js": "grupo-base.js", "stop.js": "stop-palavras.js", "termo-palavras.js": "grupo-base.js", "termo-duelo.js": "termo-palavras.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
