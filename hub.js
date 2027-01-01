@@ -44,8 +44,8 @@ const HUB = [
   { id: "car", cat: "arcade", e: "🚗", name: "Enzola Car", d: "6 pistas, manobras, corrida contra o tempo e fantasmas dos amigos.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "car.js" },
   { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, encha a Fúria e atropele tudo.", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
   { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
-  { id: "piano", cat: "arcade", e: "🎹", name: "Piano do Enzola", d: "Toque as teclas no ritmo de 41 músicas do site, da playlist do Silvio ao Pou.", c1: "#a855f7", c2: "#3b0d6b", tag: "Novo", rank: 1, src: "piano.js" },
-  { id: "story", cat: "arcade", e: "🎬", name: "Enzola Story", d: "As 22 historinhas do Instagram, agora jogáveis: assista e depois jogue.", c1: "#ff7a3c", c2: "#5b1d6b", tag: "Novo", rank: 0, src: "story.js" },
+  { id: "piano", cat: "arcade", e: "🎹", name: "Piano do Enzola", d: "41 músicas do site no ritmo, com música completa, modo sem fim e ranking por música.", c1: "#a855f7", c2: "#3b0d6b", tag: "Novo", rank: 1, src: "piano.js" },
+  { id: "story", cat: "arcade", e: "🎬", name: "Enzola Story", d: "As 22 historinhas do Instagram, agora jogáveis, com Maratona, minijogos e álbum de cenas.", c1: "#ff7a3c", c2: "#5b1d6b", tag: "Novo", rank: 1, src: "story.js" },
   { id: "namoro", cat: "arcade", e: "💘", name: "Conquiste o Enzola", d: "Simulador de namoro cômico: encontros, escolhas, minijogos e 19 finais.", c1: "#ff6f9f", c2: "#4a1a5c", tag: "Novo", rank: 1, src: "namoro.js" },
   { id: "boneco", cat: "arcade", e: "🥊", name: "Boneco de Pancada", d: "Soque, arremesse, congele e molhe bonecos que merecem. Alivie o estresse!", c1: "#f87171", c2: "#4c1d95", tag: "Novo", rank: 1, src: "boneco.js" },
   { id: "torre", cat: "arcade", e: "🗼", name: "Torre de Hipopótamos", d: "Empilhe no tempo certo e suba até o espaço.", c1: "#a3e635", c2: "#3f6212", tag: "Novo", rank: 1, src: "torre.js" },
@@ -142,7 +142,7 @@ addEventListener("hashchange", () => { if (location.hash.replace("#", "").split(
 
 /* ---------- desenho da tela ---------- */
 /* destaque do dia: só entram jogos que dão moedas; a primeira vez do dia que você ganha moedas nele rende um bônus de ouro */
-const HUB_SRC = { cidade: "cidade", eleicao: "eleicao", angry: "angry", car: "car", snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", boneco: "boneco", namoro: "namoro", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
+const HUB_SRC = { cidade: "cidade", eleicao: "eleicao", angry: "angry", car: "car", snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", boneco: "boneco", namoro: "namoro", piano: "piano", story: "story", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
 const HUB_BONUS = 40;
 const hubBonusKey = () => "hub-bonus:" + (user ? user.id : "anon"), hubDay = () => typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10);
 const hubBonusGot = () => lsGet(hubBonusKey()) === hubDay();

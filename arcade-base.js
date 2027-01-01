@@ -90,6 +90,20 @@ const AK = (function () {
         ["h5", 2, "Entregue 3 projetos com 3 estrelas", "tres", 3, 1], ["h6", 2, "Use 8 peças do estilo pedido num projeto", "estilo", 8], ["h7", 2, "Curta 3 casas", "curtiu", 3, 1], ["h8", 2, "Guarde uma arrumação", "guardou", 1],
         ["h9", 3, "Entregue 12 projetos", "proj", 12, 1], ["h10", 3, "Termine um projeto com metade da verba sobrando", "sobra", 50], ["h11", 3, "Tenha R$ 4.000 em móveis na sua casa", "valor", 4000], ["h12", 3, "Decore 7 cômodos da sua casa", "comodos", 7]]
     },
+    piano: {
+      name: "Piano do Enzola", s: "Piano", un: "pontos", med: [300, 700, 1200, 2000, 3500], dia: 250, tit: "Maestro", fx: "",
+      mis: [
+        ["p1", 1, "Toque 200 teclas", "tec", 200, 1], ["p2", 1, "Termine uma música", "fez", 1, 1], ["p3", 1, "Faça 30 teclas seguidas", "seq", 30], ["p4", 1, "Segure 5 teclas compridas até o fim", "seg", 5, 1],
+        ["p5", 2, "Termine uma música no Normal ou no Difícil", "norm", 1, 1], ["p6", 2, "Acerte 100 perfeitos numa partida", "perf", 100], ["p7", 2, "Ganhe uma coroa", "co", 1], ["p8", 2, "Toque 3 músicas seguidas no Sem fim", "sf", 3],
+        ["p9", 3, "Termine uma música no Difícil", "dif", 1, 1], ["p10", 3, "Faça 200 teclas seguidas", "seq", 200], ["p11", 3, "Termine uma música completa no Normal ou no Difícil", "int", 1, 1], ["p12", 3, "Toque 8 músicas seguidas no Sem fim", "sf", 8]]
+    },
+    story: {
+      name: "Enzola Story", s: "Story", un: "pontos na Maratona", med: [60, 150, 300, 500, 800], dia: 100, tit: "Roteirista", fx: "",
+      mis: [
+        ["h1", 1, "Termine 2 histórias", "hist", 2, 1], ["h2", 1, "Faça 3 estrelas num minijogo", "tresm", 1], ["h3", 1, "Passe 5 rodadas na sala de minijogos", "sala", 5, 1], ["h4", 1, "Passe por 3 minijogos numa Maratona", "mar", 3],
+        ["h5", 2, "Termine uma história com 3 estrelas", "hist3", 1], ["h6", 2, "Passe por 8 minijogos numa Maratona", "mar", 8], ["h7", 2, "Termine uma história no modo difícil", "dif", 1], ["h8", 2, "Junte 40 estrelas nos minijogos", "est", 40, 1],
+        ["h9", 3, "Passe por 15 minijogos numa Maratona", "mar", 15], ["h10", 3, "Faça 3 estrelas numa história no modo difícil", "dif3", 1], ["h11", 3, "Termine 22 histórias", "hist", 22, 1], ["h12", 3, "Faça 3 estrelas em 5 minijogos seguidos da Maratona", "seq3", 5]]
+    },
     g2048: {
       name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
       mis: [
@@ -266,7 +280,7 @@ const AK = (function () {
       <div class="cg-menu-a"><button class="btn" ${o.again || ""}>Jogar de novo</button><button class="btn ghost" ${r.dia ? `data-ak="rkdia"` : `data-hub-rk="${r.id}"`}>Ranking</button></div></div>`;
   }
   function aviso(h) {
-    const s = document.querySelector("body[data-ar-game] .ar-stage"); if (!s) return; let f = s.querySelector(".ak-av"); if (!f) { f = document.createElement("div"); f.className = "ak-av"; f.setAttribute("aria-live", "polite"); s.appendChild(f) }
+    const s = document.querySelector("body[data-ar-game] .ar-stage, body[data-ar-game] .st-palco"); if (!s) return; let f = s.querySelector(".ak-av"); if (!f) { f = document.createElement("div"); f.className = "ak-av"; f.setAttribute("aria-live", "polite"); s.appendChild(f) }
     const d = document.createElement("div"); d.className = "ak-chip"; d.innerHTML = h; f.appendChild(d); setTimeout(() => d.remove(), 2600);
   }
 
@@ -299,6 +313,12 @@ const AK = (function () {
     try { const r = await sb.from("game_scores").select("*").eq("game", jogo).in("user_id", ids); if (!r.error) L = r.data || [] } catch (er) { }
     const m = L.find(x => x.user_id === user.id); if (m) m.score = Math.max(m.score, meu || 0); else if (meu) L.push({ user_id: user.id, score: meu });
     return L.map(x => { const eu = x.user_id === user.id, p = eu ? { nickname: nick(), avatar: profile && profile.avatar } : pOf(x.user_id) || {}; return { eu, score: x.score, a: p.avatar, n: p.nickname || p.username || "amigo" } }).sort((a, b) => b.score - a.score);
+  }
+  /* ranking de amigos de uma parte do jogo (uma música, um minijogo). meu: recorde deste aparelho, que sobe junto */
+  async function rank(k, nome, sub, meu) {
+    if (!user) return toast("Entre na sua conta para ver o ranking."); modalShell(`<h2>${e(nome)}</h2><p class="sub">${e(sub)}</p><div class="hub-rk" id="ak-rkp"><div class="muted">Carregando…</div></div>`, false);
+    if (meu) { hubScore(k, meu); if (sb) sb.rpc("score_submit", { p_game: k, p_score: Math.round(meu), p_low: false }).then(() => { }, () => { }) } const L = await placar(k, meu), b = $("#ak-rkp"); if (!b) return;
+    b.innerHTML = L.length ? L.slice(0, 30).map((q, i) => `<div class="hub-rk-r${q.eu ? " me" : ""}"><b class="hub-rk-n">${i + 1}</b><span class="av xs">${avatar(q.a)}</span><span>${e(q.n)}${q.eu ? " (você)" : ""}</span><b>${num(q.score)}</b></div>`).join("") : `<div class="hub-rk-empty">Ninguém jogou ainda. Seja o primeiro!</div>`;
   }
   /* cartões na seção Arcade da tela de minigames */
   function hubBox() {
@@ -356,5 +376,5 @@ const AK = (function () {
   });
   const sair = () => { fim(true); R = null; quer = null };
   const aberto = () => !!(R && document.querySelector(`[data-ak-box="${R.id}"]`));
-  return { G, MED, start, add, max, end, over, strip, pinta, sair, aberto, rnd, snd, vib, skin, por, POS, aviso, medSvg, completo, gs, st, carrega, paga, placar, hubBox, perfil, ativas, junta, diaria, estrela, vencidas, ganhou, estSvg, mapa, overFase, get dia() { return !!(R && R.dia) || quer != null }, medalha };
+  return { G, MED, start, add, max, end, over, strip, pinta, sair, aberto, rnd, snd, vib, skin, por, POS, aviso, medSvg, completo, gs, st, carrega, paga, placar, rank, hubBox, perfil, ativas, junta, diaria, estrela, vencidas, ganhou, estSvg, mapa, overFase, get dia() { return !!(R && R.dia) || quer != null }, medalha };
 })();
