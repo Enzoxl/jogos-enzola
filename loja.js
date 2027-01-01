@@ -45,6 +45,8 @@ const LG_SKINS = [
   { id: "gamer", kind: "hip", name: "Enzola Gamer", img: "loja/h-gamer.webp", price: 0, group: true, season: true, lock: "Evento do Dia do Gamer (25 a 29/8)" },
   { id: "brasil", kind: "hip", name: "Enzola do Brasil", img: "loja/h-brasil.webp", price: 0, group: true, season: true, lock: "Evento da Independência (3 a 7/9)" },
   { id: "aniversario", kind: "hip", name: "Enzola Aniversariante", img: "loja/h-aniversario.webp", price: 0, group: true, season: true, lock: "Evento do Enzola Day (10 a 14/9)" },
+  { id: "noiva", kind: "hip", name: "Enzola Noiva", img: "loja/h-noiva.webp", price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa" },
+  { id: "noivo", kind: "chr", name: "Canguru Noivo", img: "loja/c-noivo.webp", fig: "loja/p-noivo.webp", price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa" },
   { id: "c10", kind: "chr", name: "Zé goiaba", img: "loja/c-c10.webp", fig: "loja/p-c10.webp", price: 600 },
   { id: "c1", kind: "chr", name: "Cão do zap", img: "loja/c-c1.webp", fig: "loja/p-c1.webp", price: 600 },
   { id: "c11", kind: "chr", name: "Cachorro sábio", img: "loja/c-c11.webp", fig: "loja/p-c11.webp", price: 600 },
@@ -74,11 +76,13 @@ const LG_ITENS = [
   ...[["folhas", "Folhas", 500], ["pixel", "Pixel", 500], ["gelo", "Gelo", 1200], ["estrelas", "Estrelas", 1200], ["neon", "Neon", 2500], ["fogo", "Fogo", 2500], ["ouro", "Ouro", 5000], ["coroa", "Coroa real", 5000]].map(([i, n, p]) => ({ id: "m-" + i, kind: "mol", name: n, price: p })),
   ...[["neve", "Neve"], ["coracoes", "Corações"], ["estrelas", "Estrelas"], ["folhas", "Folhas ao vento"], ["confete", "Confete"]].map(([i, n]) => ({ id: "e-" + i, kind: "efx", name: n, price: 4000 })),
   ...[["noite", "Noite"], ["praia", "Praia"], ["floresta", "Floresta"], ["retro", "Retrô"], ["doce", "Doce"], ["espaco", "Espaço"]].map(([i, n]) => ({ id: "w-" + i, kind: "tem", name: n, price: 2000 })),
+  ...[["i-aliancas", "ico", "Alianças"], ["f-casorio", "ban", "Casamento na Lagoa"], ["m-alianca", "mol", "Aliança florida"], ["e-petalas", "efx", "Chuva de pétalas"], ["w-casorio", "tem", "Festa de casamento"], ["t-rose", "cor", "Ouro rosé", ["#1D0F0E", "#A65245", "#E39686"]]].map(([id, kind, name, c]) => ({ id, kind, name, price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa", ...(c ? { c } : {}) })),
 ];
 /* pacotes: 20% de desconto; quem já tem parte paga só o que falta. A lista que vale é a do banco (shop_packs) */
 const LG_PACOTES = [
   { id: "p-espacial", name: "Espacial", itens: ["astronauta", "m-estrelas", "w-espaco"] }, { id: "p-sertao", name: "Sertão", itens: ["cangaceiro", "m-ouro", "t-laranja"] }, { id: "p-ninja", name: "Noite ninja", itens: ["ninja", "m-neon", "w-noite"] },
   { id: "p-mata", name: "Mata do Saci", itens: ["saci", "m-folhas", "f-floresta", "w-floresta"] }, { id: "p-realeza", name: "Realeza", itens: ["rei", "m-coroa", "f-ouro", "i-coroa"] }, { id: "p-lagoa", name: "Lagoa", itens: ["capivara", "f-ceu", "e-folhas", "w-praia"] },
+  { id: "p-casorio", name: "Casamento na Lagoa", dupla: 1, itens: ["noiva", "noivo", "i-aliancas", "f-casorio", "m-alianca", "e-petalas", "w-casorio", "t-rose"] },
 ].map(p => ({ ...p, kind: "pac", price: 1 }));
 const itemOf = id => LG_ITENS.find(x => x.id === id) || null, itemNome = id => ((LG_SKINS.find(x => x.id === id) || itemOf(id) || LG_PACOTES.find(x => x.id === id)) || { name: id }).name;
 const skinAvatarSrc = id => { const it = itemOf(id); if (it) return it.kind === "ico" ? `loja/a-${id}.webp` : null; const s = LG_SKINS.find(x => x.id === id); return s ? (s.kind === "hip" ? `loja/a-${s.id}.webp` : s.img) : null };

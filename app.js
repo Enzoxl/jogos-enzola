@@ -104,7 +104,7 @@ function bannerHTML(p, cur, extraCls = "") {
   return `<div class="banner ${extraCls}"><span class="logo wm" aria-hidden="true"></span>${ef}`;
 }
 /* efeito do perfil: partículas leves sobre o banner. Cada pessoa pode desligar em Configurações > Aparência */
-function efeitoHTML(k) { if (!k || lsGet("pref-efeitos") === false) return ""; const n = k === "neve" ? 16 : 11, C = { confete: ["#FF5D8F", "#FFD43B", "#4CC9F0", "#5DD39E", "#B388FF"], folhas: ["#7ED957", "#FF9F1C", "#2FBF5A"], coracoes: ["#FF6B8F", "#FF9DBE", "#FF2E63"], estrelas: ["#FFE066", "#FFF6C2"] }[k] || ["#fff"]; return `<span class="efx e-${k}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 100 / n + (i * 37 % 9)).toFixed(1)}%;--c:${C[i % C.length]};--s:${(.7 + (i * 53 % 60) / 100).toFixed(2)};animation-duration:${7 + i * 29 % 7}s;animation-delay:-${(i * 1.7).toFixed(1)}s;--dx:${(i * 41 % 60) - 30}px"></i>`).join("")}</span>` }
+function efeitoHTML(k) { if (!k || lsGet("pref-efeitos") === false) return ""; const n = k === "neve" ? 16 : 11, C = { confete: ["#FF5D8F", "#FFD43B", "#4CC9F0", "#5DD39E", "#B388FF"], folhas: ["#7ED957", "#FF9F1C", "#2FBF5A"], coracoes: ["#FF6B8F", "#FF9DBE", "#FF2E63"], estrelas: ["#FFE066", "#FFF6C2"], petalas: ["#FFB3CF", "#FFFFFF", "#FF8FB8", "#FFD9B8"] }[k] || ["#fff"]; return `<span class="efx e-${k}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 100 / n + (i * 37 % 9)).toFixed(1)}%;--c:${C[i % C.length]};--s:${(.7 + (i * 53 % 60) / 100).toFixed(2)};animation-duration:${7 + i * 29 % 7}s;animation-delay:-${(i * 1.7).toFixed(1)}s;--dx:${(i * 41 % 60) - 30}px"></i>`).join("")}</span>` }
 // tela de carregamento: o filhote nadando na nossa direção, com a linha d'água no queixo, ondas, ondulações e bolhas
 const hippoLoad = (msg = "Carregando…", cls = "") => `<div class="hload ${cls}" role="status" aria-live="polite"><div class="hl-pool" aria-hidden="true">
   <div class="hl-sky"></div><div class="hl-far"></div>
@@ -1062,6 +1062,7 @@ function show(h) {
   if (TAB_ALIAS[t] && !TABS.includes(t)) { const to = TAB_ALIAS[t](); if (t === "minigames" && routeArg && typeof hubGo === "function") { hubGo(routeArg, true); routeArg = "" } t = to }
   if (t === "post" && /^[0-9a-f-]{36}$/i.test(routeArg)) { if (typeof hm !== "undefined") hm.focus = routeArg; t = "inicio"; routeArg = "" }   // link de notificação: abre o post
   if (t === "pc") { t = "pacote"; routeArg = "pc" + (routeArg ? "/" + routeArg : "") }   // o Montador de PC mudou para as Ferramentas
+  if (t === "loja") { const i = routeArg; t = "inicio"; routeArg = ""; history.replaceState(history.state, "", "#inicio"); if (typeof lojaLink === "function") lojaLink(i) }   // aviso de pacote de dupla
   if (t === "trocas") { mgTab = "album"; window.xfOpenInbox = true; t = "idiomas" }
   if (t === "duelo") { mgTab = "arcade"; if (typeof arSel !== "undefined") arSel = "cards"; if (typeof cg !== "undefined") { cg.view = "menu"; cg.pv = null } t = "idiomas" }
   if (t === "amigos" && typeof sl !== "undefined") { sl.home = true; t = "salas" }   // aba Amigos virou o início de "Grupos"

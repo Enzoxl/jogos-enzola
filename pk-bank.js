@@ -35,8 +35,8 @@
       case "free": return ["🎁", "Baú grátis do dia" + (RAR[r.item] ? ": " + RAR[r.item] : ""), "Presente diário"];
       case "chest_earn": return ["🧰", "Ganhou baú " + (RAR[r.item] || r.item || ""), SRC[s] || s || ""];
       case "race": return ["🏇", r.coins > 0 ? "Corrida: acertou o vencedor" : "Corrida: aposta", "Corrida de Hipopótamos"];
-      case "xf_out": return ["🎁", "Presente / troca enviada", "Álbum"];
-      case "xf_back": return ["↩️", "Proposta devolvida", "Álbum"];
+      case "xf_out": if (r.item === "p-casorio") return ["💍", "Casamento na Lagoa", "Convite ou presente enviado"]; return ["🎁", "Presente / troca enviada", "Álbum"];
+      case "xf_back": if (r.item === "p-casorio") return ["↩️", "Casamento na Lagoa", "As moedas voltaram"]; return ["↩️", "Proposta devolvida", "Álbum"];
       case "xf_in": case "xf_want_in": return ["📸", "Troca recebida", "Álbum"];
       case "combina": return ["♻️", "3 repetidas por 1 nova", "Álbum"];
       case "claim": return ["🏆", "Conquista: " + skinName(r.item), "Skin de prêmio"];

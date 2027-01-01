@@ -260,6 +260,7 @@ function nActions(n) {
   if (n.kind === "call") return `<button class="btn ghost sm" data-go="salas">${ic("headset")}Ir para a call</button>`;
   if (n.kind === "aviso" && n.payload && /^#pacote\/camp\/[a-z0-9]{6,40}(\/avisos)?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir campeonato</a>`;
   if (n.kind === "aviso" && n.payload && /^#salas\/[0-9a-f-]{36}(\/[0-9a-f-]{36})?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir conversa</a>`;
+  if (n.kind === "aviso" && n.payload && /^#loja\/p-[a-z]+$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Ver na loja</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento/membro") return `<a class="btn ghost sm" href="#movimento">Ver o Movimento</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento") return `<a class="btn ghost sm" href="#moderacao/movimento">Ver inscrições</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#minigames/manager") return `<a class="btn ghost sm" href="#minigames/manager">Abrir o Enzola Manager</a>`;
@@ -312,7 +313,7 @@ async function onNotif(n) {
   const txt = { poke: `${who} cutucou você! 👉`, suggest: `${who} sugeriu ${n.payload && n.payload.name || "um jogo"} para você`, message: `Nova mensagem de ${who}`, friend_request: `${who} quer ser seu amigo`, friend_accept: `${who} aceitou seu pedido de amizade`, tag: `${who} marcou você`, like: `${who} curtiu sua publicação`, transfer: n.payload && n.payload.ev === "accept" ? `${who} aceitou sua proposta 🎉` : n.payload && n.payload.ev === "decline" ? `${who} recusou sua proposta` : n.payload && n.payload.ev === "trade" ? `${who} propôs uma troca de fotos 🔁` : `${who} enviou um presente pra você 🎁`, duel: n.payload && n.payload.ev === "accept" ? `${who} aceitou seu duelo de cartas ⚔️` : n.payload && n.payload.ev === "decline" ? `${who} recusou o duelo` : `${who} desafiou você pro Duelo de Cartas ⚔️`, comment: `${who} comentou na sua publicação` }[n.kind];
   if (n.kind === "message" && chat && chat.uid === n.actor && $("#chat-list")) return;
   if (n.kind === "ring") { if (typeof lgIncoming === "function") lgIncoming(n.actor, n.payload && n.payload.video, n.created_at); return }
-  if (n.kind === "aviso") { const P = n.payload || {}; toast(`${P.title || ""} ${P.body || ""}`.trim()); return }
+  if (n.kind === "aviso") { const P = n.payload || {}; if (/^#loja\/p-/.test(P.url || "") && typeof dpCarrega === "function") { dpCarrega(); if (typeof walletLoad === "function") walletLoad(true).then(() => { if ($("#lgs-ovl")) lgShopRender() }) } toast(`${P.title || ""} ${P.body || ""}`.trim()); return }
   if (n.kind === "pix") { pixPop(n); if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() }); return }
   if (txt) { toast(txt); sysNotify("Jogos Enzola", txt) }
   if (n.kind === "transfer" && typeof xfLoad === "function") xfLoad();
