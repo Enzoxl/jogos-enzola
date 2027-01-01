@@ -41,6 +41,7 @@ function vtProg(x) {
   if (x.id === "dragao" && typeof AK !== "undefined") { for (const g of Object.keys(AK.G)) if (!["boneco", "namoro", "angry", "car", "cidade", "eleicao", "lavajato", "casa"].includes(g)) { v += Math.min(AK.G[g].mis.length, AK.gs(g).d.length); m += AK.G[g].mis.length } u = "missões" }
   if (x.id === "ave") { v = Object.values(l.done || {}).filter(Boolean).length; m = 112; u = "lições" }
   else if (x.id === "colecionador" && typeof albumOwned === "function") { v = albumOwned(); m = ALBUM.length; u = "fotos" }
+  else if (x.id === "cineasta") { v = Object.values((typeof lsGet === "function" && user && lsGet("ez-story:" + user.id)) || {}).filter(n => n > 0).length; m = 22; u = "histórias" }
   else if (x.id === "palhaco") { v = l.streak || 0; m = 7; u = "dias" }
   else if (x.id === "ff" && typeof gStats === "function" && fr && fr.gloaded) { v = Math.max(0, ...(fr.groups || []).map(g => gStats(g.id).total || 0)); m = 2000; u = "pontos do grupo" }
   return m ? { v: Math.min(v, m), m, u } : null;

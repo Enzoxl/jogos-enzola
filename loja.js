@@ -31,6 +31,7 @@ const LG_SKINS = [
   { id: "palhaco", kind: "hip", name: "Enzola Palhaço", img: "loja/h-palhaco.webp", price: 0, group: true, lock: "Ofensiva de 7 dias" },
   { id: "formado", kind: "hip", name: "Enzola Formado", img: "loja/h-formado.webp", price: 0, group: true, lock: "Conclua um nível inteiro de Matérias pra Estudo" },
   { id: "esportista", kind: "hip", name: "Enzola Esportista", img: "loja/h-esportista.webp", price: 0, group: true, lock: "Faça 300 pontos em palpites no ano (Jogos › Esportes)" },
+  { id: "cineasta", kind: "hip", name: "Enzola Cineasta", img: "loja/h-cineasta.webp", price: 0, group: true, lock: "Termine as 22 histórias do Enzola Story" },
   { id: "noel", kind: "hip", name: "Enzola Noel", img: "loja/h-noel.webp", price: 0, group: true, season: true, lock: "Evento de Natal (18 a 25/12)" },
   { id: "reveillon", kind: "hip", name: "Enzola Réveillon", img: "loja/h-reveillon.webp", price: 0, group: true, season: true, lock: "Evento de Réveillon (29/12 a 4/1)" },
   { id: "folia", kind: "hip", name: "Enzola Folião", img: "loja/h-folia.webp", price: 0, group: true, season: true, lock: "Evento de Carnaval" },
