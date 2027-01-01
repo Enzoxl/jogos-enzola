@@ -44,7 +44,7 @@ const HUB = [
   { id: "car", cat: "arcade", e: "🚗", name: "Enzola Car", d: "6 pistas, manobras, corrida contra o tempo e fantasmas dos amigos.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "car.js" },
   { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, encha a Fúria e atropele tudo.", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
   { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
-  { id: "story", cat: "arcade", e: "🎬", name: "Enzola Story", d: "As historinhas do Instagram, agora jogáveis: assista e depois jogue.", c1: "#ff7a3c", c2: "#5b1d6b", tag: "Novo", rank: 0, src: "story.js" },
+  { id: "story", cat: "arcade", e: "🎬", name: "Enzola Story", d: "As 22 historinhas do Instagram, agora jogáveis: assista e depois jogue.", c1: "#ff7a3c", c2: "#5b1d6b", tag: "Novo", rank: 0, src: "story.js" },
   { id: "namoro", cat: "arcade", e: "💘", name: "Conquiste o Enzola", d: "Simulador de namoro cômico: encontros, escolhas, minijogos e 19 finais.", c1: "#ff6f9f", c2: "#4a1a5c", tag: "Novo", rank: 1, src: "namoro.js" },
   { id: "boneco", cat: "arcade", e: "🥊", name: "Boneco de Pancada", d: "Soque, arremesse, congele e molhe bonecos que merecem. Alivie o estresse!", c1: "#f87171", c2: "#4c1d95", tag: "Novo", rank: 1, src: "boneco.js" },
   { id: "torre", cat: "arcade", e: "🗼", name: "Torre de Hipopótamos", d: "Empilhe no tempo certo e suba até o espaço.", c1: "#a3e635", c2: "#3f6212", tag: "Novo", rank: 1, src: "torre.js" },
