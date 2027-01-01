@@ -396,7 +396,7 @@
   }
   function qyEnd() {
     qy.done = true; qy.busy = false; const rec = qy.g > qyBest(); if (rec) pt.qyBest = qy.g;
-    pt.qyGoals = (pt.qyGoals || 0) + qy.g; pt.qyRounds = (pt.qyRounds || 0) + 1;
+    AK.add("gol", qy.g); ptCuida("bola"); pt.qyGoals = (pt.qyGoals || 0) + qy.g; pt.qyRounds = (pt.qyRounds || 0) + 1;
     pt.en = Math.max(0, pt.en - 8); pt.fun = Math.min(100, pt.fun + 8); const bonus = qy.g === QY_ROUND ? 25 : 0; if (bonus) qcCar().coins += bonus; ptGain(qy.g === QY_ROUND ? 10 : 3); ptSave(); ptBars();
     setTimeout(() => qySnd(qy.g >= 3 ? "end" : "whistle"), 250);
     const coins = qy.g * 5 + bonus, stars = qy.g >= 5 ? 3 : qy.g >= 3 ? 2 : qy.g >= 1 ? 1 : 0;
@@ -420,8 +420,8 @@
   });
   document.addEventListener("input", e => {
     const t = e.target; if (!pt || !t) return;
-    if (t.dataset && t.dataset.qcc) { const c = qcCar(); c[t.dataset.qcc] = t.value; ptSave(false); qcRefresh() }
-    else if (t.id === "qc-plate-i") { const c = qcCar(); c.plate = t.value.toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 8); ptSave(false); const p = $("#qc-plate"); if (p) p.textContent = c.plate || "ENZOLA" }
+    if (t.dataset && t.dataset.qcc) { const c = qcCar(); c[t.dataset.qcc] = t.value; ptSave(); qcRefresh() }
+    else if (t.id === "qc-plate-i") { const c = qcCar(); c.plate = t.value.toUpperCase().replace(/[^A-Z0-9 -]/g, "").slice(0, 8); ptSave(); const p = $("#qc-plate"); if (p) p.textContent = c.plate || "ENZOLA" }
   });
   document.addEventListener("pointerdown", e => {
     const cell = e.target.closest && e.target.closest("#qc-grid [data-cell]"); if (!cell || !pt) return;

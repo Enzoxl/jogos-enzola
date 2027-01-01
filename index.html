@@ -373,7 +373,7 @@
 /* Arquivos que só os minigames usam: baixam em segundo plano, depois da primeira tela, na ordem abaixo.
    Se a pessoa abrir os minigames antes disso, app.js chama jeLate.go() e espera. */
 window.jeLate = (function () {
-  var L = ["lingo-banco.js", "lingo-fr.js", "lingo-it.js", "lingo-de.js", "cards.js", "corrida.js", "procure.js", "quebra.js", "arcade.js", "pet.js", "quintal.js", "car3d.js", "show-banco.js"], p = null, o = { ok: false, go: go };
+  var L = ["lingo-banco.js", "lingo-fr.js", "lingo-it.js", "lingo-de.js", "cards.js", "corrida.js", "procure.js", "quebra.js", "arcade.js", "pet.js", "quintal.js", "pet-mais.js", "car3d.js", "show-banco.js"], p = null, o = { ok: false, go: go };
   function one(f) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = f; s.async = false; s.onload = ok; s.onerror = function () { s.remove(); no(new Error(f)) }; document.head.appendChild(s) }) }
   function go() { if (!p) p = L.reduce(function (a, f) { return a.then(function () { if (!one[f]) return one(f).then(function () { one[f] = 1 }) }) }, Promise.resolve()).then(function () { if (typeof lgMerge === "function") lgMerge(); o.ok = true }, function (e) { p = null; throw e }); return p }
   addEventListener("load", function () { L.forEach(function (f) { var l = document.createElement("link"); l.rel = "prefetch"; l.as = "script"; l.href = f; document.head.appendChild(l) }); var run = function () { go().catch(function () { }) }; window.requestIdleCallback ? requestIdleCallback(run, { timeout: 2500 }) : setTimeout(run, 1200) });

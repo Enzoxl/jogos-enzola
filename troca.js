@@ -106,7 +106,7 @@ function xfRender() {
     const showTabs = s.mode === "gift";
     const pgrid = photos.length ? `<div class="xf-grid">${photos.map(p => `<button class="xf-pick" data-xf="give:photo:${p.id}"><img src="${esc(p.img)}" alt=""><b>${esc(p.name)}</b><small>${xfSpare(p.id)} repetida${xfSpare(p.id) > 1 ? "s" : ""}</small></button>`).join("")}</div>` : `<div class="panel empty"><b>Sem fotos repetidas</b>Abra baús na aba Álbum: quando vier uma foto que você já tem, ela aparece aqui.</div>`;
     const sgrid = `<div class="xf-grid skins">${skins.map(k => `<button class="xf-pick skin" data-xf="give:skin:${k.id}"${bal < xfPreco(k.id) ? " disabled" : ""}>${xfImg(k)}<b>${esc(k.name)}</b><small>${gbI()}${preco(xfPreco(k.id))}${bal < xfPreco(k.id) ? " · faltam moedas" : ""}</small></button>`).join("")}</div>`;
-    return xfBox(`<h2>${title} · ${who}</h2><p class="sub">${s.mode === "trade" ? "Escolha a foto repetida que você oferece." : "Escolha o presente."}</p>
+    return xfBox(`<h2>${title} · ${who}</h2><p class="sub">${s.mode === "trade" ? s.want ? `Você quer “${esc((xfPhoto(s.want) || {}).name || "")}”. Escolha a foto repetida que você oferece.` : "Escolha a foto repetida que você oferece." : "Escolha o presente."}</p>
       ${showTabs ? `<div class="xf-tabs" role="tablist"><button role="tab" aria-selected="${s.gtab === "photo"}" data-xf="gtab:photo">📸 Fotos repetidas</button><button role="tab" aria-selected="${s.gtab === "skin"}" data-xf="gtab:skin">🛍️ Itens da loja</button></div>` : ""}
       ${s.mode === "trade" || s.gtab === "photo" ? pgrid : sgrid}<div class="acts">${back("friend")}</div>`);
   }
@@ -120,7 +120,7 @@ function xfRender() {
     return xfBox(`<h2>${s.mode === "trade" ? "Confirmar troca" : "Confirmar presente"}</h2>
       <div class="xf-sum"><div><small>Você ${s.mode === "trade" ? "oferece" : "dá"}</small>${xfItem(s.give, true)}</div>${s.mode === "trade" ? `<div class="xf-ar">⇄</div><div><small>Você quer</small>${xfItem({ t: "photo", id: s.want }, true)}</div>` : `<div class="xf-ar">→</div><div><small>Para</small><div class="xf-who"><div class="av md">${avatar(pOf(s.to).avatar)}</div><b>${who}</b></div></div>`}</div>
       <p class="muted xf-note">${skin ? `Você paga <b>${preco(price)} Enzola Coins</b> agora. Se ${who} recusar, as moedas voltam.` : s.mode === "trade" ? `A sua foto fica reservada até ${who} responder. Se ele recusar, ela volta pra você.` : `A foto fica reservada até ${who} responder. Se ele recusar, ela volta pra você.`}</p>
-      <div class="acts">${back(s.mode === "trade" ? "want" : "give")}<button class="btn" data-xf="send">${s.mode === "trade" ? "Enviar proposta" : "Enviar presente"}</button></div>`);
+      <div class="acts">${back(s.mode === "trade" && !s.wantFixo ? "want" : "give")}<button class="btn" data-xf="send">${s.mode === "trade" ? "Enviar proposta" : "Enviar presente"}</button></div>`);
   }
 }
 function xfInboxHTML() {
@@ -149,7 +149,7 @@ async function xfStart(mode, o = {}) {
   if (!user) return toast("Entre na sua conta para trocar e presentear.");
   lg = lg || lgLoad();
   if (typeof fr !== "undefined" && !fr.loaded && typeof loadFriends === "function") await loadFriends();
-  xf.st = { mode, step: o.to ? (o.give ? "confirm" : "give") : "friend", to: o.to || null, give: o.give || null, want: null, gtab: o.gtab || "photo" };
+  xf.st = { mode, step: o.to ? (o.give ? "confirm" : "give") : "friend", to: o.to || null, give: o.give || null, want: o.want || null, gtab: o.gtab || "photo", wantFixo: !!o.want };
   if (o.give && o.give.t === "skin") xf.st.gtab = "skin";
   xfRender();
 }
@@ -219,7 +219,7 @@ document.addEventListener("click", e => {
   if (a === "step") { s.step = v; return xfRender() }
   if (a === "to") { s.to = v; s.step = s.give ? "confirm" : "give"; return xfRender() }
   if (a === "gtab") { s.gtab = v; return xfRender() }
-  if (a === "give") { s.give = { t: v, id: w }; s.step = s.mode === "trade" ? "want" : "confirm"; return xfRender() }
+  if (a === "give") { s.give = { t: v, id: w }; s.step = s.mode === "trade" && !s.want ? "want" : "confirm"; return xfRender() }
   if (a === "want") { s.want = v; s.step = "confirm"; return xfRender() }
   if (a === "send") return xfSend();
 });

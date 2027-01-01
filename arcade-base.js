@@ -160,6 +160,34 @@ const AK = (function () {
         ["l5", 2, "Faça uma lição de revisão", "rev", 1, 1], ["l6", 2, "Complete 3 unidades em um idioma", "uni", 3], ["l7", 2, "Faça 10 lições sem errar", "perf", 10, 1], ["l8", 2, "Acerte 20 no desafio de 60 segundos", "rush", 20],
         ["l9", 3, "Faça lições em 3 idiomas", "idi", 3], ["l10", 3, "Leia as 6 histórias de um idioma", "hists", 6], ["l11", 3, "Faça 60 lições", "lic", 60, 1], ["l12", 3, "Complete as 14 unidades de um idioma", "uni", 14]]
     },
+    show: {
+      name: "Show do Enzolão", s: "Show", un: "pontos", med: [100, 220, 330, 450, 650], dia: 0, semDia: 1, tit: "Dono do Palco", fx: "",
+      mis: [
+        ["w1", 1, "Jogue 3 shows", "fim", 3, 1], ["w2", 1, "Acerte 15 perguntas", "ac", 15, 1], ["w3", 1, "Pare e leve o prêmio", "para", 1, 1], ["w4", 1, "Use as três ajudas em um show", "aju3", 1],
+        ["w5", 2, "Acerte 8 perguntas em um show", "ac", 8], ["w6", 2, "Acerte 10 perguntas de hipopótamo", "hip", 10, 1], ["w7", 2, "Jogue 3 shows com amigos", "sala", 3, 1], ["w8", 2, "Acerte 6 seguidas sem usar ajuda", "seco", 6],
+        ["w9", 3, "Acerte 15 perguntas em um show", "ac", 15], ["w10", 3, "Vença 5 shows com amigos", "vsala", 5, 1], ["w11", 3, "Acerte 200 perguntas", "ac", 200, 1], ["w12", 3, "Acerte as 20 perguntas", "gab", 1, 1]]
+    },
+    arvore: {
+      name: "Árvore do Enzola", s: "Árvore", un: "frutos", med: [5, 30, 100, 250, 600], dia: 0, semDia: 1, tit: "Mão Verde", fx: "",
+      mis: [
+        ["v1", 1, "Cuide das árvores 10 vezes", "cui", 10, 1], ["v2", 1, "Colha 5 frutos", "col", 5, 1], ["v3", 1, "Regue a árvore de um amigo", "reg", 1, 1], ["v4", 1, "Compre um enfeite", "enf", 1, 1],
+        ["v5", 2, "Use o adubo especial 3 vezes", "esp", 3, 1], ["v6", 2, "Regue 10 árvores de amigos", "reg", 10, 1], ["v7", 2, "Colha 50 frutos", "col", 50, 1], ["v8", 2, "Chegue ao nível 8", "niv", 8],
+        ["v9", 3, "Colha 5 frutos dourados", "our", 5, 1], ["v10", 3, "Compre 6 enfeites", "enf", 6, 1], ["v11", 3, "Colha 5 tipos de fruto", "tip", 5], ["v12", 3, "Chegue ao nível 20", "niv", 20]]
+    },
+    pet: {
+      name: "Meu Bichinho", s: "Bichinho", un: "nível", med: [2, 5, 9, 14, 20], dia: 0, semDia: 1, tit: "Melhor Amigo", fx: "",
+      mis: [
+        ["h1", 1, "Cuide dele 15 vezes", "cui", 15, 1], ["h2", 1, "Complete os cuidados de um dia", "dia", 1, 1], ["h3", 1, "Troque a roupa 3 vezes", "rou", 3, 1], ["h4", 1, "Faça 15 pontos em Pegar comida", "pcx", 15],
+        ["h5", 2, "Acerte 5 rodadas no Esconde-esconde", "esx", 5], ["h6", 2, "Visite 5 bichinhos de amigos", "vis", 5, 1], ["h7", 2, "Chegue ao nível 6", "niv", 6], ["h8", 2, "Faça 15 gols no Quintal", "gol", 15, 1],
+        ["h9", 3, "Complete os cuidados de 10 dias", "dia", 10, 1], ["h10", 3, "Faça 45 pontos em Pegar comida", "pcx", 45], ["h11", 3, "Acerte 9 rodadas no Esconde-esconde", "esx", 9], ["h12", 3, "Chegue ao nível 15", "niv", 15]]
+    },
+    album: {
+      name: "Álbum de Figurinhas", s: "Álbum", un: "figurinhas", med: [10, 25, 40, 55, 65], dia: 0, semDia: 1, tit: "Rei das Figurinhas", fx: "",
+      mis: [
+        ["f1", 1, "Abra 3 baús", "abre", 3, 1], ["f2", 1, "Ganhe 5 figurinhas novas", "nova", 5, 1], ["f3", 1, "Troque 3 repetidas por 1 nova", "troca", 1, 1], ["f4", 1, "Receba o prêmio de uma página", "pag", 1, 1],
+        ["f5", 2, "Tire uma figurinha rara", "rara", 1, 1], ["f6", 2, "Abra 25 baús", "abre", 25, 1], ["f7", 2, "Receba o prêmio de 4 páginas", "pag", 4, 1], ["f8", 2, "Troque repetidas 5 vezes", "troca", 5, 1],
+        ["f9", 3, "Tire uma figurinha lendária", "lenda", 1, 1], ["f10", 3, "Ganhe 30 figurinhas novas", "nova", 30, 1], ["f11", 3, "Receba o prêmio de 8 páginas", "pag", 8, 1], ["f12", 3, "Abra 100 baús", "abre", 100, 1]]
+    },
     draw: {
       name: "Desenha & Adivinha", s: "Desenha", un: "pontos", med: [100, 250, 400, 550, 700], dia: 0, semDia: 1, tit: "Artista da Turma", fx: "",
       mis: [

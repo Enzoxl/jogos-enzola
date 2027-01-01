@@ -16,12 +16,12 @@ const HUB_CATS = [
 const HUB = [
   { id: "termo", cat: "dia", e: "🟩", name: "Termo do Enzola", d: "Palavra do dia e jogo do dia. Vale ofensiva e moedas.", c1: "#16a34a", c2: "#065f46", tag: "Diário", rank: 1 },
   { id: "contexto", cat: "dia", e: "🧭", name: "Contexto do Enzola", d: "Ache a palavra secreta pelo sentido. Com dicas e os dias anteriores.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "termo-mais.js" },
-  { id: "pet", cat: "aprender", e: "🐣", name: "Meu Bichinho", d: "Cuide do Enzola: comida, banho, roupas e brincadeiras.", c1: "#f59e0b", c2: "#b45309" },
+  { id: "pet", cat: "aprender", e: "🐣", name: "Meu Bichinho", d: "Cuide dele, vista 43 roupas, jogue os minijogos e visite os amigos.", c1: "#f59e0b", c2: "#b45309", rank: 1 },
   { id: "manager", cat: "mesa", e: "⚽", name: "Enzola Manager", d: "Seja o técnico: escale, treine, compre, venda e dispute a liga sozinho ou com amigos.", c1: "#22c55e", c2: "#14532d", tag: "Novo", rank: 1, src: "manager.js" },
-  { id: "arvore", cat: "aprender", e: "🌳", name: "Árvore do Enzola", d: "Plante, cuide todo dia e colha hipopótamos, picanhas, MP40s e mais. 8 quintais!", c1: "#4ade80", c2: "#166534", tag: "Novo", rank: 1, src: "arvore.js" },
+  { id: "arvore", cat: "aprender", e: "🌳", name: "Árvore do Enzola", d: "Plante, colha, enfeite 8 quintais e regue a árvore dos amigos.", c1: "#4ade80", c2: "#166534", tag: "Novo", rank: 1, src: "arvore.js" },
   { id: "lingo", cat: "aprender", e: "🦛", name: "Enzolingo", d: "Lições de 2 minutos em 5 idiomas, com histórias, gramática e teste de nível.", c1: "#22c55e", c2: "#15803d", rank: 1 },
-  { id: "show", cat: "aprender", e: "🎤", name: "Show do Enzolão", d: "Quiz de 20 perguntas valendo prêmios.", c1: "#eab308", c2: "#a16207" },
-  { id: "album", cat: "aprender", e: "📖", name: "Álbum de Figurinhas", d: "Abra baús, complete o álbum e troque com amigos.", c1: "#ec4899", c2: "#9d174d" },
+  { id: "show", cat: "aprender", e: "🎤", name: "Show do Enzolão", d: "20 perguntas, três ajudas e um prêmio que cresce. Sozinho ou com amigos.", c1: "#eab308", c2: "#a16207", tag: "Online", rank: 1, src: "show-sala.js" },
+  { id: "album", cat: "aprender", e: "📖", name: "Álbum de Figurinhas", d: "Abra baús, ache as raras, complete páginas e troque com amigos.", c1: "#ec4899", c2: "#9d174d", rank: 1 },
   { id: "dueto", cat: "palavras", e: "2️⃣", name: "Termo Dueto", d: "Duas palavras ao mesmo tempo, 7 tentativas.", c1: "#0ea5e9", c2: "#1e40af", tag: "Novo", src: "termo-mais.js" },
   { id: "quarteto", cat: "palavras", e: "4️⃣", name: "Termo Quarteto", d: "Quatro palavras ao mesmo tempo, 9 tentativas.", c1: "#6366f1", c2: "#3730a3", tag: "Novo", src: "termo-mais.js" },
   { id: "treino", cat: "palavras", e: "♾️", name: "Termo Treino", d: "Partidas sem limite, fora da palavra do dia.", c1: "#14b8a6", c2: "#115e59", tag: "Novo", src: "termo-mais.js" },
@@ -89,7 +89,7 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js", "grupo-base.js": "mesa-base.js", "stop-palavras.js": "grupo-base.js", "stop.js": "stop-palavras.js", "termo-duelo.js": ["termo-palavras.js", "grupo-base.js"], "termo-mais.js": ["termo-palavras.js", "termo-mundo.js"], "desenho-palavras.js": "grupo-base.js", "desenho.js": "desenho-palavras.js", "bingo.js": "grupo-base.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js", "grupo-base.js": "mesa-base.js", "stop-palavras.js": "grupo-base.js", "stop.js": "stop-palavras.js", "termo-duelo.js": ["termo-palavras.js", "grupo-base.js"], "termo-mais.js": ["termo-palavras.js", "termo-mundo.js"], "desenho-palavras.js": "grupo-base.js", "desenho.js": "desenho-palavras.js", "bingo.js": "grupo-base.js", "show-sala.js": "grupo-base.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
@@ -113,7 +113,6 @@ async function hubGo(id, fromRoute) {
   if (id !== "termo" && typeof lateOk === "function" && !lateOk()) { try { await window.jeLate.go() } catch (e) { toast("Não consegui abrir o jogo. Confira a internet e tente de novo."); return } }
   hubRecent(id);
   if (id === "termo") { if (typeof tmOpen === "function") tmOpen(); return }
-  if (id === "show") { if (!user || !loaded) return; shIntro(); try { musicPause(false) } catch (e) { } if (typeof shMusic === "function") shMusic(.3); return }
   hubStopExt();
   if (g.src) {
     try { await hubNeed(g.src) } catch (e) { toast("Não consegui abrir o jogo. Confira a internet e tente de novo."); return }
@@ -163,7 +162,7 @@ function hubCover(g, big) {
 function hubCard(g) {
   const best = g.rank ? hubBest(g.id) : null;
   return `<article class="hub-card" data-hub="${g.id}">
-    ${hubCover(g)}<button type="button" class="hub-open" aria-label="Jogar ${esc(g.name)}"></button><button class="hub-fav${hubFavs().includes(g.id) ? " on" : ""}" data-hub-fav="${g.id}" aria-pressed="${hubFavs().includes(g.id)}" aria-label="${hubFavs().includes(g.id) ? "Tirar dos favoritos" : "Favoritar"} ${esc(g.name)}" title="Favoritar">${hubFavs().includes(g.id) ? "★" : "☆"}</button>${g.tag ? `<em class="hub-tag t-${g.tag === "Online" ? "on" : g.tag === "Diário" ? "dia" : "new"}">${g.tag}</em>` : ""}
+    ${hubCover(g)}<button type="button" class="hub-open" aria-label="Jogar ${esc(g.name)}"></button><button class="hub-fav${hubFavs().includes(g.id) ? " on" : ""}" data-hub-fav="${g.id}" aria-pressed="${hubFavs().includes(g.id)}" aria-label="${hubFavs().includes(g.id) ? "Tirar dos favoritos" : "Favoritar"} ${esc(g.name)}" title="Favoritar">${hubFavs().includes(g.id) ? "★" : "☆"}</button>${g.id === "arvore" && arvPede() ? `<em class="hub-tag t-av">Precisa de você</em>` : g.tag ? `<em class="hub-tag t-${g.tag === "Online" ? "on" : g.tag === "Diário" ? "dia" : "new"}">${g.tag}</em>` : ""}
     <div class="hub-ct"><b>${esc(g.name)}</b><small>${esc(g.d)}</small>
       <div class="hub-meta">${best != null ? `<span class="hub-best">${AK.G[g.id] ? AK.medSvg(AK.gs(g.id).m || AK.medalha(g.id, best), 20) : "🏆"} ${best}</span>` : ""}${g.rank ? `<button class="hub-mini" data-hub-rk="${g.id}" aria-label="Ranking de ${esc(g.name)}" title="Ranking entre amigos">Ranking</button>` : ""}${HUB_ARCADE.has(g.id) || AR_HELP_X(g.id) ? `<button class="hub-mini" data-hub-how="${g.id}" aria-label="Como jogar ${esc(g.name)}">Como jogar</button>` : ""}</div></div>
   </article>`;
@@ -193,6 +192,10 @@ document.addEventListener("click", e => {
   if (nb && !b.isConnected) window.scrollBy(0, nb.getBoundingClientRect().top - y0); else if (b.isConnected) window.scrollBy(0, b.getBoundingClientRect().top - y0);
   const c = $('[data-hub-cat="fav"]'); if (c) c.innerHTML = `⭐ Favoritos${hubFavs().length ? ` <small>${hubFavs().length}</small>` : ""}`;
 }, true);
+/* a Árvore deixa marcada a hora em que vai precisar de cuidado (S.pz, em arvore.js) */
+function arvPede() { try { const s = user && JSON.parse(localStorage.getItem("arvore:" + user.id) || "null"); return !!(s && s.pz && Date.now() > s.pz) } catch (e) { return false } }
+const arvAviso = () => { if (!user || document.hidden || !arvPede() || AK.aberto() || document.body.dataset.arGame || lsGet("arv-av") === hubDay()) return; lsSet("arv-av", hubDay()); toast("Sua árvore precisa de cuidado. Passe nos Minigames.") };
+setTimeout(arvAviso, 9000); setInterval(arvAviso, 6e5);
 const AR_HELP_X = id => typeof AR_HELP !== "undefined" && !!AR_HELP[id];
 function hubRender(el) {
   const coins = (typeof W !== "undefined" && W.data && typeof W.data.coins === "number") ? W.data.coins : (typeof lg !== "undefined" && lg ? lg.goiabas || 0 : 0);
@@ -210,6 +213,7 @@ function hubRender(el) {
   el.innerHTML = `<div class="hub">
     <div class="hub-head"><div><h2 class="h">Minigames</h2><p class="muted">${HUB.length} jogos para jogar sozinho ou com o grupo.</p></div>
       <div class="hub-cs">${typeof moChip === "function" ? moChip() : ""}<button class="hub-coins" data-hub="shop" title="Suas Enzola Coins · abrir a loja"><img src="loja/coin.webp" alt="" width="22" height="22"><b>${preco(coins)}</b><span>Enzola Coins</span></button></div></div>
+    ${!q && hub.cat === "todos" && arvPede() ? `<button class="hub-av" data-hub="arvore"><img src="arvore/t0.webp" alt="" width="40" height="40"><span><b>Sua árvore precisa de cuidado</b>Passe lá antes que ela adoeça.</span><em>Cuidar</em></button>` : ""}
     ${!q && hub.cat === "todos" ? `<div class="hub-hero">
       <article class="hub-feat" data-hub="${day.id}" style="--c1:${day.c1};--c2:${day.c2}" role="button" tabindex="0" aria-label="Destaque do dia: ${esc(day.name)}">
         <i class="hub-cv-p"></i><div class="hub-feat-t"><em>⭐ Destaque do dia</em><b>${esc(day.name)}</b><p>${esc(day.d)}</p><span class="hub-gold${hubBonusGot() ? " got" : ""}">${hubBonusGot() ? "✔ Bônus de hoje recebido" : "🪙 +" + HUB_BONUS + " de bônus no 1º ganho de moedas hoje"}</span><span class="btn hub-play">Jogar agora ▶</span></div>${HUB_ART.has(day.id) ? `<img class="hub-feat-img" src="capas/${day.id}.webp" alt="" aria-hidden="true">` : `<span class="hub-feat-e" aria-hidden="true">${day.e}</span>`}</article>
