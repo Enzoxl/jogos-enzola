@@ -18,7 +18,7 @@ const PK_TOOLS = [
   { id: "qr", e: "🔳", n: "Leitor de QR code", d: "Ler e criar", k: "Leia QR codes pela câmera ou por foto (links, Wi-Fi, Pix, contatos) e crie os seus." },
   { id: "estudo", e: "📚", n: "Matérias pra Estudo", d: "Resumos e quiz", k: "Aulas do Enzola por nível e matéria, com resumo e quiz que dá moedas." },
   { id: "pc", e: "🖥️", n: "Montador de PC", d: "Peças, preço e FPS", k: "Monte seu PC peça por peça: preço, compatibilidade, FPS nos jogos e montagem passo a passo." },
-  { id: "piano", e: "🎹", n: "Piano", d: "Toque e aprenda músicas", k: "Simulador de piano com 88 teclas, pedal e gravação. Adicione partituras da internet em MusicXML, MIDI ou PDF, veja as notas caindo ou na pauta e aprenda no seu ritmo. Teclado, música, tocar." },
+  { id: "piano", e: "🎹", n: "Piano", d: "Toque e aprenda músicas", k: "Simulador de piano com 88 teclas, pedal e gravação. Adicione partituras da internet em MusicXML, MIDI ou PDF, veja as notas caindo ou na pauta e aprenda no seu ritmo. Aulas de piano do zero, para iniciante. Teclado, música, tocar." },
   { id: "plano", e: "🗓️", n: "Planejamento", d: "Rotina, gastos e metas", k: "Rotina do dia com lembretes, treino, dieta e água, tarefas com ✅, hábitos, previsão de gastos, cofrinhos e metas do ano." },
   { id: "sorteio", e: "🎲", n: "Sorteador", d: "Nomes, números e times", k: "Sorteie nomes, números, times, dado e moeda." },
   { id: "testes", e: "🧪", n: "Testes", d: "Quizzes e avaliações", k: "Quizzes de personalidade (qual personagem do Enzola, de videogame, qual figura histórica, que gamer você é…) e avaliações de triagem." },
