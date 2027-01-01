@@ -35,7 +35,7 @@ const emOferta = x => { const h = vtHoje(); return !!(h && x && h.oferta === x.i
 async function vtCarrega() { if (!sb || !user || vtHoje()) return; try { const { data, error } = await sb.rpc("loja_hoje"); if (error || !data) return; vt.hoje = data; vt.dia = moDia(); for (const [id, p] of Object.entries(data.precos || {})) { const x = LG_SKINS.find(s => s.id === id) || itemOf(id); if (x && !x.group) x.price = p } if ($("#lgs-ovl")) lgShopRender() } catch (e) { } }
 
 /* prêmios: quanto falta e quando é o evento */
-const VT_EV = { noel: "natal", reveillon: "ano", folia: "carnaval", coelho: "pascoa", caipira: "junina", crianca: "criancas", bruxo: "halloween", boia: "hipo", flores: "mulher", paixao: "namorados", gamer: "gamer", brasil: "brasil", aniversario: "enzoladay" };
+const VT_EV = { noel: "natal", reveillon: "ano", folia: "carnaval", coelho: "pascoa", caipira: "junina", crianca: "criancas", bruxo: "halloween", boia: "hipo", flores: "mulher", paixao: "namorados", gamer: "gamer", brasil: "brasil", aniversario: "enzoladay", gala: "movimento" };
 function vtProg(x) {
   const l = lg || {}; let v = 0, m = 0, u = "";
   if (x.id === "dragao" && typeof AK !== "undefined") { for (const g of Object.keys(AK.G)) if (!["boneco", "namoro", "angry", "car", "cidade", "eleicao", "lavajato", "casa"].includes(g)) { v += Math.min(AK.G[g].mis.length, AK.gs(g).d.length); m += AK.G[g].mis.length } u = "missões" }
