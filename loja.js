@@ -77,6 +77,7 @@ const LG_ITENS = [
   ...[["folhas", "Folhas", 500], ["pixel", "Pixel", 500], ["gelo", "Gelo", 1200], ["estrelas", "Estrelas", 1200], ["neon", "Neon", 2500], ["fogo", "Fogo", 2500], ["ouro", "Ouro", 5000], ["coroa", "Coroa real", 5000]].map(([i, n, p]) => ({ id: "m-" + i, kind: "mol", name: n, price: p })),
   ...[["neve", "Neve"], ["coracoes", "Corações"], ["estrelas", "Estrelas"], ["folhas", "Folhas ao vento"], ["confete", "Confete"]].map(([i, n]) => ({ id: "e-" + i, kind: "efx", name: n, price: 4000 })),
   ...[["noite", "Noite"], ["praia", "Praia"], ["floresta", "Floresta"], ["retro", "Retrô"], ["doce", "Doce"], ["espaco", "Espaço"]].map(([i, n]) => ({ id: "w-" + i, kind: "tem", name: n, price: 2000 })),
+  { id: "m-movimento", kind: "mol", name: "Movimento", price: 0, group: true, lock: "Exclusiva para membros oficiais do Movimento. Pegue na página do Movimento" },
   ...[["i-aliancas", "ico", "Alianças"], ["f-casorio", "ban", "Casamento na Lagoa"], ["m-alianca", "mol", "Aliança florida"], ["e-petalas", "efx", "Chuva de pétalas"], ["w-casorio", "tem", "Festa de casamento"], ["t-rose", "cor", "Ouro rosé", ["#1D0F0E", "#A65245", "#E39686"]]].map(([id, kind, name, c]) => ({ id, kind, name, price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa", ...(c ? { c } : {}) })),
 ];
 /* pacotes: 20% de desconto; quem já tem parte paga só o que falta. A lista que vale é a do banco (shop_packs) */

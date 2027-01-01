@@ -41,6 +41,7 @@
       case "pagina": return ["📖", "Página completa do álbum", `Página ${r.note || r.ref || ""}`.trim()];
       case "combina": return ["♻️", "3 repetidas por 1 nova", "Álbum"];
       case "claim": return ["🏆", "Conquista: " + skinName(r.item), "Skin de prêmio"];
+      case "mov": return r.source === "niver" ? ["🎁", "Presente de aniversário", "Aniversário"] : ["🦛", "Prêmio do Movimento", "Movimento Enzola"];
       case "group": return ["👥", "Meta do grupo", "Grupos"];
       case "crypto_buy": return ["📈", "Investiu em EnzolaCripto", (Number(r.note) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 4 }) + " ENZ"];
       case "crypto_sell": return ["📉", "Vendeu EnzolaCripto", (Number(r.note) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 4 }) + " ENZ"];

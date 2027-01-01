@@ -267,6 +267,8 @@ function nActions(n) {
   if (n.kind === "aviso" && n.payload && /^#salas\/[0-9a-f-]{36}(\/[0-9a-f-]{36})?$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Abrir conversa</a>`;
   if (n.kind === "aviso" && n.payload && /^#loja\/p-[a-z]+$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Ver na loja</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento/membro") return `<a class="btn ghost sm" href="#movimento">Ver o Movimento</a>`;
+  if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento/mural") return `<a class="btn ghost sm" href="#movimento/mural">Ver o mural</a>`;
+  if (n.kind === "aviso" && n.payload && /^#amigo\/[0-9a-f-]{36}$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Ver perfil</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento") return `<a class="btn ghost sm" href="#moderacao/movimento">Ver inscrições</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#minigames/manager") return `<a class="btn ghost sm" href="#minigames/manager">Abrir o Enzola Manager</a>`;
   if (n.kind === "message") return `<button class="btn ghost sm" data-fr="chat" data-id="${a}">${ic("message")}Responder</button>`;
@@ -433,7 +435,7 @@ function renderFriendPage() {
   ${bannerHTML(p, cur)}</div>
   <div class="phead">
     <div class="av lg">${avatar(p.avatar)}</div>
-    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${window.PFX ? PFX.titulo(uid) : ""}${(labLoad([uid]), labHTML(uid))}${movTag(uid)}${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}</div>
+    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${window.PFX ? PFX.titulo(uid) : ""}${(labLoad([uid]), labHTML(uid))}${movTag(uid)}${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}${window.MVD ? MVD.parabens(uid, p.birthday) : ""}</div>
     <div class="pstats">
       <div class="pstat"><b data-frn="${uid}">·</b><span>Amigos</span></div><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin}</b><span>Zerados</span></div>
       <div class="pstat"><b>${avg}</b><span>Nota média</span></div>${hrs ? `<div class="pstat"><b>${Math.round(hrs)}</b><span>Horas</span></div>` : ""}

@@ -200,7 +200,7 @@ function agCalHTML() {
     <form class="cal-add" id="ag-add"><input class="inp tm" id="ag-tm" type="time" aria-label="Horário (opcional)" title="Horário (deixe vazio para o dia todo)"><input class="inp" id="ag-txt" maxlength="80" placeholder="Marcar um compromisso neste dia…" autocomplete="off"><button class="btn sm" type="submit">Adicionar</button></form></div>
   ${mm.length ? `<details class="cal-hols"><summary>Feriados e datas de ${AG_MESES[m]}</summary>${mm.map(([k, l]) => `<div class="ci h"><b>${+k.slice(8)}</b> ${l.map(h => esc(h.n)).join(", ")}</div>`).join("")}</details>` : ""}
   <div class="cal-bd"><h3>🎂 Meu aniversário</h3><div class="cal-bdf"><select class="inp" id="bd-d" aria-label="Dia"><option value="">Dia</option>${Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}"${myb[1] === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select><select class="inp" id="bd-m" aria-label="Mês"><option value="">Mês</option>${AG_MESES.map((x, i) => `<option value="${i + 1}"${myb[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select><button class="btn sm" data-ag="bd-save">Salvar</button>${profile && profile.birthday ? `<button class="btn ghost sm" data-ag="bd-del">Remover</button>` : ""}</div>
-    <p class="muted">${profile && profile.birthday ? `Seus amigos veem que você faz aniversário em ${agBdayTxt(profile.birthday)}. No dia, aparecem balões e uma mensagem especial pra você.` : "Escolha o dia pra aparecerem balões e uma mensagem especial no seu aniversário. Seus amigos também veem a data."}</p></div>`;
+    <p class="muted">${profile && profile.birthday ? `Seus amigos veem que você faz aniversário em ${agBdayTxt(profile.birthday)}. No dia, tem balões e um presente para você abrir: 200 moedas e um baú épico.` : "Escolha o dia e ganhe um presente no seu aniversário: 200 moedas e um baú épico. Depois de abrir, a data não muda mais. Seus amigos também veem a data."}</p></div>`;
   const add = $("#ag-add"); if (add) add.addEventListener("submit", async e => {
     e.preventDefault(); const t = $("#ag-txt").value.trim().slice(0, 80); if (!t) return;
     const a = { ...agAgenda() }, l = [...(a[AG.cal.sel] || [])]; if (l.length >= 8) { toast("Máximo de 8 compromissos por dia."); return }
@@ -210,6 +210,7 @@ function agCalHTML() {
 }
 async function agBdaySave(md) {
   const ok = await saveProfile({ birthday: md });
+  if (ok && (profile.birthday || null) !== (md || null)) { toast("A data fica fixa depois que você abre o presente de aniversário."); return agCalHTML() }
   if (ok) { toast(md ? "Aniversário salvo 🎂" : "Aniversário removido."); agBdayDone(true); agCalHTML() }
 }
 
@@ -234,7 +235,7 @@ function agBalloons(n = 26) {
 function agBdayShow() {
   const nm = esc(nick()), msgs = [`Hoje o dia é todo seu! Que venham muitos jogos, vitórias e zeradas épicas.`, `Que seu ano seja cheio de conquistas, platinas e amigos pra jogar junto.`, `Nenhum chefe é difícil demais pra quem faz aniversário hoje!`];
   agBalloons(30);
-  modalShell(`<div class="bday-m"><div class="bday-e">🎂🎉</div><h2>Parabéns, ${nm}!</h2><p>${msgs[new Date().getFullYear() % msgs.length]}</p><p class="muted">Com carinho, da equipe do Jogos Enzola 💙</p><button class="btn" data-close>Valeu! 🎈</button></div>`);
+  modalShell(`<div class="bday-m"><div class="bday-e">🎂🎉</div><h2>Parabéns, ${nm}!</h2><p>${msgs[new Date().getFullYear() % msgs.length]}</p><p class="muted">Com carinho, da equipe do Jogos Enzola 💙</p>${(window.MVD && MVD.botaoPresente()) || `<button class="btn" data-close>Valeu! 🎈</button>`}</div>`);
 }
 
 /* ---------- eventos ---------- */

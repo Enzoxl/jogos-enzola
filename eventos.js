@@ -38,8 +38,8 @@
   /* avisos fechados no X: só neste aparelho, um por evento */
   const OFF = () => { const o = lsGet("se-off"); return Array.isArray(o) ? o : [] }, xis = id => `<button class="se-x" data-se="fecha:${esc(id)}" aria-label="Fechar este aviso" title="Fechar">${ic("x")}</button>`;
   /* primeiro sábado do mês e o domingo seguinte (a mesma conta do w_bonus no banco) */
-  function dobro() { const t = today(), w = new Date(t + "T12:00:00Z").getUTCDay(); if (w !== 6 && w !== 0) return ""; const sab = w === 6 ? t : addD(t, -1); return +sab.slice(8) <= 7 ? sab : "" }
-  const dobroHTML = () => { const d = dobro(), id = "x2-" + d; return !d || OFF().includes(id) ? "" : `<div class="se-mini"><span>🪙</span><span><b>Fim de semana em dobro:</b> as moedas das partidas valem 2x até domingo.</span>${xis(id)}</div>` };
+  function dobro() { const t = today(); if (t.slice(5) === "11-09") return t; const w = new Date(t + "T12:00:00Z").getUTCDay(); if (w !== 6 && w !== 0) return ""; const sab = w === 6 ? t : addD(t, -1); return +sab.slice(8) <= 7 ? sab : "" }
+  const dobroHTML = () => { const d = dobro(), id = "x2-" + d; return !d || OFF().includes(id) ? "" : `<div class="se-mini"><span>🪙</span><span><b>${d.slice(5) === "11-09" ? "Enzola Day em dobro" : "Fim de semana em dobro"}:</b> as moedas das partidas valem 2x ${d.slice(5) === "11-09" ? "hoje" : "até domingo"}.</span>${xis(id)}</div>` };
   const feedHTML = () => { const e = cur(), n = e ? null : next(), id = e ? e.id : n ? "antes-" + n.id : ""; return dobroHTML() + (id && OFF().includes(id) ? "" : cardHTML(true)) };
   /* resumo dos eventos para a IA do site */
   window.seInfo = () => { seLoad(); const f = e => e && { nome: e.name, de: dd(e.start_d), ate: dd(e.end_d), need: e.need, skin: SKIN[e.skin] || e.skin }, t = today(); return { atual: f(SE.list.find(e => t >= e.start_d && t <= e.end_d)), lista: SE.list.filter(e => e.end_d >= t).map(f), prog: SE.prog, dobro: !!dobro() } };

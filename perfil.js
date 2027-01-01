@@ -12,7 +12,7 @@ window.PFX = (function () {
   const preenche = (uid, sel, f) => setTimeout(async () => { if (!sb || !user) return; const c = await le(uid); document.querySelectorAll(`[data-pfx-${sel}="${uid}"]`).forEach(b => { b.innerHTML = f(c) || ""; b.hidden = !b.innerHTML }) }, 0);
 
   /* ---------- título ---------- */
-  function titulo(uid) { preenche(uid, "t", c => { const t = uid === user.id ? meu().t : c.x && c.x.t; return t && AK.G[t] ? `<em class="pfx-tit">${e(AK.G[t].tit)}</em>` : "" }); return `<div data-pfx-t="${uid}" hidden></div>` }
+  function titulo(uid) { preenche(uid, "t", c => { const t = uid === user.id ? meu().t : c.x && c.x.t; return t && AK.G[t] ? `<em class="pfx-tit">${e(AK.G[t].tit)}</em>` : "" }); return `<div data-pfx-t="${uid}" hidden></div>${window.MVD ? MVD.selos(uid) : ""}` }
 
   /* ---------- vitrine ---------- */
   function item(k, sc) {
