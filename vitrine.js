@@ -39,11 +39,11 @@ const VT_EV = { noel: "natal", reveillon: "ano", folia: "carnaval", coelho: "pas
 function vtProg(x) {
   const l = lg || {}; let v = 0, m = 0, u = "";
   if (x.id === "dragao" && typeof AK !== "undefined") { for (const g of Object.keys(AK.G)) if (!["boneco", "namoro", "angry", "car", "cidade", "eleicao", "lavajato", "casa", "piano", "story", "manager", "truco", "naval", "chess", "damas", "cards", "stop", "termo-duelo", "draw", "bingo", "termo", "contexto", "lingo", "show", "arvore", "pet", "album"].includes(g)) { v += Math.min(AK.G[g].mis.length, AK.gs(g).d.length); m += AK.G[g].mis.length } u = "missões" }
-  if (x.id === "ave") { v = Object.values(l.done || {}).filter(Boolean).length; m = 112; u = "lições" }
+  if (x.id === "ave") { [v, m] = lgDoneCount(); u = "lições" }
   else if (x.id === "colecionador" && typeof albumOwned === "function") { v = albumOwned(); m = ALBUM.length; u = "fotos" }
   else if (x.id === "cineasta") { v = Object.values((typeof lsGet === "function" && user && lsGet("ez-story:" + user.id)) || {}).filter(n => n > 0).length; m = 22; u = "histórias" }
   else if (x.id === "palhaco") { v = l.streak || 0; m = 7; u = "dias" }
-  else if (x.id === "ff" && typeof gStats === "function" && fr && fr.gloaded) { v = Math.max(0, ...(fr.groups || []).map(g => gStats(g.id).total || 0)); m = 2000; u = "pontos do grupo" }
+  else if (x.id === "ff" && typeof gStats === "function" && fr && fr.loaded) { v = Math.max(0, ...(fr.groups || []).map(g => gStats(g.id).total || 0)); m = 1000; u = "pontos do grupo" }
   return m ? { v: Math.min(v, m), m, u } : null;
 }
 function vtData(x) { try { const t = moDia(), y = +t.slice(0, 4), k = VT_EV[x.id], d = [y - 1, y, y + 1].flatMap(a => jeDatas.lista(a)).find(e => e.k === k && e.ate >= t); return d ? d.de : "" } catch (e) { return "" } }

@@ -377,24 +377,24 @@ function renderProfile() {
   for (let i = 0; i < 5; i++) {
     const g = favs[i];
     slots.push(g ? `<button class="fav" data-open="${g.id}"><div class="poster"><span class="rank">${i + 1}</span>${cover(g)}</div><div class="n">${esc(g.name)}</div><div class="r">${g.exp ? esc(g.exp) : "Sem experiência"}${g.rating != null ? " · " + rateTxt(g) : ""}</div></button>`
-      : `<button class="fav slot" data-act="edit-profile" aria-label="Escolher um favorito"><div class="poster">${ic("plus")}</div></button>`);
+      : `<button class="fav slot" data-act="edit-profile" data-pe-ir="jogos" aria-label="Escolher um favorito"><div class="poster">${ic("plus")}</div></button>`);
   }
   const ptab = window.profTab || "acervo";
-  const favSlots = favs.map((g, i) => slots[i]).concat(favs.length < 5 ? [`<button class="fav slot" data-act="edit-profile" aria-label="Escolher um favorito"><div class="poster">${ic("plus")}</div></button>`] : []);
+  const favSlots = favs.map((g, i) => slots[i]).concat(favs.length < 5 ? [`<button class="fav slot" data-act="edit-profile" data-pe-ir="jogos" aria-label="Escolher um favorito"><div class="poster">${ic("plus")}</div></button>`] : []);
   const stat = (e, v, l) => `<span class="pst"><b>${v}</b> ${l}</span>`;
   let body;
   if (ptab === "jogos") body = `
-      <div class="blk"><div class="blk-h"><h3>${ic("play")}Jogo do momento</h3><button class="link" data-act="edit-profile">Alterar</button></div>
+      <div class="blk"><div class="blk-h"><h3>${ic("play")}Jogo do momento</h3><button class="link" data-act="edit-profile" data-pe-ir="jogos">Alterar</button></div>
         ${cur ? `<button class="now" data-open="${cur.id}"><div class="poster">${cover(cur)}</div><div class="now-b"><span class="k">Jogando agora</span><span class="t">${esc(cur.name)}</span>
           <span class="m">${[cur.platform, cur.genre, cur.year, hoursTxt(cur.hours)].filter(Boolean).map(esc).join(" · ") || "&nbsp;"}</span>
           ${cur.review ? `<span class="q">“${esc(cur.review)}”</span>` : ""}</div></button>`
-      : `<div class="panel empty"><b>Nenhum jogo no momento</b><button class="btn sm" data-act="edit-profile">Escolher jogo</button></div>`}</div>
-      <div class="blk"><div class="blk-h"><h3>${ic("heart")}Favoritos</h3><button class="link" data-act="edit-profile">Escolher (até 5)</button></div>
+      : `<div class="panel empty"><b>Nenhum jogo no momento</b><button class="btn sm" data-act="edit-profile" data-pe-ir="jogos">Escolher jogo</button></div>`}</div>
+      <div class="blk"><div class="blk-h"><h3>${ic("heart")}Favoritos</h3><button class="link" data-act="edit-profile" data-pe-ir="jogos">Escolher (até 5)</button></div>
         <div class="favgrid">${favSlots.join("")}</div></div>
       ${revs.length ? `<div class="blk"><div class="blk-h"><h3>${ic("message")}Avaliações</h3></div><div class="revs">${revs.map(g => `<button class="rev" data-open="${g.id}"><div class="mini">${cover(g)}</div><div class="rev-b"><div class="rev-t"><span>${esc(g.name)}</span><span class="sc">${rateTxt(g)}</span></div><div class="rev-q">${esc(g.review)}</div></div></button>`).join("")}</div></div>` : ""}
       ${wl.length ? `<div class="blk"><div class="blk-h"><h3>${ic("bookmark")}Lista de desejos</h3><button class="link" data-go="desejos">Ver preços</button></div>
         <div class="wmini">${wl.slice(0, 8).map(g => { const b = bestOf(g); return `<button data-open="${g.id}" title="${esc(g.name)}"><div class="poster">${cover(g)}${b ? `<span class="ptag">${money(brl(b), "BRL")}</span>` : ""}</div></button>` }).join("")}</div></div>` : ""}`;
-  else if (ptab === "atividade") body = `<div id="atv-box"></div>`;
+  else if (ptab === "atividade") body = `${window.PFX && !ehConv() ? PFX.numeros(user.id) : ""}<div id="atv-box"></div>`;
   else body = `<div id="acv-box" class="acv"></div>`;
   el.innerHTML = `
   ${bannerHTML(p, cur)}
@@ -404,14 +404,14 @@ function renderProfile() {
       <button class="btn ghost sm" data-act="edit-profile" aria-label="Editar perfil">${ic("pencil")}<span>Editar</span></button></div></div>
   <div class="phead pf-clean">
     <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-    <div class="pid"><h1>${esc(nick())}</h1><div class="un">${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div>${ehConv() ? "" : hm.lab[user.id] ? labHTML(user.id) : `<button class="link hm-lab0" data-act="edit-profile">Criar etiqueta</button>`}${movTag(user.id)}</div>
+    <div class="pid"><h1>${esc(nick())}</h1><div class="un">${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div>${ehConv() || !window.PFX ? "" : PFX.titulo(user.id)}${ehConv() ? "" : hm.lab[user.id] ? labHTML(user.id) : `<button class="link hm-lab0" data-act="edit-profile">Criar etiqueta</button>`}${movTag(user.id)}</div>
   </div>
   ${ehConv() ? cvFaixa() : ""}<div class="pf-meta">
     ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ehConv() ? "" : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
     <div class="pf-line"><button class="pst bd" data-go="amigos"><b data-frn="${user.id}">${fr && fr.loaded ? frAccepted().length : "·"}</b> <span data-frw>${fr && fr.loaded && frAccepted().length === 1 ? "amigo" : "amigos"}</span></button>${stat("🎮", games.length, games.length === 1 ? "jogo" : "jogos")}${stat("🏆", fin, fin === 1 ? "zerado" : "zerados")}${avg !== "—" ? stat("⭐", avg, "de média") : ""}${hrs ? stat("⏱️", Math.round(hrs).toLocaleString("pt-BR"), "horas") : ""}${p.birthday && typeof agBdayTxt === "function" ? `<button class="pst bd" data-ag-open="cal">🎂 ${agBdayTxt(p.birthday)}</button>` : ""}</div>
   </div>
   ${typeof stHl === "function" && !ehConv() ? stHl(user.id) : ""}
-  ${typeof AK !== "undefined" ? AK.perfil(user.id) : ""}
+  ${window.PFX && !ehConv() ? PFX.passos() + PFX.vitrine(user.id) : ""}${typeof AK !== "undefined" ? AK.perfil(user.id) : ""}
   <div class="pf-tabs" role="tablist">${[["acervo", "🗂️ Acervo"], ["jogos", "🎮 Jogos"], ["atividade", "🕒 Atividade"]].map(([k, l]) => `<button role="tab" aria-selected="${ptab === k}" data-pf-tab="${k}">${l}</button>`).join("")}</div>
   <div class="pf-body">${body}</div>`;
   if (typeof frnFill === "function") frnFill(el); if (typeof stHlFill === "function") stHlFill();
@@ -850,28 +850,37 @@ async function doSave() {
   } finally { busy = false; const b2 = $("#m-save"); if (b2) { b2.disabled = false; b2.textContent = "Salvar" } }
 }
 
-function openProfileEditor() {
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-pe-aba]"); if (!b) return; $$("[data-pe-aba]").forEach(x => x.setAttribute("aria-selected", String(x === b))); $$("[data-pe-p]").forEach(x => { x.hidden = x.dataset.peP !== b.dataset.peAba }); const m = b.closest(".modal"); if (m) m.scrollTop = 0 });
+function openProfileEditor(aba) {
   const p = profile || {};
   pe = { avatar: semEnf(p.avatar) || "preset:p1", banner: semEnf(p.banner), favorites: ((p.favorites) || []).filter(x => gameById(x)).slice(0, 5) };
+  const abas = [["sobre", "Sobre mim"], ["visual", "Visual"], ["jogos", "Jogos"], ...(window.PFX && !ehConv() ? [["vit", "Destaques"]] : []), ...(caps.pub ? [["priv", "Privacidade"]] : [])], ab = abas.some(x => x[0] === aba) ? aba : "sobre", P = k => `class="f pe-p" data-pe-p="${k}"${k === ab ? "" : " hidden"}`;
+  if (window.PFX) pe.vit = PFX.meu();
   modalShell(`<h2>Editar perfil</h2><p class="sub">@${esc(uname())}${p.tag ? " #" + esc(p.tag) : ""}</p>
-  <div class="f">
+  <div class="subtabs pe-abas" role="tablist">${abas.map(([k, n]) => `<button role="tab" aria-selected="${k === ab}" data-pe-aba="${k}">${n}</button>`).join("")}</div>
+  <div ${P("sobre")}>
     <div class="pe-av"><button type="button" class="av md av-edit" id="pe-av" aria-label="Escolher foto">${avatar(pe.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-      <div style="display:grid;gap:8px"><button class="btn ghost sm" id="pe-up">${ic("image")}Escolher foto da galeria</button><span class="hint">Você pode recortar e ajustar antes de salvar. Ou escolha um avatar:</span></div></div>
-    <div class="presets" id="pe-presets">${PRESETS.map(x => `<button type="button" data-preset="${x.k}" aria-label="Avatar ${x.k}" aria-pressed="${pe.avatar === "preset:" + x.k}"><div class="av-preset" style="background:${x.bg}">${ic(x.icon)}</div></button>`).join("")}</div>
-    ${typeof packsHTML === "function" ? packsHTML() : typeof rewardsHTML === "function" ? rewardsHTML() : ""}
-    <div><div class="fld" style="margin-bottom:6px">Banner <span class="hint">· sem banner, usamos a capa do jogo do momento</span></div><div class="pe-ban" id="pe-ban" style="${pe.banner ? `background-image:url('${cssUrl(pe.banner)}')` : ""}"></div>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost sm" id="pe-bup">${ic("image")}Escolher banner da galeria</button><button class="btn ghost sm" id="pe-brm">${ic("trash")}Remover</button></div></div>
-    <div class="f2"><label>Nickname<input type="text" id="pe-nick" maxlength="30" value="${esc(p.nickname || "")}" placeholder="${esc(uname())}"></label>
-      <label>Jogo do momento<select id="pe-cur"><option value="">Automático (jogando agora)</option>${sorted(games, "name").map(g => `<option value="${g.id}"${p.now_playing === g.id ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label></div>
+      <div style="display:grid;gap:8px"><button class="btn ghost sm" id="pe-up">${ic("image")}Escolher foto da galeria</button><span class="hint">Você pode recortar antes de salvar. Avatares e skins ficam em Visual.</span></div></div>
+    <label>Nickname<input type="text" id="pe-nick" maxlength="30" value="${esc(p.nickname || "")}" placeholder="${esc(uname())}"></label>
     <label>Etiqueta<input type="text" id="pe-lab" maxlength="60" value="${esc(hm.lab[user.id] || "")}" placeholder="Uma frase curta sobre você"><span class="hint">Aparece embaixo do seu nome nas publicações.</span></label>
     <label>Biografia<textarea id="pe-bio" rows="3" maxlength="200" placeholder="Conte um pouco sobre você como gamer">${esc(p.bio || "")}</textarea></label>
-    ${caps.pub ? `<div class="pubbox"><label class="tg"><input type="checkbox" id="pe-pub"${p.is_public ? " checked" : ""}>${ic("globe")}Perfil público</label>
-      <span class="hint">Qualquer pessoa com o link vê seu perfil, Acervo, favoritos, tier list e jogos zerados. A lista de desejos e as observações não aparecem.</span>
-      <span class="bar" style="margin:0"><input type="text" readonly value="${esc(shareUrl(uname()))}" class="grow" id="pe-link" aria-label="Link do perfil"><button class="btn ghost sm" data-act="copy-link">Copiar link</button></span></div>` : ""}
+  </div>
+  <div ${P("visual")}>
+    <div><div class="fld" style="margin-bottom:6px">Avatares</div><div class="presets" id="pe-presets">${PRESETS.map(x => `<button type="button" data-preset="${x.k}" aria-label="Avatar ${x.k}" aria-pressed="${pe.avatar === "preset:" + x.k}"><div class="av-preset" style="background:${x.bg}">${ic(x.icon)}</div></button>`).join("")}</div></div>
+    <div><div class="fld" style="margin-bottom:6px">Banner <span class="hint">sem banner, usamos a capa do jogo do momento</span></div><div class="pe-ban" id="pe-ban" style="${pe.banner ? `background-image:url('${cssUrl(pe.banner)}')` : ""}"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost sm" id="pe-bup">${ic("image")}Escolher banner da galeria</button><button class="btn ghost sm" id="pe-brm">${ic("trash")}Remover</button></div></div>
+    ${typeof packsHTML === "function" ? packsHTML() : typeof rewardsHTML === "function" ? rewardsHTML() : ""}
+  </div>
+  <div ${P("jogos")}>
+    <label>Jogo do momento<select id="pe-cur"><option value="">Automático (jogando agora)</option>${sorted(games, "name").map(g => `<option value="${g.id}"${p.now_playing === g.id ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label>
     <div><div class="fld" style="margin-bottom:6px">Jogos favoritos <span class="hint" id="pe-count"></span></div>
       <span class="inp" style="margin-bottom:8px">${ic("search")}<input type="search" id="pe-q" placeholder="Filtrar jogos"></span><div class="picker" id="pe-list"></div></div>
   </div>
-  <div class="acts"><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="pe-save">Salvar perfil</button></div>`, true);
+  ${window.PFX && !ehConv() ? `<div ${P("vit")} id="pe-vit">${PFX.editor()}</div>` : ""}
+  ${caps.pub ? `<div ${P("priv")}><div class="pubbox"><label class="tg"><input type="checkbox" id="pe-pub"${p.is_public ? " checked" : ""}>${ic("globe")}Perfil público</label>
+      <span class="hint">Qualquer pessoa com o link vê seu perfil, Acervo, favoritos, tier list e jogos zerados. A lista de desejos e as observações não aparecem.</span>
+      <span class="bar" style="margin:0"><input type="text" readonly value="${esc(shareUrl(uname()))}" class="grow" id="pe-link" aria-label="Link do perfil"><button class="btn ghost sm" data-act="copy-link">Copiar link</button></span></div></div>` : ""}
+  <div class="acts pe-acts"><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="pe-save">Salvar perfil</button></div>`, true);
   renderPicker();
 }
 function renderPicker() {
@@ -1134,7 +1143,7 @@ document.addEventListener("click", async e => {
   if (b = c("[data-open]")) { openForm(b.dataset.open); return }
   if (b = c("[data-act]")) {
     const a = b.dataset.act;
-    if (a === "edit-profile") openProfileEditor(); else if (a === "add") openSearch();
+    if (a === "edit-profile") openProfileEditor((c("[data-pe-ir]") || { dataset: {} }).dataset.peIr); else if (a === "add") openSearch();
     else if (a === "manual") { const q = $("#s-q"); openForm(null, { ...(modalShell.preset || {}), name: q ? q.value.trim() : "" }) }
     else if (a === "copy-link") copyText($("#pe-link").value);
     else if (a === "copy-id") copyText(`${uname()}#${profile.tag}`, "ID copiado. Seus amigos podem buscar por ele.");
@@ -1187,6 +1196,7 @@ document.addEventListener("click", async e => {
   if (c("#pe-save")) {
     if (busy) return; busy = true;
     const patch = { nickname: $("#pe-nick").value.trim() || null, bio: $("#pe-bio").value.trim() || null, avatar: pe.avatar, banner: pe.banner || null, favorites: pe.favorites, now_playing: $("#pe-cur").value || null };
+    if (pe.vit && window.PFX && JSON.stringify(pe.vit) !== JSON.stringify(PFX.meu())) patch.settings = { ...((profile && profile.settings) || {}), vit: pe.vit };
     if ($("#pe-pub")) patch.is_public = $("#pe-pub").checked;
     if ($("#pe-lab") && !(await labSalva($("#pe-lab").value))) { busy = false; return }
     const ok = await saveProfile(patch);

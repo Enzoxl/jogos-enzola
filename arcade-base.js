@@ -450,8 +450,9 @@ const AK = (function () {
       if (!sb) return; let L = []; try { const r = await sb.from("game_scores").select("game,score").eq("user_id", id); if (!r.error) L = r.data || [] } catch (er) { }
       const v = g => (L.find(x => x.game === g) || {}).score || 0;
       const J = GAMES().map(g => { const b = Math.max(v(g), eu ? hubBest(g) || 0 : 0); return [g, b, medalha(g, b), Math.min(12, Math.max(v("mis-" + g), eu ? gs(g).d.length : 0))] }).filter(x => x[2] || x[3]);
-      const box = document.querySelector(`[data-ak-perfil="${id}"]`); if (!box || !J.length) return; const T = J.filter(x => x[3] >= G[x[0]].mis.length);
-      box.innerHTML = `<div class="ak-pf"><b>Arcade</b>${J.map(x => `<span title="${e(G[x[0]].name)}: ${x[2] ? MED[x[2]] : "sem medalha"}, ${x[3]}/12 missões">${medSvg(x[2], 30)}<small>${e(G[x[0]].s)}</small></span>`).join("")}${T.map(x => `<em class="ak-tit">${e(G[x[0]].tit)}</em>`).join("")}${eu ? `<button class="link" data-ak="estante">Ver estante</button>` : ""}</div>`;
+      const box = document.querySelector(`[data-ak-perfil="${id}"]`); if (!box || !J.length) return; 
+      J.sort((a, b) => b[2] - a[2] || b[3] - a[3]); const mais = J.length - 6;
+      box.innerHTML = `<div class="ak-pf"><b>Arcade</b>${J.map((x, i) => `<span class="${i > 5 ? "x" : ""}" title="${e(G[x[0]].name)}: ${x[2] ? MED[x[2]] : "sem medalha"}, ${x[3]}/12 missões">${medSvg(x[2], 30)}<small>${e(G[x[0]].s)}</small></span>`).join("")}${eu ? `<button class="link" data-ak="estante">${mais > 0 ? `Ver as ${J.length}` : "Ver estante"}</button>` : mais > 0 ? `<button class="link" data-ak="pfmais" aria-expanded="false">Ver as ${J.length}</button>` : ""}</div>`;
     }, 30);
     return `<div data-ak-perfil="${id}"></div>`;
   }
@@ -486,7 +487,7 @@ const AK = (function () {
 
   /* ---------- cliques ---------- */
   document.addEventListener("click", async ev => {
-    const b = ev.target.closest && ev.target.closest("[data-ak]"); if (!b) return; const [a, v] = b.dataset.ak.split(":");
+    const b = ev.target.closest && ev.target.closest("[data-ak]"); if (!b) return; const [a, v] = b.dataset.ak.split(":"); if (a === "pfmais") { const c = b.closest(".ak-pf"), on = c.classList.toggle("tudo"); b.setAttribute("aria-expanded", on); b.textContent = on ? "Mostrar menos" : `Ver as ${c.querySelectorAll("span").length}`; return }
     if (a === "som") { lsSet("ark-som", !som()); pinta(); if (som()) snd("ouro"); return }
     window.dispatchEvent(new Event("ak-pausa"));
     if (a === "mis") telaMis(v); else if (a === "estante") estante(); else if (a === "dia" || a === "rkdia") telaDia();
@@ -495,5 +496,5 @@ const AK = (function () {
   });
   const sair = () => { fim(true); R = null; quer = null };
   const aberto = () => !!(R && document.querySelector(`[data-ak-box="${R.id}"]`));
-  return { G, MED, start, add, max, end, over, strip, pinta, sair, aberto, rnd, snd, vib, skin, por, POS, aviso, medSvg, completo, gs, st, carrega, paga, placar, rank, hubBox, perfil, ativas, junta, diaria, estrela, vencidas, ganhou, estSvg, mapa, overFase, get dia() { return !!(R && R.dia) || quer != null }, medalha };
+  return { G, MED, medalha, start, add, max, end, over, strip, pinta, sair, aberto, rnd, snd, vib, skin, por, POS, aviso, medSvg, completo, gs, st, carrega, paga, placar, rank, hubBox, perfil, ativas, junta, diaria, estrela, vencidas, ganhou, estSvg, mapa, overFase, get dia() { return !!(R && R.dia) || quer != null }, medalha };
 })();

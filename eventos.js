@@ -56,7 +56,7 @@
     return `<div class="se-card${p.has ? " got" : ""}" style="--c1:${c1};--c2:${c2}">${x ? xis(e.id) : ""}<img class="se-skin" src="loja/h-${esc(e.skin)}.webp" alt="">
       <div class="se-info"><small>${e.emoji} Evento ${deN(e.name)} ${esc(e.name)} · ${dd(e.start_d)} a ${dd(e.end_d)}</small>
         <b>${p.has ? `Você já tem a skin ${esc(SKIN[e.skin])}! 🎉` : `Ganhe a skin ${esc(SKIN[e.skin])}`}</b>
-        ${p.has ? `<span>Equipe em Editar perfil › Pacotes.</span>` : `<span>Termine ${p.need} partidas de qualquer jogo, ganhando ou perdendo (minigames, Enzolingo, Show, cartas…) até ${dd(e.end_d)}.</span>
+        ${p.has ? `<span>Ela é sua para sempre.</span>` : `<span>Termine ${p.need} partidas de qualquer jogo, ganhando ou perdendo (minigames, Enzolingo, Show, cartas…) até ${dd(e.end_d)}.</span>
         <i class="se-bar"><b style="width:${c / p.need * 100}%"></b></i><span class="se-n">${c}/${p.need} partidas${ended ? " · evento encerrado, resgate até " + dd(addD(e.end_d, 2)) : left === 0 ? " · último dia!" : left === 1 ? " · termina amanhã" : ` · faltam ${left} dias`}</span>`}
         <div class="se-btns">${p.has ? `<button class="btn sm" data-se="equip">Equipar</button>` : done ? `<button class="btn sm se-go" data-se="claim">🎁 Resgatar skin</button>` : ended ? "" : `<button class="btn sm" data-go="minigames">🎮 Jogar agora</button>`}</div></div></div>`;
   }
@@ -101,6 +101,11 @@
   setInterval(() => { try { if (user && !SE.at && !document.hidden) seLoad().then(pump) } catch (e) { } }, 6000);   // carrega o evento mesmo sem passar pelo feed
   if (typeof hubScore === "function") { const oh = hubScore; hubScore = function (id, ...r) { sePlay(id); return oh.call(this, id, ...r) } }
   if (typeof mgEarn === "function") { const orig = mgEarn; mgEarn = function (...a) { sePlay(a[0]); return orig.apply(this, a) } }
+  /* veste a skin do evento na foto e no banner */
+  async function equipa(b) {
+    const e = cur(); if (!e || b.disabled) return; b.disabled = true; const v = "skin:" + e.skin, p = profile || {}, M = typeof comEnf === "function";
+    const ok = await saveProfile({ avatar: M ? comEnf(v, "m", enfDe(p.avatar, "m")) : v, banner: M ? comEnf(v, "e", enfDe(p.banner, "e")) : v }); b.disabled = false; if (!ok) return; if (typeof closeModal === "function") closeModal(); toast(`${SKIN[e.skin]} na sua foto e no seu banner.`);
+  }
   async function claim(btn) {
     const e = cur(); if (!e) return; btn.disabled = true; btn.textContent = "Resgatando…";
     const r = await walletCall("wallet_claim_skin", { p_id: e.skin });
@@ -114,7 +119,7 @@
     const b = e.target.closest("[data-se]"); if (!b) return;
     if (b.dataset.se.startsWith("fecha:")) { lsSet("se-off", OFF().concat(b.dataset.se.slice(6)).slice(-20)); paint(); if (cur() && b.dataset.se.slice(6) === cur().id) toast("Aviso fechado. O evento continua na Loja.") }
     else if (b.dataset.se === "claim") claim(b);
-    else if (b.dataset.se === "equip") { if (typeof closeModal === "function") closeModal(); location.hash = "#perfil"; toast("Toque em Editar perfil › Pacotes › Prêmios para equipar 🎉") }
+    else if (b.dataset.se === "equip") equipa(b)
   });
 
   /* ---------------- datas comemorativas do Brasil ---------------- */

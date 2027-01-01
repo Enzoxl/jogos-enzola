@@ -34,7 +34,7 @@ function packsBody() {
     }).join("") || `<p class="muted pkp-none">Nenhum pacote aqui ainda. Ganhe moedas nos minigames e compre na Loja!</p>`}</div>`;
 }
 function packsHTML() {
-  return `<div class="rw-box pkp-box"><div class="fld" style="margin-bottom:8px">Pacotes <span class="hint">· avatar e banner combinando. Compre na loja ou ganhe como prêmio.</span></div><div id="pkp-body">${packsBody()}</div></div>`;
+  return `<div class="rw-box pkp-box"><div class="fld" style="margin-bottom:8px">Pacotes <span class="hint">avatar e banner combinando. Compre na loja ou ganhe como prêmio.</span></div><div id="pkp-body">${packsBody()}</div></div>`;
 }
 function packsPaint() { const b = $("#pkp-body"); if (b) b.innerHTML = packsBody() }
 document.addEventListener("click", e => {

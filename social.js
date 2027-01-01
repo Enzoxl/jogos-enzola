@@ -30,11 +30,16 @@ async function loadProfiles(ids) {
   if (p.error) p = await sb.from("profiles").select(PCOLS()).in("user_id", ids);
   (p.data || []).forEach(x => fr.profs[x.user_id] = x);
 }
+/* pontos dos grupos: somados no banco (grupo_metas, perfil-1.sql). Sem a função, soma aqui, de mil em mil registros */
+async function gMetas() {
+  const z = await sb.rpc("grupo_metas").then(x => x, () => ({ error: 1 })); if (!z.error && Array.isArray(z.data)) { fr.gm = Object.fromEntries(z.data.map(g => [g.id, g])); fr.gact = []; return }
+  fr.gm = null; const L = []; for (let i = 0; i < 20; i++) { const q = await sb.from("group_activity").select("*").order("day").range(i * 1000, i * 1000 + 999).then(x => x, () => ({ error: 1 })); if (q.error) break; L.push(...(q.data || [])); if ((q.data || []).length < 1000) break } fr.gact = L;
+}
 async function loadFriends() {
   if (!sb || !user) return;
-  const [a, b, c, d, e] = await Promise.all([sb.from("friendships").select("*"), sb.from("groups").select("*"), sb.from("group_members").select("*"), sb.from("group_activity").select("*"), sb.from("group_claims").select("*")]);
+  const [a, b, c, d, e] = await Promise.all([sb.from("friendships").select("*"), sb.from("groups").select("*"), sb.from("group_members").select("*"), gMetas(), sb.from("group_claims").select("*")]);
   if (a.error || b.error || c.error) { toast("Não foi possível carregar os amigos."); return }
-  fr.rows = a.data || []; fr.groups = b.data || []; fr.members = c.data || []; fr.gact = d.data || []; fr.gclaims = e.data || [];
+  fr.rows = a.data || []; fr.groups = b.data || []; fr.members = c.data || [];  fr.gclaims = e.data || [];
   const ids = [...new Set([...fr.rows.map(other), ...fr.members.map(m => m.user_id), ...fr.groups.map(g => g.owner)])].filter(x => x !== user.id);
   fr.profs = {}; await loadProfiles(ids);
   if (caps.v3) {
@@ -419,7 +424,7 @@ function renderFriendPage() {
       <div class="grid">${list.length ? list.map(gameCard).join("") : empty("Nada encontrado", "Tente outro nome ou filtro.")}</div>`;
   } else if (sub === "comum") {
     const theyFinished = lib.filter(g => g.status === "Finalizado" && (g.rating ?? 0) >= 8 && !mine.has(norm(g.name))).slice(0, 8);
-    body = `${common.length ? `<div class="panel cmp"><div class="cmp-h"><span></span><span>Jogo</span><span>Você</span><span>${esc(pName(p))}</span></div>${common.map(g => { const m = mine.get(norm(g.name)); const diff = g.rating != null && m.rating != null ? Math.abs(g.rating - m.rating) : null; return `<div class="cmp-r"><span class="mini">${cover(g)}</span><span class="cmn-n">${esc(g.name)}${diff != null ? `<small class="${diff <= 1 ? "agree" : diff >= 3 ? "disagree" : ""}">${diff <= 1 ? "Notas parecidas" : diff >= 3 ? "Opiniões bem diferentes" : ""}</small>` : ""}</span><span><b>${rateTxt(m)}</b><small>${esc(m.status)}</small></span><span><b>${rateTxt(g)}</b><small>${esc(g.status)}</small></span></div>` }).join("")}</div>` : `<div class="panel empty"><b>Nenhum jogo em comum ainda</b>Que tal começar por uma recomendação abaixo?</div>`}
+    body = `${window.PFX ? PFX.compara(uid) : ""}${common.length ? `<div class="panel cmp"><div class="cmp-h"><span></span><span>Jogo</span><span>Você</span><span>${esc(pName(p))}</span></div>${common.map(g => { const m = mine.get(norm(g.name)); const diff = g.rating != null && m.rating != null ? Math.abs(g.rating - m.rating) : null; return `<div class="cmp-r"><span class="mini">${cover(g)}</span><span class="cmn-n">${esc(g.name)}${diff != null ? `<small class="${diff <= 1 ? "agree" : diff >= 3 ? "disagree" : ""}">${diff <= 1 ? "Notas parecidas" : diff >= 3 ? "Opiniões bem diferentes" : ""}</small>` : ""}</span><span><b>${rateTxt(m)}</b><small>${esc(m.status)}</small></span><span><b>${rateTxt(g)}</b><small>${esc(g.status)}</small></span></div>` }).join("")}</div>` : `<div class="panel empty"><b>Nenhum jogo em comum ainda</b>Que tal começar por uma recomendação abaixo?</div>`}
       ${theyFinished.length ? `<div class="blk" style="margin-top:28px"><div class="blk-h"><h3>${ic("star")}${esc(pName(p))} recomenda (zerou com nota alta e você não tem)</h3></div><div class="grid">${theyFinished.map(gameCard).join("")}</div></div>` : ""}`;
   } else {
     body = `<p class="hint" style="margin:0 0 14px">Ideias de presente: toque num jogo para ver onde está mais barato.</p><div class="grid">${wl.length ? wl.map(gameCard).join("") : empty("Lista de desejos vazia", `${esc(pName(p))} ainda não guardou jogos para comprar.`)}</div>`;
@@ -428,7 +433,7 @@ function renderFriendPage() {
   ${bannerHTML(p, cur)}</div>
   <div class="phead">
     <div class="av lg">${avatar(p.avatar)}</div>
-    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${(labLoad([uid]), labHTML(uid))}${movTag(uid)}${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}</div>
+    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${window.PFX ? PFX.titulo(uid) : ""}${(labLoad([uid]), labHTML(uid))}${movTag(uid)}${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}</div>
     <div class="pstats">
       <div class="pstat"><b data-frn="${uid}">·</b><span>Amigos</span></div><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin}</b><span>Zerados</span></div>
       <div class="pstat"><b>${avg}</b><span>Nota média</span></div>${hrs ? `<div class="pstat"><b>${Math.round(hrs)}</b><span>Horas</span></div>` : ""}
@@ -436,7 +441,7 @@ function renderFriendPage() {
     </div>
   </div>
   ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
-  ${typeof AK !== "undefined" ? AK.perfil(uid) : ""}
+  ${window.PFX ? PFX.vitrine(uid) : ""}${typeof AK !== "undefined" ? AK.perfil(uid) : ""}
   <div class="fp-acts">
     ${v3 ? `<button class="btn" data-fr="chat" data-id="${uid}">${ic("message")}Mensagem${unread ? ` <span class="ubadge light">${unread}</span>` : ""}</button><button class="btn ghost" data-ligar="${uid}">${ic("phone")}Ligar</button>` : ""}
     <details class="fp-more"><summary class="btn ghost">⋯ Mais</summary><div class="fp-menu">
@@ -471,6 +476,7 @@ function openNewGroup() {
 const GRP_TIERS = [{ pts: 100, coins: 20 }, { pts: 250, coins: 40 }, { pts: 500, coins: 80 }, { pts: 750, coins: 150 }, { pts: 1000, coins: 300, skin: "ff" }];
 const spDay = (off = 0) => { const d = new Date(Date.now() - off * 864e5); return d.toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" }) };
 function gStats(gid) {
+  const gm = fr.gm && fr.gm[gid]; if (fr.gm) return gm ? { total: gm.total, streak: gm.of.agora, maior: gm.of.maior, todayN: gm.hoje_n, todayOn: gm.of.hoje } : { total: 0, streak: 0, maior: 0, todayN: 0, todayOn: false };
   const rows = (fr.gact || []).filter(r => r.group_id === gid), byDay = {};
   let total = 0; for (const r of rows) { total += r.points; if (r.points > 0) (byDay[r.day] = byDay[r.day] || new Set()).add(r.user_id) }
   const act = d => (byDay[d] ? byDay[d].size : 0) >= 2;
@@ -489,15 +495,45 @@ async function gClaim(gid, i) {
   toast(t.skin ? `Meta máxima! +${t.coins} Enzola Coins e a skin “Enzola Free Fire” 🔥` : `+${t.coins} Enzola Coins resgatados!`);
   if (typeof lgBeep === "function") lgBeep("ok"); openGroup(gid);
 }
+/* temporada do mês, desafio da semana, ofensiva e quem mais ajudou (perfil-1.sql: os números precisam bater com grupo_premio) */
+const G_MES = [[500, 40], [1500, 80], [3000, 150, "comum"], [6000, 300, "raro"]], G_OF = [[7, 50, "comum"], [30, 150, "raro"], [100, 500, "epico"]], G_BAU = { comum: "baú comum", raro: "baú raro", epico: "baú épico" };
+const G_SEM = [m => [`Joguem ${m} partidas juntos`, "partidas"], m => [`Juntem ${m} pessoas jogando no mesmo dia`, "pessoas"], m => [`Somem ${m} pontos na semana`, "pontos"], m => [`Joguem ${m} jogos diferentes`, "jogos"], m => [`Acendam a chama em ${m} dias`, "dias"]];
+const gMesNome = () => new Date(spDay(0) + "T12:00:00").toLocaleDateString("pt-BR", { month: "long" }), gSegunda = () => { const d = new Date(spDay(0) + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10) };
+const gPegou = k => (fr.gres || []).includes(k), gBarra = (v, m, l) => `<div class="g-bar" role="progressbar" aria-label="${l}" aria-valuemin="0" aria-valuemax="${m}" aria-valuenow="${Math.min(v, m)}"><i style="width:${Math.min(100, v / m * 100)}%"></i></div>`;
+const gPremio = (c, b) => `<span class="g-rw">${typeof gbI === "function" ? gbI() : ""}+${c}</span>${b ? `<small>${G_BAU[b]}</small>` : ""}`;
+function gBotao(gid, tipo, i, ok, chave, falta) { return gPegou(chave) ? `<small class="g-okk">${ic("check")}Recebido</small>` : ok ? `<button class="btn sm" data-fr="gpremio" data-gid="${gid}" data-id="${tipo}:${i}">Resgatar</button>` : `<small class="muted">${falta}</small>` }
 function groupLingoHTML(gid) {
-  const st = gStats(gid), done = new Set((fr.gclaims || []).filter(c => c.group_id === gid).map(c => c.tier)), max = GRP_TIERS[GRP_TIERS.length - 1].pts;
-  const pct = Math.min(100, st.total / max * 100);
-  return `<div class="g-lingo"><div class="g-flame${st.todayOn ? " on" : ""}"><span class="g-fi" aria-hidden="true">🔥</span><div><b>${st.streak} dia${st.streak === 1 ? "" : "s"} de ofensiva</b><small class="muted">${st.todayOn ? "Ofensiva de hoje garantida!" : `Hoje: ${st.todayN}/2 pessoas pontuaram`}</small></div></div>
-    <div class="g-pts"><div class="g-ptsh"><b>${st.total} pontos do grupo</b><small class="muted">meta final: ${max}</small></div><div class="g-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.min(st.total, max)}"><i style="width:${pct}%"></i></div></div>
+  const st = gStats(gid), gm = fr.gm && fr.gm[gid], g = fr.groups.find(x => x.id === gid) || {}, done = new Set((fr.gclaims || []).filter(c => c.group_id === gid).map(c => c.tier)), max = GRP_TIERS[GRP_TIERS.length - 1].pts, fechou = GRP_TIERS.every((_, i) => done.has(i)), pend = GRP_TIERS.some((t, i) => st.total >= t.pts && !done.has(i));
+  const chama = `<div class="g-flame${st.todayOn ? " on" : ""}"><span class="g-fi" aria-hidden="true">🔥</span><div><b>${st.streak} ${st.streak === 1 ? "dia" : "dias"} de ofensiva</b><small class="muted">${st.todayOn ? "Ofensiva de hoje garantida" : `Hoje: ${st.todayN} de 2 pessoas pontuaram`}${st.maior > st.streak ? `. Recorde: ${st.maior} dias` : ""}</small></div></div>`;
+  const fixas = `<details class="g-fix"${!gm || pend ? " open" : ""}><summary>Metas do grupo <small>${fechou ? "todas recebidas" : `${preco(st.total)} de ${preco(max)} pontos`}</small></summary>${fechou ? "" : gBarra(st.total, max, "Pontos do grupo")}
     <div class="g-tiers">${GRP_TIERS.map((t, i) => { const ok = st.total >= t.pts, got = done.has(i);
-      return `<div class="g-tier${ok ? " ok" : ""}${got ? " got" : ""}"><b>${t.pts}</b><span class="g-rw">${typeof gbI === "function" ? gbI() : ""}+${t.coins}</span>${t.skin ? `<img class="g-skin" src="loja/h-ff.webp" alt="Skin Enzola Free Fire">` : ""}
-      ${got ? `<small>${ic("check")}Resgatado</small>` : ok ? `<button class="btn sm" data-fr="gclaim" data-gid="${gid}" data-i="${i}">Resgatar</button>` : `<small class="muted">${t.pts - st.total} pts</small>`}</div>` }).join("")}</div>
-    <p class="muted g-how">Tudo que qualquer membro joga soma pontos: cada moeda ganha nos minigames vale 1 ponto, e o Enzolingo e o Termo do dia também contam. Cada pessoa soma até 300 pontos por dia. A chama acende quando 2 ou mais pessoas pontuam no mesmo dia.</p></div>`;
+      return `<div class="g-tier${ok ? " ok" : ""}${got ? " got" : ""}"><b>${preco(t.pts)}</b><span class="g-rw">${typeof gbI === "function" ? gbI() : ""}+${t.coins}</span>${t.skin ? `<img class="g-skin" src="loja/h-ff.webp" alt="Skin Enzola Free Fire">` : ""}
+      ${got ? `<small class="g-okk">${ic("check")}Recebido</small>` : ok ? `<button class="btn sm" data-fr="gclaim" data-gid="${gid}" data-i="${i}">Resgatar</button>` : `<small class="muted">faltam ${preco(t.pts - st.total)}</small>`}</div>` }).join("")}</div></details>`;
+  const regra = `<p class="muted g-how">Cada moeda ganha nos minigames vale 1 ponto, e o Enzolingo e o Termo também contam. Cada pessoa soma até 300 pontos por dia. A chama acende quando 2 pessoas pontuam no mesmo dia.</p>`;
+  if (!gm) return `<div class="g-lingo">${chama}</div>${fixas}${regra}`;
+  const S = gm.sem, [tx, un] = G_SEM[S.k](S.m), sOk = S.v >= S.m, per = openGroup.per === "m" ? "m" : "s", L = [...gm.gente].filter(x => x[per] > 0 && fr.members.some(m => m.group_id === gid && m.user_id === x.u)).sort((a, b) => b[per] - a[per]), mx = L.length ? L[0][per] : 1, d = new Date(spDay(0) + "T12:00:00Z").getUTCDay(), falta = d === 0 ? 0 : 7 - d;
+  const prox = G_MES.find(t => gm.mes < t[0]), mes = gMesNome();
+  return `<div class="g-mt">
+    <section class="g-cx g-sem${sOk ? " ok" : ""}"><header><h3>Desafio da semana</h3><small class="muted">${falta ? `termina em ${falta + 1} dias` : "último dia"}</small></header><p><b>${tx}</b></p>${gBarra(S.v, S.m, tx)}<footer><span>${preco(S.v)} de ${preco(S.m)} ${un}</span><span class="g-pz">${gPremio(60, "comum")}</span>${gBotao(gid, "sem", 0, sOk, "sem-" + gSegunda(), "")}</footer></section>
+    <section class="g-cx"><header><h3>Temporada de ${mes}</h3><small class="muted">${preco(gm.mes)} pontos</small></header>${gBarra(gm.mes, prox ? prox[0] : G_MES[3][0], "Pontos da temporada")}<div class="g-tiers q4">${G_MES.map(([p, c, b], i) => { const ok = gm.mes >= p, k = `mes-${spDay(0).slice(0, 7)}-${i}`; return `<div class="g-tier${ok ? " ok" : ""}${gPegou(k) ? " got" : ""}"><b>${preco(p)}</b>${gPremio(c, b)}${gBotao(gid, "mes", i, ok, k, `faltam ${preco(p - gm.mes)}`)}</div>` }).join("")}</div><p class="muted g-how">Recomeça todo dia 1º. Cada pessoa recebe uma vez por mês, e precisa ter feito 30 pontos.</p></section>
+    <section class="g-cx"><header><h3>Quem mais ajudou</h3><div class="g-per" role="group" aria-label="Período">${[["s", "Semana"], ["m", "Mês"]].map(([k, n]) => `<button data-fr="gper" data-gid="${gid}" data-id="${k}" aria-pressed="${per === k}">${n}</button>`).join("")}</div></header>${L.length ? `<ol class="g-aj">${L.slice(0, 10).map(x => { const eu = x.u === user.id, p = eu ? { ...(profile || {}), username: uname() } : pOf(x.u); return `<li class="${eu ? "eu" : ""}"><span class="av xs">${avatar(p.avatar)}</span><b>${esc(eu ? "Você" : pName(p))}</b><i><u style="transform:scaleX(${x[per] / mx})"></u></i><em>${preco(x[per])}</em></li>` }).join("")}</ol>` : `<p class="muted">Ninguém pontuou ${per === "s" ? "nesta semana" : "neste mês"} ainda.</p>`}</section>
+    <section class="g-cx">${chama}<div class="g-tiers q3">${G_OF.map(([n, c, b], i) => { const ok = st.maior >= n, k = "of-" + n; return `<div class="g-tier${ok ? " ok" : ""}${gPegou(k) ? " got" : ""}"><b>${n} dias</b>${gPremio(c, b)}${gBotao(gid, "of", i, ok, k, `faltam ${n - st.streak}`)}</div>` }).join("")}</div></section>
+    ${fixas}${regra}<button class="btn ghost sm g-rkb" data-fr="grank" data-gid="${gid}">${ic("trophy")}Ranking entre grupos</button></div>`;
+}
+/* atualiza os números quando a pessoa abre as metas */
+async function gAtualiza(gid) {
+  if (!sb || !user) return; const [, z] = await Promise.all([gMetas(), fr.gm === null ? { data: [] } : sb.rpc("grupo_resgates").then(x => x, () => ({ error: 1 }))]); fr.gres = z.error ? fr.gres || [] : z.data || [];
+  const at = document.querySelector(`#modal .modal[data-g="${gid}"] .g-sec`); if (at && openGroup.sec === "metas") at.innerHTML = groupLingoHTML(gid);
+}
+async function gResgata(gid, tipo, i, b) {
+  b.disabled = true; const { data, error } = await sb.rpc("grupo_premio", { gid, p_tipo: tipo, p_i: i }).then(x => x, () => ({ error: {} }));
+  if (error || !data) { b.disabled = false; return toast(error && error.code === "P0001" ? error.message + "." : "Não consegui resgatar agora. Tente de novo.") }
+  if (typeof walletApply === "function") walletApply(data); if (typeof walletRefresh === "function") walletRefresh(); const [c, bau] = tipo === "sem" ? [60, "comum"] : (tipo === "mes" ? G_MES : G_OF)[i].slice(1);
+  toast(`+${c} Enzola Coins${bau ? ` e um ${G_BAU[bau]}` : ""}!`); if (typeof lgBeep === "function") lgBeep("ok"); gAtualiza(gid);
+}
+async function gRanking(gid) {
+  modalShell(`<h2>Ranking entre grupos</h2><p class="sub">Pontos de ${gMesNome()}. Só entram os grupos que escolheram participar.</p><div id="g-rk"><p class="muted">Carregando…</p></div>`); const z = await sb.rpc("grupo_ranking").then(x => x, () => ({ error: 1 })), B = $("#g-rk"); if (!B) return; const L = z.data || [], g = fr.groups.find(x => x.id === gid);
+  B.innerHTML = z.error ? `<p class="muted">O ranking ainda não está ligado.</p>` : `${L.length ? `<div class="hub-rk">${L.map(x => `<div class="hub-rk-r${x.meu ? " me" : ""}"><b class="hub-rk-n">${x.pos}</b>${gPic({ name: x.nome, photo: x.foto }, "sm")}<span>${esc(x.nome)}<small class="muted"> ${x.n} ${x.n === 1 ? "pessoa" : "pessoas"}</small></span><b>${preco(x.pts)}</b></div>`).join("")}</div>` : `<div class="panel empty"><b>Nenhum grupo participando ainda</b>O dono liga a opção na aba Grupo.</div>`}${g && g.owner === user.id && g.ranking === false ? `<button class="btn" data-fr="grkon" data-gid="${gid}" style="margin-top:14px">Participar com ${esc(g.name)}</button>` : ""}`;
 }
 /* foto do grupo: usada na lista de grupos, na barra das salas e aqui no modal */
 const gPic = (g, cls = "") => g && g.photo ? `<span class="gpic ${cls}" style="background-image:url('${esc(g.photo)}')"></span>` : `<span class="gpic ${cls} none">${esc([...String((g && g.name) || "?").trim()][0] || "?").toUpperCase()}</span>`;
@@ -517,13 +553,14 @@ function openGroup(gid, sec) {
     return `<h3>Silenciar</h3>${m ? `<div class="bar"><span class="grow">Silenciado ${slMudoTxt(gid)}.</span>${B("gmudo", "Ligar os avisos", ' data-h="0"')}</div>` : `<p class="muted">Sem avisos de call, de menção e sem contador deste grupo.</p><div class="bar">${H.map(([h, t]) => B("gmudo", t, ` data-h="${h}"`)).join("")}</div>`}` };
   const grupo = () => `${mudo()}${own ? `<h3>Nome</h3><div class="bar"><input type="text" class="grow" id="g-nm" maxlength="40" value="${esc(g.name)}" aria-label="Nome do grupo">${B("gren", "Salvar", "", "")}</div>
       <h3>Foto</h3><div class="bar">${B("gpic", ic("camera") + (g.photo ? "Trocar foto" : "Colocar foto"))}${g.photo ? B("gpicx", "Remover") : ""}</div>` : `<p class="muted">Só o dono muda o nome e a foto do grupo.</p>`}${own && "ia" in g ? `<h3>IA no chat</h3><button class="g-sw" role="switch" aria-checked="${!!g.ia}" data-fr="gia" data-gid="${gid}"><span><b>Enzola responde no grupo</b><small>Quem escrever @Enzola ou @ia recebe resposta, e dá para pedir um resumo do que perdeu. As mensagens lidas vão para um serviço de IA de fora (como o Google).</small></span><i class="st-ck">${ic("check")}</i></button>` : ""}
+      ${own && "ranking" in g ? `<h3>Ranking</h3><button class="g-sw" role="switch" aria-checked="${!!g.ranking}" data-fr="grkon" data-gid="${gid}"><span><b>Participar do ranking entre grupos</b><small>O nome, a foto e os pontos do mês deste grupo aparecem para todo mundo do site.</small></span><i class="st-ck">${ic("check")}</i></button>` : ""}
       <h3>Sair</h3>${own ? `${ms.some(m => m.user_id !== user.id && !cvEh(pOf(m.user_id))) ? `<p class="muted">Para sair, escolha quem vai liderar no seu lugar.</p><div class="bar"><select class="grow" id="g-newowner" aria-label="Quem vai liderar o grupo"><option value="">Escolha uma pessoa…</option>${ms.filter(m => m.user_id !== user.id && !cvEh(pOf(m.user_id))).map(m => { const p = pOf(m.user_id); return `<option value="${m.user_id}">${esc(pName(p))} (@${esc(p.username || "")})</option>` }).join("")}</select>${B("gownleave", "Sair do grupo")}</div>` : ""}<p class="muted">Excluir apaga o grupo e todas as mensagens para todos.</p>${B("gdel", ic("trash") + "Excluir grupo", "", "danger")}` : B("gleave", "Sair do grupo", "", "danger")}`;
   const html = `<div class="ghead">${gPic(g, "lg")}<div><h2>${esc(g.name)}</h2><p class="sub">${ms.length} membro${ms.length === 1 ? "" : "s"}</p></div></div>
   <div class="subtabs g-secs" role="tablist">${secs.map(([k, t]) => `<button role="tab" aria-selected="${k === sec}" data-fr="gsec" data-gid="${gid}" data-id="${k}">${t}</button>`).join("")}</div>
   <div class="g-sec">${sec === "membros" ? membros() : sec === "convite" ? convite() : sec === "metas" ? groupLingoHTML(gid) : grupo()}</div>`, at = document.querySelector(`#modal .modal[data-g="${gid}"]`);
   if (at) at.innerHTML = at.querySelector(".mclose").outerHTML + html;   // já aberta: troca só o conteúdo, sem piscar
   else { modalShell(html); document.querySelector("#modal .modal").dataset.g = gid }
-  if (sec === "convite" && typeof slCvBox === "function") slCvBox(gid);
+  if (sec === "convite" && typeof slCvBox === "function") slCvBox(gid); if (sec === "metas") gAtualiza(gid);
 }
 
 /* ---------- eventos ---------- */
@@ -571,6 +608,11 @@ document.addEventListener("click", async e => {
   if (a === "gia") {
     const g = fr.groups.find(x => x.id === gid); if (!g || b.disabled) return; b.disabled = true; const on = !g.ia, { error } = await sb.from("groups").update({ ia: on }).eq("id", gid);
     if (error) toast("Não foi possível mudar agora."); else { g.ia = on; toast(on ? `Pronto. Escreva @${slIaNm(gid)} no chat para chamar.` : "A IA não responde mais neste grupo.") } openGroup(gid, "grupo"); return
+  }
+  if (a === "gpremio") { const [t, i] = id.split(":"); return gResgata(gid, t, +i, b) } if (a === "gper") { openGroup.per = id; const at = document.querySelector(`#modal .modal[data-g="${gid}"] .g-sec`); if (at) at.innerHTML = groupLingoHTML(gid); return } if (a === "grank") return gRanking(gid);
+  if (a === "grkon") {
+    const g = fr.groups.find(x => x.id === gid), on = g && !g.ranking; if (!g || b.disabled) return; b.disabled = true; const { error } = await sb.from("groups").update({ ranking: on }).eq("id", gid); if (error) { b.disabled = false; return toast("Não foi possível mudar agora.") }
+    g.ranking = on; toast(on ? "O grupo entrou no ranking." : "O grupo saiu do ranking."); return $("#g-rk") ? gRanking(gid) : openGroup(gid, "grupo");
   }
   if (a === "gconv") {
     const g = fr.groups.find(x => x.id === gid); if (!g || b.disabled) return; b.disabled = true; const on = g.guests === false, { error } = await sb.from("groups").update({ guests: on }).eq("id", gid);
