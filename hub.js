@@ -32,8 +32,8 @@ const HUB = [
   { id: "draw", cat: "amigos", e: "🎨", name: "Desenha & Adivinha", d: "Um desenha, os outros adivinham no chat.", c1: "#f43f5e", c2: "#9f1239", tag: "Online" , src: "desenho.js" },
   { id: "bingo", cat: "amigos", e: "🎱", name: "Bingo em Grupo", d: "Cada um com sua cartela; o primeiro a completar ganha.", c1: "#a855f7", c2: "#6b21a8", tag: "Online" , src: "bingo.js" },
   { id: "stop", cat: "amigos", e: "✋", name: "Stop (Adedanha)", d: "Letra sorteada, categorias e muita discussão.", c1: "#06b6d4", c2: "#155e75", tag: "Online", src: "stop.js" },
-  { id: "truco", cat: "mesa", e: "🃏", name: "Truco do Enzola", d: "Truco paulista contra o computador ou um amigo.", c1: "#dc2626", c2: "#14532d", tag: "Online", src: "truco.js" },
-  { id: "naval", cat: "mesa", e: "🚢", name: "Batalha Naval", d: "Esconda sua frota e afunde a do adversário.", c1: "#0284c7", c2: "#0c4a6e", tag: "Online", src: "naval.js" },
+  { id: "truco", cat: "mesa", e: "🃏", name: "Truco do Enzola", d: "Truco paulista um contra um ou em duplas, com blefe e três adversários.", c1: "#dc2626", c2: "#14532d", tag: "Online", rank: 1, src: "truco.js" },
+  { id: "naval", cat: "mesa", e: "🚢", name: "Batalha Naval", d: "Esconda sua frota, use radar e bomba e afunde a do adversário.", c1: "#0284c7", c2: "#0c4a6e", tag: "Online", rank: 1, src: "naval.js" },
   { id: "chess", cat: "mesa", e: "♟️", name: "Xadrez dos Personagens", d: "Contra o computador, no mesmo aparelho ou online.", c1: "#475569", c2: "#0f172a", tag: "Online" , src: "xadrez.js" },
   { id: "damas", cat: "mesa", e: "⚪", name: "Damas do Enzola", d: "Regras brasileiras. CPU, 2 jogadores ou online.", c1: "#b45309", c2: "#451a03", tag: "Online", src: "damas.js" },
   { id: "cards", cat: "mesa", e: "🎴", name: "Duelo de Cartas", d: "55 cartas: escolha o atributo certo e vença.", c1: "#7c3aed", c2: "#312e81" },
@@ -89,7 +89,7 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];

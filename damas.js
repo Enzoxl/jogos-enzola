@@ -75,19 +75,23 @@
   /* ---------- estado ---------- */
   let G = null;
   const ON = { R: null, view: "menu", err: "" };
-  function newGame(mode, lv) { G = { mode, lv: lv || 1, b: initial(), turn: W, sel: null, last: null, over: null, quiet: 0, hist: [], me: W, gone: [] } }
-  function result(b, turn, quiet) {
+  function newGame(mode, lv) { G = { mode, lv: lv || 1, b: initial(), turn: W, sel: null, last: null, over: null, quiet: 0, hist: [], me: W, gone: [], reps: {} }; G.reps[chave(G.b, W)] = 1 }
+  const chave = (b, t) => t + b.map(l => l.map(p => p ? p.c + (p.k ? "k" : "") : ".").join("")).join("");   // posição igual com a mesma vez: na 3ª vez, empate
+  function result(b, turn, quiet, reps) {
     if (!moves(b, turn).length) return { w: opp(turn), why: count(b)[turn] ? "sem lances" : "sem peças" };
     if (quiet >= 40) return { w: null, why: "20 lances só com damas" };
+    if (reps && reps[chave(b, turn)] >= 3) return { w: null, why: "A mesma posição apareceu 3 vezes" };
     return null;
   }
+  /* desistir: quem desiste perde a partida */
+  function desiste(c) { if (!G || G.over) return; G.over = { w: opp(c), why: "Desistência", d: 1 }; paint(); end() }
   function play(m, fromNet) {
     const { b } = G, p = b[m.path[0][1]][m.path[0][0]];
     G.gone = m.caps.map(([x, y]) => ({ ...b[y][x], x, y }));
-    G.hist.push({ b: clone(b), turn: G.turn, quiet: G.quiet, last: G.last });
+    G.hist.push({ b: clone(b), turn: G.turn, quiet: G.quiet, last: G.last, reps: { ...G.reps } });
     G.b = apply(b, m); G.last = m; G.sel = null;
     const c = count(G.b); G.quiet = m.caps.length || !p.k || c.w !== c.wk || c.b !== c.bk ? 0 : G.quiet + 1;
-    G.turn = opp(G.turn); G.over = result(G.b, G.turn, G.quiet);
+    G.turn = opp(G.turn); const k = chave(G.b, G.turn); G.reps = { ...G.reps, [k]: (G.reps[k] || 0) + 1 }; G.over = result(G.b, G.turn, G.quiet, G.reps);
     if (m.caps.length && navigator.vibrate) try { navigator.vibrate(10) } catch (e) { }
     paint();
     if (G.over) end();
@@ -96,7 +100,7 @@
   }
   function end() {
     if (window.sePlay) sePlay("damas"); const o = G.over, youWin = G.mode === "local" ? null : o.w === G.me;
-    if (youWin) mgEarn("damas", G.mode === "cpu" ? [6, 12, 20][G.lv] : 15, "damas:" + Date.now());
+    if (youWin && (!o.d || G.mode !== "online" || Object.keys(G.reps).length >= 4)) mgEarn("damas", G.mode === "cpu" ? [6, 12, 20][G.lv] : 15, "damas:" + Date.now());
     setTimeout(() => { const ov = $("#dm-ov"); if (!ov || !G || !G.over) return; ov.innerHTML = `<div class="ar-card2"><h3>${o.w == null ? "🤝 Empate" : G.mode === "local" ? (o.w === W ? "🦛 Time do Enzola venceu!" : "🎭 Time das Máscaras venceu!") : youWin ? "🏆 Você venceu!" : "😵 Você perdeu"}</h3><p class="muted">${esc(o.why)}</p><div class="cg-menu-a">${G.mode === "online" ? (ON.R && ON.R.host ? `<button class="btn" data-dm="rematch">Revanche</button>` : `<p class="muted">Esperando o anfitrião pedir revanche…</p>`) : `<button class="btn" data-dm="again">Jogar de novo</button>`}<button class="btn ghost" data-dm="menu">Menu</button></div></div>`; ov.hidden = false }, 650);
   }
   /* ---------- desenho ---------- */
@@ -111,7 +115,7 @@
     const c = count(G.b), L = G.last, lastSq = L ? new Set([L.path[0].join(","), L.path[L.path.length - 1].join(",")]) : new Set();
     const P = (x, y) => flip ? [7 - x, 7 - y] : [x, y];
     if (!$("#dm-board")) {
-      root.innerHTML = `<div class="ar-game dm">${G.mode === "online" && ON.R ? mgRoomBar(ON.R, "Damas", 'data-dm="leave"') : mgHud("Damas do Enzola", [], `<button class="iconbtn" data-dm="undo" aria-label="Voltar lance" title="Voltar lance">↶</button><button class="iconbtn" data-dm="menu" aria-label="Menu">☰</button>`)}
+      root.innerHTML = `<div class="ar-game dm">${G.mode === "online" && ON.R ? mgRoomBar(ON.R, "Damas", 'data-dm="leave"').replace(/<\/div>$/, `<button class="btn ghost sm" data-dm="desiste">Desistir</button></div>`) : mgHud("Damas do Enzola", [], `<button class="iconbtn" data-dm="undo" aria-label="Voltar lance" title="Voltar lance">↶</button>${G.mode === "cpu" ? `<button class="btn ghost sm" data-dm="desiste">Desistir</button>` : ""}<button class="iconbtn" data-dm="menu" aria-label="Menu">☰</button>`)}
         <div class="dm-top"><div class="dm-side b" id="dm-sb"></div><div class="dm-turn" id="dm-turn"></div><div class="dm-side w" id="dm-sw"></div></div>
         <div class="dm-wrap"><div class="dm-board" id="dm-board" role="grid" aria-label="Tabuleiro de damas">${Array.from({ length: 64 }, (_, i) => { const x = i % 8, y = Math.floor(i / 8); return `<i class="dm-sq ${(x + y) % 2 ? "d" : "l"}" style="--x:${x};--y:${y}"></i>` }).join("")}<div id="dm-marks"></div><div id="dm-pcs"></div></div><div class="ar-ov mg-ov" id="dm-ov" hidden></div></div>
         <p class="muted ar-tip">Toque numa peça e depois no destino. Captura é obrigatória e vale a que pega MAIS peças.</p></div>`;
@@ -146,7 +150,7 @@
       ${mgLobbyHTML({ game: "damas", title: "🌐 Online com um amigo", text: "Crie uma sala e mande o código (ou convide pelo chat). Quem cria joga de brancas.", err: ON.err })}</div>`;
   }
   /* ---------- online ---------- */
-  function pubOnline() { const R = ON.R; if (!R || !R.host) return; ON.st = { ...(ON.st || {}), phase: "play", b: G.b, turn: G.turn, last: G.last, quiet: G.quiet, over: G.over, gone: G.gone }; R.pub(ON.st) }
+  function pubOnline() { const R = ON.R; if (!R || !R.host) return; ON.st = { ...(ON.st || {}), phase: "play", b: G.b, turn: G.turn, last: G.last, quiet: G.quiet, over: G.over, gone: G.gone, reps: G.reps }; R.pub(ON.st) }
   function joinOnline(code) {
     if (ON.R) ON.R.leave(); ON.err = ""; ON.st = null;
     const R = ON.R = mgRoom("damas", code || MG_CODE(), {
@@ -159,12 +163,12 @@
       },
       onState: st => {
         ON.st = st; if (st.phase !== "play") return waitOrPaint();
-        const was = G && G.mode === "online" ? G : null; newGame("online"); Object.assign(G, { b: st.b, turn: st.turn, last: st.last, quiet: st.quiet, over: st.over, gone: st.gone || [], me: st.colors.w === user.id ? W : B });
+        const was = G && G.mode === "online" ? G : null; newGame("online"); Object.assign(G, { b: st.b, turn: st.turn, last: st.last, quiet: st.quiet, over: st.over, gone: st.gone || [], reps: st.reps || {}, me: st.colors.w === user.id ? W : B });
         if (was && !$("#dm-board")) { }
         paint(); if (G.over && (!was || !was.over)) end();
       },
       onAct: (a, from) => {   // anfitrião confere o lance do convidado
-        if (!R.host || !G || G.over) return; const col = ON.st.colors.w === from ? W : B; if (col !== G.turn) return;
+        if (!R.host || !G || G.over) return; const col = ON.st.colors.w === from ? W : B; if (a.d) { desiste(col); return pubOnline() } if (col !== G.turn) return;
         const ok = moves(G.b, G.turn).find(m => JSON.stringify(m.path) === JSON.stringify(a.m.path)); if (ok) play(ok, true), pubOnline();
       },
       onError: () => { ON.R = null; ON.err = "Não consegui entrar na sala. Confira o código ou tente de novo."; G = null; menu() },
@@ -194,8 +198,9 @@
       else if (a === "local") { newGame("local"); $("#dm-root").innerHTML = ""; paint() }
       else if (a === "again") { const m = G.mode, lv = G.lv; newGame(m, lv); $("#dm-root").innerHTML = ""; paint() }
       else if (a === "menu") { if (ON.R) { ON.R.leave(); ON.R = null } G = null; menu() }
+      else if (a === "desiste") { if (!G || G.over) return; if (!G.conf) { G.conf = Date.now(); toast("Toque de novo em Desistir para confirmar."); const g = G; setTimeout(() => { g.conf = 0 }, 3500); return } if (G.mode === "online" && !ON.R.host) ON.R.send("act", { d: 1 }); else { desiste(G.me); if (G.mode === "online") pubOnline() } }
       else if (a === "leave") { if (ON.R) ON.R.leave(); ON.R = null; ON.st = null; G = null; menu() }
-      else if (a === "undo" && G && G.hist.length && G.mode !== "online") { let h = G.hist.pop(); if (G.mode === "cpu" && h.turn === B && G.hist.length) h = G.hist.pop(); Object.assign(G, { b: h.b, turn: h.turn, quiet: h.quiet, last: h.last, over: null, sel: null }); $("#dm-pcs").innerHTML = ""; paint() }
+      else if (a === "undo" && G && G.hist.length && G.mode !== "online") { let h = G.hist.pop(); if (G.mode === "cpu" && h.turn === B && G.hist.length) h = G.hist.pop(); Object.assign(G, { b: h.b, turn: h.turn, quiet: h.quiet, last: h.last, reps: h.reps, over: null, sel: null }); $("#dm-pcs").innerHTML = ""; paint() }
       else if (a === "rematch" && ON.R && ON.R.host) { newGame("online"); G.me = W; const pl = ON.R.players; const other = pl.find(p => p.id !== user.id); ON.st = { colors: { w: other ? other.id : user.id, b: user.id } }; G.me = B; pubOnline() }
     }
   });

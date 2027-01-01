@@ -113,7 +113,7 @@ function cgHTML() {
   const st = cgStats();
   return `<div class="cg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b class="cg-ttl">Duelo de Cartas</b></div>
     <div class="cg-hero"><div class="cg-fan">${["festeiro", "joker", "rei"].map((id, i) => cgCardHTML(cgById(id), { size: "sm", cls: "fan f" + i })).join("")}</div>
-      <p class="muted">Monte sua mão de 5 cartas, escolha o atributo certo e vença 3 de 5 rodadas contra o computador.</p></div>
+      <p class="muted">Você recebe 5 cartas sorteadas. Escolha o atributo certo e vença 3 de 5 rodadas contra o computador.</p></div>
     <div class="cg-diff" role="group" aria-label="Dificuldade">${Object.keys(CG_DIFF).map(d => `<button class="chip" aria-pressed="${cg.diff === d}" data-cg="diff:${d}">${CG_DIFF[d]}<small> ×${CG_REWARD.mult[d]}</small></button>`).join("")}</div>
     <div class="cg-menu-a"><button class="btn" data-cg="play">Jogar</button><button class="btn ghost" data-ar-how="cards">❓ Como jogar</button><button class="btn ghost" data-cg="coll">🃏 Ver as ${CG_CARDS.length} cartas</button></div>
     ${cgDuelsHTML()}

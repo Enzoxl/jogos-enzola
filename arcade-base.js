@@ -111,6 +111,20 @@ const AK = (function () {
         ["h5", 2, "Termine uma história com 3 estrelas", "hist3", 1], ["h6", 2, "Passe por 8 minijogos numa Maratona", "mar", 8], ["h7", 2, "Termine uma história no modo difícil", "dif", 1], ["h8", 2, "Junte 40 estrelas nos minijogos", "est", 40, 1],
         ["h9", 3, "Passe por 15 minijogos numa Maratona", "mar", 15], ["h10", 3, "Faça 3 estrelas numa história no modo difícil", "dif3", 1], ["h11", 3, "Termine 22 histórias", "hist", 22, 1], ["h12", 3, "Faça 3 estrelas em 5 minijogos seguidos da Maratona", "seq3", 5]]
     },
+    truco: {
+      name: "Truco do Enzola", s: "Truco", un: "pontos", med: [120, 250, 380, 480, 560], dia: 120, tit: "Rei do Zap", fx: "",
+      mis: [
+        ["k1", 1, "Ganhe 5 mãos", "mao", 5, 1], ["k2", 1, "Peça truco 3 vezes", "pede", 3, 1], ["k3", 1, "Ganhe uma mão jogando uma manilha", "manil", 1], ["k4", 1, "Termine 2 partidas", "fim", 2, 1],
+        ["k5", 2, "Faça alguém correr do seu truco 5 vezes", "corre", 5, 1], ["k6", 2, "Vença uma partida contra o Caubói ou o King", "vmed", 1], ["k7", 2, "Ganhe uma mão valendo 6 ou mais", "vale", 6], ["k8", 2, "Vença uma partida em dupla", "dup", 1],
+        ["k9", 3, "Vença o King", "vdif", 1], ["k10", 3, "Vença deixando o outro lado com no máximo 3 pontos", "lavada", 1], ["k11", 3, "Blefe de verdade: faça alguém correr 5 vezes sem ter carta boa", "blefe", 5, 1], ["k12", 3, "Vença 30 partidas", "vit", 30, 1]]
+    },
+    naval: {
+      name: "Batalha Naval", s: "Naval", un: "pontos", med: [150, 350, 550, 750, 900], dia: 120, tit: "Almirante", fx: "",
+      mis: [
+        ["n1", 1, "Acerte 15 tiros", "acerto", 15, 1], ["n2", 1, "Afunde 5 navios", "afunda", 5, 1], ["n3", 1, "Acerte 3 tiros seguidos", "seq", 3], ["n4", 1, "Termine 2 partidas", "fim", 2, 1],
+        ["n5", 2, "Vença uma partida contra o Pirata ou o Ninja", "vmed", 1], ["n6", 2, "Acerte 6 tiros seguidos", "seq", 6], ["n7", 2, "Vença uma partida no modo especial", "vesp", 1], ["n8", 2, "Vença com 3 navios ainda na água", "sobra", 3],
+        ["n9", 3, "Vença o Ninja", "vdif", 1], ["n10", 3, "Vença com 40 tiros ou menos", "rapido", 1], ["n11", 3, "Vença sem perder nenhum navio", "sobra", 5], ["n12", 3, "Vença 30 partidas", "vit", 30, 1]]
+    },
     g2048: {
       name: "2048 dos Hipopótamos", s: "2048", un: "pontos", med: [1500, 5000, 12000, 25000, 50000], dia: 2000, tit: "Presidente do Tabuleiro", fx: "tabuleiro com moldura dourada",
       mis: [
@@ -303,7 +317,7 @@ const AK = (function () {
   const cart = (id, b, m, n) => `<button class="ak-tr${n >= G[id].mis.length ? " full" : ""}" ${user && b !== undefined ? `data-ak="mis:${id}"` : ""}>${medSvg(m, 44)}<span><b>${e(G[id].name)}</b><small>${n}/${G[id].mis.length} missões${b ? ` · ${num(b)}` : ""}</small><i><u style="transform:scaleX(${n / G[id].mis.length})"></u></i>${n >= G[id].mis.length ? `<em>${e(G[id].tit)}</em>` : ""}</span></button>`;
   const tot = () => GAMES().reduce((a, i) => a + gs(i).d.length, 0), totM = () => GAMES().reduce((a, i) => a + G[i].mis.length, 0);
   function estante() { modalShell(`<h2>Estante de troféus</h2><p class="sub">${tot()} de ${totM()} missões do Arcade</p><div class="ak-est">${GAMES().map(id => cart(id, hubBest(id) || 0, gs(id).m || 0, gs(id).d.length)).join("")}</div>${st().pay.length ? `<p class="muted ak-pay">${st().pay.reduce((a, p) => a + p[2], 0)} moedas de missões esperando: há um limite por dia, e elas entram sozinhas.</p>` : ""}`, true) }
-  const diaria = () => { const L = GAMES(); let h = 7; for (const c of hoje()) h = (h * 33 + c.charCodeAt(0)) >>> 0; return L[h % L.length] };
+  const diaria = () => { const L = GAMES(); return L[Math.floor(Date.parse(hoje() + "T12:00:00Z") / 864e5) * 5 % L.length] };   // roda por todos os jogos, um por dia
   let quer = null;
   /* sorteio com semente: no desafio do dia, a partida é igual para todo mundo */
   function rnd() { if (!(R && R.dia)) return Math.random; let a = 0; for (const c of hoje() + R.id) a = Math.imul(a ^ c.charCodeAt(0), 2654435761) >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }

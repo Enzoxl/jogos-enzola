@@ -125,7 +125,7 @@ function xdOnline(code) {
       else if (p.k === "mv" && xd.mode === "online" && xd.view === "game") { if (p.n !== xd.hist.length) { XO.R.send("ev", { k: "sync?" }); return } const m = xdLegal(xd.s).find(x => x[0] === p.m[0] && x[1] === p.m[1] && (x[3] || "") === (p.m[3] || "")); if (m) xdApply(m, true) }
       else if (p.k === "sync?" && R.host) R.send("ev", { k: "sync", hist: xd.hist.length, moves: xd.moves || [] })
       else if (p.k === "sync" && !R.host) { const mvs = p.moves || []; xdNew(); for (const mm of mvs) { const m = xdLegal(xd.s).find(x => x[0] === mm[0] && x[1] === mm[1] && (x[3] || "") === (mm[3] || "")); if (m) xdApply(m, true) } }
-      else if (p.k === "resign") { xd.over = `${p.c === "w" ? "Brancas" : "Pretas"} desistiram. Você venceu!`; if (window.sePlay) sePlay("chess");  xdRender() }
+      else if (p.k === "resign") { if (xd.over || xd.view !== "game") return; xd.over = `${p.c === "w" ? "Brancas" : "Pretas"} desistiram. Você venceu!`; if (window.sePlay) sePlay("chess"); if (xd.hist.length >= 4) mgEarn("chess", 20, "chess:" + R.code + ":" + xd.hist.length); xdRender() }
     },
     onError: () => { XO.R = null; XO.err = "Não consegui entrar na sala. Confira o código ou tente de novo."; xd.view = "menu"; xdRender() },
     onFull: () => { R.leave(); XO.R = null; XO.err = "Essa sala já tem 2 jogadores."; xd.view = "menu"; xdRender() },
