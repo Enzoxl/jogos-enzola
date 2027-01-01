@@ -1,5 +1,6 @@
 /* Jogos Enzola — Piano do Enzola (Minigames), no estilo "Piano Tiles", com todas as músicas do site.
-   As partituras (piano-notas.js) foram tiradas das batidas de cada mp3: cada tecla cai no tempo certo da música.
+   As partituras (piano-notas.js) vêm de cada música: nas trilhas do Enzola Story quem toca a melodia é o jogador (a base vem sem ela);
+   nas gravações, as teclas caem nos ataques do som e o piano toca junto, no acorde certo. A coluna acompanha a melodia: grave à esquerda, agudo à direita.
    Nível da nota: 0 entra em todas as dificuldades, 1 no Normal e no Difícil, 2 só no Difícil.
    O relógio do jogo é o da música (segundos dentro do mp3). Progresso: aparelho + conta (game_saves, jogo "piano").
    Modos: versão curta (até 1min40), música completa (recorde separado, chave com "c" no fim), sem fim e desafio do dia.
@@ -11,8 +12,8 @@
   const CAPA = { "a-pipa-do-vovo": "crianca", "batendo-palmas": "festeiro", "coracao-corinthiano": "esportista", "cosa-nostra": "cavalheiro", "e-hora-de-brincar": "palhaco", "hino-das-torcidas": "brasil", mandioca: "caipira", "marcha-do-barrigudinho": "rei", "marchinhas-carnaval-94": "folia", "muito-bem": "formado", "o-bom-menino": "coelho", "ritmo-de-festa": "aniversario", shalom: "mago", "show-de-alegria": "fone", "silvio-santos-vem-ai": "presidente", sorria: "flores", "pou-beach-volley": "boia", "pou-color-match": "colecionador", "pou-connect": "gamer", "pou-find-pou": "ninja", "pou-food-drop": "chef", "pou-food-swap": "capivara", "pou-free-fall": "ave", "pou-hill-drive": "cauboi", "pou-match-tap": "i-dado", "pou-pou-popper": "caramelo", "pou-pou-words": "i-abacaxi", "pou-sky-jump": "astronauta", "pou-water-hop": "pirata", entrada: "classico", fundo: "dourado", "story-calma": "i-goiaba", "story-casorio": "paixao", "story-danca": "funkeiro", "story-festa": "reveillon", "story-fogo": "i-fogo", "story-heroi": "heroi", "story-misterio": "bruxo", "story-natal": "noel", "story-ninar": "i-lua", "story-praia": "i-picole" };
   const NT = window.PIANO_N || {}, NM = window.PIANO_M || {}, PL = typeof PLAYLIST !== "undefined" ? PLAYLIST : [];
   const SEC = [["Silvio Santos", PL.filter(p => !p[2])], ["Pou", PL.filter(p => p[2] === "pou")], ["Enzola Story", EXTRA], ["Jogos Enzola", [["entrada", "Abertura do site"], ["fundo", "Show do Enzolão"]]]].map(([n, L]) => [n, L.filter(l => NT[l[0]]).map(l => ({ id: l[0], n: l[1], sec: n }))]), MUS = SEC.flatMap(s => s[1]);
-  const url = id => id === "fundo" ? "premios/audio/fundo.mp3" : `musica/${id}.mp3`, capa = id => `loja/a-${CAPA[id] || "classico"}.webp`;
-  const notas = (id, tudo) => { let t = 0; return (NT[id] + (tudo && NM[id] ? " " + NM[id] : "")).split(" ").map(k => { const v = parseInt(k, 36); t += Math.floor(v / 3) / 100; return { t, lv: v % 3 } }) };
+  const propria = id => id.startsWith("story-"), url = id => id === "fundo" ? "premios/audio/fundo.mp3" : propria(id) ? `piano/base-${id.slice(6)}.mp3` : `musica/${id}.mp3`, capa = id => `loja/a-${CAPA[id] || "classico"}.webp`;
+  const notas = (id, tudo) => { let t = 0; return (NT[id] + (tudo && NM[id] ? " " + NM[id] : "")).split(" ").map(k => { const i = k.indexOf("."), v = parseInt(k.slice(0, i), 36); t += Math.floor(v / 3) / 100; return { t, lv: v % 3, l: +k[i + 1], s: k.slice(i + 2) } }) };
   /* sorteio com semente: a mesma música cai sempre nas mesmas colunas, para todo mundo */
   const hash = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h }, sorte = t => { let a = hash(t); return () => { a = a + 0x6D2B79F5 | 0; let q = Math.imul(a ^ a >>> 15, 1 | a); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296 } };
   const tempo = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`, DUR = {}, dura = id => DUR[id] || (DUR[id] = notas(id, 1).pop().t);
@@ -65,21 +66,45 @@
     teste.id = setTimeout(() => { const L = teste ? teste.L.slice(2).sort((x, y) => x - y) : []; paraTeste(); if (!$("#pi-ajt")) return; b.textContent = "Fazer de novo"; b.classList.remove("pi-bip"); if (L.length < 5) { $("#pi-ajt").textContent = "Poucos toques para medir. Tente de novo, tocando em todos os bipes."; return } const m = L[L.length >> 1]; poeAtr(Math.max(0, m * 1000 - 20)); $("#pi-ajt").textContent = atr < .05 ? "Seu som está em dia, quase sem atraso." : "Pronto! As teclas agora esperam o som do seu fone." }, (1 + 10 * p + .5) * 1000)
   }
 
+  /* ---------- som do piano: cada tecla é uma nota de verdade ---------- */
+  const ALF = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_", AM = {}, AMK = Array.from({ length: 16 }, (_, i) => 36 + i * 4); let ac = null, bus = null, soa = [];
+  function liga() {
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); const c = ac.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 4; bus = ac.createGain(); bus.gain.value = .95; bus.connect(c).connect(ac.destination) } catch (e) { ac = null; return }
+      AMK.forEach(k => fetch(`piano/p${k}.mp3`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(b => new Promise((ok, no) => { const p = ac.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no) })).then(b => { AM[k] = b }).catch(() => { })) }
+    if (ac.state !== "running" && ac.resume) ac.resume().catch(() => { })
+  }
+  /* m: nota (60 = dó central) | em: daqui a quantos segundos | dur: quanto segura */
+  function nota(m, em = 0, dur = .5, vol = .8) {
+    if (G) { const a = m; if (em < .02) G.tk[a] = 1; else G.ag.push([em, a]) } if (!ac || !som() || ac.state !== "running") return; const k = AMK.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a), b = AM[k]; if (!b) return;
+    const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + Math.max(0, em), v = G ? G.vel : 1, af = G && window.PIANO_A && PIANO_A[G.m.id] || 0; s.buffer = b; s.playbackRate.value = Math.pow(2, (m - k + af / 100) / 12) * v; g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur); g.gain.exponentialRampToValueAtTime(.001, t + dur + .5); s.connect(g).connect(bus); s.start(t); s.stop(t + dur + .55); soa.push(s); if (soa.length > 28) { const q = soa.shift(); try { q.stop() } catch (e) { } }
+  }
+  const cala = () => { soa.forEach(s => { try { s.stop() } catch (e) { } }); soa = [] };
+  /* notas que uma tecla toca: a melodia ou o acorde, com a coluna escolhendo a altura */
+  function tons(n, propia, facil) {
+    if (propia) return [...n.s].map(c => 36 + ALF.indexOf(c)); const c = n.s[0], b = c.toLowerCase(), so = "0123456789-_".indexOf(c), i = b.charCodeAt(0) - 97, r = so >= 0 ? so : i % 12, me = i >= 12, base = 57 + (r + 3) % 12, T = so >= 0 ? [0, 7, 12, 19] : [0, me ? 3 : 4, 7, 12], forte = so < 0 && c !== b, L = [base + T[n.l]];
+    if (facil || forte) L.push(base + T[n.l > 1 ? 0 : 2]); if (forte) L.push(base - 12); return [...new Set(L)]
+  }
+  /* tocou cedo: o som espera a hora certa, para nunca sair do ritmo */
+  function soaTecla(n) { const g = G, cedo = (n.t - g.clk) / g.vel, em = cedo > .06 ? Math.max(0, cedo - atr) : 0, v = g.mu ? .95 : .62; for (const m of n.to) nota(m, em, n.d ? n.d / g.vel : .45, v); for (const q of n.ex) for (const m of q[1]) nota(m, Math.max(0, (q[0] - g.clk) / g.vel - atr), .3, v * .8); g.baixo = 0; volMus() }
+  const volMus = () => { if (!au || !G) return; try { au.volume = G.baixo > 0 ? .16 : G.mu ? .8 : .72 } catch (e) { } };   // errou: a música abafa até a próxima tecla certa (no iPhone o volume não muda)
+
   /* ---------- partida ---------- */
   /* o: { dif, tudo (música completa), volta, sf (número da música no Sem fim), dia } */
   const TRECHO = 45, velSf = n => Math.min(1.9, 1 + (n - 1) * .07);
   function monta(m, o = {}) {
-    const dk = o.dif || dif, D = DIF[dk], tudo = !!(o.tudo && NM[m.id]), sf = o.sf || 0, rnd = sorte(m.id + dk), N = []; let L = notas(m.id, tudo).filter(n => n.lv <= D.lv), u = -1, pu = -1, ult = 0;
+    const dk = o.dif || dif, D = DIF[dk], tudo = !!(o.tudo && NM[m.id]), mu = propria(m.id), sf = o.sf || 0, rnd = sorte(m.id + dk), N = []; const TD = notas(m.id, tudo); let L = TD.filter(n => n.lv <= D.lv), ult = 0;
     if (sf) { L = L.filter(n => n.t >= (sf > 1 ? 1.5 : 0)); const a = L[0].t; L = L.filter(n => n.t < a + TRECHO) }
     const gaps = L.slice(1).map((n, i) => n.t - L[i].t).sort((a, b) => a - b), g = gaps[gaps.length >> 2] || .4;
     for (let i = 0; i < L.length; i++) {
-      const n = L[i]; let l; do l = rnd() * 4 | 0; while (l === u || (l === pu && rnd() < .5)); pu = u; u = l; let prox = L[i + 1] ? L[i + 1].t - n.t : 9; const q = { t: n.t, l, d: 0, st: 0, v: 0 }, larga = rnd();
+      const n = L[i]; const l = n.l; let prox = L[i + 1] ? L[i + 1].t - n.t : 9; const q = { t: n.t, l, d: 0, st: 0, v: 0, to: tons(n, mu, dk === "f"), ex: [] }, larga = rnd();
       /* tecla comprida: nas pausas da música e, de vez em quando, no lugar de duas teclas */
       if (i && prox < 9 && prox > Math.max(.62, g * 1.6)) q.d = Math.min(1.8, prox - g * .55); else if (N.length - ult > 9 && larga < .3 && L[i + 2]) { const p2 = L[i + 2].t - n.t; if (p2 > .7 && p2 < 2) { q.d = Math.min(1.5, p2 - Math.max(.28, g * .55)); i++; prox = p2 } }
       if (q.d) ult = N.length; N.push(q);
-      if (dk === "d" && i > 24 && n.lv === 0 && !q.d && prox > .22 && rnd() < .13) N.push({ ...q, l: (l + 2) % 4 })
+      if (dk === "d" && i > 24 && n.lv === 0 && !q.d && prox > .22 && rnd() < .13) N.push({ ...q, l: (l + 2) % 4, to: q.to.map(p => p + (l > 1 ? -12 : 12)), ex: [] })
     }
-    const t0 = N[0].t, volta = o.volta || 0; return { m, o, dk, tudo, sf, dia: !!o.dia, kd: dk + (tudo ? "c" : ""), volta, vel: sf ? velSf(sf) : VEL[volta], N, n0: N.length, t0, fim: N[N.length - 1].t + N[N.length - 1].d, clk: t0, st: "espera", vidas: D.v, mxv: D.v, gap: g, pts: 0, seq: 0, mx: 0, ok: 0, estr: 0, P: [], GR: [], lf: [0, 0, 0, 0], tr: 0, ver: 0, t: 0, popE: 0, dedos: {}, par: 0, ultA: -1 }
+    /* melodia das teclas que não aparecem nesta dificuldade: o piano completa sozinho depois da tecla anterior */
+    if (mu) { const vis = new Set(N.map(n => n.t)); let k = 0; for (const n of TD) { while (k + 1 < N.length && N[k + 1].t <= n.t) k++; if (n.t > N[k].t && !vis.has(n.t) && n.t - N[k].t < 2.2) N[k].ex.push([n.t, tons(n, true)]) } }
+    const t0 = N[0].t, volta = o.volta || 0; return { m, o, dk, tudo, sf, dia: !!o.dia, kd: dk + (tudo ? "c" : ""), volta, vel: sf ? velSf(sf) : VEL[volta], N, n0: N.length, t0, fim: N[N.length - 1].t + N[N.length - 1].d, clk: t0, st: "espera", vidas: D.v, mxv: D.v, gap: g, pts: 0, seq: 0, mx: 0, ok: 0, estr: 0, P: [], GR: [], lf: [0, 0, 0, 0], tr: 0, ver: 0, t: 0, popE: 0, dedos: {}, par: 0, ultA: -1, mu, tk: {}, ag: [], baixo: 0 }
   }
   /* se o endereço principal falhar, mediaSrc troca para o arquivo do site: a música só é dada como perdida quando os dois falham */
   function musica(m) {
@@ -89,7 +114,7 @@
   let reusa = null;   // no Sem fim o mesmo tocador troca de música: no iPhone só ele já tem permissão para tocar
   function solaAu(guarda) { if (!au) return; const a = au; au = null; a.onerror = a.onplaying = a.onloadedmetadata = null; try { a.pause(); if (guarda) { reusa = a; return } a.removeAttribute("src"); a.load() } catch (e) { } }
   const posA = t => { try { au.currentTime = Math.max(0, t) } catch (e) { } };
-  const tocaA = () => { if (!au) return; au.muted = !som(); try { au.preservesPitch = false; au.playbackRate = G.vel } catch (e) { } const a = au, p = a.play(); if (p && p.catch) p.catch(e => { if (a === au && e && e.name === "NotAllowedError") a.ruim = 1 }) };
+  const tocaA = () => { if (!au) return; au.muted = !som(); volMus(); try { au.preservesPitch = false; au.playbackRate = G.vel } catch (e) { } const a = au, p = a.play(); if (p && p.catch) p.catch(e => { if (a === au && e && e.name === "NotAllowedError") a.ruim = 1 }) };
   function abre(m, o = {}, antes) {
     if (para) para(); const na = G; G = null; if (!o.sf || o.sf === 1) { AK.start("piano"); musica(m) } else { G = na; musica(m) } au.pause(); au.ruim = au.error ? 1 : 0; G = monta(m, o); if (antes) { G.pts = antes.pts; G.mx = antes.mx; G.okA = (antes.okA || 0) + antes.ok; G.vidas = o.sf ? Math.min(G.mxv, antes.vidas + 1) : antes.vidas; if (o.sf) G.seq = antes.seq } posA(G.t0);
     raiz.innerHTML = `<div class="st-palco pi-palco"><canvas id="pi-cv" role="img" aria-label="Piano do Enzola: ${esc(m.n)}"></canvas>${bt("pausa", "pausa", "Pausar", "a")}${bSom("b")}<div class="st-ov" id="pi-ov" hidden></div></div>`; document.body.classList.add("st-jogando");
@@ -105,7 +130,7 @@
   /* recomeça do mesmo jeito: música, sem fim ou desafio do dia */
   const deNovo = g => g.dia ? abreDia() : g.sf ? abre(proxSf(), { sf: 1, dif: g.dk }) : abre(g.m, { dif: g.dk, tudo: g.tudo });
   const comum = () => { if (AK.dia) AK.sair() };
-  function solta() { if (para) para(); para = null; G = null; cv = x = null; solaAu(); document.body.classList.remove("st-jogando") }
+  function solta() { if (para) para(); para = null; G = null; cv = x = null; cala(); solaAu(); document.body.classList.remove("st-jogando") }
   let OX = 0, LW = 400, LINHA = 600, TH = 150, V = 400;
   function fit() { if (!cv) return; const b = cv.parentElement, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; H = 800; W = H * w / h; LW = Math.min(W, 480); OX = (W - LW) / 2; const d = Math.min(2, devicePixelRatio || 1); PX = h * d / H; cv.width = Math.round(w * d); cv.height = Math.round(h * d); LINHA = H * .74; TH = 158; if (G) V = clamp(TH / G.gap * 1.06, 270, 620) }
   const yDe = n => LINHA - (n.t - G.clk) * V, ov = h => { const o = $("#pi-ov"); if (!o) return; o.hidden = !h; o.innerHTML = h || ""; const b = o.querySelector(".st-go"); if (b) b.focus({ preventScroll: true }) };
@@ -113,26 +138,27 @@
   const faisca = (px, py, n, c) => { for (let i = 0; i < n; i++) G.P.push({ x: px + (Math.random() - .5) * 60, y: py + (Math.random() - .5) * 60, vx: (Math.random() - .5) * 340, vy: -Math.random() * 320, t: .6, c: c[i % c.length], r: 3 + Math.random() * 5 }) };
   function aperta(px, py, id) {
     if (!G || G.st === "pausa" || G.st === "fim" || G.st === "troca") return; const l = Math.floor(px / (LW / 4)); if (l < 0 || l > 3) return; G.lf[l] = 1;
-    if (G.st === "espera") { const n = G.N[0]; if (l !== n.l || Math.abs(py - LINHA) > TH) return; G.st = "joga"; tocaA(); acerta(n, id); return }
+    if (G.st === "espera") { const n = G.N[0]; if (l !== n.l || Math.abs(py - LINHA) > TH) return; G.st = "joga"; liga(); tocaA(); acerta(n, id); return }
     /* a tecla mais baixa da coluna: vale tocar nela em qualquer altura ou na linha quando ela estiver chegando */
-    let n = null; for (const q of G.N) { if (q.st || q.l !== l) continue; n = q; break } if (n) { const y = yDe(n), cima = y - TH / 2 - n.d * V; if (py > cima - TH * .55 && py < y + TH * 1.1 || (py > LINHA - TH && y > LINHA - TH * 1.7)) return acerta(n, id) }
+    let n = null; for (const q of G.N) { if (q.st || q.l !== l) continue; n = q; break } if (n) { const y = yDe(n), cima = y - TH / 2 - n.d * V; if (py > cima - TH * .55 && py < y + TH * 1.1 || (py > LINHA - TH && y > LINHA - TH * 1.7)) { if ((n.t - G.clk) / G.vel > .7) { G.ua = G.t; return grito("ESPERE CHEGAR", LW / 2, H * .36, "#fff", 26) } return acerta(n, id) } }
     if (G.t - (G.ua || 0) < .2 || G.dk === "f") return; perde("TECLA ERRADA!", l, py)
   }
   function acerta(n, id) {
-    const e = Math.abs(n.t - G.clk), y = yDe(n), cx = (n.l + .5) * LW / 4, p = e < .12 ? 3 : e < .28 ? 2 : 1; n.st = 1; n.ty = 0; G.ua = G.t; G.ok++; G.seq++; G.mx = Math.max(G.mx, G.seq); G.pts += p; AK.add("tec"); AK.max("seq", G.seq); if (p === 3) AK.add("perf"); if (n.d) { n.seg = id; G.dedos[id] = n } AK.vib(8);
+    const e = Math.abs(n.t - G.clk), y = yDe(n), cx = (n.l + .5) * LW / 4, p = e < .12 ? 3 : e < .28 ? 2 : 1; n.st = 1; n.ty = 0; G.ua = G.t; G.ok++; G.seq++; G.mx = Math.max(G.mx, G.seq); G.pts += p; AK.add("tec"); AK.max("seq", G.seq); if (p === 3) AK.add("perf"); if (n.d) { n.seg = id; G.dedos[id] = n } AK.vib(8); soaTecla(n);
     faisca(cx, Math.min(y, H - 60), p === 3 ? 12 : 5, ["#ffd43b", "#fff", "#c9b8ff"]); if (G.ok > 1) grito(p === 3 ? "PERFEITO" : p === 2 ? "BOA" : "OK", LW / 2, H * .3, p === 3 ? "#ffd43b" : "#fff", p === 3 ? 30 : 26);
     if (G.seq % 50 === 0) { G.pts += 20; AK.snd("poder"); grito(`${G.seq} SEGUIDAS! +20`, LW / 2, H * .4, "#7ee787", 34) }
   }
   function largou(id) { if (!G) return; const n = G.dedos[id]; if (!n) return; delete G.dedos[id]; n.seg = null }
-  function perde(s, l, py) { if (G.ver > .45) return; G.vidas--; G.seq = 0; G.ver = .9; G.tr = 10; G.er = { l, y: py, t: .5 }; AK.snd("bate"); AK.vib([30, 30, 30]); grito(s, LW / 2, H * .36, "#ff8f9c", 34); if (G.vidas <= 0) acaba(false) }
+  function perde(s, l, py) { if (G.ver > .45) return; G.vidas--; G.seq = 0; G.baixo = .8; volMus(); G.ver = .9; G.tr = 10; G.er = { l, y: py, t: .5 }; AK.snd("bate"); AK.vib([30, 30, 30]); grito(s, LW / 2, H * .36, "#ff8f9c", 34); if (G.vidas <= 0) acaba(false) }
   function step(dt) {
     if (!G) return; const g = G; g.t += dt; g.tr = Math.max(0, g.tr - dt * 30); g.ver = Math.max(0, g.ver - dt); g.popE = Math.max(0, g.popE - dt); if (g.er && (g.er.t -= dt) <= 0) g.er = null; for (let i = 0; i < 4; i++) g.lf[i] = Math.max(0, g.lf[i] - dt * 5);
     for (const p of g.P) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt } g.P = g.P.filter(p => p.t > 0); for (const p of g.GR) p.t += dt; g.GR = g.GR.filter(p => p.t < .6);
+    for (const k in g.tk) if ((g.tk[k] -= dt * 2.6) <= 0) delete g.tk[k]; if (g.ag.length) g.ag = g.ag.filter(q => (q[0] -= dt) > 0 || (g.tk[q[1]] = 1, false)); if (g.baixo > 0 && (g.baixo -= dt) <= 0) volMus();
     if (g.st === "troca" && (g.tc -= dt) <= 0) { g.st = "joga"; tocaA() }
     if (g.st !== "joga") return;
     /* segue o relógio da música; se ela travar para carregar, as teclas esperam junto */
     const r = g.vel, ct = au && !au.ruim ? au.currentTime : null; if (ct != null) { if (ct !== g.ultA) { g.ultA = ct; g.par = 0 } else g.par += dt; if (g.par > .35 && !au.ended) { g.carrega = (g.carrega || 0) + dt; if (g.carrega > 9) au.ruim = 1; return } g.carrega = 0; const e = ct + Math.min(g.par, .3) * r - atr * r - g.clk; if (Math.abs(e) > .3 + atr * r) g.clk += e; else g.clk += Math.max(dt * r * .25, dt * r + e * Math.min(1, dt * 3)) } else { g.carrega = 0; g.clk += dt * r }
-    for (const n of g.N) { if (n.st === 1) { n.ty += dt; if (n.seg != null) { const f = clamp((g.clk - n.t) / n.d, 0, 1); if (f > n.v) { n.v = f } if (f >= 1) { const id = n.seg; n.seg = null; delete g.dedos[id]; g.pts += 3; AK.add("seg"); faisca((n.l + .5) * LW / 4, LINHA - 20, 14, ["#7ee787", "#fff", "#ffd43b"]); grito("+3", (n.l + .5) * LW / 4, LINHA - 60, "#7ee787", 30) } } } else if (!n.st && yDe(n) - TH / 2 > H - 30) { n.st = 2; n.ty = 0; perde("PASSOU!", n.l, H - 60); if (!G || G.st !== "joga") return } }
+    for (const n of g.N) { if (n.st === 1) { n.ty += dt; if (n.seg != null) { const f = clamp((g.clk - n.t) / n.d, 0, 1); if (f > n.v) { n.v = f } if (f >= 1) { const id = n.seg; n.seg = null; delete g.dedos[id]; g.pts += 3; AK.add("seg"); faisca((n.l + .5) * LW / 4, LINHA - 20, 14, ["#7ee787", "#fff", "#ffd43b"]); grito("+3", (n.l + .5) * LW / 4, LINHA - 60, "#7ee787", 30) } } } else if (!n.st && yDe(n) - TH / 2 > H - 70) { n.st = 2; n.ty = 0; perde("PASSOU!", n.l, H - 60); if (!G || G.st !== "joga") return } }
     const k = (g.clk - g.t0) / (g.fim - g.t0), e = k >= .985 ? 3 : k >= .66 ? 2 : k >= .33 ? 1 : 0; if (e > g.estr) { g.estr = e; if (e < 3 && !g.sf && g.vidas < g.mxv) { g.vidas++; grito("+1 VIDA", LW / 2, H * .5, "#ff9fb5", 28) } if (!g.volta && !g.sf) { g.popE = 2; AK.snd("missao"); if (e < 3) grito(e === 1 ? "1 ESTRELA!" : "2 ESTRELAS!", LW / 2, H * .44, "#ffd43b", 38) } } if (g.clk > g.fim + .9) g.sf ? emenda() : acaba(true)
   }
   /* Sem fim: acabou o trecho, entra a próxima música com mais uma vida e mais velocidade */
@@ -147,9 +173,9 @@
       const txt = g.dia ? `Seu melhor de hoje: ${Math.max(r.dOld || 0, r.pts)}.${r.dOk ? " +15 moedas!" : ""}` : g.sf ? `Você tocou ${g.sf} ${g.sf === 1 ? "música" : "músicas"}. Maior sequência: ${g.mx}.` : fez ? g.volta ? `Você ganhou ${g.volta === 1 ? "uma coroa" : g.volta + " coroas"}!` : `${g.ok} de ${g.n0} teclas. Jogue mais rápido para ganhar uma coroa.` : `Você chegou a ${Math.round(clamp((g.clk - g.t0) / (g.fim - g.t0), 0, 1) * 100)}% da música. Maior sequência: ${g.mx}.`;
       ov(`<div class="st-av st-fim"><small>${esc(sub)}</small><h3>${esc(g.sf ? "Que fôlego!" : g.m.n)}</h3>${g.sf ? "" : est(e, "g")}<p class="pi-res"><b>${g.pts}</b> pontos${novo ? `<span>Novo recorde!</span>` : ""}${r.nova ? `<span>Medalha de ${AK.MED[r.m]}!</span>` : ""}</p><p>${txt}</p><button class="st-go" data-pi="${mais ? "mais" : fez && !g.dia ? "toca:" + px.id : "denovo"}">${mais ? "Jogar mais rápido" : fez && !g.dia ? "Próxima música" : g.sf ? "Jogar de novo" : "Tentar de novo"}</button><div class="st-2">${fez && !g.dia ? `<button data-pi="denovo">De novo</button>` : ""}<button ${g.dia ? `data-ak="rkdia"` : `data-pi="rank"`}>Ranking</button><button data-pi="menu">Músicas</button></div></div>`) }, fez ? 1100 : 700)
   }
-  function pausa() { if (!G || (G.st !== "joga" && G.st !== "troca")) return; G.st = "pausa"; for (const k in G.dedos) { G.dedos[k].seg = null; delete G.dedos[k] } if (au) au.pause(); ov(`<div class="st-av st-fim"><h3>Pausado</h3><p>${esc(G.m.n)}${G.sf ? `. Música ${G.sf} do Sem fim` : ""}</p><button class="st-go" data-pi="segue">${ico("play")} Continuar</button><div class="st-2"><button data-pi="denovo">Recomeçar</button><button data-pi="menu">Músicas</button></div></div>`) }
+  function pausa() { if (!G || (G.st !== "joga" && G.st !== "troca")) return; G.st = "pausa"; for (const k in G.dedos) { G.dedos[k].seg = null; delete G.dedos[k] } if (au) au.pause(); cala(); ov(`<div class="st-av st-fim"><h3>Pausado</h3><p>${esc(G.m.n)}${G.sf ? `. Música ${G.sf} do Sem fim` : ""}</p><button class="st-go" data-pi="segue">${ico("play")} Continuar</button><div class="st-2"><button data-pi="denovo">Recomeçar</button><button data-pi="menu">Músicas</button></div></div>`) }
   /* volta um pouquinho antes para dar tempo de achar as teclas */
-  function segue() { if (!G || G.st !== "pausa") return; ov(""); const t = Math.max(G.sf > 1 ? 0 : G.t0, G.clk - 1.6); G.clk = t; G.ultA = -1; G.par = 0; posA(t + atr * G.vel); G.st = "joga"; tocaA() }
+  function segue() { if (!G || G.st !== "pausa") return; ov(""); liga(); const t = Math.max(G.sf > 1 ? 0 : G.t0, G.clk - 1.6); G.clk = t; G.ultA = -1; G.par = 0; posA(t + atr * G.vel); G.st = "joga"; tocaA() }
 
   /* ---------- desenho ---------- */
   const FUN = [["#ffe0f0", "#c9a7ff"], ["#d5f3ff", "#8fb0ff"], ["#fff3c9", "#ffac8f"], ["#c9ffe6", "#5cc8d8"]], tx = (s, px, py, z, c, b = 7, al = "center") => { x.font = `800 ${z}px ${FH}`; x.textAlign = al; x.textBaseline = "middle"; if (b) { x.lineJoin = "round"; x.lineWidth = b; x.strokeStyle = "rgba(20,11,60,.85)"; x.strokeText(s, px, py) } x.fillStyle = c; x.fillText(s, px, py) }, img = (n, px, py, w, a = 1) => { const i = mgImg(n); if (!(i.complete && i.naturalWidth)) return; const h = w * i.naturalHeight / i.naturalWidth; x.globalAlpha = a; x.drawImage(i, px - w / 2, py - h / 2, w, h); x.globalAlpha = 1 };
@@ -173,12 +199,16 @@
     if (g.popE > 0) { const k = Math.min(1, (2 - g.popE) * 4, g.popE * 3), s = AK.skin(); x.save(); x.translate(LW + 96 - 156 * k, H * .6); x.rotate(-.12 + Math.sin(g.t * 9) * .05); if (s.img.complete && s.img.naturalWidth) { const w = 170, h = w * s.img.naturalHeight / s.img.naturalWidth; x.drawImage(s.img, -w / 2, -h / 2, w, h) } x.restore() }
     for (const p of g.GR) { const k = Math.min(1, p.t * 9); x.globalAlpha = clamp((.6 - p.t) * 4, 0, 1); x.save(); x.translate(p.x, p.y - p.t * 40); x.scale(.6 + k * .4, .6 + k * .4); tx(p.s, 0, 0, p.z, p.c, 8); x.restore() } x.globalAlpha = 1;
     if (g.ver) { x.fillStyle = `rgba(255,60,90,${g.ver * .22})`; x.fillRect(0, 0, LW, H) }
+    /* o teclado: acende a nota que o piano está tocando */
+    { const P = [0, 2, 4, 5, 7, 9, 11], kw = LW / 14, ky = H - 66, aceso = p => { let m = 0; for (const k in g.tk) if (((+k - 60) % 24 + 24) % 24 === p) m = Math.max(m, g.tk[k]); return m }; x.fillStyle = "#1b0d45"; x.fillRect(0, ky - 7, LW, 73); x.fillStyle = "#ffc22e"; x.fillRect(0, ky - 7, LW, 3);
+      for (let i = 0; i < 14; i++) { const a = aceso(P[i % 7] + 12 * (i / 7 | 0)); x.fillStyle = "#fff"; rr(i * kw + 1, ky, kw - 2, 62, 5); x.fill(); if (a) { x.globalAlpha = a; x.fillStyle = "#ffc22e"; rr(i * kw + 1, ky, kw - 2, 62, 5); x.fill(); x.globalAlpha = 1 } }
+      for (let i = 0; i < 14; i++) { if (i % 7 === 2 || i % 7 === 6) continue; const a = aceso(P[i % 7] + 1 + 12 * (i / 7 | 0)); x.fillStyle = "#1a1040"; rr((i + 1) * kw - kw * .3, ky, kw * .6, 38, 4); x.fill(); if (a) { x.globalAlpha = a; x.fillStyle = "#ff5c8a"; rr((i + 1) * kw - kw * .3, ky, kw * .6, 38, 4); x.fill(); x.globalAlpha = 1 } } }
     /* painel de cima */
     const sg = x.createLinearGradient(0, 0, 0, 130); sg.addColorStop(0, "rgba(27,13,69,.75)"); sg.addColorStop(1, "rgba(27,13,69,0)"); x.fillStyle = sg; x.fillRect(-20, 0, LW + 40, 130);
     const bw = LW - 148, k = clamp((g.clk - g.t0) / (g.fim - g.t0), 0, 1); x.fillStyle = "rgba(10,5,34,.6)"; rr(74, 26, bw, 14, 7); x.fill(); if (k > .01) { x.fillStyle = "#ffc22e"; rr(76, 28, (bw - 4) * k, 10, 5); x.fill() } if (!g.sf) [.33, .66, 1].forEach((q, i) => img(g.volta ? "piano/coroa.webp" : g.estr > i ? "story/estrela.webp" : "story/estrela0.webp", 74 + bw * q - (i === 2 ? 8 : 0), 33, 30, g.volta && g.volta <= i ? .35 : 1));
     tx(String(g.pts), LW / 2, 78, 42, "#fff", 8); for (let i = 0; i < g.mxv; i++) img("story/coracao.webp", LW / 2 + (i - (g.mxv - 1) / 2) * 26, 114, 22, i < g.vidas ? 1 : .22); if (g.seq > 9) tx(g.seq + "x", LW - 14, 92, 24, "#ffd43b", 6, "right");
     if (g.sf) { const s = `Música ${g.sf} (${String(g.vel.toFixed(2)).replace(".", ",")}x)`; tx(s, LW / 2, 146, 18, "#ffd43b", 6) } if (g.st === "troca") { tx("Próxima música", LW / 2, H * .36, 22, "#ffd43b", 7); tx(g.m.n.length > 24 ? g.m.n.slice(0, 23) + "…" : g.m.n, LW / 2, H * .36 + 36, 28, "#fff", 8); tx(String(Math.ceil(g.tc)), LW / 2, H * .5, 70, "#fff", 12) }
-    if (g.st === "espera") { tx(g.m.n.length > 24 ? g.m.n.slice(0, 23) + "…" : g.m.n, LW / 2, g.sf ? 180 : 158, 24, "#fff", 7) } if (g.carrega) tx("Carregando a música…", LW / 2, H * .5, 24, "#fff", 7); x.restore()
+    if (g.st === "espera") { tx(g.mu ? "A melodia é por sua conta!" : "Toque junto com a música", LW / 2, 188, 18, "#ffe9a0", 6); tx(g.m.n.length > 24 ? g.m.n.slice(0, 23) + "…" : g.m.n, LW / 2, g.sf ? 180 : 158, 24, "#fff", 7) } if (g.carrega) tx("Carregando a música…", LW / 2, H * .5, 24, "#fff", 7); x.restore()
   }
 
   /* ---------- cliques, teclado e tela ---------- */
@@ -195,8 +225,8 @@
   document.addEventListener("keyup", e => { const l = TEC[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (l != null) largou("k" + l) });
   addEventListener("resize", () => { if (cv) fit() }); document.addEventListener("visibilitychange", () => { if (document.hidden) { pausa(); paraTeste() } }); addEventListener("ak-pausa", () => { if (G && cv) pausa() });
   AR_EXT.piano = {
-    mount(el) { raiz = el; const d = lsGet("ez-piano-dif"); if (DIF[d]) dif = d; comp = lsGet("ez-piano-comp") === true; busca = ""; leAtr(); if (typeof musicMic === "function") { musicMic("piano", true); soltaMic = 1 } AK.dia ? abreDia() : menu() },
+    mount(el) { raiz = el; const d = lsGet("ez-piano-dif"); if (DIF[d]) dif = d; comp = lsGet("ez-piano-comp") === true; busca = ""; leAtr(); liga(); if (typeof musicMic === "function") { musicMic("piano", true); soltaMic = 1 } AK.dia ? abreDia() : menu() },
     stop() { solta(); paraTeste(); reusa = null; AK.sair(); raiz = null; if (soltaMic && typeof musicMic === "function") { soltaMic = 0; musicMic("piano", false) } },
-    get dbg() { return { G, MUS, monta, emenda, notas, chave, atr, abre, aperta, largou, step, acaba, yDe, LW, H, LINHA, TH, V, au } }
+    get dbg() { return { ac, AM, tons, G, MUS, monta, emenda, notas, chave, atr, abre, aperta, largou, step, acaba, yDe, LW, H, LINHA, TH, V, au } }
   };
 })();
