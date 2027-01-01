@@ -435,8 +435,6 @@ function renderLingo() {
   // tela de seleção de todos os minigames (hub.js)
   if (mgTab === "hub" && typeof hubRender === "function") {
     if (typeof snStop === "function") snStop();
-    if (typeof dgLeave === "function" && typeof dg !== "undefined" && dg.ch) dgLeave();
-    if (typeof bgLeave === "function" && typeof bg !== "undefined" && bg.ch) bgLeave();
     hubRender(el); return;
   }
   const bar = t => typeof hubBar === "function" ? hubBar(t) : "";

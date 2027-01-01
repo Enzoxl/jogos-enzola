@@ -1,154 +1,95 @@
-/* Jogos Enzola — Bingo em Grupo (aba "Outros jogos")
-   Salas com código de 5 letras num canal Realtime privado "bingo:CODE" (broadcast + presença).
-   O anfitrião (quem entrou primeiro) sorteia os números (B 1-15 · I 16-30 · N 31-45 · G 46-60 · O 61-75) e confere o "BINGO!".
-   Cada pessoa tem uma cartela gerada a partir da semente da rodada + id da conta, então o anfitrião consegue conferir sem confiar em ninguém.
-   Se o anfitrião sair, o próximo da fila assume. */
-const BG_L = "BINGO";
-let bg = { view: "menu", code: "", ch: null, me: null, players: [], host: false, S: null, timer: 0, err: "", pkey: "", marks: {}, seed: "", card: null, bad: 0 };
-const bgCode = () => Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
-const bgLetter = n => BG_L[Math.floor((n - 1) / 15)];
+/* Jogos Enzola — Bingo em Grupo (Minigames): de 2 a 12 pessoas ou sozinho contra o Enzola (sem moedas).
+   O líder da sala (grupo-base.js) sorteia e confere. As cartelas saem da semente da rodada + id da pessoa + número da cartela,
+   então qualquer aparelho consegue conferir a cartela de qualquer um. Depois do primeiro bingo há uns segundos para quem
+   também fechou com o mesmo número gritar: todos eles vencem. */
+(function () {
+  const FIG = "aniversario:Aniversariante,astronauta:Astronauta,ave:Pássaro,boia:Boia,brasil:Brasil,bruxo:Bruxo,caipira:Caipira,cangaceiro:Cangaceiro,capivara:Capivara,caramelo:Caramelo,cauboi:Caubói,cavalheiro:Cavalheiro,chef:Chef,cineasta:Cineasta,coelho:Coelho,colecionador:Colecionador,crianca:Criança,cruzeirense:Cruzeirense,dourado:Dourado,dragao:Dragão,esportista:Esportista,farao:Faraó,festeiro:Festeiro,flores:Flores,folia:Folião,fone:DJ,formado:Formado,funkeiro:Funkeiro,gala:Gala,gamer:Gamer,heroi:Super-herói,mago:Mago,ninja:Ninja,noel:Noel,noiva:Noiva,paixao:Apaixonado,palhaco:Palhaço,pirata:Pirata,presidente:Presidente,rei:Rei,reveillon:Réveillon,saci:Saci,i-abacaxi:Abacaxi,i-caveira:Caveira,i-controle:Controle,i-coracao:Coração,i-coroa:Coroa,i-dado:Dado,i-diamante:Diamante,i-estrela:Estrela,i-fantasma:Fantasma,i-fogo:Fogo,i-foguete:Foguete,i-goiaba:Goiaba,i-lua:Lua,i-picole:Picolé,i-planeta:Planeta,i-polvo:Polvo,i-raio:Raio,i-trofeu:Troféu".split(",").map(s => s.split(":"));
+  const FALA = { 1: "começou o jogo", 3: "três é demais", 7: "conta de mentiroso", 10: "camisa do craque", 11: "um atrás do outro", 12: "uma dúzia", 13: "número da sorte", 15: "festa de debutante", 18: "já pode dirigir", 22: "dois patinhos na lagoa", 24: "véspera de Natal", 30: "fim do mês", 33: "idade de Cristo", 44: "quá quá quá quá", 45: "fim do primeiro tempo", 50: "meio século", 60: "uma hora certinha", 66: "um tapa atrás da orelha", 75: "a última bola" };
+  const MODO = { linha: ["Uma linha", "Na horizontal, na vertical ou na diagonal"], cantos: ["Quatro cantos", "As quatro pontas da cartela"], x: ["X", "As duas diagonais"], duas: ["Duas linhas", "Duas linhas quaisquer"], cheia: ["Cartela cheia", "Todas as casas"] };
+  const LIN = []; for (let i = 0; i < 5; i++) { LIN.push([0, 1, 2, 3, 4].map(c => i * 5 + c)); LIN.push([0, 1, 2, 3, 4].map(r => r * 5 + i)) } LIN.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+  let S = null, err = "", vivo = false, tq = 0;
+  const cfg = () => ({ modo: "linha", tipo: "num", n: 1, vel: 5, ...(lsGet("bg-cfg") || {}) }), poe = o => lsSet("bg-cfg", { ...cfg(), ...o }), voz = () => lsGet("bg-voz") !== 0, eu = () => user.id, total = st => st.tipo === "fig" ? FIG.length : 75, let5 = n => "BINGO"[Math.floor((n - 1) / 15)];
+  const nome = id => { const p = S.R.players.find(p => p.id === id); return id === eu() ? "Você" : p ? p.n : (S.st.nomes || {})[id] || "Jogador" };
 
-/* cartela determinística */
-function bgRng(str) {
-  let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19 }
-  let a = (h = Math.imul(h ^ h >>> 16, 2246822507) ^ Math.imul(h ^ h >>> 13, 3266489909)) ^ h >>> 16;
-  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
-}
-function bgCard(seed, uid) {   // 5 linhas × 5 colunas; 0 = espaço livre
-  const R = bgRng(seed + ":" + uid), cols = [];
-  for (let c = 0; c < 5; c++) { const pool = Array.from({ length: 15 }, (_, i) => c * 15 + i + 1); for (let i = 14; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]] } cols.push(pool.slice(0, 5)) }
-  const g = Array.from({ length: 5 }, (_, r) => cols.map(col => col[r])); g[2][2] = 0; return g;
-}
-const BG_LINES = (() => { const l = []; for (let i = 0; i < 5; i++) { l.push([0, 1, 2, 3, 4].map(c => [i, c])); l.push([0, 1, 2, 3, 4].map(r => [r, i])) } l.push([0, 1, 2, 3, 4].map(i => [i, i])); l.push([0, 1, 2, 3, 4].map(i => [i, 4 - i])); return l })();
-const bgFull = (card, drawn) => card.every(row => row.every(n => !n || drawn.includes(n)));
-const bgWins = (card, drawn, mode) => mode === "full" ? bgFull(card, drawn) : BG_LINES.some(l => l.every(([r, c]) => !card[r][c] || drawn.includes(card[r][c])));
+  /* ---------- cartelas: 25 casas, a do meio (0) é livre ---------- */
+  const mem = {};
+  function cartela(st, id, c) {
+    const k = st.seed + id + c + st.tipo; if (mem[k]) return mem[k]; let h = 2166136261; for (const ch of k) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); const r = MZ.sorte(h), tira = (a, b, q) => { const P = Array.from({ length: b - a + 1 }, (_, i) => a + i), o = []; while (o.length < q) o.push(P.splice(Math.floor(r() * P.length), 1)[0]); return o }; let g;
+    if (st.tipo === "fig") g = tira(1, FIG.length, 25); else { const C = [0, 1, 2, 3, 4].map(i => tira(i * 15 + 1, i * 15 + 15, 5)); g = Array.from({ length: 25 }, (_, i) => C[i % 5][Math.floor(i / 5)]) } g[12] = 0; return mem[k] = g;
+  }
+  /* quantas casas faltam para fechar (0 = bingo) e quais são */
+  function falta(st, id, c) {
+    const g = cartela(st, id, c), d = new Set(st.saiu), f = L => L.filter(i => g[i] && !d.has(g[i])); if (st.modo === "cheia") return f([...g.keys()]); if (st.modo === "cantos") return f([0, 4, 20, 24]); if (st.modo === "x") return f([0, 6, 18, 24, 4, 8, 16, 20]); const R = LIN.map(f).sort((a, b) => a.length - b.length);
+    if (st.modo === "linha") return R[0]; let m = null; for (let i = 0; i < LIN.length; i++) for (let j = i + 1; j < LIN.length; j++) { const u = f([...new Set([...LIN[i], ...LIN[j]])]); if (!m || u.length < m.length) m = u } return m;
+  }
+  const menor = (st, id) => Math.min(...Array.from({ length: st.n }, (_, c) => falta(st, id, c).length));
 
-/* ---------- entrar / sair ---------- */
-function bgJoin(code) {
-  code = String(code || "").trim().toUpperCase();
-  if (!/^[A-Z0-9]{5}$/.test(code)) { bg.err = "O código tem 5 letras/números."; bgRender(); return }
-  if (!sb || !user) { bg.err = "Entre na sua conta para jogar."; bgRender(); return }
-  bgLeave(true); bg.err = ""; bg.code = code; bg.me = user.id; bg.view = "room"; bg.S = null; bg.seed = ""; bg.card = null; bg.marks = {};
-  const ch = sb.channel("bingo:" + code, { config: { private: true, presence: { key: user.id }, broadcast: { self: false } } }); bg.ch = ch;
-  ch.on("presence", { event: "sync" }, bgSync);
-  for (const ev of ["st", "claim", "bad"]) ch.on("broadcast", { event: ev }, m => bgEv(ev, m.payload || {}));
-  ch.subscribe(st => {
-    if (st === "SUBSCRIBED") ch.track({ n: nick(), a: profile && profile.avatar || null, t: Date.now() });
-    else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") { if (bg.ch === ch) { bgLeave(); bg.err = "Não consegui entrar na sala. Tente de novo."; bgRender() } }
+  /* ---------- líder ---------- */
+  const pub = o => S.R.pub({ ...S.st, ...o });
+  function rodada() { const v = S.st, c = v && v.f ? v : cfg(), ids = S.R.players.map(p => p.id); S.R.pub({ f: "jogo", j: v ? v.j : Math.random().toString(36).slice(2, 8), rod: v ? v.rod + 1 : 1, seed: Math.random().toString(36).slice(2, 10), modo: c.modo, tipo: c.tipo, n: c.n, vel: c.vel, saiu: [], ven: [], jan: 0, auto: 1, vit: v ? v.vit : {}, quem: ids, nomes: { ...(v ? v.nomes : {}), ...Object.fromEntries(S.R.players.map(p => [p.id, p.n])) }, ate: Date.now() + 4000 }) }
+  function sorteia() { const st = S.st, L = Array.from({ length: total(st) }, (_, i) => i + 1).filter(n => !st.saiu.includes(n)); if (!L.length) return acaba(); pub({ saiu: [...st.saiu, L[Math.floor(Math.random() * L.length)]], ate: st.auto ? Date.now() + st.vel * 1000 : null }) }
+  function acaba() { const st = S.st, vit = { ...st.vit }; for (const v of st.ven) vit[v.id] = (vit[v.id] || 0) + 1; pub({ f: "fim", vit, ate: null, jan: 0 }) }
+  function grito(id, c) { const st = S.st; if (!S.R.host || st.f !== "jogo" || !st.quem.includes(id) || c >= st.n || falta(st, id, c).length || st.ven.some(v => v.id === id)) return; pub({ ven: [...st.ven, { id, c }], jan: 1, ate: st.jan ? st.ate : Date.now() + 5000 }); const r = S.st.quem.filter(q => !S.st.ven.some(v => v.id === q) && menor(S.st, q) === 0); if (!r.length) pub({ ate: Math.min(S.st.ate, Date.now() + 1800) }) }
+  function tick() {
+    if (!S || !vivo || !S.st) return; const st = S.st; if (S.bot && st.f === "jogo" && menor(st, "enzola") === 0 && !st.ven.some(v => v.id === "enzola")) { S.bt = S.bt || Date.now() + 2500 + Math.random() * 3000; if (Date.now() > S.bt) { S.bt = 0; for (let c = 0; c < st.n; c++) if (!falta(st, "enzola", c).length) { grito("enzola", c); break } } }
+    const b = document.querySelector(".bg-tp u"); if (b && st.ate && st.f === "jogo") b.style.transform = `scaleX(${Math.max(0, Math.min(1, (st.ate - Date.now()) / ((st.jan ? 5 : st.saiu.length ? st.vel : 4) * 1000)))})`; if (S.R.host && st.f === "jogo" && st.ate && Date.now() >= st.ate) st.jan ? acaba() : sorteia();
+  }
+  function evento(p, de) { if (!S.st) return; if (p.k === "grito") grito(de, p.c | 0); else if (p.k === "tira" && p.to === eu() && de === S.R.lider) { MZ.poeSala("bingo", null); sai(); err = "Você foi removido da sala."; paint() } }
+
+  /* ---------- todos ---------- */
+  const K = () => `bg-m:${S.R.code}:${S.st.seed}`, jogo = () => S.st.quem.includes(eu());
+  function narra(n) { if (!voz() || !window.speechSynthesis || document.hidden) return; const f = S.st.tipo === "fig" ? FIG[n - 1][1] : `${let5(n)}, ${n}${FALA[n] ? `. ${FALA[n]}` : ""}`; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(f); u.lang = "pt-BR"; u.rate = 1.02; speechSynthesis.speak(u) } catch (e) { } }
+  function estado(st) {
+    const v = S.st; S.st = st; const nova = !v || v.seed !== st.seed; if (nova) { S.mk = lsGet(K()) || {}; S.perto = 0; S.bt = 0; S.cv = 0; if (!S.R.local) AK.start("bingo"); S.res = null; if (st.f === "jogo") AK.snd("mundo") }
+    if (!nova && st.saiu.length > v.saiu.length) { AK.snd("pulo"); narra(st.saiu.at(-1)); if (jogo() && !S.perto && menor(st, eu()) === 1) { S.perto = 1; AK.snd("poder"); AK.vib(60); if (!S.R.local) AK.add("perto") } }
+    if (!nova && st.ven.length > v.ven.length) { AK.snd("vitoria"); AK.vib([80, 50, 80]) } if (st.f === "fim" && (!v || v.f !== "fim")) fim(); paint();
+  }
+  function fim() {
+    const st = S.st; if (!jogo() || S.R.local || lsGet("bg-pago") === st.seed) return; lsSet("bg-pago", st.seed); const v = st.ven.find(x => x.id === eu()), n = st.quem.length, g = n > 1; AK.add("fim"); if (st.tipo === "fig") AK.add("fig");
+    if (v && g) { AK.add("vit"); if (n > 2) AK.add("v3"); if (st.modo === "cheia") AK.add("vcheia"); if (st.modo === "x") AK.add("vx"); if (st.ven.length > 1) AK.add("junto"); if (st.modo === "linha" && st.saiu.length <= 25) AK.add("rapida") }
+    const d = menor(st, eu()); S.res = AK.end("bingo", v ? Math.round(450 + Math.min(250, (n - 1) * 50) + 300 * (1 - st.saiu.length / total(st))) : Math.max(0, 300 - 60 * d), { rank: g, src: "bingo", coins: !g ? 0 : v ? (n > 3 ? 15 : 10) : 2 });
+  }
+  function entra(code) {
+    sai(); const c = code || MG_CODE(), g = MZ.sala("bingo"), velho = g && g.c === c && g.v; S = { st: null, mk: {}, at: 0 }; const E = S;
+    const R = S.R = GR.grupo("bingo", c, {
+      topico: "bingo", max: 12, onPlayers: () => { if (S === E) paint() }, onState: st => { if (S !== E) return; MZ.poeSala("bingo", c, st); estado(st) }, onEv: (p, de) => { if (S === E) evento(p, de) },
+      onLider: () => { if (S !== E) return; if (!S.st && velho && velho.f) R.pub({ ...velho, ate: velho.ate ? Date.now() + 5000 : null }); else if (S.st) pub({ ate: S.st.ate ? Math.max(S.st.ate, Date.now() + 1500) : null }) },
+      onError: () => { if (S !== E) return; S = null; err = "Não consegui entrar na sala. Confira o código ou tente de novo."; paint() }, onFull: () => { R.leave(); if (S !== E) return; S = null; err = "Essa sala está cheia: são até 12 pessoas."; paint() },
+    });
+    err = ""; if (!velho) MZ.poeSala("bingo", c, null); paint();
+  }
+  function treino() { sai(); S = { st: null, mk: {}, at: 0, bot: 1 }; S.R = { local: true, code: "TREINO", host: true, alive: true, players: [{ id: eu(), n: nick(), a: profile && profile.avatar }, { id: "enzola", n: "Enzola", img: "loja/a-classico.webp" }], send() { }, leave() { }, pub(st) { estado(st) } }; rodada() }
+
+  /* ---------- telas ---------- */
+  const btn = (a, t, c = "") => `<button class="btn ${c}" data-bg="${a}">${t}</button>`, img = n => `<img src="loja/a-${FIG[n - 1][0]}.webp" alt="" decoding="async">`, bola = (st, n, c = "") => st.tipo === "fig" ? `<span class="bg-bo fig ${c}">${img(n)}</span>` : `<span class="bg-bo c${Math.floor((n - 1) / 15)} ${c}"><small>${let5(n)}</small>${n}</span>`;
+  const cart = (st, id, c, vivoC) => { const g = cartela(st, id, c), mk = id === eu() ? S.mk : {}, fim = st.f === "fim" || !vivoC, fe = fim && !falta(st, id, c).length; return `<div class="bg-ct${st.tipo === "fig" ? " fig" : ""}${fe ? " bingo" : ""}" role="group" aria-label="Cartela ${c + 1}">${st.tipo === "fig" ? "" : `<div class="bg-le">${[..."BINGO"].map((l, i) => `<b class="c${i}">${l}</b>`).join("")}</div>`}<div class="bg-gr">${g.map((n, i) => { const on = !n || (fim ? st.saiu.includes(n) : mk[c + ":" + n]), sa = n && st.saiu.includes(n); return `<button ${n && !fim ? `data-bg="m:${c}:${n}"` : "disabled"} class="${on ? "on" : sa ? "sa" : ""}${n ? "" : " li"}" aria-pressed="${!!on}"${st.tipo === "fig" && n ? ` aria-label="${FIG[n - 1][1]}"` : ""}>${!n ? `<img src="loja/a-classico.webp" alt="Livre">` : st.tipo === "fig" ? `${img(n)}<small>${FIG[n - 1][1]}</small>` : n}</button>` }).join("")}</div></div>` };
+  function paint() {
+    const root = $("#bg-root"); if (!root) return; if (!S) return menu(root); const R = S.R, st = S.st;
+    if (!st) { const sz = R.players.length < 2; root.innerHTML = GR.sala(R, "Bingo", R.host ? `${config()}<button class="btn msa-go" data-bg="comeca"${sz ? " disabled" : ""}>${sz ? "Esperando um amigo entrar" : "Começar"}</button>` : `<p>${R.players.length > 1 ? "Quem está de líder escolhe o jeito de ganhar e começa." : "Entrando na sala…"}</p>`, 'data-bg="sair"') + (R.ok ? GR.reacoes(R) : ""); return }
+    const ul = st.saiu.at(-1), ant = st.saiu.slice(-6, -1).reverse(), jg = jogo(), fi = st.f === "fim", ca = Array.from({ length: st.n }, (_, c) => c), at = Math.min(S.at, st.n - 1), prox = jg && !fi ? menor(st, eu()) : 9, ven = st.ven.map(v => v.id), eV = ven.includes(eu());
+    const gente = GR.gente(R, p => { const d = st.quem.includes(p.id) ? menor(st, p.id) : null; return `<em>${st.vit[p.id] || 0}</em><small class="${!fi && d === 1 ? "um" : ""}">${ven.includes(p.id) ? "Bingo!" : d == null ? "Entra na próxima" : fi ? d ? `Faltou ${d}` : "Não gritou" : d < 2 ? "Falta 1" : ""}</small>` }, { cls: "bg-ge", classe: p => ven.includes(p.id) ? "ok" : "" });
+    const topo = `<div class="bg-to">${ul ? bola(st, ul, S.vi === st.saiu.length + st.seed ? "g" : "g nv") : `<span class="bg-bo g va">?</span>`}<div><b>${fi ? "Rodada encerrada" : !ul ? "Vai começar!" : st.tipo === "fig" ? FIG[ul - 1][1] : FALA[ul] ? FALA[ul][0].toUpperCase() + FALA[ul].slice(1) : `${let5(ul)} ${ul}`}</b><small>${MODO[st.modo][0]}, ${st.saiu.length} de ${total(st)}</small><div class="bg-an" aria-label="Anteriores">${ant.map(n => bola(st, n)).join("")}</div></div></div>${fi ? "" : `<div class="bg-tp"><u></u></div>`}`;
+    const av = !fi && st.jan ? `<p class="bg-av">${esc(ven.map(nome).join(" e "))} ${ven.length > 1 ? "fizeram" : "fez"} bingo! Fechou também? Grite agora.</p>` : prox === 1 ? `<p class="bg-av">Falta só 1!</p>` : "";
+    const res = !fi ? "" : `<div class="sp-fim">${S.res && !R.local ? AK.over(S.res, { t: eV ? "Bingo! Você venceu!" : ven.length ? `${ven.map(nome).join(" e ")} venceu${ven.length > 1 ? "ram" : ""}` : "Ninguém gritou bingo", again: R.host ? `data-bg="comeca"` : "disabled", nx: R.host ? "" : "Quem está de líder começa a próxima" }) : `<h3>${eV ? "Bingo! Você venceu!" : ven.length ? `${esc(ven.map(nome).join(" e "))} fez bingo` : "Ninguém gritou bingo"}</h3>${R.host ? btn("comeca", "Nova rodada") : ""}`}${R.host ? btn("sala", "Mudar as regras", "ghost") : ""}</div>`;
+    const outra = fi && ven.length && !eV ? `<section class="bg-vc"><h3>Cartela de ${esc(nome(ven[0]))}</h3>${cart(st, ven[0], st.ven[0].c, 0)}</section>` : "", meio = !jg ? `<div class="sp-grito"><b>Quase lá</b><p>A rodada já começou. Você entra na próxima.</p></div>` : `${st.n > 1 ? `<div class="bg-ab" role="group" aria-label="Suas cartelas">${ca.map(c => { const d = falta(st, eu(), c).length; return `<button data-bg="aba:${c}" aria-pressed="${c === at}">Cartela ${c + 1}${!fi && d === 1 ? "<i>Falta 1</i>" : ""}</button>` }).join("")}</div>` : ""}<div class="bg-cs n${st.n}">${ca.map(c => `<div class="${c === at ? "at" : ""}">${cart(st, eu(), c, 1)}</div>`).join("")}</div>`;
+    const ctl = `<div class="bg-cl">${R.host && !fi ? btn("pausa", st.auto ? "Pausar" : "Continuar", "ghost sm") + btn("ja", "Sortear já", "ghost sm") : ""}<button class="bg-vz" data-bg="voz" aria-pressed="${voz()}">${voz() ? "Narração ligada" : "Narração desligada"}</button></div>`, tab = `<details class="bg-tb"><summary>Ver todos os sorteados</summary><div class="${st.tipo}">${Array.from({ length: total(st) }, (_, i) => `<i class="${st.saiu.includes(i + 1) ? "on" : ""}">${st.tipo === "fig" ? `<img src="loja/a-${FIG[i][0]}.webp" alt="${FIG[i][1]}" loading="lazy">` : i + 1}</i>`).join("")}</div></details>`;
+    const ab = root.querySelector(".bg-tb"), aberto = ab && ab.open, y = root.querySelector(".bg-ge") && root.querySelector(".bg-ge").scrollLeft;
+    root.innerHTML = `<div class="ar-game grp bg2">${R.local ? mgHud("Bingo: treino", [], btn("sair", "Sair", "ghost sm")) : mgRoomBar(R, "Bingo", 'data-bg="sair"')}<div class="ar-stage bg-st"><div class="bg-la">${topo}<div class="bg-pe">${gente}${ctl}</div></div><div class="bg-me">${res}${av}${meio}${jg && !fi ? `<button class="bg-go${prox ? "" : " ja"}" data-bg="grito"${eV ? " disabled" : ""}>${eV ? "Bingo confirmado!" : "BINGO!"}</button>` : ""}${outra}</div></div>${tab}${R.local ? "" : GR.reacoes(R) + AK.strip("bingo")}</div>`;
+    S.vi = st.saiu.length + st.seed; if (aberto) root.querySelector(".bg-tb").open = true; if (y) root.querySelector(".bg-ge").scrollLeft = y; tick();
+  }
+  const config = () => { const c = cfg(); return `<h3>Jeito de ganhar</h3><div class="bg-mo" role="group" aria-label="Jeito de ganhar">${Object.entries(MODO).map(([k, [n, d]]) => `<button data-bg-modo="${k}" aria-pressed="${c.modo === k}">${desenho(k)}<span><b>${n}</b><small>${d}</small></span></button>`).join("")}</div>${MZ.opcoes("Cartela com", "data-bg-tipo", [["num", "Números"], ["fig", "Personagens"]], c.tipo)}${MZ.opcoes("Cartelas", "data-bg-n", [[1, "1"], [2, "2"], [3, "3"]], c.n)}${MZ.opcoes("Sorteio", "data-bg-vel", [[3, "3 s"], [5, "5 s"], [8, "8 s"]], c.vel)}` };
+  const desenho = k => { const on = { linha: [10, 11, 12, 13, 14], cantos: [0, 4, 20, 24], x: [0, 6, 12, 18, 24, 4, 8, 16, 20], duas: [5, 6, 7, 8, 9, 3, 13, 18, 23], cheia: [...Array(25).keys()] }[k]; return `<svg width="40" height="40" viewBox="0 0 25 25" aria-hidden="true">${Array.from({ length: 25 }, (_, i) => `<rect x="${i % 5 * 5 + .4}" y="${Math.floor(i / 5) * 5 + .4}" width="4.2" height="4.2" rx="1" fill="${on.includes(i) ? "#ffd43b" : "rgba(255,255,255,.22)"}"/>`).join("")}</svg>` };
+  function menu(root) { const sl = MZ.sala("bingo"); root.innerHTML = MZ.menu({ id: "bingo", tit: "Bingo em Grupo", err, grupo: 1, sala: sl && [sl.c, `data-bg="volta"`], amigos: "De 2 a 12 pessoas, com até 3 cartelas cada. Marque o que sair e grite BINGO quando fechar. Vale número ou personagem.", corpo: `<h3>Jogar com o Enzola</h3><p class="msa-nt">Você contra ele. Não vale moedas nem recorde.</p>${config()}${btn("treino", "Jogar sozinho", "ghost")}` }) }
+  const sai = () => { if (S && S.R) S.R.leave(); S = null; try { window.speechSynthesis && speechSynthesis.cancel() } catch (e) { } };
+  function mount(el) { sai(); el.innerHTML = `<div id="bg-root"></div>`; vivo = true; clearInterval(tq); tq = setInterval(tick, 200); AK.carrega(); if (window.mgPending && window.mgPending.game === "bingo") { const c = window.mgPending.code; window.mgPending = null; return entra(c) } paint() }
+  document.addEventListener("submit", e => { const f = e.target.closest && e.target.closest("[data-mg-join='bingo']"); if (!f || !$("#bg-root")) return; e.preventDefault(); const c = MZ.codigo(f); if (!c) { err = "O código tem 5 letras ou números."; return paint() } entra(c) });
+  document.addEventListener("click", e => {
+    if (!$("#bg-root")) return; let b; if (e.target.closest("[data-mg-create='bingo']")) return entra(); for (const [at, k, f] of [["modo", "modo", String], ["tipo", "tipo", String], ["n", "n", Number], ["vel", "vel", Number]]) if ((b = e.target.closest(`[data-bg-${at}]`))) { poe({ [k]: f(b.getAttribute("data-bg-" + at)) }); return paint() }
+    if (!(b = e.target.closest("[data-bg]"))) return; const [a, v, n] = b.dataset.bg.split(":"), st = S && S.st; if (a === "voz") { lsSet("bg-voz", voz() ? 0 : 1); if (!voz() && window.speechSynthesis) speechSynthesis.cancel(); return paint() }
+    if (a === "sair") { MZ.poeSala("bingo", S && S.R.local ? (MZ.sala("bingo") || {}).c : null, S && S.R.local ? (MZ.sala("bingo") || {}).v : null); sai(); AK.sair(); paint() } else if (a === "volta") entra(MZ.sala("bingo").c); else if (a === "treino") treino(); else if (!S) return; else if (a === "comeca") { if (S.R.host) rodada() }
+    else if (a === "sala") { if (S.R.local) { sai(); return paint() } if (S.R.host) { S.st = null; S.R.state = null; paint() } } else if (!st) return; else if (a === "aba") { S.at = +v; paint() } else if (a === "pausa") pub({ auto: st.auto ? 0 : 1, ate: st.jan ? st.ate : st.auto ? null : Date.now() + 1000 }); else if (a === "ja") { if (!st.jan) sorteia() }
+    else if (a === "m") { const k = v + ":" + n; if (S.mk[k]) delete S.mk[k]; else if (st.saiu.includes(+n)) { S.mk[k] = 1; AK.snd("junta", 2); if (!S.R.local) AK.add("marca") } else { toast("Essa ainda não saiu."); return AK.snd("raspao") } lsSet(K(), S.mk); paint() }
+    else if (a === "grito") { const c = Array.from({ length: st.n }, (_, i) => i).find(i => !falta(st, eu(), i).length); if (c == null) { toast("Ainda não fechou. Confira a cartela."); AK.snd("raspao"); return } S.R.host ? grito(eu(), c) : S.R.send("ev", { k: "grito", c }) }
   });
-  clearInterval(bg.timer); bg.timer = setInterval(bgTick, 500);
-  bgRender();
-}
-function bgLeave(silent) {
-  clearInterval(bg.timer);
-  if (bg.ch) { try { bg.ch.untrack() } catch (e) { } try { sb.removeChannel(bg.ch) } catch (e) { } }
-  bg.ch = null; bg.S = null; bg.players = []; bg.host = false; bg.pkey = ""; bg.card = null; bg.marks = {};
-  if (!silent) { bg.view = "menu"; bg.code = "" }
-}
-const bgSend = (event, payload) => { if (bg.ch) bg.ch.send({ type: "broadcast", event, payload }) };
-
-/* ---------- presença e anfitrião ---------- */
-function bgSync() {
-  if (!bg.ch) return;
-  const st = bg.ch.presenceState(), pl = [];
-  for (const [id, arr] of Object.entries(st)) { const m = arr && arr[0]; if (m) pl.push({ id, n: m.n || "Jogador", a: m.a, t: m.t || 0 }) }
-  pl.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); bg.players = pl;
-  const was = bg.host; bg.host = pl.length > 0 && pl[0].id === bg.me;
-  if (bg.host) {
-    if (!bg.S) bg.S = { phase: "lobby", round: 0, seed: "", drawn: [], speed: 6, auto: true, mode: "line", wins: {}, winner: "", names: {} };
-    if (!was) bg.S._next = Date.now() + bg.S.speed * 1000;
-    const key = pl.map(p => p.id).join(","); if (key !== bg.pkey || !was) { bg.pkey = key; bgPub() }
-  }
-  bgUI();
-}
-function bgPub() { const S = bg.S; if (!S) return; const snap = { ...S }; delete snap._next; bgSend("st", snap); bgUI() }
-
-/* ---------- lógica do anfitrião ---------- */
-function bgStart() {
-  const S = bg.S; if (!bg.host || !S || bg.players.length < 1) return;
-  S.phase = "play"; S.round++; S.seed = Math.random().toString(36).slice(2, 10); S.drawn = []; S.winner = ""; S.names = Object.fromEntries(bg.players.map(p => [p.id, p.n]));
-  S._next = Date.now() + 2500; bgPub();
-}
-function bgDraw() {
-  const S = bg.S; if (!bg.host || !S || S.phase !== "play") return;
-  const left = Array.from({ length: 75 }, (_, i) => i + 1).filter(n => !S.drawn.includes(n));
-  if (!left.length) { S.phase = "end"; S.winner = ""; bgPub(); return }
-  S.drawn.push(left[Math.floor(Math.random() * left.length)]); S._next = Date.now() + S.speed * 1000; bgPub();
-}
-function bgOnClaim(uid) {
-  const S = bg.S; if (!bg.host || !S || S.phase !== "play") return;
-  if (bgWins(bgCard(S.seed, uid), S.drawn, S.mode)) {
-    S.phase = "end"; S.winner = uid; S.wins[uid] = (S.wins[uid] || 0) + 1; const p = bg.players.find(x => x.id === uid); S.names[uid] = p ? p.n : (S.names[uid] || "Jogador"); bgPub();
-  } else if (uid === bg.me) bgBad(); else bgSend("bad", { to: uid });
-}
-function bgBad() { bg.bad++; toast("Ainda não tem bingo! Confira os números sorteados."); bgUI() }
-function bgTick() {
-  const S = bg.S; if (!bg.host || !S || S.phase !== "play" || !S.auto) return;
-  if (S._next && Date.now() >= S._next) bgDraw();
-}
-function bgEv(ev, p) {
-  if (ev === "st") {
-    if (bg.host) return; bg.S = p; if (p.seed !== bg.seed) { bg.seed = p.seed; bg.card = null; bg.marks = {} } bgUI(); return;
-  }
-  if (ev === "claim") { if (bg.host) bgOnClaim(p.u); return }
-  if (ev === "bad") { if (p.to === bg.me) bgBad(); return }
-}
-
-/* ---------- interface ---------- */
-function bgMount() { bgRender() }
-function bgMyCard() { const S = bg.S; if (!S || !S.seed) return null; if (!bg.card || bg.seed !== S.seed) { bg.seed = S.seed; bg.card = bgCard(S.seed, bg.me); bg.marks = {} } return bg.card }
-function bgRender() {
-  const root = $("#bg-root"); if (!root) return;
-  if (bg.view === "menu") {
-    root.innerHTML = `<div class="ar-game dg-menu"><div class="ar-hud"><button class="btn ghost sm" data-ar="back">← Minigames</button><b>🎱 Bingo em Grupo</b></div>
-      <div class="panel dg-box"><h3>Jogue com seus amigos</h3><p class="muted">Cada um recebe uma cartela. O anfitrião sorteia os números, você marca os que tem e grita BINGO! quando completar uma linha.</p>
-      <div class="acts"><button class="btn" data-bg="create">Criar sala</button></div>
-      <form id="bg-joinf" class="dg-join"><input id="bg-code" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="CÓDIGO" aria-label="Código da sala"><button class="btn ghost" type="submit">Entrar</button></form>
-      ${bg.err ? `<p class="dg-err" role="alert">${esc(bg.err)}</p>` : ""}<p class="muted sl-note">Crie uma sala e passe o código para os amigos. Funciona sozinho também, mas é mais divertido em grupo.</p></div></div>`;
-    return;
-  }
-  root.innerHTML = `<div class="ar-game bg"><div class="ar-hud"><button class="btn ghost sm" data-bg="leave">← Sair da sala</button><span class="dg-code" title="Código da sala">Sala <b>${esc(bg.code)}</b></span><button class="btn ghost sm" data-bg="copy">Copiar código</button></div><div id="bg-body"></div></div>`;
-  bgUI();
-}
-function bgUI() {
-  const el = $("#bg-body"); if (bg.view !== "room" || !el) return; const S = bg.S;
-  if (S && S.phase === "end" && window.sePlay) sePlay("bingo", "bingo:" + bg.code + ":" + S.seed);
-  if (!S) { el.innerHTML = `<div class="panel empty"><b>Entrando na sala…</b></div>`; return }
-  const pn = id => { const p = bg.players.find(x => x.id === id); return p ? p.n : ((S.names && S.names[id]) || "Jogador") };
-  const players = `<div class="bg-pl">${bg.players.map((p, i) => `<div class="bg-p${S.winner === p.id ? " win" : ""}"><span class="av xs">${avatar(p.a)}</span><span class="bg-pn">${esc(p.n)}${p.id === bg.me ? " (você)" : ""}${i === 0 ? " 👑" : ""}</span><b>${S.wins[p.id] || 0}🏆</b></div>`).join("")}</div>`;
-  if (S.phase === "lobby") {
-    el.innerHTML = `<div class="panel dg-box bg-lobby"><h3>Sala ${esc(bg.code)}</h3><p class="muted">${bg.players.length} jogador(es). Chame amigos pelo código.</p>${players}` + (bg.host
-      ? `<div class="dg-set"><label>Vitória <select id="bg-mode"><option value="line"${S.mode === "line" ? " selected" : ""}>Uma linha (ou coluna/diagonal)</option><option value="full"${S.mode === "full" ? " selected" : ""}>Cartela cheia</option></select></label><label>Sorteio <select id="bg-speed">${[3, 6, 10].map(n => `<option value="${n}"${n === S.speed ? " selected" : ""}>a cada ${n}s</option>`).join("")}</select></label></div><div class="acts"><button class="btn" data-bg="start">Começar bingo</button></div>`
-      : `<p>Aguardando o anfitrião (${esc(pn(bg.players[0] ? bg.players[0].id : ""))}) começar…</p>`) + `</div>`;
-    return;
-  }
-  const card = bgMyCard(), d = S.drawn, last = d[d.length - 1], marks = bg.marks, can = S.phase === "play";
-  const grid = card ? `<div class="bg-card" role="grid" aria-label="Sua cartela"><div class="bg-hd">${[...BG_L].map(l => `<b>${l}</b>`).join("")}</div>${card.map((row, r) => row.map((n, c) => { const hit = !n || marks[n], drawn = n && d.includes(n); return `<button class="bg-n${!n ? " free" : ""}${hit ? " on" : ""}${n && !hit && drawn && can ? " hint" : ""}" data-bg="mk:${n}" ${!n ? "disabled" : ""} aria-pressed="${!!hit}">${n || "⭐"}</button>` }).join("")).join("")}</div>` : "";
-  const board = `<div class="bg-all">${Array.from({ length: 75 }, (_, i) => i + 1).map(n => `<i class="${d.includes(n) ? "d" : ""}${n === last ? " l" : ""}">${n}</i>`).join("")}</div>`;
-  const ball = last ? `<div class="bg-ball" key="${last}"><small>${bgLetter(last)}</small><b>${last}</b></div>` : `<div class="bg-ball empty"><small>—</small><b>?</b></div>`;
-  const rec = d.slice(-6, -1).reverse().map(n => `<span class="bg-rc">${bgLetter(n)}${n}</span>`).join("");
-  const mine = S.winner === bg.me;
-  const ctrl = S.phase === "play" ? `<button class="btn bg-bingo" data-bg="claim">🎱 BINGO!</button>` : "";
-  const hostBar = bg.host && S.phase === "play" ? `<div class="bg-host"><button class="btn ghost sm" data-bg="draw">Sortear agora</button><button class="btn ghost sm" data-bg="auto">${S.auto ? "⏸ Pausar sorteio" : "▶ Sorteio automático"}</button></div>` : "";
-  const end = S.phase === "end" ? `<div class="bg-end"><h3>${S.winner ? (mine ? "🎉 BINGO! Você ganhou!" : "🏆 " + esc(pn(S.winner)) + " fez BINGO!") : "Acabaram os números!"}</h3>${bg.host ? `<button class="btn" data-bg="start">Nova rodada</button>` : `<p class="muted">Aguardando o anfitrião começar outra rodada…</p>`}</div>` : "";
-  el.innerHTML = `<div class="bg-main"><div class="bg-left"><div class="bg-info"><span class="muted">Rodada ${S.round} · ${S.mode === "full" ? "cartela cheia" : "linha"}</span><span class="muted">${d.length}/75</span></div>${grid}${ctrl}${end}</div>
-    <aside class="bg-side"><div class="bg-ballrow">${ball}<div class="bg-recent"><small class="muted">Anteriores</small><div>${rec || "<span class=\"muted\">—</span>"}</div></div></div>${hostBar}${board}${players}</aside></div>`;
-}
-document.addEventListener("click", e => {
-  const b = e.target.closest("[data-bg]"); if (!b || !$("#bg-root") || !$("#bg-root").contains(b)) return;
-  const [a, v] = b.dataset.bg.split(":"), S = bg.S;
-  if (a === "create") bgJoin(bgCode());
-  else if (a === "leave") { bgLeave(); bgRender() }
-  else if (a === "copy") { const t = bg.code; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Código copiado: " + t), () => toast("Código: " + t)) }
-  else if (a === "start") bgStart();
-  else if (a === "draw") bgDraw();
-  else if (a === "auto") { if (S) { S.auto = !S.auto; S._next = Date.now() + S.speed * 1000; bgPub() } }
-  else if (a === "mk") { const n = +v; if (!S || S.phase !== "play") return; if (bg.marks[n]) delete bg.marks[n]; else if (S.drawn.includes(n)) bg.marks[n] = 1; else { toast("Esse número ainda não saiu."); return } bgUI() }
-  else if (a === "claim") { if (bg.host) bgOnClaim(bg.me); else bgSend("claim", { u: bg.me }) }
-});
-document.addEventListener("submit", e => { if (e.target.id === "bg-joinf") { e.preventDefault(); bgJoin($("#bg-code").value) } });
-document.addEventListener("change", e => {
-  if (!bg.host || !bg.S) return;
-  if (e.target.id === "bg-mode") { bg.S.mode = e.target.value; bgPub() } else if (e.target.id === "bg-speed") { bg.S.speed = +e.target.value; bgPub() }
-});
-window.addEventListener("pagehide", () => { if (bg.ch) bgLeave(true) });
+  AR_EXT.bingo = { mount, stop() { vivo = false; clearInterval(tq); sai(); AK.sair() }, get dbg() { return S && { S, menor: id => menor(S.st, id), sorteia } } };
+})();

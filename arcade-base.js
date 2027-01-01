@@ -139,6 +139,20 @@ const AK = (function () {
         ["s5", 2, "Dê 12 respostas únicas em uma partida", "unica", 12], ["s6", 2, "Vença com 3 pessoas ou mais", "v3", 1], ["s7", 2, "Grite STOP em 3 rodadas da mesma partida", "grita", 3], ["s8", 2, "Faça 80 pontos em uma rodada", "prod", 80],
         ["s9", 3, "Vença 10 partidas", "vit", 10, 1], ["s10", 3, "Acerte 8 categorias ou mais sem errar nenhuma", "perf", 1], ["s11", 3, "Dê 100 respostas únicas", "unica", 100, 1], ["s12", 3, "Vença depois de estar em último", "vira", 1]]
     },
+    draw: {
+      name: "Desenha & Adivinha", s: "Desenha", un: "pontos", med: [100, 250, 400, 550, 700], dia: 0, semDia: 1, tit: "Artista da Turma", fx: "",
+      mis: [
+        ["a1", 1, "Termine 2 partidas", "fim", 2, 1], ["a2", 1, "Acerte 5 desenhos", "ac", 5, 1], ["a3", 1, "Desenhe 3 palavras", "des", 3, 1], ["a4", 1, "Seja o primeiro a acertar", "prim", 1],
+        ["a5", 2, "Acerte 4 desenhos em uma partida", "ac", 4], ["a6", 2, "Faça todo mundo acertar o seu desenho", "todos", 1], ["a7", 2, "Acerte logo no começo do turno", "rapido", 1], ["a8", 2, "Vença com 3 pessoas ou mais", "v3", 1],
+        ["a9", 3, "Tenha o desenho favorito da turma", "fav", 1], ["a10", 3, "Acerte 50 desenhos", "ac", 50, 1], ["a11", 3, "Vença 10 partidas", "vit", 10, 1], ["a12", 3, "Faça todo mundo acertar 10 desenhos seus", "todos", 10, 1]]
+    },
+    bingo: {
+      name: "Bingo em Grupo", s: "Bingo", un: "pontos", med: [120, 240, 550, 750, 880], dia: 0, semDia: 1, tit: "Rei do Bingo", fx: "",
+      mis: [
+        ["b1", 1, "Jogue 3 rodadas", "fim", 3, 1], ["b2", 1, "Marque 30 casas", "marca", 30, 1], ["b3", 1, "Fique a uma casa do bingo", "perto", 1], ["b4", 1, "Jogue com a cartela de personagens", "fig", 1],
+        ["b5", 2, "Vença uma rodada", "vit", 1], ["b6", 2, "Vença com 3 pessoas ou mais", "v3", 1], ["b7", 2, "Vença fazendo o X", "vx", 1], ["b8", 2, "Fique a uma casa do bingo em 10 rodadas", "perto", 10, 1],
+        ["b9", 3, "Vença com a cartela cheia", "vcheia", 1], ["b10", 3, "Feche uma linha com até 25 sorteados", "rapida", 1], ["b11", 3, "Marque 400 casas", "marca", 400, 1], ["b12", 3, "Vença 15 rodadas", "vit", 15, 1]]
+    },
     "termo-duelo": {
       name: "Termo Duelo", s: "Duelo", un: "pontos", med: [150, 350, 600, 800, 950], dia: 0, semDia: 1, tit: "Dono das Palavras", fx: "",
       mis: [

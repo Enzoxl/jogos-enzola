@@ -14,22 +14,22 @@ const GR = (function () {
     const fora = st => { if (!st) return st; const o = { ...st }; if (st.ate) { o.ms = Math.max(0, st.ate - Date.now()); delete o.ate } return o }, dentro = st => { if (st && st.ms != null) { st.ate = Date.now() + st.ms; delete st.ms } return st };
     R.pub = st => { R.state = st; manda("st", { st: fora(st), t: R.term, l: eu }); h.onState && h.onState(st, true) };
     /* escolhe o líder: fica o atual enquanto der sinal; senão, o primeiro da fila que ainda dá sinal */
-    const vivoP = id => id === eu || R.players.some(p => p.id === id) && Date.now() - (R.visto[id] || 0) < MUDO;
+    const vivoP = id => id === eu || Date.now() - (R.visto[id] || 0) < MUDO;   // quem sai da sala perde o "visto" na hora
     function confere() {
       if (!R.alive || !R.players.length || R.espera && Date.now() < R.espera) return; R.espera = 0; const era = R.host;
       if (!R.lider || !vivoP(R.lider)) { const p = R.players.find(p => vivoP(p.id)); if (p && p.id === eu) { if (R.lider !== eu) { R.term++; R.lider = eu } } else if (p && !R.lider) R.lider = null }
       R.host = R.lider === eu; if (R.host !== era) { if (R.host) { sinal(); h.onLider && h.onLider() } h.onPlayers && h.onPlayers(R.players) }
     }
-    function ouve(id, t, l) { R.visto[id] = Date.now(); if (l && (t > R.term || t === R.term && l !== R.lider && (!R.lider || R.players.findIndex(p => p.id === l) <= R.players.findIndex(p => p.id === R.lider)))) { const era = R.host; R.term = t; R.lider = l; R.host = l === eu; R.espera = 0; if (era !== R.host) h.onPlayers && h.onPlayers(R.players) } }
+    function ouve(id, t, l) { R.visto[id] = Date.now(); if (l && (t > R.term || t === R.term && l !== R.lider && (!R.lider || R.players.findIndex(p => p.id === l) <= R.players.findIndex(p => p.id === R.lider)))) { const era = R.host; R.term = t; R.lider = l; R.visto[l] = R.visto[l] || Date.now(); R.host = l === eu; R.espera = 0; if (era !== R.host) h.onPlayers && h.onPlayers(R.players) } }
     const sinal = () => { R.tick = Date.now(); manda("hb", { t: R.term, l: R.lider }) };
     R.leave = () => { if (!R.alive) return; R.alive = false; clearInterval(R.hb); document.removeEventListener("visibilitychange", R.vis); try { ch.untrack() } catch (e) { } try { sb.removeChannel(ch) } catch (e) { } };
     ch.on("presence", { event: "sync" }, () => {
       if (!R.alive) return; const st = ch.presenceState(), pl = []; for (const [id, arr] of Object.entries(st)) { const m = arr && arr[arr.length - 1]; if (m) pl.push({ id, n: m.n || "Jogador", a: m.a || null, t: m.t || 0 }) }
-      pl.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); const novos = pl.filter(p => !R.players.some(q => q.id === p.id)); for (const p of novos) R.visto[p.id] = Date.now(); R.players = pl;
+      pl.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)); const novos = pl.filter(p => !R.players.some(q => q.id === p.id)); for (const p of novos) R.visto[p.id] = Date.now(); for (const q of R.players) if (!pl.some(p => p.id === q.id)) delete R.visto[q.id]; R.players = pl;
       if (pl.findIndex(p => p.id === eu) >= R.max && Date.now() - entrou > 1500) { h.onFull && h.onFull(); return }
-      if (!R.lider && pl.length && pl[0].id === eu && !R.espera) R.espera = Date.now() + (pl.length > 1 ? 1200 : 300);   // acabou de entrar: dá tempo de ouvir quem já manda
+      if (!R.lider && pl.length && pl[0].id === eu && !R.espera) R.espera = Date.now() + (pl.length > 1 ? 1200 : 800);   // acabou de entrar: dá tempo de ouvir quem já manda
       if (novos.length) { if (R.host) { if (R.state) manda("st", { st: fora(R.state), t: R.term, l: eu }); else sinal() } h.onEntrou && h.onEntrou(novos) }
-      setTimeout(confere, 320); setTimeout(confere, 1300); h.onPlayers && h.onPlayers(pl);
+      setTimeout(confere, 320); setTimeout(confere, 850); setTimeout(confere, 1300); h.onPlayers && h.onPlayers(pl);
     });
     ch.on("broadcast", { event: "hb" }, ({ payload: p }) => { if (R.alive && p) ouve(p._f, p.t, p.l) });
     ch.on("broadcast", { event: "st" }, ({ payload: p }) => { if (!R.alive || !p) return; ouve(p._f, p.t, p.l); if (R.host || p.l !== R.lider) return; R.state = dentro(p.st); h.onState && h.onState(R.state, false) });

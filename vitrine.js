@@ -38,7 +38,7 @@ async function vtCarrega() { if (!sb || !user || vtHoje()) return; try { const {
 const VT_EV = { noel: "natal", reveillon: "ano", folia: "carnaval", coelho: "pascoa", caipira: "junina", crianca: "criancas", bruxo: "halloween", boia: "hipo", flores: "mulher", paixao: "namorados", gamer: "gamer", brasil: "brasil", aniversario: "enzoladay", gala: "movimento" };
 function vtProg(x) {
   const l = lg || {}; let v = 0, m = 0, u = "";
-  if (x.id === "dragao" && typeof AK !== "undefined") { for (const g of Object.keys(AK.G)) if (!["boneco", "namoro", "angry", "car", "cidade", "eleicao", "lavajato", "casa", "piano", "story", "manager", "truco", "naval", "chess", "damas", "cards", "stop", "termo-duelo"].includes(g)) { v += Math.min(AK.G[g].mis.length, AK.gs(g).d.length); m += AK.G[g].mis.length } u = "missões" }
+  if (x.id === "dragao" && typeof AK !== "undefined") { for (const g of Object.keys(AK.G)) if (!["boneco", "namoro", "angry", "car", "cidade", "eleicao", "lavajato", "casa", "piano", "story", "manager", "truco", "naval", "chess", "damas", "cards", "stop", "termo-duelo", "draw", "bingo"].includes(g)) { v += Math.min(AK.G[g].mis.length, AK.gs(g).d.length); m += AK.G[g].mis.length } u = "missões" }
   if (x.id === "ave") { v = Object.values(l.done || {}).filter(Boolean).length; m = 112; u = "lições" }
   else if (x.id === "colecionador" && typeof albumOwned === "function") { v = albumOwned(); m = ALBUM.length; u = "fotos" }
   else if (x.id === "cineasta") { v = Object.values((typeof lsGet === "function" && user && lsGet("ez-story:" + user.id)) || {}).filter(n => n > 0).length; m = 22; u = "histórias" }
