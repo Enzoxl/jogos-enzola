@@ -44,6 +44,7 @@ const HUB = [
   { id: "car", cat: "arcade", e: "🚗", name: "Enzola Car", d: "6 pistas, manobras, corrida contra o tempo e fantasmas dos amigos.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "car.js" },
   { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, encha a Fúria e atropele tudo.", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
   { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
+  { id: "piano", cat: "arcade", e: "🎹", name: "Piano do Enzola", d: "Toque as teclas no ritmo de 41 músicas do site, da playlist do Silvio ao Pou.", c1: "#a855f7", c2: "#3b0d6b", tag: "Novo", rank: 1, src: "piano.js" },
   { id: "story", cat: "arcade", e: "🎬", name: "Enzola Story", d: "As 22 historinhas do Instagram, agora jogáveis: assista e depois jogue.", c1: "#ff7a3c", c2: "#5b1d6b", tag: "Novo", rank: 0, src: "story.js" },
   { id: "namoro", cat: "arcade", e: "💘", name: "Conquiste o Enzola", d: "Simulador de namoro cômico: encontros, escolhas, minijogos e 19 finais.", c1: "#ff6f9f", c2: "#4a1a5c", tag: "Novo", rank: 1, src: "namoro.js" },
   { id: "boneco", cat: "arcade", e: "🥊", name: "Boneco de Pancada", d: "Soque, arremesse, congele e molhe bonecos que merecem. Alivie o estresse!", c1: "#f87171", c2: "#4c1d95", tag: "Novo", rank: 1, src: "boneco.js" },
@@ -88,7 +89,7 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
@@ -154,7 +155,7 @@ function hubBonus(source) {
 }
 const hubDaily = () => { const pool = HUB.filter(g => HUB_SRC[g.id]); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
 /* capas ilustradas (pasta capas/, uma por jogo). Se faltar a imagem, fica o emoji no gradiente. */
-const HUB_ART = new Set(["manager", "arvore", "lavajato", "casa", "album", "angry", "bingo", "boneco", "namoro", "story", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
+const HUB_ART = new Set(["manager", "arvore", "lavajato", "casa", "album", "angry", "bingo", "boneco", "namoro", "story", "piano", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
 function hubCover(g, big) {
   if (HUB_ART.has(g.id)) return `<div class="hub-cv art" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><img src="capas/${g.id}.webp" alt="" loading="lazy" decoding="async"></div>`;
   return `<div class="hub-cv" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><i class="hub-cv-p"></i><span class="hub-cv-e${big ? " big" : ""}">${g.e}</span></div>`;
