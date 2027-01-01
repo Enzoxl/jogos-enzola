@@ -14,8 +14,8 @@ begin
   -- ranking: antes somava pontos para sempre; agora vale a melhor temporada (no máximo 400). O ranking antigo é zerado uma vez só
   select pg_get_functiondef('public.score_submit(text,integer,boolean)'::regprocedure) into d;
   if position('when ''manager'' then' in d) = 0 then
-    if position('case p_game ' in d) = 0 then raise exception 'A função score_submit está diferente do esperado. Me avise antes de continuar.'; end if;
-    execute replace(d, 'case p_game ', 'case p_game when ''manager'' then 400 ');
+    if position('when ''flappy'' then' in d) = 0 then raise exception 'A função score_submit está diferente do esperado. Me avise antes de continuar.'; end if;
+    execute replace(d, 'when ''flappy'' then', 'when ''manager'' then 400 when ''flappy'' then');
     delete from public.game_scores where game = 'manager';
   end if;
 end $$;
