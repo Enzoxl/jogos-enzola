@@ -6695,3 +6695,4 @@ body[data-ar-game="mega"]{--arbg:radial-gradient(120% 70% at 50% 0%,#2f5fe0,#4a1
 @media(min-width:860px){.mga-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.mga-so{width:min(100%,620px);margin:0 auto;box-sizing:border-box}}@media(max-width:350px){.mga-ln .mga-b,.mga-ct .mga-b{width:31px;height:31px}}
 @media(max-width:420px){.mga .ar-hud .cg-ttl{font-size:15px}.mga .ar-hud{gap:8px}.mga-sd{padding-right:9px}}
 .mga-tb td small{display:block;margin-top:3px;font:500 13px var(--f-body);color:#d6cff5}
+.mga-pt strong{grid-column:1/-1;font-size:15px;color:#fff;margin-top:5px}
