@@ -2,7 +2,7 @@
    O sorteio é do servidor (mega.sql), todo sábado às 20h de Brasília; aqui só se escolhe a cartela e se vê as bolas saindo.
    A animação é igual para todos: quem abre durante o sorteio pega no ponto em que ele está. */
 (function () {
-  const COR = ["#ff5c8a", "#3aa9e8", "#ffb02e", "#33b36b", "#8a5cf0", "#ff7a45"], cor = n => COR[(n - 1) % 6], W = 720, H = 484, GX = 452, GY = 236, GR_ = 148, PASSO = 3200, COMECO = 3600, FR = [["3", "20 moedas"], ["4", "80 moedas"], ["5", "200 moedas"], ["6", "Prêmio principal"]];
+  const COR = ["#ff5c8a", "#3aa9e8", "#ffb02e", "#33b36b", "#8a5cf0", "#ff7a45"], cor = n => COR[(n - 1) % 6], W = 720, H = 484, GX = 452, GY = 236, GR_ = 148, PASSO = 3200, COMECO = 3600, FR = [["3", "30 moedas"], ["4", "300 moedas"], ["5", "2.000 moedas"], ["6", "Prêmio principal"]];
   let raiz = null, D = null, dif = 0, sel = [], erro = "", jogando = false, S = null, tq = 0, T = [], buscando = false, verLista = false, bolas = [], giro = .25;
   const num = n => Number(n || 0).toLocaleString("pt-BR"), agora = () => Date.now() + dif, K = () => "mega-visto:" + (user ? user.id : "x"), visto = () => lsGet(K()) || 0, moedas = n => `${num(n)} ${n === 1 ? "moeda" : "moedas"}`;
   const depois = (f, ms) => T.push(setTimeout(() => { if (raiz) f() }, ms)), limpa = () => { T.forEach(clearTimeout); T = [] };

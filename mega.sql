@@ -41,7 +41,7 @@ begin
     -- 6 bolas sem repetir, na ordem em que saem; gen_random_bytes é aleatório de verdade (pgcrypto)
     select array_agg(x.b order by x.s) into r from (select b::smallint as b, extensions.gen_random_bytes(16) as s from generate_series(1, 30) b order by s limit 6) x;
     update public.mega_cartelas k set acertos = (select count(*) from unnest(k.nums) z where z = any(r)) where k.n = c.n;
-    update public.mega_cartelas set premio = case acertos when 3 then 20 when 4 then 80 when 5 then 200 else 0 end where n = c.n;
+    update public.mega_cartelas set premio = case acertos when 3 then 30 when 4 then 300 when 5 then 2000 else 0 end where n = c.n;
     select max(acertos) into mx from public.mega_cartelas where n = c.n;
     g := 0; parte := 0;
     if mx = 6 or (c.especial and mx >= 1) then
@@ -59,7 +59,7 @@ begin
         'f', (select jsonb_build_object('3', count(*) filter (where acertos = 3), '4', count(*) filter (where acertos = 4), '5', count(*) filter (where acertos = 5), '6', count(*) filter (where acertos = 6)) from public.mega_cartelas where n = c.n))
       where n = c.n;
     prox := public.mega_sabado(greatest(now(), c.fecha));
-    insert into public.mega_concursos (n, fecha, especial, pote) values (c.n + 1, prox, public.mega_ultimo(prox), case when g > 0 then 300 else c.pote + 50 end) on conflict do nothing;
+    insert into public.mega_concursos (n, fecha, especial, pote) values (c.n + 1, prox, public.mega_ultimo(prox), case when g > 0 then 5000 else c.pote + 1000 end) on conflict do nothing;
     -- aviso igual para todo mundo que jogou, sem contar o resultado antes da hora
     insert into public.notifications (user_id, kind, payload)
       select distinct k.user_id, 'aviso', jsonb_build_object('title', 'Saiu o sorteio da Mega do Enzola', 'body', 'Concurso ' || c.n || ': veja as bolas saindo e confira suas cartelas.', 'url', '#minigames/mega', 'img', 'capas/mega.webp')
@@ -108,7 +108,7 @@ begin
   end loop;
   update public.wallets set coins = coins - q * 10, updated_at = now() where user_id = uid;
   insert into public.wallet_log (user_id, kind, source, coins, note) values (uid, 'mega_bet', 'mega', -q * 10, 'Concurso ' || c.n || ': ' || q || case when q = 1 then ' cartela' else ' cartelas' end);
-  update public.mega_concursos set pote = pote + q * 6, vendidas = vendidas + q where n = c.n;   -- 6 de cada 10 moedas engordam o prêmio
+  update public.mega_concursos set pote = pote + q * 10, vendidas = vendidas + q where n = c.n;   -- tudo o que é apostado engorda o prêmio
   return public.mega_json(uid) || jsonb_build_object('wallet', public.w_json(uid));
 end $$;
 
@@ -117,7 +117,7 @@ grant execute on function public.mega_get(), public.mega_joga(jsonb) to authenti
 
 -- concurso 1: o primeiro sábado com pelo menos 2 dias para apostar
 insert into public.mega_concursos (n, fecha, especial, pote)
-  select 1, f, public.mega_ultimo(f), 300 from (select public.mega_sabado(now() + interval '2 days') f) x where not exists (select 1 from public.mega_concursos);
+  select 1, f, public.mega_ultimo(f), 5000 from (select public.mega_sabado(now() + interval '2 days') f) x where not exists (select 1 from public.mega_concursos);
 
 -- 23h UTC = 20h de Brasília. O segundo horário é reserva, e abrir a tela também sorteia se algo atrasar.
 do $$ begin
