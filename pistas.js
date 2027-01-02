@@ -14,7 +14,7 @@
     ["Animal", "tartaruga|jabuti|cágado", "Posso passar dos cem anos", "Nasço na praia e corro para o mar", "Levo a casa nas costas"],
     ["Animal", "coruja", "Giro a cabeça quase toda", "Sou símbolo da sabedoria", "Fico acordada a noite inteira"],
     ["Animal", "canguru", "Não consigo andar para trás direito", "Meu rabo serve de apoio na luta", "Levo o filhote na bolsa"],
-    ["Animal", "capivara", "Sou o maior roedor do mundo", "Vivo em bando perto de rios e lagos", "Sou famosa por ser calma com todo bicho"],
+    ["Animal", "coruja", "Sou o maior roedor do mundo", "Vivo em bando perto de rios e lagos", "Sou famosa por ser calma com todo bicho"],
     ["Animal", "galo", "Tenho crista e esporas", "Sou mascote de um time de Minas", "Acordo todo mundo de manhã"],
     ["Animal", "tubarão", "Troco de dente a vida inteira", "Meu esqueleto é de cartilagem", "Um filme me deixou com fama de mau no mar"],
     ["Animal", "abelha", "Danço para avisar onde tem comida", "Moro num lugar cheio de hexágonos", "Faço mel"],

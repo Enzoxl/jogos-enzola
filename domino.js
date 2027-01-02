@@ -2,7 +2,7 @@
    Pontos da rodada, como se joga no Brasil: batida simples 1, carroça 2, lá e ló 3, cruzada 4. Trancou, ganha quem tiver menos pontos na mão.
    Uma partida vai até 6 (ou 3) pontos e fica guardada no aparelho. */
 (function () {
-  const RIV = [["capivara", "Capivara", "Calma"], ["galo", "Galo", "Esperto"], ["leao", "Leão", "Mestre"]], DUP = ["canguru", "gato", "caramelo"], MUL = [1, 1.4, 1.8], FALAS = { passa: ["Passo…", "Não tenho!", "Ih, passei."], bate: ["Bati!", "É isso!", "Fui!"], carroca: ["Carroça!", "Pesada!"], joga: ["Toma essa.", "Essa é boa.", "Segura!"] };
+  const RIV = [["coruja", "Coruja", "Calma"], ["galo", "Galo", "Esperto"], ["leao", "Leão", "Mestre"]], DUP = ["canguru", "gato", "onca"], MUL = [1, 1.4, 1.8], FALAS = { passa: ["Passo…", "Não tenho!", "Ih, passei."], bate: ["Bati!", "É isso!", "Fui!"], carroca: ["Carroça!", "Pesada!"], joga: ["Toma essa.", "Essa é boa.", "Segura!"] };
   const PIP = { 0: [], 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }, CP = ["", "#2f7be0", "#1e9e56", "#d23b3b", "#7a3fd0", "#d9790a", "#c42d78"];
   let G = null, raiz = null, tela = "menu", T = [], sel = null, rnd = Math.random; const cfg = () => ({ m: "dup", nv: 0, ate: 6, ...(lsGet("dmn-cfg") || {}) });
   const depois = (f, ms) => { const g = G; T.push(setTimeout(() => { if (G === g && raiz) f() }, ms)) }, limpa = () => { T.forEach(clearTimeout); T = [] }, N = () => G.m === "dup" ? 4 : 2, time = i => i % 2, soma = h => h.reduce((a, p) => a + p[0] + p[1], 0), quem = i => i === 0 ? "Você" : TJ.nome(G.ps[i]);

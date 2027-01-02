@@ -2,7 +2,7 @@
    A bola quica no corpo: bater com o lado manda para aquele lado. São 8 adversários; perdeu um jogo, acabou o torneio. */
 (function () {
   const W = 420, H = 600, CH = 528, NX = 210, NT = 392, RB = 19, RP = 37, GB = 640, GP = 1500, PULO = 560, ALVO = 5;
-  const RIV = [["gato", .2], ["pato", .32], ["capivara", .44], ["caramelo", .55], ["galo", .66], ["lobo", .77], ["leao", .88], ["canguru", 1]];
+  const RIV = [["gato", .2], ["pato", .32], ["coruja", .44], ["onca", .55], ["galo", .66], ["lobo", .77], ["leao", .88], ["canguru", 1]];
   let G = null, raiz = null, para = null, esc = 1, dois = false; const tec = new Set(), DED = {}, best = () => hubBest("volei") || 0;
   const jog = (l, id, eu) => ({ l, id, eu, x: l < 0 ? 105 : 315, y: CH - RP, vx: 0, vy: 0, sq: 0, r: 0 });
   function novo() { AK.start("volei"); G = { st: "ready", i: 0, pts: 0, t: 0, po: [], pops: [], res: null, seg: 0 }; jogo() }

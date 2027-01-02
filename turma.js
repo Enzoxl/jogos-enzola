@@ -4,7 +4,7 @@ const TJ = (function () {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, FH = '"Baloo 2","Chakra Petch","Figtree",system-ui,sans-serif', ENZ = "jogos/enzola.webp";
   /* p: figura recortada, c: retrato com fundo */
   const P = {
-    gato: ["Gatinho", "c17"], pato: ["Pato", "x-pato"], capivara: ["Capivara", "capivara"], caramelo: ["Caramelo", "caramelo"], galo: ["Galo de casaco", "c2"], lobo: ["Lobo", "lobo"], leao: ["Leão", "c3"], canguru: ["Canguru Roger", "c4"],
+    gato: ["Gatinho", "c17"], pato: ["Pato", "x-pato"], coruja: ["Coruja", "coruja"], onca: ["Onça", "onca"], galo: ["Galo de casaco", "c2"], lobo: ["Lobo", "lobo"], leao: ["Leão", "c3"], canguru: ["Canguru Roger", "c4"],
     vaca: ["Vaca esperta", "c13"], tigre: ["Tigre", "tigre"], cavalo: ["Cavalo chique", "c9"], hamster: ["Hamster", "x-hamster"], lagartixa: ["Lagartixa", "x-lagartixa"], goiaba: ["Goiaba", "c10"],
   };
   const nome = k => P[k][0], fig = k => `loja/p-${P[k][1]}.webp`, foto = k => `loja/c-${P[k][1]}.webp`, TODOS = Object.keys(P);
