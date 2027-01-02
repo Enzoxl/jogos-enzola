@@ -21,12 +21,14 @@ const PK_TOOLS = [
   { id: "piano", e: "🎹", n: "Piano", d: "Toque e aprenda músicas", k: "Simulador de piano com 88 teclas, pedal e gravação. Adicione partituras da internet em MusicXML, MIDI ou PDF, veja as notas caindo ou na pauta e aprenda no seu ritmo. Aulas de piano do zero, para iniciante. Teclado, música, tocar." },
   { id: "plano", e: "🗓️", n: "Planejamento", d: "Rotina, gastos e metas", k: "Rotina do dia com lembretes, treino, dieta e água, tarefas com ✅, hábitos, previsão de gastos, cofrinhos e metas do ano." },
   { id: "sorteio", e: "🎲", n: "Sorteador", d: "Nomes, números e times", k: "Sorteie nomes, números, times, dado e moeda." },
+  { id: "tradutor", e: "🌍", n: "Tradutor", d: "Texto, voz e foto", k: "Traduza textos, falas e fotos em mais de 30 idiomas, ouça a pronúncia e guarde as traduções. Também abre no Google Tradutor." },
   { id: "testes", e: "🧪", n: "Testes", d: "Quizzes e avaliações", k: "Quizzes de personalidade (qual personagem do Enzola, de videogame, qual figura histórica, que gamer você é…) e avaliações de triagem." },
 ].sort((a, b) => a.n.localeCompare(b.n, "pt-BR"));
 /* desenho de cada ferramenta: só tons do azul do site, com um único detalhe dourado (a coroa do Enzola), que se mexe ao passar o mouse.
    classes: a = azul, b = azul claro de fundo, c = claro, t = traço azul, o = dourado, k = traço dourado */
 const pkR = (x, y, w, h, r, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="${c}"/>`, pkL = (d, c = "t") => `<path d="${d}" class="${c}"/>`, pkO = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`;
 const PK_ART = {
+  tradutor: pkR(8, 5, 46, 36, 8, "b") + pkL("M18 39v11l12-11z", "b") + pkL("M22 31l9-19 9 19M25.500 24.500h11") + `<g class="g">${pkR(42, 23, 46, 32, 8, "a")}${pkL("M78 53v9l-11-9z", "a")}${pkL("M54 32h22M65 28v4M72 32c-2 8-9 14-16 16M58 36c3 6 9 10 15 12", "k")}</g>`,
   calc: pkR(27, 3, 42, 58, 8, "b") + pkR(33, 9, 30, 11, 3, "c") + [0, 1, 2].map(l => [0, 1, 2].map(k => l === 2 && k === 2 ? "" : pkR(33 + k * 11, 26 + l * 11, 8, 8, 2.5, "a")).join("")).join("") + pkR(55, 48, 8, 8, 2.5, "o"),
   conv: pkR(12, 12, 30, 40, 5, "b") + pkL("M19 23h16M19 31h16M19 39h9") + pkR(56, 12, 30, 40, 5, "a") + pkL("M61 44l8-11 6 7 3-4 4 8z", "c") + pkL("M43 32h12M50 26l6 6-6 6", "k"),
   camp: pkR(8, 6, 22, 9, 3, "b") + pkR(8, 20, 22, 9, 3, "a") + pkR(8, 35, 22, 9, 3, "a") + pkR(8, 49, 22, 9, 3, "b") + pkL("M30 10.500h7v14h-7M30 39.500h7v14h-7M37 17.500h9v29h-9M46 32h8") + `<g class="g">${pkL("M60 18h20v9a10 10 0 0 1-20 0zM67.500 36h5v6h-5zM62 42h16v5H62z", "o")}${pkL("M60 21h-5c0 7 2 9 6 9M80 21h5c0 7-2 9-6 9", "k")}</g>`,
