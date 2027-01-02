@@ -36,9 +36,10 @@ const TJ = (function () {
   /* ---------- telas ---------- */
   const moldura = (id, tit, dentro, extra = "", st = []) => `<div class="ar-game tj tj-${id}">${mgHud(tit, st, extra)}${dentro}</div>`;
   /* tela de entrada: o = { id, tit, txt, modos, botao, mais } */
-  const entrada = o => moldura(o.id, o.tit, `<div class="tj-in"><section class="tj-cx"><div class="tj-capa" style="background-image:url(capas/${o.id}.webp)"></div>${o.txt ? `<p>${o.txt}</p>` : ""}${o.corpo || ""}<button class="btn tj-go" ${o.botao}>${o.rot || "Jogar"}</button></section>${AK.strip(o.id)}</div>`);
+  const entrada = o => moldura(o.id, o.tit, `<div class="tj-in"><section class="tj-cx"><div class="tj-capa" style="background-image:url(capas/${o.id}.webp)"></div>${o.txt ? `<p>${o.txt}</p>` : ""}${o.corpo || ""}${o.botao ? `<button class="btn tj-go" ${o.botao}>${o.rot || "Jogar"}</button>` : ""}</section>${AK.strip(o.id)}</div>`);
   const escolha = (rot, at, L, v) => `<div class="tj-es"><span>${rot}</span><div role="group" aria-label="${rot}">${L.map(([k, n, d]) => `<button ${at}="${k}" aria-pressed="${String(v) === String(k)}"><b>${n}</b>${d ? `<small>${d}</small>` : ""}</button>`).join("")}</div></div>`;
-  const fim = (r, o) => `<div class="ar-ov mg-ov tj-fim">${AK.over(r, o)}</div>`;
+  const fim = (r, o) => `<div class="ar-ov mg-ov tj-fim">${AK.over(r, o)}<button class="btn ghost tj-volta" data-tj-volta>Voltar ao menu</button></div>`;
+  document.addEventListener("click", e => { if (!e.target.closest("[data-tj-volta]")) return; const b = document.querySelector('.tj [aria-label="Sair da partida"], .tj [data-pst="sair"]'); if (b) b.click() });
   /* balão de fala em cima de um elemento */
   function balao(el, t, ms = 2200) { if (!el) return; const v = el.querySelector(".tj-bl"); if (v) v.remove(); const b = document.createElement("span"); b.className = "tj-bl"; b.textContent = t; el.appendChild(b); setTimeout(() => b.remove(), ms) }
   /* canvas que cabe na tela inteira sem rolar */
