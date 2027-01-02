@@ -157,7 +157,7 @@ declare uid uuid := auth.uid();
 begin
   if uid is null then return '[]'::jsonb; end if;
   perform public.dupla_vence(uid);
-  return coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'meu', d.de = uid, 'modo', d.modo, 'av_de', d.av_de, 'valor_de', d.valor_de, 'valor_para', d.valor_para, 'msg', d.msg, 'em', d.created_at,
+  return coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'meu', d.de = uid, 'modo', d.modo, 'av_de', d.av_de, 'valor_de', d.valor_de, 'valor_para', d.valor_para, 'msg', d.msg, 'em', d.created_at, 'uid', case when d.de = uid then d.para else d.de end,
       'nome', coalesce(nullif(p.nickname, ''), p.username, 'amigo'), 'foto', p.avatar) order by d.created_at desc)
     from public.dupla_convites d left join public.profiles p on p.user_id = case when d.de = uid then d.para else d.de end
     where d.status = 'pending' and (d.de = uid or d.para = uid)), '[]'::jsonb);

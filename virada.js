@@ -1,8 +1,8 @@
 /* Jogos Enzola — a virada: a turma toda e o Enzola na beira da lagoa vendo os fogos, que formam o ano novo no céu.
    Aparece uma vez por aparelho, de 00:00 de 1º de janeiro (horário de Brasília) até o fim do dia 4. Quem já está no site à meia-noite vê a contagem de 10 segundos.
-   Para rever ou testar a qualquer hora: abrir o site com ?virada=1. No ano que vem, troque só o ANO. */
+   Para rever ou testar a qualquer hora: abrir o site com ?virada=1. O ano troca sozinho: de julho em diante já vale o próximo. */
 window.VIRADA = (function () {
-  const ANO = 2027, ZERO = Date.UTC(ANO, 0, 1, 3), FIM = Date.UTC(ANO, 0, 5, 3), K = "virada-" + ANO, TESTE = /[?&]virada=1/.test(location.search);
+  const BR = new Date(Date.now() - 108e5), ANO = BR.getUTCFullYear() + (BR.getUTCMonth() > 5 ? 1 : 0), ZERO = Date.UTC(ANO, 0, 1, 3), FIM = Date.UTC(ANO, 0, 5, 3), K = "virada-" + ANO, TESTE = /[?&]virada=1/.test(location.search);
   /* cada fileira, da esquerda para a direita. No meio da frente fica o Enzola */
   const FRENTE = [["c10", "c1", "tigre"], ["x-pato", "x-lagartixa", "c2"]], MEIO = [["c14", "c4", "c11"], ["lobo", "c3", "c17"]], FUNDO = [["c9", "x-padre", "c13", "c16"], ["c15", "c12", "x-hamster", "c6"]];
   const CORES = ["#FFD166", "#FF5D8F", "#5BD1FF", "#B58CFF", "#6BF2A6", "#FF9A4D", "#FFFFFF"], IM = {};
