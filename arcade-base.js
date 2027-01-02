@@ -244,6 +244,13 @@ const AK = (function () {
         ["vl5", 2, "Vença 2 jogos seguidos no torneio", "fila", 2], ["vl6", 2, "Faça 4 pontos seguidos", "seguida", 4], ["vl7", 2, "Faça 15 cortadas", "cort", 15, 1], ["vl8", 2, "Dê 4 cortadas numa partida", "cortp", 4],
         ["vl9", 3, "Vença 4 jogos seguidos no torneio", "fila", 4], ["vl10", 3, "Vença um jogo sem levar ponto", "zero", 1, 1], ["vl11", 3, "Troque 15 bolas no mesmo lance", "rali", 15], ["vl12", 3, "Vença os 8 adversários do torneio", "fila", 8]]
     },
+    zoo: {
+      name: "Zoológico do Enzola", s: "Zoológico", un: "de atração", med: [60, 300, 1000, 2500, 5000], dia: 0, semDia: 1, tit: "Diretor do Zoológico", fx: "",
+      mis: [
+        ["zo1", 1, "Construa 2 áreas", "area", 2, 1], ["zo2", 1, "Compre 5 animais", "bic", 5, 1], ["zo3", 1, "Receba 50 visitantes", "vis", 50, 1], ["zo4", 1, "Alimente ou limpe 10 vezes", "cui", 10, 1],
+        ["zo5", 2, "Chegue ao nível 6", "niv", 6], ["zo6", 2, "Tenha 8 espécies", "esp", 8], ["zo7", 2, "Recolha 40 lixos", "lix", 40, 1], ["zo8", 2, "Veja nascer 3 filhotes", "fil", 3, 1],
+        ["zo9", 3, "Receba 2.000 visitantes", "vis", 2000, 1], ["zo10", 3, "Chegue à nota 4,8", "nota", 48], ["zo11", 3, "Tenha 20 espécies", "esp", 20], ["zo12", 3, "Chegue ao nível 15", "niv", 15]]
+    },
     "termo-duelo": {
       name: "Termo Duelo", s: "Duelo", un: "pontos", med: [150, 350, 600, 800, 950], dia: 0, semDia: 1, tit: "Dono das Palavras", fx: "",
       mis: [
