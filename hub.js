@@ -215,9 +215,7 @@ function hubRender(el) {
   const tmDone = tm && tm.m && tm.m.word.done && tm.m.game.done;
   let lgXp = 0; try { lg = lg || lgLoad(); lgXp = lg.dayXp || 0 } catch (e) { } const lgDone = lgXp >= (typeof LG_GOAL !== "undefined" ? LG_GOAL : 30);
   const sections = hub.cat === "todos" && !q
-    ? (() => { const sec = c => { const gs = list.filter(g => g.cat === c.id); return gs.length ? `<section class="hub-sec"><div class="hub-sh"><h3>${c.icon} ${c.name}</h3><small>${c.sub}</small></div>${c.id === "arcade" && user ? AK.hubBox() : ""}<div class="hub-row">${gs.map(hubCard).join("")}</div></section>` : "" },
-        dia = HUB_CATS.find(c => c.id === "dia"), apr = HUB_CATS.find(c => c.id === "aprender");
-      return `<div class="hub-duo">${sec(dia)}${sec(apr)}</div>` + HUB_CATS.filter(c => c !== dia && c !== apr).map(sec).join("") })()
+    ? (() => { const sec = c => { const gs = list.filter(g => g.cat === c.id); return gs.length ? `<section class="hub-sec s-${c.id}"><div class="hub-sh"><h3>${c.icon} ${c.name}</h3><small>${c.sub}</small></div>${c.id === "arcade" && user ? AK.hubBox() : ""}<div class="hub-row">${gs.map(hubCard).join("")}</div></section>` : "" }; return HUB_CATS.map(sec).join("") })()
     : `<section class="hub-sec"><div class="hub-grid">${list.map(hubCard).join("") || `<div class="hub-none">Nenhum jogo encontrado para “${esc(hub.q)}”.</div>`}</div></section>`;
   el.innerHTML = `<div class="hub">
     <div class="hub-head"><div><h2 class="h">Minigames</h2><p class="muted">${HUB.length} jogos para jogar sozinho ou com o grupo.</p></div>

@@ -266,7 +266,7 @@ async function hmDelComment(id, pid) {
 }
 async function hmDelPost(id) {
   const p = hmP(id); if (!p) return; const { error } = await sb.from("posts").delete().eq("id", id); if (error) { toast("Não foi possível apagar."); return }
-  if (hm.toca === id) hmMusPara(); [...new Set([p.image, ...hmFotos(p), p.video, p.audio])].forEach(u => { if (u) hmRemoveFile(u) }); hm.posts = hm.posts.filter(x => x.id !== id); if (hm.only && hm.only.id === id) hm.only = null; renderHome(); toast("Publicação apagada.");
+  if (hm.toca === id) hmMusPara(); [...new Set([p.image, ...hmFotos(p), p.video, p.audio])].forEach(u => { if (u) hmRemoveFile(u) }); auApagou(p); hm.posts = hm.posts.filter(x => x.id !== id); if (hm.only && hm.only.id === id) hm.only = null; renderHome(); toast("Publicação apagada.");
 }
 function hmConf(t, d, b, f) { modal2(`<h2>${t}</h2><p class="sub">${d}</p><div class="acts"><button class="btn ghost" data-close2>Cancelar</button><button class="btn danger" id="hm-sim">${b}</button></div>`); $("#hm-sim").onclick = () => { closeModal2(); f() }; $("#hm-sim").focus() }
 const hmMi = (a, i, t, x = "", c = "") => `<button class="hm-mi${c}" ${a.includes("=") ? a : `data-hf="${a}"`} ${x}>${ic(i)}<span>${t}</span></button>`;

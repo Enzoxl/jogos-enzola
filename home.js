@@ -95,12 +95,12 @@ document.addEventListener("keydown", e => {
 function hmAv(id, cls = "sm") { const p = hmWho(id); return `<span class="av ${cls}">${avatar(p.avatar)}</span>` }
 /* ---------- medidor de aura diário ---------- */
 const AU_TIERS = [
-  { min: 0, name: "Desaura", emoji: "🌧️", c1: "#5b6b8c", c2: "#2b3350", msgs: ["O universo está em atualização. Evite decisões importantes e proteja seu Wi-Fi hoje.", "Dia de ficar quietinho: o lag da vida está alto. Amanhã a gente reinicia.", "Sua sorte foi pra loja trocar a bateria. Jogue só o que você já domina."] },
-  { min: 20, name: "Aura nublada", emoji: "☁️", c1: "#7a8fb8", c2: "#39466e", msgs: ["Nem tudo vai dar certo hoje, mas dá pra tirar um ranked sem perder a paz.", "A sorte está de óculos escuros: te vê, mas finge que não. Vá com calma.", "Dia de jogar casual e guardar a ousadia pra amanhã."] },
-  { min: 40, name: "Aura estável", emoji: "🌤️", c1: "#38b6a8", c2: "#1d5a7a", msgs: ["Equilibrado como um Wi-Fi de 5G: sem milagres, sem tragédias.", "Um dia normal com chance de pequenas boas surpresas. Bora jogar.", "A sorte está do seu lado, mas sentada no banco de reservas."] },
-  { min: 60, name: "Aura brilhante", emoji: "✨", c1: "#ffb347", c2: "#e8505b", msgs: ["A sorte te notou hoje! Bom dia pra começar aquele jogo que está na fila.", "Sua aura está brilhando: tudo tende a dar certo, até o drop raro.", "Dia ótimo pra arriscar uma jogada ousada e ainda sair rindo."] },
-  { min: 80, name: "Aura lendária", emoji: "🔥", c1: "#ff7a18", c2: "#af002d", msgs: ["Hoje é o seu dia: clutch, loot e vitória garantidos (quase).", "Os hipopótamos se curvam. Qualquer partida hoje tem cheiro de vitória.", "Sorte nível lendário! Chame a galera, hoje o servidor é seu."] },
-  { min: 95, name: "Aura do Enzola", emoji: "👑", c1: "#ffd23f", c2: "#b8860b", msgs: ["AURA MÁXIMA! Compre o bilhete, aposte tudo, ligue pro Silvio: hoje você é imbatível.", "Nível Enzola: o universo inteiro torce por você. Aproveite cada minuto.", "Você é a lenda do dia. Os amigos precisam saber disso agora."] },
+  { min: 0, name: "Desaura", h: "hipopotamo.webp", emoji: "🌧️", c1: "#5b6b8c", c2: "#2b3350", msgs: ["O universo está em atualização. Evite decisões importantes e proteja seu Wi-Fi hoje.", "Dia de ficar quietinho: o lag da vida está alto. Amanhã a gente reinicia.", "Sua sorte foi pra loja trocar a bateria. Jogue só o que você já domina."] },
+  { min: 20, name: "Aura nublada", h: "hipopotamo.webp", emoji: "☁️", c1: "#7a8fb8", c2: "#39466e", msgs: ["Nem tudo vai dar certo hoje, mas dá pra tirar um ranked sem perder a paz.", "A sorte está de óculos escuros: te vê, mas finge que não. Vá com calma.", "Dia de jogar casual e guardar a ousadia pra amanhã."] },
+  { min: 40, name: "Aura estável", h: "loja/h-boia.webp", emoji: "🌤️", c1: "#38b6a8", c2: "#1d5a7a", msgs: ["Equilibrado como um Wi-Fi de 5G: sem milagres, sem tragédias.", "Um dia normal com chance de pequenas boas surpresas. Bora jogar.", "A sorte está do seu lado, mas sentada no banco de reservas."] },
+  { min: 60, name: "Aura brilhante", h: "loja/h-fone.webp", emoji: "✨", c1: "#ffb347", c2: "#e8505b", msgs: ["A sorte te notou hoje! Bom dia pra começar aquele jogo que está na fila.", "Sua aura está brilhando: tudo tende a dar certo, até o drop raro.", "Dia ótimo pra arriscar uma jogada ousada e ainda sair rindo."] },
+  { min: 80, name: "Aura lendária", h: "loja/h-heroi.webp", emoji: "🔥", c1: "#ff7a18", c2: "#af002d", msgs: ["Hoje é o seu dia: clutch, loot e vitória garantidos (quase).", "Os hipopótamos se curvam. Qualquer partida hoje tem cheiro de vitória.", "Sorte nível lendário! Chame a galera, hoje o servidor é seu."] },
+  { min: 95, name: "Aura do Enzola", h: "loja/h-rei.webp", emoji: "👑", c1: "#ffd23f", c2: "#b8860b", msgs: ["AURA MÁXIMA! Compre o bilhete, aposte tudo, ligue pro Silvio: hoje você é imbatível.", "Nível Enzola: o universo inteiro torce por você. Aproveite cada minuto.", "Você é a lenda do dia. Os amigos precisam saber disso agora."] },
 ];
 const AU_COLORS = ["verde", "azul", "roxo", "laranja", "dourado", "vermelho", "rosa", "branco"];
 const auTier = v => { let t = AU_TIERS[0]; for (const x of AU_TIERS) if (v >= x.min) t = x; return t };
@@ -121,57 +121,47 @@ function auSet(o) {
   try { localStorage.setItem(auKey(), JSON.stringify({ measured: 1, posted: !!o.posted })) } catch (e) {}
   try { if (profile && typeof saveProfile === "function") saveProfile({ settings: { ...(profile.settings || {}), aura: { day: spDay(0), posted: !!o.posted } } }) } catch (e) {}
 }
+/* apagou a publicação da aura de hoje: pode publicar de novo */
+function auApagou(p) { const a = p && user && p.user_id === user.id && /Minha aura de hoje/.test(p.body || "") && spDiaDe(p.created_at) === spDay(0) && auGet(); if (a && a.posted) auSet({ posted: false }) }
+const spDiaDe = d => new Date(d).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" });
 function auMeasure() {
   if (auGet()) return;
-  auSet({ posted: false });
-  hm.auraFresh = true; renderHome();
-  const n = $("#au-n"), f = $("#au-f"), a = auGet(); if (!a || !n) return;
-  requestAnimationFrame(() => { if (f) f.style.width = a.v + "%" });
-  const t0 = performance.now(), dur = 1400;
-  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), x = $("#au-n"); if (!x) return; x.textContent = Math.round(a.v * e); if (k < 1) requestAnimationFrame(step); else hm.auraFresh = false };
-  requestAnimationFrame(step);
+  auSet({ posted: false }); hm.auraT0 = performance.now(); renderHome(); auAnima();
+}
+/* a contagem lê o relógio: se o cartão for fechado ou redesenhado no meio, ela continua de onde estaria */
+const AU_MS = 1400, auK = () => { if (!hm.auraT0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return 1; const k = Math.min(1, (performance.now() - hm.auraT0) / AU_MS); return 1 - Math.pow(1 - k, 3) };
+function auAnima() {
+  const a = auGet(), k = auK(), n = $("#au-n"), f = $("#au-f"); if (!a) return;
+  if (n) n.textContent = Math.round(a.v * k); if (f) f.style.strokeDashoffset = 100 - a.v * k;
+  if (k < 1) requestAnimationFrame(auAnima); else hm.auraT0 = 0;
 }
 function hmAura() {
   const a = auGet();
-  if (!a) return `<div class="au panel au-empty"><div class="au-orb" aria-hidden="true">🔮</div><div class="au-tx"><b>Medidor de aura diário</b><span class="muted">Descubra como está a sua sorte hoje.</span></div><button class="btn sm" data-hm="aura">Medir minha aura</button></div>`;
-  const t = auTier(a.v), fresh = !!hm.auraFresh;
-  return `<div class="au au-sm panel" style="--c1:${t.c1};--c2:${t.c2}"><div class="au-h"><span class="au-e" aria-hidden="true">${t.emoji}</span><div><small>Sua aura de hoje</small><b>${t.name}</b></div><div class="au-v"><span id="au-n">${fresh ? 0 : a.v}</span><i>%</i></div></div>
-    <div class="au-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${a.v}" aria-label="Nível de aura"><i id="au-f" style="width:${fresh ? 0 : a.v}%"></i></div>
+  if (!a) return `<div class="au panel au-empty"><img class="au-h0" src="loja/h-mago.webp" alt="" width="64" height="64"><div class="au-tx"><b>Medidor de aura diário</b><span class="muted">Descubra como está a sua sorte hoje.</span></div><button class="btn sm" data-hm="aura">Medir minha aura</button></div>`;
+  const t = auTier(a.v), v = Math.round(a.v * auK());
+  return `<div class="au au-sm panel" style="--c1:${t.c1};--c2:${t.c2}"><div class="au-g" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${a.v}" aria-label="Nível de aura"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="53" pathLength="133.34"/><circle id="au-f" cx="60" cy="60" r="53" pathLength="133.34" style="stroke-dashoffset:${100 - v}"/></svg><img src="${t.h}" alt=""></div>
+    <div class="au-i"><small>Sua aura de hoje</small><div class="au-v"><span id="au-n">${v}</span><i>%</i></div><b class="au-t">${t.name}</b></div>
     <p class="au-m">${esc(t.msgs[a.m % t.msgs.length])}</p>
-    <div class="au-a"><span class="au-x">🍀 <b>${a.n}</b> · 🎨 <b>${a.col}</b></span>${a.posted ? `<span class="au-done">${ic("check")}Publicado</span>` : `<button class="btn sm" data-hm="aurapost"${hm.busy ? " disabled" : ""}>${ic("send")}Publicar</button>`}</div></div>`;
+    <div class="au-a"><span class="au-x">Número da sorte <b>${a.n}</b><br>Cor do dia <b>${a.col}</b></span>${a.posted ? `<span class="au-done">${ic("check")}Publicado</span>` : `<button class="btn sm" data-hm="aurapost"${hm.busy ? " disabled" : ""}>${ic("send")}${hm.auraPub ? "Publicando…" : "Publicar"}</button>`}</div></div>`;
 }
-function auCard(a, t) {
-  return new Promise(res => {
-    try {
-      const c = document.createElement("canvas"); c.width = c.height = 1080; const x = c.getContext("2d");
-      const g = x.createLinearGradient(0, 0, 1080, 1080); g.addColorStop(0, t.c1); g.addColorStop(1, t.c2); x.fillStyle = g; x.fillRect(0, 0, 1080, 1080);
-      x.fillStyle = "rgba(255,255,255,.07)"; for (let i = -1080; i < 1080; i += 120) { x.beginPath(); x.moveTo(i, 1080); x.lineTo(i + 60, 1080); x.lineTo(i + 60 + 1080, 0); x.lineTo(i + 1080, 0); x.fill() }
-      x.textAlign = "center"; x.fillStyle = "#fff"; const F = "Inter, Poppins, system-ui, sans-serif";
-      x.font = `700 44px ${F}`; x.globalAlpha = .9; x.fillText("MEDIDOR DE AURA · " + spDay(0).split("-").reverse().join("/"), 540, 130); x.globalAlpha = 1;
-      x.font = "180px serif"; x.fillText(t.emoji, 540, 340);
-      x.font = `800 300px ${F}`; x.shadowColor = "rgba(0,0,0,.3)"; x.shadowBlur = 30; x.fillText(a.v + "%", 540, 640); x.shadowBlur = 0;
-      x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.roundRect(140, 700, 800, 36, 18); x.fill();
-      x.fillStyle = "#fff"; x.beginPath(); x.roundRect(140, 700, Math.max(36, 800 * a.v / 100), 36, 18); x.fill();
-      x.font = `800 70px ${F}`; x.fillText(t.name, 540, 830);
-      x.font = `500 38px ${F}`; const words = t.msgs[a.m % t.msgs.length].split(" "); let line = "", y = 900;
-      for (const w of words) { const test = line + w + " "; if (x.measureText(test).width > 860 && line) { x.fillText(line.trim(), 540, y); line = w + " "; y += 50 } else line = test }
-      x.fillText(line.trim(), 540, y);
-      x.font = `700 34px ${F}`; x.globalAlpha = .85; x.fillText("jogos-enzola.vercel.app", 540, 1040);
-      c.toBlob(b => res(b), "image/jpeg", .88);
-    } catch (e) { res(null) }
-  });
+/* a foto fica em aura.js, baixado só na hora de publicar */
+async function auCard(a, t) {
+  await hubNeed("aura.js"); const q = String((profile && (profile.nickname || profile.username)) || "").trim();
+  return auraFoto({ v: a.v, n: a.n, cor: a.col, nivel: AU_TIERS.indexOf(t), nome: t.name, msg: t.msgs[a.m % t.msgs.length], quem: q ? "Aura de " + q : "Medidor de aura", dia: spDay(0).split("-").reverse().join("/"), img: t.h });
 }
 async function auPost() {
-  const a = auGet(); if (!a || a.posted || hm.busy) return; let image = null;
-  hm.busy = true; renderHome(); const t = auTier(a.v);
+  if (hm.busy) return; const a = auGet(); if (!a) { renderHome(); return toast("O dia virou. Meça a sua aura de hoje.") } if (a.posted) return; let image = null;
+  hm.busy = hm.auraPub = true; renderHome(); const t = auTier(a.v);
   try {
-    const blob = await auCard(a, t); image = blob ? await hmUpload(blob).catch(() => null) : null;
-    const body = `${t.emoji} Minha aura de hoje: ${a.v}% — ${t.name}\n${t.msgs[a.m % t.msgs.length]}\n🍀 Número da sorte: ${a.n} · 🎨 Cor do dia: ${a.col}`;
+    const ja = await sb.from("posts").select("id,created_at").eq("user_id", user.id).like("body", "%Minha aura de hoje%").order("created_at", { ascending: false }).limit(1);   // já publicou por outro aparelho?
+    if (!ja.error && ja.data && ja.data[0] && spDiaDe(ja.data[0].created_at) === spDay(0)) { auSet({ posted: true }); toast("Você já publicou a sua aura de hoje."); return }
+    const blob = await auCard(a, t).catch(() => null); image = blob ? await hmUpload(blob) : null;
+    const body = `${t.emoji} Minha aura de hoje: ${a.v}%, ${t.name}` + (image ? "" : `\n${t.msgs[a.m % t.msgs.length]}\nNúmero da sorte: ${a.n}\nCor do dia: ${a.col}`);   // com a foto, o texto não repete o que já está nela
     const { data, error } = await sb.from("posts").insert({ body, image, tags: [] }).select().single();
     if (error) throw error;
-    hm.posts.unshift(data); a.posted = true; auSet(a); toast("Aura publicada para seus amigos!");
-  } catch (e) { if (image) hmRemoveFile(image); toast("Não foi possível publicar agora.") }
-  hm.busy = false; renderHome();
+    hm.likes[data.id] = []; hm.comments[data.id] = []; hm.votos[data.id] = {}; hm.posts.unshift(data); auSet({ posted: true }); toast("Aura publicada para seus amigos!");
+  } catch (e) { if (image) hmRemoveFile(image); toast(e && e.message === HM_COTA ? HM_COTA : "Não foi possível publicar agora.") }
+  finally { hm.busy = hm.auraPub = false; renderHome() }
 }
 /* trailer do site: card no Início, botão na tela de login e player em tela cheia */
 function hmIntro() { const age = user && user.created_at ? Date.now() - new Date(user.created_at).getTime() : 1e12; if (age > 14 * 864e5) return ""; return `<div class="hm-intro"><button class="hm-intro-b" data-trailer><i>▶</i> Veja como usar o site <small>· 48 s</small></button></div>` }
