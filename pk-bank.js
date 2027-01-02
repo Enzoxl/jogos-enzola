@@ -29,6 +29,8 @@
     switch (k) {
       case "earn": return ["🎮", SRC[s] || s || "Jogos", "Ganhou jogando"];
       case "bonus": return ["🔥", "Sequência de dias", `Dia ${r.item || ""} de 7`];
+      case "mega_bet": return ["🎱", "Mega do Enzola", r.note || "Cartelas"];
+      case "mega_win": return ["🎱", "Prêmio da Mega do Enzola", r.note || ""];
       case "buy_skin": return ["🛍️", skinName(r.item), "Compra na loja"];
       case "buy_chest": return ["🧰", "Baú " + (RAR[r.item] || r.item), "Compra na loja"];
       case "open": return ["🎁", "Abriu baú " + (RAR[r.item] || r.item || ""), r.coins ? "Moedas que vieram no baú" : "Fotos e skins"];
