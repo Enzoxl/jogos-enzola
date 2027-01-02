@@ -1,11 +1,11 @@
 -- =====================================================================
 -- Jogos Enzola — Mega do Enzola: loteria semanal, só com Enzola Coins
 -- 6 números de 1 a 30. Sorteio no servidor, todo sábado às 20h (Brasília).
--- No último sábado do mês o prêmio não acumula: vai para quem acertar mais.
+-- Toda semana o prêmio principal vai para quem acertar mais, dividido se empatar. Só acumula se ninguém jogar ou acertar nada.
 -- Pode rodar mais de uma vez. Depende da carteira (w_lock, w_json) e do pg_cron.
 -- =====================================================================
 create table if not exists public.mega_concursos (
-  n integer primary key, fecha timestamptz not null, especial boolean not null default false,
+  n integer primary key, fecha timestamptz not null, especial boolean not null default false,   -- reservado para concursos com nome próprio
   pote integer not null check (pote >= 0), vendidas integer not null default 0,
   nums smallint[], sorteado_at timestamptz, pago boolean not null default false, resumo jsonb not null default '{}'
 );
@@ -27,9 +27,6 @@ create or replace function public.mega_sabado(t timestamptz) returns timestamptz
     from generate_series((t at time zone 'America/Sao_Paulo')::date::timestamp, (t at time zone 'America/Sao_Paulo')::date::timestamp + interval '8 days', interval '1 day') d
     where extract(isodow from d) = 6) s where x > t
 $$;
-create or replace function public.mega_ultimo(t timestamptz) returns boolean language sql stable set search_path = '' as $$
-  select extract(month from (t at time zone 'America/Sao_Paulo')) <> extract(month from (t at time zone 'America/Sao_Paulo') + interval '7 days')
-$$;
 
 -- faz os sorteios que já venceram e abre o próximo concurso
 create or replace function public.mega_sorteia() returns void language plpgsql security definer set search_path = 'public' as $$
@@ -41,10 +38,10 @@ begin
     -- 6 bolas sem repetir, na ordem em que saem; gen_random_bytes é aleatório de verdade (pgcrypto)
     select array_agg(x.b order by x.s) into r from (select b::smallint as b, extensions.gen_random_bytes(16) as s from generate_series(1, 30) b order by s limit 6) x;
     update public.mega_cartelas k set acertos = (select count(*) from unnest(k.nums) z where z = any(r)) where k.n = c.n;
-    update public.mega_cartelas set premio = case acertos when 3 then 30 when 4 then 300 when 5 then 2000 else 0 end where n = c.n;
+    update public.mega_cartelas set premio = case acertos when 3 then 30 when 4 then 300 when 5 then 1500 else 0 end where n = c.n;
     select max(acertos) into mx from public.mega_cartelas where n = c.n;
     g := 0; parte := 0;
-    if mx = 6 or (c.especial and mx >= 1) then
+    if mx >= 1 then
       select count(*) into g from public.mega_cartelas where n = c.n and acertos = mx;
       parte := greatest(1, c.pote / g);
       update public.mega_cartelas set premio = premio + parte where n = c.n and acertos = mx;
@@ -59,7 +56,7 @@ begin
         'f', (select jsonb_build_object('3', count(*) filter (where acertos = 3), '4', count(*) filter (where acertos = 4), '5', count(*) filter (where acertos = 5), '6', count(*) filter (where acertos = 6)) from public.mega_cartelas where n = c.n))
       where n = c.n;
     prox := public.mega_sabado(greatest(now(), c.fecha));
-    insert into public.mega_concursos (n, fecha, especial, pote) values (c.n + 1, prox, public.mega_ultimo(prox), case when g > 0 then 5000 else c.pote + 1000 end) on conflict do nothing;
+    insert into public.mega_concursos (n, fecha, especial, pote) values (c.n + 1, prox, false, case when g > 0 then 3000 else c.pote end) on conflict do nothing;
     -- aviso igual para todo mundo que jogou, sem contar o resultado antes da hora
     insert into public.notifications (user_id, kind, payload)
       select distinct k.user_id, 'aviso', jsonb_build_object('title', 'Saiu o sorteio da Mega do Enzola', 'body', 'Concurso ' || c.n || ': veja as bolas saindo e confira suas cartelas.', 'url', '#minigames/mega', 'img', 'capas/mega.webp')
@@ -112,12 +109,12 @@ begin
   return public.mega_json(uid) || jsonb_build_object('wallet', public.w_json(uid));
 end $$;
 
-revoke all on function public.mega_sorteia(), public.mega_json(uuid), public.mega_get(), public.mega_joga(jsonb), public.mega_sabado(timestamptz), public.mega_ultimo(timestamptz) from public, anon, authenticated;
+revoke all on function public.mega_sorteia(), public.mega_json(uuid), public.mega_get(), public.mega_joga(jsonb), public.mega_sabado(timestamptz) from public, anon, authenticated;
 grant execute on function public.mega_get(), public.mega_joga(jsonb) to authenticated;
 
 -- concurso 1: o primeiro sábado com pelo menos 2 dias para apostar
 insert into public.mega_concursos (n, fecha, especial, pote)
-  select 1, f, public.mega_ultimo(f), 5000 from (select public.mega_sabado(now() + interval '2 days') f) x where not exists (select 1 from public.mega_concursos);
+  select 1, f, false, 3000 from (select public.mega_sabado(now() + interval '2 days') f) x where not exists (select 1 from public.mega_concursos);
 
 -- 23h UTC = 20h de Brasília. O segundo horário é reserva, e abrir a tela também sorteia se algo atrasar.
 do $$ begin
