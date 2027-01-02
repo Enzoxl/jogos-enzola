@@ -2,12 +2,12 @@
    personagens, sons, música, voz e peças de tela. Missões, medalhas e quadro final vêm do arcade-base.js. */
 const TJ = (function () {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, FH = '"Baloo 2","Chakra Petch","Figtree",system-ui,sans-serif', ENZ = "jogos/enzola.webp";
-  /* p: figura recortada, c: retrato com fundo */
+  /* p: figura recortada, c: retrato com fundo. Com 1 no fim: versão feita em cima do Enzola (h e a) */
   const P = {
-    gato: ["Gatinho", "c17"], pato: ["Pato", "x-pato"], coruja: ["Coruja", "coruja"], onca: ["Onça", "onca"], galo: ["Galo de casaco", "c2"], lobo: ["Lobo", "lobo"], leao: ["Leão", "c3"], canguru: ["Canguru Roger", "c4"],
+    gato: ["Gatinho", "c17"], pato: ["Pato", "x-pato"], coruja: ["Coruja", "coruja", 1], onca: ["Onça", "onca", 1], galo: ["Galo de casaco", "c2"], lobo: ["Lobo", "lobo"], leao: ["Leão", "c3"], canguru: ["Canguru Roger", "c4"],
     vaca: ["Vaca esperta", "c13"], tigre: ["Tigre", "tigre"], cavalo: ["Cavalo chique", "c9"], hamster: ["Hamster", "x-hamster"], lagartixa: ["Lagartixa", "x-lagartixa"], goiaba: ["Goiaba", "c10"],
   };
-  const nome = k => P[k][0], fig = k => `loja/p-${P[k][1]}.webp`, foto = k => `loja/c-${P[k][1]}.webp`, TODOS = Object.keys(P);
+  const nome = k => P[k][0], fig = k => `loja/${P[k][2] ? "h" : "p"}-${P[k][1]}.webp`, foto = k => `loja/${P[k][2] ? "a" : "c"}-${P[k][1]}.webp`, TODOS = Object.keys(P);
   const eu = () => AK.skin(ENZ), euFoto = () => { const s = eu(); return s.id === "classico" ? "loja/a-classico.webp" : `loja/a-${s.id}.webp` };
   const mistura = (a, r = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
   const limpa = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
