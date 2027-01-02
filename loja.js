@@ -48,6 +48,8 @@ const LG_SKINS = [
   { id: "gala", kind: "hip", name: "Enzola de Gala", img: "loja/h-gala.webp", price: 0, group: true, season: true, lock: "Evento do Aniversário do Movimento (10 a 14/9)" },
   { id: "noiva", kind: "hip", name: "Enzola Noiva", img: "loja/h-noiva.webp", price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa" },
   { id: "noivo", kind: "chr", name: "Canguru Noivo", img: "loja/c-noivo.webp", fig: "loja/p-noivo.webp", price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa" },
+  ...[["jardineiro", "Jardineiro", 600], ["bombeiro", "Bombeiro", 1500], ["medico", "Médico", 1500], ["detetive", "Detetive", 1500], ["surfista", "Surfista", 1500], ["motoqueiro", "Motoqueiro", 1500], ["cientista", "Cientista", 4000], ["vampiro", "Vampiro", 4000], ["viking", "Viking", 4000], ["gladiador", "Gladiador", 4000], ["sereia", "Sereia", 4000], ["robo", "Robô", 10000]].map(([id, name, price]) => ({ id, kind: "hip", name, img: `loja/h-${id}.webp`, price })),
+  ...[["amigao", "hip", "Enzola Amigão", "p-amigos", "Melhores Amigos"], ["parceiro", "hip", "Caramelo Parceiro", "p-amigos", "Melhores Amigos"], ["abobora", "hip", "Enzola Abóbora", "p-halloween", "Noite das Bruxas"], ["fantasma", "hip", "Enzola Fantasma", "p-halloween", "Noite das Bruxas"]].map(([id, kind, name, so, p]) => ({ id, kind, name, img: `loja/h-${id}.webp`, price: 0, group: true, so, lock: "Só vem no pacote " + p })),
   { id: "c10", kind: "chr", name: "Zé goiaba", img: "loja/c-c10.webp", fig: "loja/p-c10.webp", price: 600 },
   { id: "c1", kind: "chr", name: "Cão do zap", img: "loja/c-c1.webp", fig: "loja/p-c1.webp", price: 600 },
   { id: "c11", kind: "chr", name: "Cachorro sábio", img: "loja/c-c11.webp", fig: "loja/p-c11.webp", price: 600 },
@@ -67,6 +69,7 @@ const LG_SKINS = [
   { id: "x-padre", kind: "chr", name: "Hulk Padre", img: "loja/c-x-padre.webp", fig: "loja/p-x-padre.webp", price: 1500 },
   { id: "tigre", kind: "chr", name: "Tigre Pensativo", img: "loja/c-tigre.webp", fig: "loja/p-tigre.webp", price: 1500 },
   { id: "lobo", kind: "chr", name: "Lobo José", img: "loja/c-lobo.webp", fig: "loja/p-lobo.webp", price: 4000 },
+  ...[["jacare", "Jacaré", 600], ["coruja", "Coruja", 600], ["preguica", "Bicho-preguiça", 600], ["tucano", "Tucano", 1500], ["tamandua", "Tamanduá", 1500], ["onca", "Onça", 4000]].map(([id, name, price]) => ({ id, kind: "chr", name, img: `loja/c-${id}.webp`, fig: `loja/p-${id}.webp`, price })),
   { id: "c16", kind: "chr", name: "CJ", img: "loja/c-c16.webp", fig: "loja/p-c16.webp", price: 4000 },
 ];
 /* itens avulsos: ícone (avatar), banner e cor do site. O preço que vale é o do banco (tabela shop_items). Não saem em baú. */
@@ -77,6 +80,27 @@ const LG_ITENS = [
   ...[["folhas", "Folhas", 500], ["pixel", "Pixel", 500], ["gelo", "Gelo", 1200], ["estrelas", "Estrelas", 1200], ["neon", "Neon", 2500], ["fogo", "Fogo", 2500], ["ouro", "Ouro", 5000], ["coroa", "Coroa real", 5000]].map(([i, n, p]) => ({ id: "m-" + i, kind: "mol", name: n, price: p })),
   ...[["neve", "Neve"], ["coracoes", "Corações"], ["estrelas", "Estrelas"], ["folhas", "Folhas ao vento"], ["confete", "Confete"]].map(([i, n]) => ({ id: "e-" + i, kind: "efx", name: n, price: 4000 })),
   ...[["noite", "Noite"], ["praia", "Praia"], ["floresta", "Floresta"], ["retro", "Retrô"], ["doce", "Doce"], ["espaco", "Espaço"]].map(([i, n]) => ({ id: "w-" + i, kind: "tem", name: n, price: 2000 })),
+  /* visual do site (visual.js) */
+  ...[["menta", "Menta", 8000, "#071611", "#058464", "#4FB290"], ["vinho", "Vinho", 8000, "#1E090F", "#A03456", "#C5657E"], ["cafe", "Café", 8000, "#1D0F04", "#8A633F", "#B08C6D"], ["preto", "Preto total", 10000, "#000000", "#416EC5", "#6F99E7"], ["pordosol", "Pôr do sol", 12000, "#1B0D1C", "#C2410C", "#BE185D"], ["oceano", "Oceano", 12000, "#001521", "#0F766E", "#1D4ED8"], ["chiclete", "Chiclete", 12000, "#1D0D18", "#DB2777", "#7C3AED"], ["aurora", "Aurora", 12000, "#021715", "#047857", "#7C3AED"]].map(([i, n, p, c0, c1, c2]) => ({ id: "t-" + i, kind: "cor", name: n, price: p, c: [c0, c1, c2] })),
+  ...[["chuva", "Chuva", 3000], ["neve", "Neve caindo", 3000], ["folhas", "Folhas caindo", 3000], ["bolhas", "Bolhas", 3000], ["vagalumes", "Vaga-lumes", 4000], ["cadentes", "Estrelas cadentes", 4000], ["mar", "Fundo do mar", 5000], ["cidade", "Cidade acesa", 5000]].map(([i, n, p]) => ({ id: "a-" + i, kind: "fun", name: n, price: p })),
+  ...[["estrelas", "Estrelinhas", 1500], ["gotas", "Gotas d'água", 1500], ["coracoes", "Corações", 1500], ["melancia", "Melancias", 2000], ["faiscas", "Faíscas", 2000], ["moedas", "Moedas", 2500]].map(([i, n, p]) => ({ id: "q-" + i, kind: "toq", name: n, price: p })),
+  ...[["pata", "Pata", 1200], ["melancia", "Fatia de melancia", 1200], ["controle", "Controle", 1200], ["varinha", "Varinha mágica", 2000], ["espada", "Espada", 2000]].map(([i, n, p]) => ({ id: "c-" + i, kind: "pon", name: n, price: p })),
+  ...[["passeio", "Mascote passeando", 8000]].map(([i, n, p]) => ({ id: "z-" + i, kind: "mas", name: n, price: p })),
+  ...[["confete", "Confete", 2000], ["fogos", "Fogos de artifício", 3000], ["melancia", "Chuva de melancia", 3000], ["trovao", "Trovão", 5000]].map(([i, n, p]) => ({ id: "j-" + i, kind: "com", name: n, price: p })),
+  ...[["lagoa", "Lagoa", 2000], ["melancia", "Melancia", 2000], ["espaco", "Espaço", 2000], ["neon", "Neon", 3000]].map(([i, n, p]) => ({ id: "o-" + i, kind: "abe", name: n, price: p })),
+  ...[["bolha", "Bolha", 1000], ["madeira", "Madeira", 1000], ["tambor", "Tambor", 1000], ["arcade", "Arcade", 1500]].map(([i, n, p]) => ({ id: "s-" + i, kind: "som", name: n, price: p })),
+  /* perfil e conversas (todos veem) */
+  ...[["gelo", "Gelo", 3000], ["esmeralda", "Esmeralda", 3000], ["doce", "Algodão-doce", 3000], ["fogo", "Fogo", 4000], ["neon", "Neon", 4000], ["arco", "Arco-íris", 5000], ["galaxia", "Galáxia", 5000], ["ouro", "Ouro", 8000]].map(([i, n, p]) => ({ id: "n-" + i, kind: "nom", name: n, price: p })),
+  ...[["floresta", "Floresta", 3000], ["doce", "Doce", 3000], ["gelo", "Geleira", 3000], ["lagoa", "Lagoa", 4000], ["retro", "Retrô", 4000], ["lava", "Vulcão", 5000], ["galaxia", "Galáxia", 5000], ["ouro", "Salão de ouro", 8000]].map(([i, n, p]) => ({ id: "h-" + i, kind: "tpf", name: n, price: p })),
+  ...[["ondas", "Ondas", 3000], ["pulsar", "Pulsar", 3000], ["radar", "Radar", 3500], ["orbita", "Órbita", 3500], ["cromo", "Cromo", 4000], ["chamas", "Chamas", 5000], ["eletrica", "Elétrica", 5000], ["arco", "Arco-íris", 6000]].map(([i, n, p]) => ({ id: "m-" + i, kind: "mol", name: n, price: p })),
+  ...[["bolhas", "Bolhas", 4000], ["notas", "Notas musicais", 4000], ["vagalumes", "Vaga-lumes", 4000], ["fogos", "Fogos", 5000], ["raios", "Raios", 5000], ["moedas", "Chuva de moedas", 6000]].map(([i, n, p]) => ({ id: "e-" + i, kind: "efx", name: n, price: p })),
+  ...[["nuvem", "Nuvem", 1500], ["bilhete", "Bilhete", 1500], ["melancia", "Melancia", 2000], ["gelo", "Gelo", 2000], ["pixel", "Pixel", 2000], ["neon", "Neon", 3000], ["galaxia", "Galáxia", 3000], ["ouro", "Ouro", 5000]].map(([i, n, p]) => ({ id: "b-" + i, kind: "bal", name: n, price: p })),
+  ...[["neve", "Neve", 2000], ["melancia", "Melancia", 2000], ["sertao", "Sertão", 2000], ["arcade", "Arcade", 2000], ["mar", "Fundo do mar", 2000], ["lava", "Vulcão", 2000]].map(([i, n, p]) => ({ id: "w-" + i, kind: "tem", name: n, price: p })),
+  { id: "k-enzola", kind: "fig", name: "Figurinhas do Enzola", price: 3000 },
+  ...[["pizza", "Pizza", 300], ["cafe", "Café", 300], ["sol", "Sol", 300], ["flor", "Flor", 300], ["abelha", "Abelha", 750], ["cacto", "Cacto", 750], ["cogumelo", "Cogumelo", 750], ["pinguim", "Pinguim", 750], ["bomba", "Bomba", 750], ["baleia", "Baleia", 2000], ["ovni", "Disco voador", 2000], ["violao", "Violão", 2000]].map(([i, n, p]) => ({ id: "i-" + i, kind: "ico", name: n, price: p })),
+  ...[["praia", "Praia", 300], ["fazenda", "Fazenda", 300], ["deserto", "Deserto", 750], ["outono", "Outono", 750], ["tempestade", "Tempestade", 2000], ["castelo", "Castelo", 2000], ["pirata", "Navio pirata", 2000], ["neon", "Cidade neon", 5000]].map(([i, n, p]) => ({ id: "f-" + i, kind: "ban", name: n, price: p })),
+  ...[["i-amizade", "ico", "Amizade"], ["f-amigos", "ban", "Melhores Amigos"], ["m-amizade", "mol", "Pulseira da amizade"], ["e-baloes", "efx", "Balões"], ["w-amigos", "tem", "Piquenique"], ["t-coral", "cor", "Coral", ["#1B0F0D", "#B8452F", "#EE8468"]]].map(([id, kind, name, c]) => ({ id, kind, name, price: 0, group: true, so: "p-amigos", lock: "Só vem no pacote Melhores Amigos", ...(c ? { c } : {}) })),
+  ...[["i-doces", "ico", "Doces ou travessuras"], ["f-assombrada", "ban", "Casa assombrada"], ["m-assombrada", "mol", "Assombrada"], ["e-morcegos", "efx", "Morcegos"], ["w-assombrada", "tem", "Noite assombrada"], ["t-abobora", "cor", "Abóbora", ["#150D1F", "#B0500A", "#EC8A35"]]].map(([id, kind, name, c]) => ({ id, kind, name, price: 0, group: true, so: "p-halloween", lock: "Só vem no pacote Noite das Bruxas", ...(c ? { c } : {}) })),
   { id: "m-movimento", kind: "mol", name: "Movimento", price: 0, group: true, lock: "Exclusiva para membros oficiais do Movimento. Pegue na página do Movimento" },
   ...[["i-aliancas", "ico", "Alianças"], ["f-casorio", "ban", "Casamento na Lagoa"], ["m-alianca", "mol", "Aliança florida"], ["e-petalas", "efx", "Chuva de pétalas"], ["w-casorio", "tem", "Festa de casamento"], ["t-rose", "cor", "Ouro rosé", ["#1D0F0E", "#A65245", "#E39686"]]].map(([id, kind, name, c]) => ({ id, kind, name, price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa", ...(c ? { c } : {}) })),
 ];
@@ -84,12 +108,20 @@ const LG_ITENS = [
 const LG_PACOTES = [
   { id: "p-espacial", name: "Espacial", itens: ["astronauta", "m-estrelas", "w-espaco"] }, { id: "p-sertao", name: "Sertão", itens: ["cangaceiro", "m-ouro", "t-laranja"] }, { id: "p-ninja", name: "Noite ninja", itens: ["ninja", "m-neon", "w-noite"] },
   { id: "p-mata", name: "Mata do Saci", itens: ["saci", "m-folhas", "f-floresta", "w-floresta"] }, { id: "p-realeza", name: "Realeza", itens: ["rei", "m-coroa", "f-ouro", "i-coroa"] }, { id: "p-lagoa", name: "Lagoa", itens: ["capivara", "f-ceu", "e-folhas", "w-praia"] },
-  { id: "p-casorio", name: "Casamento na Lagoa", dupla: 1, itens: ["noiva", "noivo", "i-aliancas", "f-casorio", "m-alianca", "e-petalas", "w-casorio", "t-rose"] },
+  { id: "p-casorio", name: "Casamento na Lagoa", dupla: 1, av: ["noiva", "noivo"], itens: ["noiva", "noivo", "i-aliancas", "f-casorio", "m-alianca", "e-petalas", "w-casorio", "t-rose"] },
+  { id: "p-fogo", name: "Heróis do Fogo", itens: ["bombeiro", "m-chamas", "n-fogo", "j-fogos"] },
+  { id: "p-verao", name: "Verão", itens: ["surfista", "f-praia", "e-bolhas", "t-oceano"] },
+  { id: "p-conde", name: "Noite do Conde", itens: ["vampiro", "m-pulsar", "a-cadentes", "t-vinho"] },
+  { id: "p-lab", name: "Laboratório", itens: ["cientista", "m-radar", "b-gelo", "a-bolhas"] },
+  { id: "p-mar", name: "Reino do Mar", itens: ["sereia", "h-lagoa", "w-mar", "a-mar"] },
+  { id: "p-jardim", name: "Jardim Encantado", itens: ["jardineiro", "f-fazenda", "e-vagalumes", "a-folhas"] },
+  { id: "p-amigos", name: "Melhores Amigos", dupla: 1, av: ["amigao", "parceiro"], itens: ["amigao", "parceiro", "i-amizade", "f-amigos", "m-amizade", "e-baloes", "w-amigos", "t-coral"] },
+  { id: "p-halloween", name: "Noite das Bruxas", dupla: 1, av: ["abobora", "fantasma"], itens: ["abobora", "fantasma", "i-doces", "f-assombrada", "m-assombrada", "e-morcegos", "w-assombrada", "t-abobora"] },
 ].map(p => ({ ...p, kind: "pac", price: 1 }));
 const itemOf = id => LG_ITENS.find(x => x.id === id) || null, itemNome = id => ((LG_SKINS.find(x => x.id === id) || itemOf(id) || LG_PACOTES.find(x => x.id === id)) || { name: id }).name;
 const skinAvatarSrc = id => { const it = itemOf(id); if (it) return it.kind === "ico" ? `loja/a-${id}.webp` : null; const s = LG_SKINS.find(x => x.id === id); return s ? (s.kind === "hip" ? `loja/a-${s.id}.webp` : s.img) : null };
 /* raridade (só visual): pela forma de conseguir e pelo preço */
-const RAR_MIN = { ico: [2000, 750], ban: [2000, 750], mol: [2000, 750], efx: [2000, 750], tem: [2000, 750] };   // ícones e banners custam menos: a régua deles é outra
+const RAR_MIN = Object.fromEntries("ico ban mol efx tem fun toq pon mas com abe som nom tpf bal fig".split(" ").map(k => [k, [2000, 750]]));   // ícones e banners custam menos: a régua deles é outra
 const skinRar = s => { if (s.season) return ["ev", "Evento"]; if (s.group) return ["ex", "Exclusiva"]; const [ep, ra] = RAR_MIN[s.kind] || [4000, 1500], le = RAR_MIN[s.kind] ? 5000 : 10000; return s.price >= le ? ["le", "Lendária"] : s.price >= ep ? ["ep", "Épica"] : s.price >= ra ? ["ra", "Rara"] : s.price > 0 ? ["co", "Comum"] : ["cl", "Clássica"] };
 const preco = v => Number(v || 0).toLocaleString("pt-BR");
 const skinOf = id => LG_SKINS.find(s => s.id === id) || LG_SKINS[0];
@@ -130,7 +162,7 @@ const corAtual = () => { const c = (typeof profile !== "undefined" && profile &&
 /* tema das conversas: comprado na loja, guardado em settings.conv; só a própria pessoa vê */
 const convAtual = () => { const c = (typeof profile !== "undefined" && profile && profile.settings && profile.settings.conv) || ""; return c && skinHas("w-" + c) ? c : "" };
 function convSync() { const c = W.ok ? convAtual() : ""; if (c) document.body.dataset.conv = c; else delete document.body.dataset.conv }
-function corSync() { convSync(); if (corProva || !W.ok || typeof profile === "undefined" || !profile) return; const c = corAtual(); try { c ? localStorage.setItem("cor", c) : localStorage.removeItem("cor") } catch (e) { } corPinta(c) }
+function corSync() { convSync(); if (window.VS && !$("#lgs-ovl")) VS.sync(); if (corProva || !W.ok || typeof profile === "undefined" || !profile) return; const c = corAtual(); try { c ? localStorage.setItem("cor", c) : localStorage.removeItem("cor") } catch (e) { } corPinta(c) }
 async function corUsa(c) {
   if (c && !skinHas("t-" + c)) return; corProva = ""; const settings = { ...((profile && profile.settings) || {}), cor: c };
   if (await saveProfile({ settings })) { corSync(); toast(c ? `Cor ${itemOf("t-" + c).name.toLowerCase()} aplicada no site.` : "Voltou para o azul original.") } if ($("#lgs-ovl")) lgShopRender(); if (typeof tab !== "undefined" && tab === "config") renderConfig();
@@ -162,7 +194,7 @@ async function ganhaMoedas(source, n, o = {}) {
     if (/does not exist|Could not find the function|schema cache/i.test(r.error.message || "")) W.missing = true;
     return null;
   }
-  const d = r.data || {}; if (d.wallet) walletApply(d.wallet);
+  const d = r.data || {}; if (d.wallet) walletApply(d.wallet); if (d.got > 0 && window.VS) VS.festa();
   if (d.grp) { if (typeof fr !== "undefined" && fr && d.got > 0) fr.gloaded = false } else if (o.group !== false && d.got > 0) grpLog(d.got);   // sem o moedas.sql, os pontos do grupo ainda saem daqui
   if (!o.quieto && d.lim && d.lim !== "ja") limAviso(source, d.lim); if (typeof moMudou === "function") moMudou();
   return d;
@@ -219,7 +251,7 @@ async function comprar(id) {
     if (!await buyConfirm({ title: `Comprar ${VT_TIPO[x.kind][0].toLowerCase()}`, name: x.name, art: vtArte(x), price: pr, note: pac ? vtFaltam(x).map(y => y.name).join(", ") : skin ? "Foto e banner do perfil. É seu para sempre." : "É seu para sempre." })) return;
     const { data, error } = await sb.rpc(pac ? "wallet_buy_pack" : skin ? "wallet_buy_skin" : "wallet_buy_item", { p_id: id }); if (error) return toast(semRede(error) ? "Sem conexão agora. Nada foi cobrado." : walletMsg(error));
     walletApply(data); if (typeof lgBeep === "function") lgBeep("ok"); if ($("#lgs-ovl")) lgShopRender();
-    if (await equipPerg({ novo: true, name: x.name, art: vtArte(x), texto: pac ? "Coloca tudo do pacote de uma vez no seu perfil." : uso })) await vtUsar(x); else toast(`“${x.name}” é seu! Fica em Loja › Meus itens.`);
+    if (x.kind === "fig") toast("As figurinhas são suas! O botão aparece nas conversas."); else if (await equipPerg({ novo: true, name: x.name, art: vtArte(x), texto: pac ? "Coloca tudo do pacote de uma vez no seu perfil." : uso })) await vtUsar(x); else toast(`“${x.name}” é seu! Fica em Loja › Meus itens.`);
   } catch (e) { toast("Não deu certo agora. Tente de novo.") } finally { comprar.busy = false }
 }
 /* pergunta se quer equipar (logo depois da compra ou pelo botão Equipar). Devolve true ou false */

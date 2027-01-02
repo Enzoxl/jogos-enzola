@@ -168,9 +168,9 @@ async function openChat(uid) {
   if (!caps.v3) return toast("Rode a migracao.sql para ativar as mensagens.");
   const p = pOf(uid);
   chat = { uid, msgs: null };
-  modalShell(`<div class="chat-h"><a class="fhead" href="#amigo/${uid}" data-close><span class="av xs">${avatar(p.avatar)}</span><b>${esc(pName(p))}</b></a><span class="grow"></span><button class="iconbtn" data-ligar="${uid}" aria-label="Ligar" title="Ligar">${ic("phone")}</button><button class="iconbtn" data-ligar="${uid}:v" aria-label="Chamada de vídeo" title="Chamada de vídeo">📹</button></div>
+  modalShell(`<div class="chat-h"><a class="fhead" href="#amigo/${uid}" data-close><span class="av xs">${avatar(p.avatar)}</span><b>${nmHTML(p)}</b></a><span class="grow"></span><button class="iconbtn" data-ligar="${uid}" aria-label="Ligar" title="Ligar">${ic("phone")}</button><button class="iconbtn" data-ligar="${uid}:v" aria-label="Chamada de vídeo" title="Chamada de vídeo">📹</button></div>
     <div class="chat-list" id="chat-list"><div class="sk" style="height:40px;width:60%;border-radius:14px"></div><div class="sk" style="height:40px;width:50%;border-radius:14px;margin-left:auto"></div></div>
-    <form class="chat-form" id="chat-form"><div id="chat-md" class="chat-md"></div><button type="button" class="iconbtn" data-cm="foto" title="Enviar foto" aria-label="Enviar foto" hidden>${ic("image")}</button><button type="button" class="iconbtn" data-cm="audio" title="Gravar áudio" aria-label="Gravar áudio" hidden>${ic("mic")}</button><input type="file" id="chat-file" accept="image/*" hidden><textarea id="chat-in" rows="1" maxlength="1000" placeholder="Escreva uma mensagem…" aria-label="Mensagem"></textarea><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`, false);
+    <form class="chat-form" id="chat-form"><div id="chat-md" class="chat-md"></div><button type="button" class="iconbtn" data-cm="foto" title="Enviar foto" aria-label="Enviar foto" hidden>${ic("image")}</button><button type="button" class="iconbtn" data-cm="audio" title="Gravar áudio" aria-label="Gravar áudio" hidden>${ic("mic")}</button>${figBtn("chat")}<input type="file" id="chat-file" accept="image/*" hidden><textarea id="chat-in" rows="1" maxlength="1000" placeholder="Mensagem…" aria-label="Mensagem"></textarea><button class="btn" aria-label="Enviar">${ic("send")}</button></form>`, false);
   $(".modal").classList.add("chat"); chatCap();
   const [a, b] = await Promise.all([
     sb.from("messages").select("*").eq("sender", user.id).eq("recipient", uid).order("created_at", { ascending: false }).limit(100),
@@ -194,7 +194,7 @@ function renderChat() {
     const day = new Date(m.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
     const sep = day !== lastDay ? `<p class="chat-day">${day}</p>` : ""; lastDay = day;
     const rich = typeof msgRich === "function" ? msgRich(m.body, m.sender === user.id) : null;
-    return `${sep}<div class="msg ${m.sender === user.id ? "me" : ""}${rich ? " rich" : ""}">${m.image && chatUrl(m.image) ? `<button class="msg-im" data-cm="ver" data-u="${esc(m.image)}" aria-label="Abrir foto"><img src="${esc(m.image)}" alt="Foto" loading="lazy"></button>` : ""}${m.audio && chatUrl(m.audio) ? `<audio src="${esc(m.audio)}" controls preload="metadata"></audio>` : ""}${rich || (m.body ? `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>` : "")}<time>${new Date(m.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time></div>`;
+    return `${sep}<div class="msg ${m.sender === user.id ? "me" : ""}${rich ? " rich" : ""}${figId(m.body) ? " figm" : balCls(m.sender === user.id ? profile && profile.avatar : pOf(m.sender).avatar)}">${m.image && chatUrl(m.image) ? `<button class="msg-im" data-cm="ver" data-u="${esc(m.image)}" aria-label="Abrir foto"><img src="${esc(m.image)}" alt="Foto" loading="lazy"></button>` : ""}${m.audio && chatUrl(m.audio) ? `<audio src="${esc(m.audio)}" controls preload="metadata"></audio>` : ""}${rich || (m.body ? `<p>${esc(m.body).replace(/\n/g, "<br>")}</p>` : "")}<time>${new Date(m.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</time></div>`;
   }).join("") : `<p class="chat-empty">Comece a conversa. Que tal comentar o jogo que ${esc(pName(pOf(chat.uid)))} está jogando?</p>`;
   box.scrollTop = box.scrollHeight;
 }
@@ -270,7 +270,6 @@ function nActions(n) {
   if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento/mural") return `<a class="btn ghost sm" href="#movimento/mural">Ver o mural</a>`;
   if (n.kind === "aviso" && n.payload && /^#amigo\/[0-9a-f-]{36}$/.test(n.payload.url || "")) return `<a class="btn ghost sm" href="${n.payload.url}">Ver perfil</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#movimento") return `<a class="btn ghost sm" href="#moderacao/movimento">Ver inscrições</a>`;
-  if (n.kind === "aviso" && n.payload && n.payload.url === "#minigames/mega") return `<a class="btn ghost sm" href="#minigames/mega">Ver o sorteio</a>`;
   if (n.kind === "aviso" && n.payload && n.payload.url === "#minigames/manager") return `<a class="btn ghost sm" href="#minigames/manager">Abrir o Enzola Manager</a>`;
   if (n.kind === "message") return `<button class="btn ghost sm" data-fr="chat" data-id="${a}">${ic("message")}Responder</button>`;
   if (n.kind === "suggest") return `${gameHref(n.payload) ? `<a class="btn ghost sm" href="#${gameHref(n.payload)}">Ver jogo</a>` : ""}<button class="btn ghost sm" data-nt="addwish" data-id="${n.id}">${ic("bookmark")}Quero</button>`;
@@ -392,7 +391,7 @@ function renderFriendPage() {
   if (!fpv || !fr.loaded || !fpv.games) { el.innerHTML = hippoLoad("Nadando até o perfil do seu amigo…", "big"); return }
   const uid = fpv.uid, p = pOf(uid), gs = fpv.games, friend = isFriend(uid), rel0 = frRel(uid);
   if (!friend) {
-    el.innerHTML = `<button class="btn ghost sm" data-go="amigos">${ic("back")}Amigos</button>${bannerHTML(p, null)}</div><div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}</div>${movTag(p.user_id)}</div></div>
+    el.innerHTML = `<button class="btn ghost sm" data-go="amigos">${ic("back")}Amigos</button>${bannerHTML(p, null)}</div>${pfTopo({ foto: `<div class="av lg">${avatar(p.avatar)}</div>`, nome: nmHTML(p), un: `@${esc(p.username)}${tagOf(p)}`, extra: movTag(p.user_id), nums: [] })}
     <div class="panel empty" style="margin-top:24px"><b>Vocês ainda não são amigos</b>${rel0 ? "O pedido de amizade está pendente." : "Envie um pedido para ver a biblioteca e conversar."}<br>${rel0 ? "" : `<button class="btn sm" data-fr="request" data-id="${uid}">${ic("userplus")}Enviar pedido</button>`}</div>`;
     return;
   }
@@ -404,7 +403,7 @@ function renderFriendPage() {
   const since = rel0 && rel0.created_at ? new Date(rel0.created_at).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) : "";
   const unread = fr.unread[uid] || 0, v3 = caps.v3;
   const sub = fpv.sub;
-  const subs = [["geral", "Visão geral"], ["acervo", "🗂️ Acervo"], ["biblioteca", `Biblioteca · ${lib.length}`], ["comum", `Em comum · ${common.length}`], ["desejos", `Desejos · ${wl.length}`]];
+  const subs = [["geral", "Visão geral"], ["acervo", "Acervo"], ["biblioteca", `Biblioteca <small>${lib.length}</small>`], ["comum", `Em comum <small>${common.length}</small>`], ["desejos", `Desejos <small>${wl.length}</small>`]];
   gs.forEach(g => qvGames.set("f:" + g.id, { g, owner: pName(p) }));
   const gameCard = g => `<button class="card" data-qv="f:${g.id}" aria-label="Ver resumo de ${esc(g.name)}"><div class="poster"><span class="tag badge ${stClass(g.status)}">${esc(g.status)}</span>${cover(g)}</div><div class="t">${esc(g.name)}</div><div class="meta">${[g.platform, g.rating != null ? "nota " + rateTxt(g) : ""].filter(Boolean).map(esc).join(" · ")}</div></button>`;
   let body = "";
@@ -433,20 +432,11 @@ function renderFriendPage() {
     body = `<p class="hint" style="margin:0 0 14px">Ideias de presente: toque num jogo para ver onde está mais barato.</p><div class="grid">${wl.length ? wl.map(gameCard).join("") : empty("Lista de desejos vazia", `${esc(pName(p))} ainda não guardou jogos para comprar.`)}</div>`;
   }
   el.innerHTML = `<button class="btn ghost sm fp-back" data-go="amigos">${ic("back")}Amigos</button>
-  ${bannerHTML(p, cur)}</div>
-  <div class="phead">
-    <div class="av lg">${avatar(p.avatar)}</div>
-    <div class="pid"><h1>${esc(pName(p))}</h1><div class="un">@${esc(p.username)}${tagOf(p)}${since ? ` · amigos desde ${since}` : ""}</div>${window.PFX ? PFX.titulo(uid) : ""}${(labLoad([uid]), labHTML(uid))}${movTag(uid)}${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? " · é hoje!" : ""}</div>` : ""}${window.MVD ? MVD.parabens(uid, p.birthday) : ""}</div>
-    <div class="pstats">
-      <div class="pstat"><b data-frn="${uid}">·</b><span>Amigos</span></div><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin}</b><span>Zerados</span></div>
-      <div class="pstat"><b>${avg}</b><span>Nota média</span></div>${hrs ? `<div class="pstat"><b>${Math.round(hrs)}</b><span>Horas</span></div>` : ""}
-      ${pct != null ? `<div class="pstat hl"><b>${pct}%</b><span>Compatível</span></div>` : ""}
-    </div>
-  </div>
-  ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
-  ${window.PFX ? PFX.vitrine(uid) : ""}${typeof AK !== "undefined" ? AK.perfil(uid) : ""}
-  <div class="fp-acts">
-    ${v3 ? `<button class="btn" data-fr="chat" data-id="${uid}">${ic("message")}Mensagem${unread ? ` <span class="ubadge light">${unread}</span>` : ""}</button><button class="btn ghost" data-ligar="${uid}">${ic("phone")}Ligar</button>` : ""}
+  ${tpfHTML(p.banner)}${bannerHTML(p, cur)}</div>
+  ${pfTopo({
+    foto: `<div class="av lg">${avatar(p.avatar)}</div>`, nome: nmHTML(p), un: `@${esc(p.username)}${tagOf(p)}${since ? ` <span class="pf-desde">amigos desde ${since}</span>` : ""}`,
+    extra: `${window.PFX ? PFX.titulo(uid) : ""}${(labLoad([uid]), labHTML(uid))}${movTag(uid)}${p.birthday && typeof agBdayTxt === "function" ? `<div class="bday-tag${p.birthday === agMD(new Date()) ? " now" : ""}">🎂 Aniversário: ${agBdayTxt(p.birthday)}${p.birthday === agMD(new Date()) ? ", é hoje!" : ""}</div>` : ""}${window.MVD ? MVD.parabens(uid, p.birthday) : ""}`,
+    acoes: `${v3 ? `<button class="btn" data-fr="chat" data-id="${uid}">${ic("message")}Mensagem${unread ? ` <span class="ubadge light">${unread}</span>` : ""}</button><button class="btn ghost" data-ligar="${uid}">${ic("phone")}Ligar</button>` : ""}
     <details class="fp-more"><summary class="btn ghost">⋯ Mais</summary><div class="fp-menu">
     ${v3 ? `<button class="btn ghost" data-ligar="${uid}:v">📹 Chamada de vídeo</button>
     <button class="btn ghost" data-fr="poke" data-id="${uid}">${ic("hand")}Cutucar</button>
@@ -455,9 +445,12 @@ function renderFriendPage() {
     <button class="btn ghost" data-fr="xftrade" data-id="${uid}">🔁 Trocar fotos</button>
     <button class="btn ghost" data-fr="suggest" data-id="${uid}">${ic("gift")}Sugerir jogo</button>` : ""}
     <button class="btn ghost" data-fp-sub="comum">${ic("users")}Comparar</button>
-    <button class="btn ghost danger-text" data-fr="unfriend" data-id="${rel0.id}" title="Remover amigo">${ic("trash")}<span>Remover amigo</span></button></div></details>
-  </div>
+    <button class="btn ghost danger-text" data-fr="unfriend" data-id="${rel0.id}" title="Remover amigo">${ic("trash")}<span>Remover amigo</span></button></div></details>`,
+    bio: p.bio ? `<p class="bio">${esc(p.bio)}</p>` : "",
+    nums: [[`<b data-frn="${uid}">·</b>`, "amigos"], [pfN(gs.length), gs.length === 1 ? "jogo" : "jogos"], [pfN(fin), fin === 1 ? "zerado" : "zerados"], avg !== "—" && [pfN(pfNota(avg)), "média"], hrs && [pfN(Math.round(hrs).toLocaleString("pt-BR")), "horas"], pct != null && [pfN(pct + "%"), "combina"]],
+  })}
   ${typeof stHl === "function" ? stHl(uid) : ""}
+  ${window.PFX ? PFX.vitrine(uid) : ""}${typeof AK !== "undefined" ? AK.perfil(uid) : ""}
   <div class="subtabs" role="tablist">${subs.map(([k, l]) => `<button role="tab" aria-selected="${sub === k}" data-fp-sub="${k}">${l}</button>`).join("")}</div>
   <div class="fp-body">${body}</div>`;
   frnFill(el); if (typeof stHlFill === "function") stHlFill();

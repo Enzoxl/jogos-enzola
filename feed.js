@@ -121,7 +121,7 @@ function hmArt(a, p) {
 }
 function hmPinta(id) { const p = hmP(id), a = document.querySelector(`#hm-feed .hm-post[data-pid="${CSS.escape(id)}"]`); if (p && a) hmArt(a, p) }
 const hmLink = id => id === user.id ? "#perfil" : isFriend(id) ? "#amigo/" + id : "";
-const hmNome = (id, c = "hm-nm") => { const h = hmLink(id), n = esc(pName(hmWho(id))); return h ? `<a class="${c}" href="${h}">${n}</a>` : `<span class="${c}">${n}</span>` };
+const hmNome = (id, c = "hm-nm") => { const h = hmLink(id), w = hmWho(id), n = esc(pName(w)), k = nmCls(w.avatar, c); return h ? `<a${k} href="${h}">${n}</a>` : `<span${k}>${n}</span>` };
 const hmHora = t => { const d = new Date(t); return `<time title="${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" })}, ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}">${rel(t)}</time>` };
 function hmPartes(p) {
   const ment = hmMentioned(p.body), tg = (p.tags || []).filter(t => !ment.has(t)), likes = hm.likes[p.id] || [], cm = hm.comments[p.id] || [], meu = likes.includes(user.id), open = hm.open.has(p.id), D = `data-id="${p.id}"`, body = p.body || "";

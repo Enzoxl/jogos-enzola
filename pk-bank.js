@@ -29,16 +29,14 @@
     switch (k) {
       case "earn": return ["🎮", SRC[s] || s || "Jogos", "Ganhou jogando"];
       case "bonus": return ["🔥", "Sequência de dias", `Dia ${r.item || ""} de 7`];
-      case "mega_bet": return ["🎱", "Mega do Enzola", r.note || "Cartelas"];
-      case "mega_win": return ["🎱", "Prêmio da Mega do Enzola", r.note || ""];
       case "buy_skin": return ["🛍️", skinName(r.item), "Compra na loja"];
       case "buy_chest": return ["🧰", "Baú " + (RAR[r.item] || r.item), "Compra na loja"];
       case "open": return ["🎁", "Abriu baú " + (RAR[r.item] || r.item || ""), r.coins ? "Moedas que vieram no baú" : "Fotos e skins"];
       case "free": return ["🎁", "Baú grátis do dia" + (RAR[r.item] ? ": " + RAR[r.item] : ""), "Presente diário"];
       case "chest_earn": return ["🧰", "Ganhou baú " + (RAR[r.item] || r.item || ""), SRC[s] || s || ""];
       case "race": return ["🏇", r.coins > 0 ? "Corrida: acertou o vencedor" : "Corrida: aposta", "Corrida de Hipopótamos"];
-      case "xf_out": if (r.item === "p-casorio") return ["💍", "Casamento na Lagoa", "Convite ou presente enviado"]; return ["🎁", "Presente / troca enviada", "Álbum"];
-      case "xf_back": if (r.item === "p-casorio") return ["↩️", "Casamento na Lagoa", "As moedas voltaram"]; return ["↩️", "Proposta devolvida", "Álbum"];
+      case "xf_out": if (/^p-(casorio|amigos|halloween)$/.test(r.item)) return ["💞", itemNome(r.item), "Convite ou presente enviado"]; return ["🎁", "Presente / troca enviada", "Álbum"];
+      case "xf_back": if (/^p-(casorio|amigos|halloween)$/.test(r.item)) return ["↩️", itemNome(r.item), "As moedas voltaram"]; return ["↩️", "Proposta devolvida", "Álbum"];
       case "xf_in": case "xf_want_in": return ["📸", "Troca recebida", "Álbum"];
       case "pagina": return ["📖", "Página completa do álbum", `Página ${r.note || r.ref || ""}`.trim()];
       case "combina": return ["♻️", "3 repetidas por 1 nova", "Álbum"];

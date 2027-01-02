@@ -186,7 +186,7 @@
   window.jeDatas = { entrada, de: dataDe, lista: DATAS, aplica: holidayCheck, mostra(t) { limpaData(); const h = dataDe(t); if (h) decorate(h); return h } };
   document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-datas]")) { lsSet("pref-datas", e.target.checked); holidayCheck(); toast(e.target.checked ? "Datas comemorativas ligadas." : "Datas comemorativas desligadas neste aparelho.") } });
   document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-efeitos]")) { lsSet("pref-efeitos", e.target.checked); toast(e.target.checked ? "Efeitos nos perfis ligados." : "Efeitos nos perfis desligados neste aparelho.") } });
-  document.addEventListener("click", e => { if (e.target.closest("[data-cor-loja]")) { lgsTab = "cor"; lgShopOpen() } });
+  document.addEventListener("click", e => { if (e.target.closest("[data-cor-loja]")) { lgShopOpen("site") } });
   /* espera o login carregar */
   let tries = 0; const iv = setInterval(() => { tries++; if ((typeof user !== "undefined" && user && typeof profile !== "undefined" && profile) || tries > 40) { clearInterval(iv); holidayCheck() } }, 500);
   entrada();

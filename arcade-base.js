@@ -467,7 +467,7 @@ const AK = (function () {
       <div class="ak-dia"><img src="capas/${id}.webp" alt=""><div><p>Seu melhor hoje: <b>${num(d.b)}</b></p><p class="muted">${d.ok ? "Prêmio de hoje garantido. Suba no ranking!" : `Faça ${num(G[id].dia)} ${G[id].un} e ganhe 15 moedas.`}</p><button class="btn" data-ak="${on ? "sairdia" : "jogardia"}">${on ? "Voltar ao jogo normal" : "Jogar o desafio"}</button></div></div>
       <h3 class="ak-h">Ranking de hoje</h3><div class="hub-rk" id="ak-rk"><div class="muted">Carregando…</div></div>`, false);
     const L = await placar(`d${ymd()}-${id}`, d.b), box = $("#ak-rk"); if (!box) return;
-    box.innerHTML = L.length ? L.slice(0, 20).map((x, i) => `<div class="hub-rk-r${x.eu ? " me" : ""}"><b class="hub-rk-n">${i + 1}</b><span class="av xs">${avatar(x.a)}</span><span>${e(x.n)}${x.eu ? " (você)" : ""}</span><b>${num(x.score)}</b></div>`).join("") : `<div class="hub-rk-empty">Ninguém jogou hoje ainda. Seja o primeiro!</div>`;
+    box.innerHTML = L.length ? L.slice(0, 20).map((x, i) => `<div class="hub-rk-r${x.eu ? " me" : ""}"><b class="hub-rk-n">${i + 1}</b><span class="av xs">${avatar(x.a)}</span><span>${nmHTML({ avatar: x.a }, x.n)}${x.eu ? " (você)" : ""}</span><b>${num(x.score)}</b></div>`).join("") : `<div class="hub-rk-empty">Ninguém jogou hoje ainda. Seja o primeiro!</div>`;
   }
   async function placar(jogo, meu) {
     if (!sb || !user) return []; const ids = [user.id, ...(typeof frAccepted === "function" ? frAccepted().map(other) : [])]; let L = [];
@@ -479,7 +479,7 @@ const AK = (function () {
   async function rank(k, nome, sub, meu) {
     if (!user) return toast("Entre na sua conta para ver o ranking."); modalShell(`<h2>${e(nome)}</h2><p class="sub">${e(sub)}</p><div class="hub-rk" id="ak-rkp"><div class="muted">Carregando…</div></div>`, false);
     if (meu) { hubScore(k, meu); if (sb) sb.rpc("score_submit", { p_game: k, p_score: Math.round(meu), p_low: false }).then(() => { }, () => { }) } const L = await placar(k, meu), b = $("#ak-rkp"); if (!b) return;
-    b.innerHTML = L.length ? L.slice(0, 30).map((q, i) => `<div class="hub-rk-r${q.eu ? " me" : ""}"><b class="hub-rk-n">${i + 1}</b><span class="av xs">${avatar(q.a)}</span><span>${e(q.n)}${q.eu ? " (você)" : ""}</span><b>${num(q.score)}</b></div>`).join("") : `<div class="hub-rk-empty">Ninguém jogou ainda. Seja o primeiro!</div>`;
+    b.innerHTML = L.length ? L.slice(0, 30).map((q, i) => `<div class="hub-rk-r${q.eu ? " me" : ""}"><b class="hub-rk-n">${i + 1}</b><span class="av xs">${avatar(q.a)}</span><span>${nmHTML({ avatar: q.a }, q.n)}${q.eu ? " (você)" : ""}</span><b>${num(q.score)}</b></div>`).join("") : `<div class="hub-rk-empty">Ninguém jogou ainda. Seja o primeiro!</div>`;
   }
   /* cartões na seção Arcade da tela de minigames */
   function hubBox() {

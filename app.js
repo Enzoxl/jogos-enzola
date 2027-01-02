@@ -40,7 +40,9 @@ const hrefOk = u => esc(/^(https?:\/\/|#|mailto:)/i.test(String(u || "")) ? u : 
 const REWARDS = { silvio: { name: "Hipopótamo apresentador", avatar: "premios/silvio-avatar.webp", banner: "premios/silvio-banner.webp" } };
 const rewardOf = v => { const m = /^reward:([a-z0-9_-]+)$/.exec(String(v || "")); return m && REWARDS[m[1]] ? REWARDS[m[1]] : null };
 /* moldura (#m=) e efeito (#e=) viajam junto do valor da foto e do banner: "skin:rei#m=fogo". Assim aparecem em todo lugar que mostra a pessoa */
-const ENF = /#([me])=([a-z]+)$/, semEnf = v => String(v || "").replace(ENF, ""), enfDe = (v, t) => { const m = ENF.exec(v || ""); return m && m[1] === t ? m[2] : "" }, comEnf = (v, t, k) => semEnf(v) + (k ? `#${t}=${k}` : "");
+const ENF = /(#[a-z]=[a-z]+)+$/, enfs = v => { const m = ENF.exec(v || ""); return m ? Object.fromEntries(m[0].slice(1).split("#").map(x => x.split("="))) : {} }, semEnf = v => String(v || "").replace(ENF, ""), enfDe = (v, t) => enfs(v)[t] || "";
+/* põe, troca ou tira um enfeite sem mexer nos outros: na foto, m = moldura, n = nome, b = balão; no banner, e = efeito, h = tema do perfil */
+const comEnf = (v, t, k) => semEnf(v) + Object.entries({ ...enfs(v), [t]: k }).filter(x => x[1]).sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => `#${x[0]}=${x[1]}`).join("");
 const cssUrl = u0 => { const u = semEnf(u0); return cssUrl1(u) };
 const cssUrl1 = u => rewardOf(u) ? rewardOf(u).banner : /^skin:[a-z0-9_-]+$/.test(String(u || "")) ? "loja/b-" + String(u).slice(5) + ".webp" : /^(https?:\/\/|data:image\/|blob:)/i.test(String(u || "")) ? String(u).replace(/['"()\\\s<>]/g, c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")) : "";
 const ic = (n, cls = "") => `<svg class="ic ${cls}"><use href="#i-${n}"/></svg>`;
@@ -89,6 +91,10 @@ function cover(g) {
   return `<div class="cvf" style="background:linear-gradient(160deg,hsl(${h} 45% 38%),hsl(${(h + 40) % 360} 50% 20%))">${esc(g.name)}</div>`;
 }
 function avatar(a) { const m = enfDe(a, "m"), h = avatar1(semEnf(a)); return m ? `<span class="avm m-${m}">${h}</span>` : h }
+/* enfeites que aparecem fora da foto: nome especial (na foto, n), balão de conversa (na foto, b) e tema do perfil (no banner, h) */
+const nmCls = (a, c = "") => { const n = enfDe(a, "n"); return n || c ? ` class="${c}${n ? `${c ? " " : ""}nm nm-${n}` : ""}"` : "" }, balCls = a => { const b = enfDe(a, "b"); return b ? " bal-" + b : "" }, tpfHTML = b => { const h = enfDe(b, "h"); return h ? `<div class="tpf tpf-${h}" aria-hidden="true"></div>` : "" };
+/* nome de alguém já com o estilo comprado: p = { nickname, username, avatar } */
+const nmHTML = (p, t) => { const n = esc(t || p.nickname || p.username || "usuário"); return enfDe(p.avatar, "n") ? `<span${nmCls(p.avatar)}>${n}</span>` : n };
 function avatar1(a) {
   if (/^skin:/.test(a || "") && typeof skinAvatarSrc === "function") { const s = skinAvatarSrc(String(a).slice(5)); if (s) return `<img alt="" src="${s}">` }
   if (rewardOf(a)) return `<img alt="" src="${rewardOf(a).avatar}">`;
@@ -104,7 +110,7 @@ function bannerHTML(p, cur, extraCls = "") {
   return `<div class="banner ${extraCls}"><span class="logo wm" aria-hidden="true"></span>${ef}`;
 }
 /* efeito do perfil: partículas leves sobre o banner. Cada pessoa pode desligar em Configurações > Aparência */
-function efeitoHTML(k) { if (!k || lsGet("pref-efeitos") === false) return ""; const n = k === "neve" ? 16 : 11, C = { confete: ["#FF5D8F", "#FFD43B", "#4CC9F0", "#5DD39E", "#B388FF"], folhas: ["#7ED957", "#FF9F1C", "#2FBF5A"], coracoes: ["#FF6B8F", "#FF9DBE", "#FF2E63"], estrelas: ["#FFE066", "#FFF6C2"], petalas: ["#FFB3CF", "#FFFFFF", "#FF8FB8", "#FFD9B8"] }[k] || ["#fff"]; return `<span class="efx e-${k}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 100 / n + (i * 37 % 9)).toFixed(1)}%;--c:${C[i % C.length]};--s:${(.7 + (i * 53 % 60) / 100).toFixed(2)};animation-duration:${7 + i * 29 % 7}s;animation-delay:-${(i * 1.7).toFixed(1)}s;--dx:${(i * 41 % 60) - 30}px"></i>`).join("")}</span>` }
+function efeitoHTML(k) { if (!k || lsGet("pref-efeitos") === false) return ""; const n = k === "neve" ? 16 : 11, C = { confete: ["#FF5D8F", "#FFD43B", "#4CC9F0", "#5DD39E", "#B388FF"], folhas: ["#7ED957", "#FF9F1C", "#2FBF5A"], coracoes: ["#FF6B8F", "#FF9DBE", "#FF2E63"], estrelas: ["#FFE066", "#FFF6C2"], baloes: ["#FF5D8F", "#4C8BFF", "#FFC531", "#5DD39E", "#B36BF0"], morcegos: ["#1A0B2A", "#2E1246"], notas: ["#FFD43B", "#FF7AB8", "#7FD8FF", "#B388FF"], vagalumes: ["#F4FF9A", "#D9F65A"], fogos: ["#FF5D8F", "#FFD43B", "#4CC9F0", "#5DD39E", "#FF9F43"], raios: ["#8FC7FF", "#C9B8FF"], petalas: ["#FFB3CF", "#FFFFFF", "#FF8FB8", "#FFD9B8"] }[k] || ["#fff"]; return `<span class="efx e-${k}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 100 / n + (i * 37 % 9)).toFixed(1)}%;--c:${C[i % C.length]};--s:${(.7 + (i * 53 % 60) / 100).toFixed(2)};animation-duration:${7 + i * 29 % 7}s;animation-delay:-${(i * 1.7).toFixed(1)}s;--dx:${(i * 41 % 60) - 30}px"></i>`).join("")}</span>` }
 // tela de carregamento: o filhote nadando na nossa direção, com a linha d'água no queixo, ondas, ondulações e bolhas
 const hippoLoad = (msg = "Carregando…", cls = "") => `<div class="hload ${cls}" role="status" aria-live="polite"><div class="hl-pool" aria-hidden="true">
   <div class="hl-sky"></div><div class="hl-far"></div>
@@ -270,7 +276,7 @@ function settingsClean(st) {
 }
 let spQ = Promise.resolve(), spPending = null;
 function saveProfile(patch, enf) {
-  if (!enf && profile) for (const [k, t] of [["avatar", "m"], ["banner", "e"]]) if (k in patch && enfDe(profile[k], t) && !enfDe(patch[k], t)) patch = { ...patch, [k]: comEnf(patch[k], t, enfDe(profile[k], t)) };   // trocou a foto ou o banner: a moldura e o efeito continuam
+  if (!enf && profile) for (const k of ["avatar", "banner"]) if (k in patch) for (const [t, v] of Object.entries(enfs(profile[k]))) if (!enfDe(patch[k], t)) patch = { ...patch, [k]: comEnf(patch[k], t, v) };   // trocou a foto ou o banner: a moldura, o efeito e os outros enfeites continuam
   const next = { ...(profile || {}), ...patch };
   profile = next;   // atualiza na hora: mudanças seguidas não se sobrescrevem
   if (spPending) return spPending;   // já tem um salvamento na fila: ele vai levar esta mudança junto
@@ -352,6 +358,13 @@ function sorted(list, mode) {
   return a;
 }
 
+/* ---------- topo do perfil: o mesmo no seu, no do amigo e no público ----------
+   foto, nome, bio, botões e os números em uma linha. nums: [valor, nome, atributos do botão] */
+function pfTopo(o) {
+  return `<div class="phead pft">${o.foto}<div class="pid"><h1>${o.nome}</h1><div class="un">${o.un}</div>${o.extra || ""}</div>${o.acoes ? `<div class="pft-ac">${o.acoes}</div>` : ""}${o.bio || ""}
+    <div class="pft-n">${o.nums.filter(Boolean).map(([v, n, at]) => `<${at ? `button ${at}` : "div"}>${v}<span${/data-frn/.test(v) ? " data-frw" : ""}>${n}</span></${at ? "button" : "div"}>`).join("")}</div></div>`;
+}
+const pfN = v => `<b>${v}</b>`, pfNota = v => String(v).replace(".", ",");
 /* ---------- perfil ---------- */
 function statsOf(list) {
   const fin = list.filter(g => g.status === "Finalizado").length;
@@ -381,7 +394,6 @@ function renderProfile() {
   }
   const ptab = window.profTab || "acervo";
   const favSlots = favs.map((g, i) => slots[i]).concat(favs.length < 5 ? [`<button class="fav slot" data-act="edit-profile" data-pe-ir="jogos" aria-label="Escolher um favorito"><div class="poster">${ic("plus")}</div></button>`] : []);
-  const stat = (e, v, l) => `<span class="pst"><b>${v}</b> ${l}</span>`;
   let body;
   if (ptab === "jogos") body = `
       <div class="blk"><div class="blk-h"><h3>${ic("play")}Jogo do momento</h3><button class="link" data-act="edit-profile" data-pe-ir="jogos">Alterar</button></div>
@@ -397,22 +409,22 @@ function renderProfile() {
   else if (ptab === "atividade") body = `${window.PFX && !ehConv() ? PFX.numeros(user.id) : ""}<div id="atv-box"></div>`;
   else body = `<div id="acv-box" class="acv"></div>`;
   el.innerHTML = `
-  ${bannerHTML(p, cur)}
+  ${tpfHTML(p.banner)}${bannerHTML(p, cur)}
     <div class="ban-acts">
-      <button class="btn ghost sm icon-only" data-act="quick-banner" title="Trocar banner" aria-label="Trocar banner">${ic("image")}</button>
-      ${p.is_public ? `<button class="btn ghost sm icon-only" data-act="share-profile" title="Compartilhar perfil" aria-label="Compartilhar perfil">${ic("share")}</button>` : ""}
-      <button class="btn ghost sm" data-act="edit-profile" aria-label="Editar perfil">${ic("pencil")}<span>Editar</span></button></div></div>
-  <div class="phead pf-clean">
-    <button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-    <div class="pid"><h1>${esc(nick())}</h1><div class="un">${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}</div>${ehConv() || !window.PFX ? "" : PFX.titulo(user.id)}${ehConv() ? "" : hm.lab[user.id] ? labHTML(user.id) : `<button class="link hm-lab0" data-act="edit-profile">Criar etiqueta</button>`}${movTag(user.id)}</div>
-  </div>
-  ${ehConv() ? cvFaixa() : ""}<div class="pf-meta">
-    ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ehConv() ? "" : `<button class="bio empty-bio link" data-act="edit-profile">＋ Escrever uma bio</button>`}
-    <div class="pf-line"><button class="pst bd" data-go="amigos"><b data-frn="${user.id}">${fr && fr.loaded ? frAccepted().length : "·"}</b> <span data-frw>${fr && fr.loaded && frAccepted().length === 1 ? "amigo" : "amigos"}</span></button>${stat("🎮", games.length, games.length === 1 ? "jogo" : "jogos")}${stat("🏆", fin, fin === 1 ? "zerado" : "zerados")}${avg !== "—" ? stat("⭐", avg, "de média") : ""}${hrs ? stat("⏱️", Math.round(hrs).toLocaleString("pt-BR"), "horas") : ""}${p.birthday && typeof agBdayTxt === "function" ? `<button class="pst bd" data-ag-open="cal">🎂 ${agBdayTxt(p.birthday)}</button>` : ""}</div>
-  </div>
+      <button class="btn ghost sm icon-only" data-act="quick-banner" title="Trocar banner" aria-label="Trocar banner">${ic("image")}</button></div></div>
+  ${pfTopo({
+    foto: `<button class="av lg av-edit" data-act="quick-avatar" aria-label="Trocar foto de perfil" title="Trocar foto">${avatar(p.avatar)}<span class="av-cam">${ic("camera")}</span></button>`,
+    nome: nmHTML({ avatar: p.avatar }, nick()), un: `${ehConv() ? "Convidado" : "@" + esc(uname())}${p.tag ? ` <button class="idtag" data-act="copy-id" title="Copiar seu ID">#${esc(p.tag)}</button>` : ""}${p.is_public ? ` <span class="pubdot" title="Perfil público">${ic("globe")}</span>` : ""}`,
+    extra: `${ehConv() || !window.PFX ? "" : PFX.titulo(user.id)}${ehConv() ? "" : hm.lab[user.id] ? labHTML(user.id) : ""}${movTag(user.id)}${p.birthday && typeof agBdayTxt === "function" ? `<button class="pf-niver" data-ag-open="cal">🎂 ${agBdayTxt(p.birthday)}</button>` : ""}`,
+    acoes: `${ehConv() ? "" : `<button class="btn" data-provador>${ic("store")}Personalizar</button>`}<button class="btn ghost" data-act="edit-profile">${ic("pencil")}Editar</button>${p.is_public ? `<button class="btn ghost icon-only" data-act="share-profile" title="Compartilhar perfil" aria-label="Compartilhar perfil">${ic("share")}</button>` : ""}`,
+    bio: p.bio ? `<p class="bio">${esc(p.bio)}</p>` : "",
+    nums: [[`<b data-frn="${user.id}">${fr && fr.loaded ? frAccepted().length : "·"}</b>`, fr && fr.loaded && frAccepted().length === 1 ? "amigo" : "amigos", 'data-go="amigos"'], [pfN(games.length), games.length === 1 ? "jogo" : "jogos", 'data-go="catalogo"'], [pfN(fin), fin === 1 ? "zerado" : "zerados"], avg !== "—" && [pfN(pfNota(avg)), "média"], hrs && [pfN(Math.round(hrs).toLocaleString("pt-BR")), "horas"]],
+  })}
+  ${ehConv() ? cvFaixa() : ""}
+  ${window.PFX && !ehConv() ? PFX.passos() : ""}
   ${typeof stHl === "function" && !ehConv() ? stHl(user.id) : ""}
-  ${window.PFX && !ehConv() ? PFX.passos() + PFX.vitrine(user.id) : ""}${typeof AK !== "undefined" ? AK.perfil(user.id) : ""}
-  <div class="pf-tabs" role="tablist">${[["acervo", "🗂️ Acervo"], ["jogos", "🎮 Jogos"], ["atividade", "🕒 Atividade"]].map(([k, l]) => `<button role="tab" aria-selected="${ptab === k}" data-pf-tab="${k}">${l}</button>`).join("")}</div>
+  ${window.PFX && !ehConv() ? PFX.vitrine(user.id) : ""}${typeof AK !== "undefined" ? AK.perfil(user.id) : ""}
+  <div class="pf-tabs" role="tablist">${[["acervo", "Acervo"], ["jogos", "Jogos"], ["atividade", "Atividade"]].map(([k, l]) => `<button role="tab" aria-selected="${ptab === k}" data-pf-tab="${k}">${l}</button>`).join("")}</div>
   <div class="pf-body">${body}</div>`;
   if (typeof frnFill === "function") frnFill(el); if (typeof stHlFill === "function") stHlFill();
   if (ptab === "atividade" && window.ATV) ATV.mount($("#atv-box"), user.id, { own: true, gs: () => games });
@@ -854,22 +866,22 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 function openProfileEditor(aba) {
   const p = profile || {};
   pe = { avatar: semEnf(p.avatar) || "preset:p1", banner: semEnf(p.banner), favorites: ((p.favorites) || []).filter(x => gameById(x)).slice(0, 5) };
-  const abas = [["sobre", "Sobre mim"], ["visual", "Visual"], ["jogos", "Jogos"], ...(window.PFX && !ehConv() ? [["vit", "Destaques"]] : []), ...(caps.pub ? [["priv", "Privacidade"]] : [])], ab = abas.some(x => x[0] === aba) ? aba : "sobre", P = k => `class="f pe-p" data-pe-p="${k}"${k === ab ? "" : " hidden"}`;
+  const abas = [["sobre", "Sobre mim"], ["visual", "Foto e banner"], ["jogos", "Jogos"], ...(window.PFX && !ehConv() ? [["vit", "Destaques"]] : []), ...(caps.pub ? [["priv", "Privacidade"]] : [])], ab = abas.some(x => x[0] === aba) ? aba : "sobre", P = k => `class="f pe-p" data-pe-p="${k}"${k === ab ? "" : " hidden"}`;
   if (window.PFX) pe.vit = PFX.meu();
   modalShell(`<h2>Editar perfil</h2><p class="sub">@${esc(uname())}${p.tag ? " #" + esc(p.tag) : ""}</p>
   <div class="subtabs pe-abas" role="tablist">${abas.map(([k, n]) => `<button role="tab" aria-selected="${k === ab}" data-pe-aba="${k}">${n}</button>`).join("")}</div>
   <div ${P("sobre")}>
     <div class="pe-av"><button type="button" class="av md av-edit" id="pe-av" aria-label="Escolher foto">${avatar(pe.avatar)}<span class="av-cam">${ic("camera")}</span></button>
-      <div style="display:grid;gap:8px"><button class="btn ghost sm" id="pe-up">${ic("image")}Escolher foto da galeria</button><span class="hint">Você pode recortar antes de salvar. Avatares e skins ficam em Visual.</span></div></div>
+      <div style="display:grid;gap:8px"><button class="btn ghost sm" id="pe-up">${ic("image")}Escolher foto da galeria</button><span class="hint">Você pode recortar antes de salvar.</span></div></div>
     <label>Nickname<input type="text" id="pe-nick" maxlength="30" value="${esc(p.nickname || "")}" placeholder="${esc(uname())}"></label>
     <label>Etiqueta<input type="text" id="pe-lab" maxlength="60" value="${esc(hm.lab[user.id] || "")}" placeholder="Uma frase curta sobre você"><span class="hint">Aparece embaixo do seu nome nas publicações.</span></label>
     <label>Biografia<textarea id="pe-bio" rows="3" maxlength="200" placeholder="Conte um pouco sobre você como gamer">${esc(p.bio || "")}</textarea></label>
   </div>
   <div ${P("visual")}>
-    <div><div class="fld" style="margin-bottom:6px">Avatares</div><div class="presets" id="pe-presets">${PRESETS.map(x => `<button type="button" data-preset="${x.k}" aria-label="Avatar ${x.k}" aria-pressed="${pe.avatar === "preset:" + x.k}"><div class="av-preset" style="background:${x.bg}">${ic(x.icon)}</div></button>`).join("")}</div></div>
+    <button type="button" class="pe-prov" data-provador><img src="loja/a-festeiro.webp" alt=""><span><b>Personalizar</b><small>Mascotes, molduras, efeitos e tudo o que você tem da loja, com prévia na hora.</small></span>${ic("chev")}</button>
+    <div><div class="fld" style="margin-bottom:6px">Fotos básicas</div><div class="presets" id="pe-presets">${PRESETS.map(x => `<button type="button" data-preset="${x.k}" aria-label="Avatar ${x.k}" aria-pressed="${pe.avatar === "preset:" + x.k}"><div class="av-preset" style="background:${x.bg}">${ic(x.icon)}</div></button>`).join("")}</div></div>
     <div><div class="fld" style="margin-bottom:6px">Banner <span class="hint">sem banner, usamos a capa do jogo do momento</span></div><div class="pe-ban" id="pe-ban" style="${pe.banner ? `background-image:url('${cssUrl(pe.banner)}')` : ""}"></div>
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn ghost sm" id="pe-bup">${ic("image")}Escolher banner da galeria</button><button class="btn ghost sm" id="pe-brm">${ic("trash")}Remover</button></div></div>
-    ${typeof packsHTML === "function" ? packsHTML() : typeof rewardsHTML === "function" ? rewardsHTML() : ""}
   </div>
   <div ${P("jogos")}>
     <label>Jogo do momento<select id="pe-cur"><option value="">Automático (jogando agora)</option>${sorted(games, "name").map(g => `<option value="${g.id}"${p.now_playing === g.id ? " selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label>
@@ -981,10 +993,9 @@ async function showPublic(u) {
   const { avg } = statsOf(gs);
   const tiers = TIERS.map(([t, c]) => [t, c, gs.filter(g => g.tier === t).sort((a, b) => (a.tier_order || 0) - (b.tier_order || 0))]).filter(x => x[2].length);
   document.title = `${p.nickname || p.username} · Jogos Enzola`;
-  el.innerHTML = `${bannerHTML(p, cur)}</div>
-  <div class="phead"><div class="av lg">${avatar(p.avatar)}</div><div class="pid"><h1>${esc(p.nickname || p.username)}</h1><div class="un">@${esc(p.username)}${p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : ""}</div>${movTag(p.user_id)}<div class="pub-frn"><b data-frn="${p.user_id}">·</b> <span data-frw>amigos</span></div></div>
-    <div class="pstats"><div class="pstat"><b>${gs.length}</b><span>Jogos</span></div><div class="pstat"><b>${fin.length}</b><span>Zerados</span></div><div class="pstat"><b>${avg}</b><span>Nota média</span></div></div></div>
-  ${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : ""}
+  el.innerHTML = `${tpfHTML(p.banner)}${bannerHTML(p, cur)}</div>
+  ${pfTopo({ foto: `<div class="av lg">${avatar(p.avatar)}</div>`, nome: nmHTML(p), un: `@${esc(p.username)}${p.tag ? ` <span class="idtag">#${esc(p.tag)}</span>` : ""}`, extra: movTag(p.user_id), bio: p.bio ? `<p class="bio">${esc(p.bio)}</p>` : "",
+    nums: [[`<b data-frn="${p.user_id}">·</b>`, "amigos"], [pfN(gs.length), gs.length === 1 ? "jogo" : "jogos"], [pfN(fin.length), fin.length === 1 ? "zerado" : "zerados"], avg !== "—" && [pfN(pfNota(avg)), "média"]] })}
   <div class="blk pub-acv" hidden><div class="blk-h"><h3>🗂️ Acervo</h3></div><div id="acv-pub" class="acv"></div></div>
   <div class="pub-grid">
     ${cur ? `<div class="blk"><div class="blk-h"><h3>${ic("play")}Jogando agora</h3></div><div class="now nohover"><div class="poster">${cover(cur)}</div><div class="now-b"><span class="k">Jogando agora</span><span class="t">${esc(cur.name)}</span><span class="m">${[cur.platform, cur.genre, cur.year].filter(Boolean).map(esc).join(" · ")}</span>${cur.review ? `<span class="q">“${esc(cur.review)}”</span>` : ""}</div></div></div>` : ""}

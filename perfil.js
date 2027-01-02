@@ -25,7 +25,7 @@ window.PFX = (function () {
   const carta = (x, at = "", tag = "div") => `<${tag} class="pfx-c ${x[3]}" ${at}><span>${x[0]}</span><b>${e(x[1])}</b><small>${e(x[2])}</small></${tag}>`;
   const notas = c => { const o = { ...(c && c.s || {}) }; for (const g of Object.keys(AK.G)) o[g] = Math.max(o[g] || 0, hubBest(g) || 0); return o };
   function vitrine(uid) {
-    const eu = uid === user.id; preenche(uid, "v", c => { const L = (eu ? meu().v : (c.x && c.x.v) || []).map(k => item(k, eu ? notas(c) : c.s)).filter(Boolean); return L.length ? `<div class="pfx-v">${L.map(x => carta(x)).join("")}</div>` : eu && !lsGet("pfx-nv") && temAlgo(c) ? `<button class="link pfx-mt" data-act="edit-profile" data-pe-ir="vit">Montar a sua vitrine de destaques</button>` : "" });
+    const eu = uid === user.id; preenche(uid, "v", c => { const L = (eu ? meu().v : (c.x && c.x.v) || []).map(k => item(k, eu ? notas(c) : c.s)).filter(Boolean); return L.length ? `<div class="pfx-v">${L.map(x => carta(x)).join("")}</div>` : eu && !lsGet("pfx-nv") && temAlgo(c) ? `<button class="pfx-vz" data-act="edit-profile" data-pe-ir="vit"><span>${"<i></i>".repeat(6)}</span><b>Montar a vitrine</b><small>Mostre até 6 medalhas, figurinhas ou skins.</small></button>` : "" });
     return `<div data-pfx-v="${uid}" hidden></div>`;
   }
   const temAlgo = c => opcoes(c).some(g => g[1].length);
@@ -72,7 +72,8 @@ window.PFX = (function () {
     if (lsGet("pfx-passos:" + user.id)) return ""; const p = profile || {}, n = ac[user.id];
     if (n === undefined && sb) { ac[user.id] = null; sb.from("acervo").select("id", { count: "exact", head: true }).eq("user_id", user.id).then(r => { ac[user.id] = r.error ? 1 : r.count || 0; if (tab === "perfil" && !ac[user.id] && !document.querySelector(".pfx-ps")) renderProfile() }, () => { ac[user.id] = 1 }) }
     const P = [["Foto", p.avatar && !/^preset:/.test(semEnf(p.avatar) || ""), 'data-act="quick-avatar"'], ["Bio", !!p.bio, 'data-act="edit-profile" data-pe-ir="sobre"'], ["Jogos favoritos", (p.favorites || []).length > 0, 'data-act="edit-profile" data-pe-ir="jogos"'], ["Primeiro item do acervo", n !== 0, 'data-pf-tab="acervo"']], f = P.filter(x => x[1]).length; if (f === 4) return "";
-    return `<section class="pfx-ps"><header><b>Complete o seu perfil</b><small>${f} de 4</small><button class="iconbtn" data-pfx-x="1" aria-label="Fechar">${ic("x")}</button></header><div>${P.map(([t, ok, at]) => `<button ${ok ? "disabled" : at}>${ok ? ic("check") : ic("plus")}${t}</button>`).join("")}</div></section>`;
+const falta = P.filter(x => !x[1]);
+    return `<section class="pfx-ps"><span class="pfx-pb" role="img" aria-label="${f} de 4 feitos"><i style="transform:scaleX(${f / 4})"></i></span><b>Complete o seu perfil</b>${falta.map(([t, , at]) => `<button ${at}>${ic("plus")}${t}</button>`).join("")}<button class="iconbtn" data-pfx-x="1" aria-label="Fechar">${ic("x")}</button></section>`;
   }
   return { meu, titulo, vitrine, editor, numeros, compara, passos, limpa: id => { delete C[id] } };
 })();
