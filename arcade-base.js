@@ -202,6 +202,48 @@ const AK = (function () {
         ["b5", 2, "Vença uma rodada", "vit", 1], ["b6", 2, "Vença com 3 pessoas ou mais", "v3", 1], ["b7", 2, "Vença fazendo o X", "vx", 1], ["b8", 2, "Fique a uma casa do bingo em 10 rodadas", "perto", 10, 1],
         ["b9", 3, "Vença com a cartela cheia", "vcheia", 1], ["b10", 3, "Feche uma linha com até 25 sorteados", "rapida", 1], ["b11", 3, "Marque 400 casas", "marca", 400, 1], ["b12", 3, "Vença 15 rodadas", "vit", 15, 1]]
     },
+    cadeiras: {
+      name: "Dança das Cadeiras", s: "Cadeiras", un: "pontos", med: [60, 200, 500, 1100, 2000], dia: 150, tit: "Rei da Festa", fx: "",
+      mis: [
+        ["cd1", 1, "Passe de 10 rodadas", "rod", 10, 1], ["cd2", 1, "Passe de 2 rodadas numa partida", "rodp", 2], ["cd3", 1, "Sente em menos de 0,6 segundo", "rapido", 1, 1], ["cd4", 1, "Passe 2 rodadas seguidas sem tropeçar", "limpa", 2],
+        ["cd5", 2, "Vença uma festa", "festa", 1, 1], ["cd6", 2, "Passe de 50 rodadas", "rod", 50, 1], ["cd7", 2, "Sente rápido 20 vezes", "rapido", 20, 1], ["cd8", 2, "Passe de 7 rodadas numa partida", "rodp", 7],
+        ["cd9", 3, "Vença 2 festas numa partida", "festas", 2], ["cd10", 3, "Passe 10 rodadas seguidas sem tropeçar", "limpa", 10], ["cd11", 3, "Vença 15 festas", "festa", 15, 1], ["cd12", 3, "Vença 3 festas numa partida", "festas", 3]]
+    },
+    domino: {
+      name: "Dominó do Enzola", s: "Dominó", un: "pontos", med: [120, 220, 300, 400, 480], dia: 0, semDia: 1, tit: "Mestre da Carroça", fx: "",
+      mis: [
+        ["dm1", 1, "Termine 2 partidas", "fim", 2, 1], ["dm2", 1, "Jogue 30 pedras", "pedra", 30, 1], ["dm3", 1, "Jogue 5 carroças", "carroca", 5, 1], ["dm4", 1, "Faça um adversário passar 5 vezes", "passou", 5, 1],
+        ["dm5", 2, "Vença 3 partidas", "vit", 3, 1], ["dm6", 2, "Bata 10 rodadas", "bati", 10, 1], ["dm7", 2, "Ganhe uma rodada trancada", "tranca", 1, 1], ["dm8", 2, "Vença o Galo ou o Leão", "vmed", 1, 1],
+        ["dm9", 3, "Vença sem levar ponto", "zero", 1, 1], ["dm10", 3, "Ganhe um lá e ló", "lalo", 1, 1], ["dm11", 3, "Ganhe uma cruzada", "cruz", 1, 1], ["dm12", 3, "Vença o Leão 5 vezes", "vdif", 5, 1]]
+    },
+    blefe: {
+      name: "Mesa do Mentiroso", s: "Mentiroso", un: "pontos", med: [80, 160, 240, 320, 420], dia: 0, semDia: 1, tit: "Mentiroso Oficial", fx: "",
+      mis: [
+        ["bf1", 1, "Termine 2 partidas", "fim", 2, 1], ["bf2", 1, "Engane a mesa 3 vezes", "enrola", 3, 1], ["bf3", 1, "Grite “Mentira!” 5 vezes", "chama", 5, 1], ["bf4", 1, "Pegue uma mentira", "pega", 1, 1],
+        ["bf5", 2, "Vença uma partida", "vit", 1, 1], ["bf6", 2, "Pegue 3 mentiras numa partida", "pegap", 3], ["bf7", 2, "Escape da torta 5 vezes", "ufa", 5, 1], ["bf8", 2, "Engane a mesa 5 vezes numa partida", "enrolap", 5],
+        ["bf9", 3, "Vença 3 vezes no Porão ou na Cobertura", "vmed", 3, 1], ["bf10", 3, "Escape da torta 4 vezes na mesma partida", "risco", 4], ["bf11", 3, "Vença sem puxar a alavanca", "limpo", 1, 1], ["bf12", 3, "Vença 5 vezes na Cobertura", "vdif", 5, 1]]
+    },
+    pistas: {
+      name: "As 3 Pistas do Enzola", s: "3 Pistas", un: "pontos", med: [50, 100, 150, 190, 230], dia: 0, semDia: 1, tit: "Detetive do Palco", fx: "",
+      mis: [
+        ["pt1", 1, "Termine 2 partidas", "fim", 2, 1], ["pt2", 1, "Acerte 5 palavras", "ac", 5, 1], ["pt3", 1, "Acerte uma na primeira pista", "pri", 1, 1], ["pt4", 1, "Acerte 3 palavras numa partida", "acp", 3],
+        ["pt5", 2, "Vença 3 partidas", "vit", 3, 1], ["pt6", 2, "Acerte 2 na primeira pista na mesma partida", "prip", 2], ["pt7", 2, "Acerte 40 palavras", "ac", 40, 1], ["pt8", 2, "Vença 2 vezes a Vaca esperta ou o Tigre", "vmed", 2, 1],
+        ["pt9", 3, "Acerte 6 palavras numa partida", "acp", 6], ["pt10", 3, "Acerte 20 na primeira pista", "pri", 20, 1], ["pt11", 3, "Acerte 4 na primeira pista na mesma partida", "prip", 4], ["pt12", 3, "Vença o Tigre 5 vezes", "vdif", 5, 1]]
+    },
+    soletra: {
+      name: "Soletrando", s: "Soletrando", un: "pontos", med: [60, 180, 350, 600, 1000], dia: 0, semDia: 1, tit: "Dono do Dicionário", fx: "",
+      mis: [
+        ["sl1", 1, "Acerte 10 palavras", "ac", 10, 1], ["sl2", 1, "Acerte 3 seguidas", "seg", 3], ["sl3", 1, "Acerte 5 palavras com acento ou cedilha", "acento", 5, 1], ["sl4", 1, "Acerte 5 numa partida", "acp", 5],
+        ["sl5", 2, "Acerte 8 seguidas", "seg", 8], ["sl6", 2, "Acerte 8 numa partida sem usar dica", "semd", 8], ["sl7", 2, "Vença um mata-mata", "mata", 1, 1], ["sl8", 2, "Acerte 50 palavras", "ac", 50, 1],
+        ["sl9", 3, "Acerte 15 palavras difíceis", "dif", 15, 1], ["sl10", 3, "Acerte 20 numa partida", "acp", 20], ["sl11", 3, "Vença 10 mata-matas", "mata", 10, 1], ["sl12", 3, "Acerte 15 seguidas", "seg", 15]]
+    },
+    volei: {
+      name: "Vôlei do Enzola", s: "Vôlei", un: "pontos", med: [40, 150, 300, 550, 900], dia: 100, tit: "Rei da Praia", fx: "",
+      mis: [
+        ["vl1", 1, "Faça 10 pontos", "pt", 10, 1], ["vl2", 1, "Vença um jogo", "vit", 1, 1], ["vl3", 1, "Dê uma cortada que vira ponto", "cort", 1, 1], ["vl4", 1, "Troque 6 bolas no mesmo lance", "rali", 6],
+        ["vl5", 2, "Vença 2 jogos seguidos no torneio", "fila", 2], ["vl6", 2, "Faça 4 pontos seguidos", "seguida", 4], ["vl7", 2, "Faça 15 cortadas", "cort", 15, 1], ["vl8", 2, "Dê 4 cortadas numa partida", "cortp", 4],
+        ["vl9", 3, "Vença 4 jogos seguidos no torneio", "fila", 4], ["vl10", 3, "Vença um jogo sem levar ponto", "zero", 1, 1], ["vl11", 3, "Troque 15 bolas no mesmo lance", "rali", 15], ["vl12", 3, "Vença os 8 adversários do torneio", "fila", 8]]
+    },
     "termo-duelo": {
       name: "Termo Duelo", s: "Duelo", un: "pontos", med: [150, 350, 600, 800, 950], dia: 0, semDia: 1, tit: "Dono das Palavras", fx: "",
       mis: [

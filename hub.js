@@ -44,6 +44,12 @@ const HUB = [
   { id: "car", cat: "arcade", e: "🚗", name: "Enzola Car", d: "6 pistas, manobras, corrida contra o tempo e fantasmas dos amigos.", c1: "#f97316", c2: "#9a3412", tag: "Novo", rank: 1, src: "car.js" },
   { id: "runner", cat: "arcade", e: "🏃", name: "Enzola Runner", d: "Corra, encha a Fúria e atropele tudo.", c1: "#22d3ee", c2: "#4338ca", tag: "Novo", rank: 1, src: "runner.js" },
   { id: "g2048", cat: "arcade", e: "🔢", name: "2048 dos Hipopótamos", d: "Junte os filhotes até virar o Enzola Presidente.", c1: "#f59e0b", c2: "#7c2d12", tag: "Novo", rank: 1, src: "g2048.js" },
+  { id: "volei", cat: "arcade", e: "🏐", name: "Vôlei do Enzola", d: "Torneio na praia contra 8 personagens, ou 2 jogadores no mesmo aparelho.", c1: "#0ea5e9", c2: "#0c4a8f", tag: "Novo", rank: 1, src: "volei.js" },
+  { id: "cadeiras", cat: "arcade", e: "🪑", name: "Dança das Cadeiras", d: "A música parou? Corra para uma cadeira antes dos outros personagens.", c1: "#e0447c", c2: "#5b1a9e", tag: "Novo", rank: 1, src: "cadeiras.js" },
+  { id: "domino", cat: "mesa", e: "🁫", name: "Dominó do Enzola", d: "Em duplas ou um contra um, com carroça, lá e ló e cruzada.", c1: "#22a06b", c2: "#14532d", tag: "Novo", rank: 1, src: "domino.js" },
+  { id: "blefe", cat: "mesa", e: "🎭", name: "Mesa do Mentiroso", d: "Jogue as cartas viradas, minta e descubra quem mente. Quem erra arrisca levar torta na cara.", c1: "#b0376f", c2: "#3b1452", tag: "Novo", rank: 1, src: "blefe.js" },
+  { id: "pistas", cat: "palavras", e: "🔎", name: "As 3 Pistas do Enzola", d: "Adivinhe a palavra com até três pistas. Quanto antes, mais pontos.", c1: "#3b6fe8", c2: "#5a1fb0", tag: "Novo", rank: 1, src: "pistas.js" },
+  { id: "soletra", cat: "palavras", e: "🔤", name: "Soletrando", d: "Ouça a palavra e soletre certinho, com acento. Desafio ou mata-mata.", c1: "#14a085", c2: "#133a7c", tag: "Novo", rank: 1, src: "soletra.js" },
   { id: "piano", cat: "arcade", e: "🎹", name: "Piano do Enzola", d: "41 músicas do site no ritmo, com música completa, modo sem fim e ranking por música.", c1: "#a855f7", c2: "#3b0d6b", tag: "Novo", rank: 1, src: "piano.js" },
   { id: "story", cat: "arcade", e: "🎬", name: "Enzola Story", d: "As 22 historinhas do Instagram, agora jogáveis, com Maratona, minijogos e álbum de cenas.", c1: "#ff7a3c", c2: "#5b1d6b", tag: "Novo", rank: 1, src: "story.js" },
   { id: "namoro", cat: "arcade", e: "💘", name: "Conquiste o Enzola", d: "Simulador de namoro cômico: encontros, escolhas, minijogos e 19 finais.", c1: "#ff6f9f", c2: "#4a1a5c", tag: "Novo", rank: 1, src: "namoro.js" },
@@ -89,7 +95,7 @@ async function hubRanking(id) {
 }
 
 /* ---------- carregar o arquivo do jogo só quando abrir ---------- */
-const hubLoaded = {}, HUB_PRE = { "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js", "grupo-base.js": "mesa-base.js", "stop-palavras.js": "grupo-base.js", "stop.js": "stop-palavras.js", "termo-duelo.js": ["termo-palavras.js", "grupo-base.js"], "termo-mais.js": ["termo-palavras.js", "termo-mundo.js"], "desenho-palavras.js": "grupo-base.js", "desenho.js": "desenho-palavras.js", "bingo.js": "grupo-base.js", "show-sala.js": "grupo-base.js" };   // arquivo que precisa vir antes
+const hubLoaded = {}, HUB_PRE = { "turma.js": "mesa-base.js", "cadeiras.js": "turma.js", "domino.js": "turma.js", "blefe.js": "turma.js", "pistas.js": "turma.js", "soletra.js": "turma.js", "volei.js": "turma.js", "lavajato.js": "lavajato-mais.js", "casa.js": "casa-mais.js", "eleicao.js": "eleicao-mais.js", "cidade.js": "cidade-dados.js", "angry.js": "angry-fases.js", "angry-fases.js": "matter.min.js", "namoro.js": "namoro-falas.js", "manager.js": "manager-pos.js", "piano.js": "piano-notas.js", "truco.js": "mesa-base.js", "naval.js": "mesa-base.js", "damas.js": "mesa-base.js", "xadrez.js": "xadrez-motor.js", "xadrez-motor.js": "mesa-base.js", "grupo-base.js": "mesa-base.js", "stop-palavras.js": "grupo-base.js", "stop.js": "stop-palavras.js", "termo-duelo.js": ["termo-palavras.js", "grupo-base.js"], "termo-mais.js": ["termo-palavras.js", "termo-mundo.js"], "desenho-palavras.js": "grupo-base.js", "desenho.js": "desenho-palavras.js", "bingo.js": "grupo-base.js", "show-sala.js": "grupo-base.js" };   // arquivo que precisa vir antes
 function hubNeed(src) {
   if (!src) return Promise.resolve();
   if (hubLoaded[src]) return hubLoaded[src];
@@ -141,7 +147,7 @@ addEventListener("hashchange", () => { if (location.hash.replace("#", "").split(
 
 /* ---------- desenho da tela ---------- */
 /* destaque do dia: só entram jogos que dão moedas; a primeira vez do dia que você ganha moedas nele rende um bônus de ouro */
-const HUB_SRC = { cidade: "cidade", eleicao: "eleicao", angry: "angry", car: "car", snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", boneco: "boneco", namoro: "namoro", piano: "piano", story: "story", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
+const HUB_SRC = { cadeiras: "cadeiras", domino: "domino", blefe: "blefe", pistas: "pistas", soletra: "soletra", volei: "volei", cidade: "cidade", eleicao: "eleicao", angry: "angry", car: "car", snake: "snake", flappy: "flappy", cards: "cards", manager: "manager", find: "find", puzzle: "puzzle", truco: "truco", naval: "naval", chess: "chess", damas: "damas", g2048: "g2048", runner: "runner", torre: "torre", memory: "memory", race: "corrida", lavajato: "lavajato", casa: "casa", boneco: "boneco", namoro: "namoro", piano: "piano", story: "story", dueto: "termo_mais", quarteto: "termo_mais", treino: "termo_mais" };
 const HUB_BONUS = 40;
 const hubBonusKey = () => "hub-bonus:" + (user ? user.id : "anon"), hubDay = () => typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10);
 const hubBonusGot = () => lsGet(hubBonusKey()) === hubDay();
@@ -150,11 +156,13 @@ function hubBonus(source) {
   const d = hubDaily(); if (!d || HUB_SRC[d.id] !== source) return;
   lsSet(hubBonusKey(), hubDay()); lgAward(HUB_BONUS, "destaque", { group: false });
   toast(`⭐ Bônus do destaque do dia: +${HUB_BONUS} Enzola Coins 🪙`);
-  try { if (typeof renderLingo === "function" && tab === "idiomas" && !$("#lg-lesson") && !AK.aberto()) renderLingo() } catch (e) { }
+  try { if (typeof renderLingo === "function" && tab === "idiomas" && mgTab === "hub") renderLingo() } catch (e) { }
 }
+/* um jogo está montado na tela: redesenhar a aba agora reiniciaria a partida */
+const hubJogando = () => mgTab === "arcade" && !!hub.cur && !!AR_EXT[hub.cur];
 const hubDaily = () => { const pool = HUB.filter(g => HUB_SRC[g.id]); const d = typeof spDay === "function" ? spDay(0) : new Date().toISOString().slice(0, 10); let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; return pool[h % pool.length] };
 /* capas ilustradas (pasta capas/, uma por jogo). Se faltar a imagem, fica o emoji no gradiente. */
-const HUB_ART = new Set(["manager", "arvore", "lavajato", "casa", "album", "angry", "bingo", "boneco", "namoro", "story", "piano", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
+const HUB_ART = new Set(["cadeiras", "domino", "blefe", "pistas", "soletra", "volei", "manager", "arvore", "lavajato", "casa", "album", "angry", "bingo", "boneco", "namoro", "story", "piano", "car", "cards", "chess", "cidade", "contexto", "damas", "draw", "dueto", "eleicao", "find", "flappy", "g2048", "lingo", "memory", "naval", "pet", "puzzle", "quarteto", "race", "runner", "show", "snake", "stop", "termo-duelo", "termo-en", "termo-es", "termo-turma", "termo", "torre", "treino", "truco"]);
 function hubCover(g, big) {
   if (HUB_ART.has(g.id)) return `<div class="hub-cv art" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><img src="capas/${g.id}.webp" alt="" loading="lazy" decoding="async"></div>`;
   return `<div class="hub-cv" style="--c1:${g.c1};--c2:${g.c2}" aria-hidden="true"><i class="hub-cv-p"></i><span class="hub-cv-e${big ? " big" : ""}">${g.e}</span></div>`;

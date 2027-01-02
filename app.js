@@ -314,7 +314,7 @@ async function settingsPull() {
   const merged = merge3(settingsClean(settingsBase == null ? theirs : settingsBase), settingsClean(mine), settingsClean(theirs));
   if (jsonEq(merged, settingsClean(theirs))) { profile.settings = theirs; settingsBase = clone(theirs); settingsAdopt() }
   else { profile.settings = merged; saveProfile({}) }
-  if (typeof tab !== "undefined" && tab === "idiomas" && !$("#lg-lesson") && typeof renderLingo === "function") renderLingo();
+  if (typeof tab !== "undefined" && tab === "idiomas" && !$("#lg-lesson") && typeof renderLingo === "function" && !(typeof hubJogando === "function" && hubJogando())) renderLingo();
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && user && loaded) { settingsPull(); if (typeof walletLoad === "function") walletLoad(true).then(() => { if (typeof walletRefresh === "function") walletRefresh() }) } });
 
