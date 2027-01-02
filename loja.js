@@ -49,6 +49,7 @@ const LG_SKINS = [
   { id: "noiva", kind: "hip", name: "Enzola Noiva", img: "loja/h-noiva.webp", price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa" },
   { id: "noivo", kind: "chr", name: "Canguru Noivo", img: "loja/c-noivo.webp", fig: "loja/p-noivo.webp", price: 0, group: true, so: "p-casorio", lock: "Só vem no pacote Casamento na Lagoa" },
   ...[["jardineiro", "Jardineiro", 600], ["bombeiro", "Bombeiro", 1500], ["medico", "Médico", 1500], ["detetive", "Detetive", 1500], ["surfista", "Surfista", 1500], ["motoqueiro", "Motoqueiro", 1500], ["cientista", "Cientista", 4000], ["vampiro", "Vampiro", 4000], ["viking", "Viking", 4000], ["gladiador", "Gladiador", 4000], ["sereia", "Sereia", 4000], ["robo", "Robô", 10000]].map(([id, name, price]) => ({ id, kind: "hip", name, img: `loja/h-${id}.webp`, price })),
+  ...[["jacare", "Jacaré", 600], ["coruja", "Coruja", 600], ["preguica", "Bicho-preguiça", 600], ["tucano", "Tucano", 1500], ["tamandua", "Tamanduá", 1500], ["onca", "Onça", 4000]].map(([id, name, price]) => ({ id, kind: "hip", name, img: `loja/h-${id}.webp`, price })),
   ...[["amigao", "hip", "Enzola Amigão", "p-amigos", "Melhores Amigos"], ["parceiro", "hip", "Caramelo Parceiro", "p-amigos", "Melhores Amigos"], ["abobora", "hip", "Enzola Abóbora", "p-halloween", "Noite das Bruxas"], ["fantasma", "hip", "Enzola Fantasma", "p-halloween", "Noite das Bruxas"]].map(([id, kind, name, so, p]) => ({ id, kind, name, img: `loja/h-${id}.webp`, price: 0, group: true, so, lock: "Só vem no pacote " + p })),
   { id: "c10", kind: "chr", name: "Zé goiaba", img: "loja/c-c10.webp", fig: "loja/p-c10.webp", price: 600 },
   { id: "c1", kind: "chr", name: "Cão do zap", img: "loja/c-c1.webp", fig: "loja/p-c1.webp", price: 600 },
@@ -69,7 +70,6 @@ const LG_SKINS = [
   { id: "x-padre", kind: "chr", name: "Hulk Padre", img: "loja/c-x-padre.webp", fig: "loja/p-x-padre.webp", price: 1500 },
   { id: "tigre", kind: "chr", name: "Tigre Pensativo", img: "loja/c-tigre.webp", fig: "loja/p-tigre.webp", price: 1500 },
   { id: "lobo", kind: "chr", name: "Lobo José", img: "loja/c-lobo.webp", fig: "loja/p-lobo.webp", price: 4000 },
-  ...[["jacare", "Jacaré", 600], ["coruja", "Coruja", 600], ["preguica", "Bicho-preguiça", 600], ["tucano", "Tucano", 1500], ["tamandua", "Tamanduá", 1500], ["onca", "Onça", 4000]].map(([id, name, price]) => ({ id, kind: "chr", name, img: `loja/c-${id}.webp`, fig: `loja/p-${id}.webp`, price })),
   { id: "c16", kind: "chr", name: "CJ", img: "loja/c-c16.webp", fig: "loja/p-c16.webp", price: 4000 },
 ];
 /* itens avulsos: ícone (avatar), banner e cor do site. O preço que vale é o do banco (tabela shop_items). Não saem em baú. */
